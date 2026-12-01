@@ -100,6 +100,7 @@ npm run dev:web
 
 ## Documentation
 
+- [Product Requirements Document (PRD)](./docs/gtm-platform/PRD.md)
 - [GTM Platform Architecture & Roadmap](./docs/gtm-platform/README.md)
 - [Feature Catalog & Naming Matrix](./docs/gtm-platform/features.md)
 - [Product Terminology Contract](./docs/product-terminology.md)

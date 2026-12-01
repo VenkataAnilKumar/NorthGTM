@@ -47,6 +47,7 @@ NorthGTM evolves the open-source, local-first multi-agent Cowork foundation into
 
 ## Related Documentation
 
+- [Product Requirements Document (PRD)](./PRD.md)
 - [Feature Catalog & Naming Matrix](./features.md)
 - [Product Terminology Contract](../product-terminology.md)
 - [Design System Guideline](../design-system/design.md)
