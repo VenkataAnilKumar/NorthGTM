@@ -234,7 +234,11 @@ describe('Case 3: Add to the workforce queue', () => {
         undefined,
         undefined,
         undefined,
-        userMessage
+        userMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -709,7 +713,11 @@ describe('Case 3: Add to the workforce queue', () => {
         undefined,
         undefined,
         undefined,
-        userMessage
+        userMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });

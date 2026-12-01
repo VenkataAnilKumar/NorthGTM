@@ -412,7 +412,11 @@ describe('Integration Test: Replay Functionality', () => {
         undefined,
         undefined,
         undefined,
-        'New task after replay completion'
+        'New task after replay completion',
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -548,7 +552,11 @@ describe('Integration Test: Replay Functionality', () => {
         undefined,
         undefined,
         undefined,
-        'Parallel task during replay'
+        'Parallel task during replay',
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -719,7 +727,11 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
         undefined,
         undefined,
         undefined,
-        userMessage
+        userMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -893,7 +905,11 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
         undefined,
         undefined,
         undefined,
-        originalUserMessage
+        originalUserMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });

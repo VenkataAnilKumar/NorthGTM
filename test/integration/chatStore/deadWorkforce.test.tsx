@@ -151,7 +151,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         undefined,
         undefined,
         undefined,
-        userMessage
+        userMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
 
       //Rerender to get the latest chatStore
@@ -300,7 +304,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         undefined,
         undefined,
         undefined,
-        userMessage
+        userMessage,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -387,7 +395,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         undefined,
         undefined,
         undefined,
-        'Test manual events'
+        'Test manual events',
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -551,7 +563,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         undefined,
         undefined,
         undefined,
-        userMessage1
+        userMessage1,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
@@ -653,7 +669,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         undefined,
         undefined,
         undefined,
-        userMessage2
+        userMessage2,
+        undefined,
+        undefined,
+        // startTask needs the Session explicitly; use the active one.
+        useProjectStore.getState().activeProjectId ?? undefined
       );
       rerender();
     });
