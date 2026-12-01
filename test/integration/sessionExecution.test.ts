@@ -156,7 +156,19 @@ beforeAll(async () => {
   });
   createInterface({ input: child.stdout }).on('line', (line) => {
     if (!line.startsWith('@IPC ')) return;
-    const value = JSON.parse(line.slice(5));
+    let value: { id: number; result?: unknown; error?: string };
+    try {
+      value = JSON.parse(line.slice(5));
+    } catch (error) {
+      // A corrupted line cannot be matched to its call: fail every pending
+      // call now rather than letting the test hang until its timeout.
+      const failure = new Error(
+        `Unreadable IPC line (${line.length} chars): ${String(error)}`
+      );
+      waiting.forEach((pending) => pending.reject(failure));
+      waiting.clear();
+      return;
+    }
     const pending = waiting.get(value.id);
     waiting.delete(value.id);
     if (value.error)

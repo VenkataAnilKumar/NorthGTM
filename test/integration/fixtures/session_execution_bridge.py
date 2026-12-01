@@ -30,6 +30,22 @@ import tempfile
 from urllib.parse import urlsplit
 
 
+def emit(message):
+    """Write one IPC line to the real stdout, completely.
+
+    With buffered text writes (sys.__stdout__.write + flush), large replies
+    in Git-backed Spaces were intermittently cut off: the next IPC line was
+    appended to a truncated one, the harness could not parse it, and the
+    awaiting test hung until its timeout. Write the raw bytes, in blocking
+    mode, until the whole line is out.
+    """
+    fd = sys.__stdout__.fileno()
+    os.set_blocking(fd, True)
+    view = memoryview(("@IPC " + json.dumps(message) + "\n").encode())
+    while view:
+        view = view[os.write(fd, view) :]
+
+
 async def main():
     with tempfile.TemporaryDirectory(prefix="northgtm-c6-ipc-") as temporary:
         root = Path(temporary)
@@ -237,8 +253,7 @@ async def main():
 
                         traceback.print_exc(file=sys.stderr)
                         message = {"id": value["id"], "error": str(error)}
-                    sys.__stdout__.write("@IPC " + json.dumps(message) + "\n")
-                    sys.__stdout__.flush()
+                    emit(message)
             finally:
                 for gate in gates.values():
                     gate.set()
