@@ -502,10 +502,10 @@ function AccountsView() {
               <TableHead>Account</TableHead>
               <TableHead>Fit</TableHead>
               <TableHead>Latest signal</TableHead>
-              <TableHead className="w-64">
+              <TableHead className="w-60">
                 <AgentColumnHead name="Research" version="v5" />
               </TableHead>
-              <TableHead className="w-72">
+              <TableHead className="w-64">
                 <AgentColumnHead name="First line" version="v3" />
               </TableHead>
               <TableHead>Stage</TableHead>
@@ -525,7 +525,7 @@ function AccountsView() {
                     <Muted>{r.domain}</Muted>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   <div className="flex flex-col items-start gap-ds-2">
                     <Pill
                       text={`${r.fit}`}
@@ -540,7 +540,7 @@ function AccountsView() {
                     <Muted>{r.fitWhy}</Muted>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   <div className="flex flex-col items-start gap-ds-2">
                     <Pill text={r.signal} tone="information" icon={Radio} />
                     <Muted>{r.signalAge} ago</Muted>
@@ -552,7 +552,7 @@ function AccountsView() {
                 <TableCell>
                   <AgentCellView cell={r.firstLine} />
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   <Pill text={r.stage.text} tone={r.stage.tone} />
                 </TableCell>
               </TableRow>
