@@ -203,16 +203,22 @@ describe('Installation Store', () => {
         await result.current.performInstallation();
       });
 
-      // Wait for the mocked installation to complete
+      // Installed tools wait for the backend before the setup completes.
       await vi.waitFor(
         () => {
-          expect(result.current.state).toBe('completed');
+          expect(result.current.state).toBe('waiting-backend');
         },
         { timeout: 1000 }
       );
-
+      expect(result.current.isBackendReady).toBe(false);
       expect(electronAPI.checkAndInstallDepsOnUpdate).toHaveBeenCalled();
-      expect(mockSetInitState).toHaveBeenCalledWith('done');
+
+      // useInstallationSetup confirms readiness through setSuccess().
+      act(() => {
+        result.current.setSuccess();
+      });
+      expect(result.current.state).toBe('completed');
+      expect(result.current.isBackendReady).toBe(true);
     });
 
     it('should handle installation failure', async () => {
@@ -246,7 +252,7 @@ describe('Installation Store', () => {
 
       await vi.waitFor(
         () => {
-          expect(result.current.state).toBe('completed');
+          expect(result.current.state).toBe('waiting-backend');
         },
         { timeout: 1000 }
       );
@@ -442,14 +448,21 @@ describe('Installation Store', () => {
 
       await vi.waitFor(
         () => {
-          expect(result.current.state).toBe('completed');
+          expect(result.current.state).toBe('waiting-backend');
         },
         { timeout: 1000 }
       );
+      act(() => {
+        result.current.setSuccess();
+      });
 
-      // Should have progressed through: idle -> installing -> completed
-      expect(states).toContain('installing');
-      expect(states).toContain('completed');
+      // idle -> installing -> waiting-backend -> completed (backend ready)
+      expect(states).toEqual(
+        expect.arrayContaining(['installing', 'waiting-backend', 'completed'])
+      );
+      expect(states.indexOf('waiting-backend')).toBeLessThan(
+        states.indexOf('completed')
+      );
     });
   });
 });

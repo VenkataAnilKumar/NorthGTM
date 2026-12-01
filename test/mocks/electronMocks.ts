@@ -45,6 +45,8 @@ export interface MockedElectronAPI {
   onInstallDependenciesStart: ReturnType<typeof vi.fn>;
   onInstallDependenciesLog: ReturnType<typeof vi.fn>;
   onInstallDependenciesComplete: ReturnType<typeof vi.fn>;
+  onBackendReady: ReturnType<typeof vi.fn>;
+  getBackendPort: ReturnType<typeof vi.fn>;
   removeAllListeners: ReturnType<typeof vi.fn>;
 
   // EnvUtil mock functions
@@ -249,6 +251,10 @@ export function createElectronAPIMock(): MockedElectronAPI {
           installCompleteListeners.push(callback);
         }
       ),
+
+    // Backend readiness: tests drive it explicitly; nothing fires by default.
+    onBackendReady: vi.fn(),
+    getBackendPort: vi.fn().mockResolvedValue(null),
 
     removeAllListeners: vi.fn().mockImplementation(() => {
       installStartListeners.length = 0;

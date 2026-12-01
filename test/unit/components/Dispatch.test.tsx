@@ -91,7 +91,8 @@ describe('WorkspaceDispatch', () => {
           sessionId: 'rc-1',
           url: 'https://example.test/rc-1',
           title: 'Research',
-          expiresAt: '2026-10-29T10:00:00.000Z',
+          // Relative to now so the link is still active whenever this runs.
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
         },
       ],
       remoteControlLogs: [

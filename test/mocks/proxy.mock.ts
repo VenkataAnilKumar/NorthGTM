@@ -26,11 +26,11 @@ const mockImplementation = {
   getBaseURL: vi.fn(() => Promise.resolve('http://localhost:8000')),
   proxyFetchPost: vi.fn((url, _data) => {
     // Mock history creation
-    if (url.includes('/api/chat/history')) {
+    if (url.includes('/chat/history')) {
       return Promise.resolve({ id: 'history-' + Date.now() });
     }
     // Mock provider info
-    if (url.includes('/api/providers')) {
+    if (url.includes('/providers')) {
       return Promise.resolve({ items: [] });
     }
     return Promise.resolve({});
@@ -38,18 +38,18 @@ const mockImplementation = {
   proxyFetchPut: vi.fn(() => Promise.resolve({ success: true })),
   proxyFetchGet: vi.fn((url, _params) => {
     // Mock user key
-    if (url.includes('/api/user/key')) {
+    if (url.includes('/user/key')) {
       return Promise.resolve({
         value: 'test-api-key',
         api_url: 'https://api.openai.com',
       });
     }
     // Mock providers
-    if (url.includes('/api/providers')) {
+    if (url.includes('/providers')) {
       return Promise.resolve({ items: [] });
     }
     // Mock privacy settings
-    if (url.includes('/api/user/privacy')) {
+    if (url.includes('/user/privacy')) {
       return Promise.resolve({
         dataCollection: true,
         analytics: true,
@@ -57,17 +57,56 @@ const mockImplementation = {
       });
     }
     // Mock configs
-    if (url.includes('/api/configs')) {
+    if (url.includes('/configs')) {
       return Promise.resolve([]);
     }
     // Mock snapshots - return empty array to prevent the error
-    if (url.includes('/api/chat/snapshots')) {
+    if (url.includes('/chat/snapshots')) {
       return Promise.resolve([]);
     }
     return Promise.resolve({});
   }),
   uploadFile: vi.fn(),
   fetchDelete: vi.fn(),
+  // Brain reads made while admitting a run: capability probe and per-Project
+  // execution route. These fixtures use the legacy (non-durable) route.
+  fetchGet: vi.fn((url: string) => {
+    if (url === '/executions/capabilities') {
+      return Promise.resolve({ local_single_session: false });
+    }
+    if (url.endsWith('/execution-route')) {
+      return Promise.resolve({
+        project_id: decodeURIComponent(url.split('/')[2]),
+        route: 'legacy',
+      });
+    }
+    return Promise.resolve({});
+  }),
+  waitForBackendReady: vi.fn(() => Promise.resolve(true)),
+  // Mirrors the real transport: resolve the URL, then hand the stream to
+  // fetchEventSource (mocked by sse.mock).
+  sseTransport: vi.fn(async (options: any) => {
+    const { fetchEventSource } = await import('@microsoft/fetch-event-source');
+    const url = /^https?:\/\//.test(options.url)
+      ? options.url
+      : `http://localhost:8000${options.url}`;
+    await fetchEventSource(url, {
+      method: options.method || 'POST',
+      signal: options.signal,
+      body:
+        typeof options.body === 'string'
+          ? options.body
+          : options.body
+            ? JSON.stringify(options.body)
+            : undefined,
+      onmessage: (event: any) => {
+        if (!options.signal?.aborted) return options.onmessage(event);
+      },
+      onopen: async (response: any) => options.onopen?.(response),
+      onerror: (error: any) => options.onerror?.(error),
+      onclose: () => options.onclose?.(),
+    } as any);
+  }),
 };
 
 // Mock both relative and alias paths

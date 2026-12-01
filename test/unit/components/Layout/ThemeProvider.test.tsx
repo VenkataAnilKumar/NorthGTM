@@ -15,6 +15,9 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Load i18n first, as main.tsx does: authStore -> ... -> i18n is a cycle
+// that only resolves when i18n starts it.
+import '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 
 import { ThemeProvider } from '@/components/Layout/ThemeProvider';

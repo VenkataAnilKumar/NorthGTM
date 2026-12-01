@@ -254,8 +254,15 @@ describe('Installation Flow Examples', () => {
         await result.current.performInstallation();
       });
 
-      // Should complete successfully
-      await waitForInstallationState(() => result.current, 'completed', 1000);
+      // Tools install, then setup waits for the backend to report ready.
+      await waitForInstallationState(
+        () => result.current,
+        'waiting-backend',
+        1000
+      );
+      act(() => {
+        result.current.setSuccess();
+      });
       expect(result.current.state).toBe('completed');
     });
 

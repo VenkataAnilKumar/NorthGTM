@@ -189,7 +189,18 @@ describe('Integration Test: Case 1 - New Project', () => {
       });
 
       // Step 4: Start task
-      await chatStore.getState().startTask(taskId);
+      await chatStore
+        .getState()
+        .startTask(
+          taskId,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          projectId
+        );
 
       // Wait for historyId to be set
       await waitFor(
@@ -268,13 +279,17 @@ describe('Integration Test: Case 1 - New Project', () => {
           undefined,
           undefined,
           undefined,
-          userMessage
+          userMessage,
+          undefined,
+          undefined,
+          projectId
         );
 
-      // IMPORTANT: Get the NEW active chatStore after startTask creates it
+      // Each Session keeps one primary chatStore; the new turn is a task in it.
       const newChatStore = result.current.getActiveChatStore();
       expect(newChatStore).toBeDefined();
-      expect(newChatStore).not.toBe(chatStore); // Should be a different instance
+      expect(newChatStore).toBe(chatStore);
+      expect(result.current.getAllChatStores(projectId)).toHaveLength(1);
 
       let taskId = newChatStore?.getState().activeTaskId!;
       const task = newChatStore?.getState().tasks[taskId];
@@ -301,23 +316,21 @@ describe('Integration Test: Case 1 - New Project', () => {
     });
   });
 
-  it('should not create new project if empty project exists (optimization)', () => {
+  it('creates a fresh project even when an empty one exists', () => {
     const { result } = renderHook(() => useProjectStore());
 
     act(() => {
-      // Create first empty project
+      // An explicit "New session" never silently refocuses an empty one.
       const projectId1 = result.current.createProject('First Project');
-
-      // Before adding any messages, create another project
-      // Should reuse the empty project
       const projectId2 = result.current.createProject('Second Project');
 
-      // Should reuse the same project ID
-      expect(projectId2).toBe(projectId1);
-
-      // Project should be updated with new name
-      const project = result.current.getProjectById(projectId2);
-      expect(project?.name).toBe('Second Project');
+      expect(projectId2).not.toBe(projectId1);
+      expect(result.current.getProjectById(projectId1)?.name).toBe(
+        'First Project'
+      );
+      expect(result.current.getProjectById(projectId2)?.name).toBe(
+        'Second Project'
+      );
     });
   });
 
@@ -401,8 +414,8 @@ describe('Integration Test: Case 1 - New Project', () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         }
 
-        // Only first should be created, rest reuse until messages added
-        expect(new Set(projectIds).size).toBeLessThanOrEqual(1);
+        // Every explicit creation yields its own project.
+        expect(new Set(projectIds).size).toBe(5);
       });
     });
   });

@@ -23,9 +23,23 @@ import {
   type MockedElectronAPI,
 } from '../../mocks/electronMocks';
 
+// The hook reads Electron through useHost(); serve the window mocks that
+// setupElectronMocks() installs, as the desktop HostProvider would.
+vi.mock('@/host', () => ({
+  useHost: () => ({
+    electronAPI: (window as any).electronAPI,
+    ipcRenderer: (window as any).ipcRenderer,
+  }),
+}));
+
 // Mock the stores
 vi.mock('../../../src/store/installationStore');
-vi.mock('../../../src/store/authStore');
+// i18n reads getAuthStore() at import, so the auto-mock needs a real value.
+vi.mock('../../../src/store/authStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../src/store/authStore')>()),
+  useAuthStore: vi.fn(),
+  getAuthStore: vi.fn(() => ({ language: 'system' })),
+}));
 
 describe('useInstallationSetup Hook', () => {
   let electronAPI: MockedElectronAPI;
@@ -43,12 +57,19 @@ describe('useInstallationSetup Hook', () => {
       addLog: vi.fn(),
       setSuccess: vi.fn(),
       setError: vi.fn(),
+      performInstallation: vi.fn(),
+      setBackendError: vi.fn(),
+      setWaitingBackend: vi.fn(),
+      needsBackendRestart: false,
+      setNeedsBackendRestart: vi.fn(),
     };
 
     // Mock auth store
     mockAuthStore = {
       initState: 'done',
       setInitState: vi.fn(),
+      email: null,
+      user_id: null,
     };
 
     // Set up mock implementations
@@ -60,6 +81,8 @@ describe('useInstallationSetup Hook', () => {
     });
 
     vi.mocked(useAuthStore).mockReturnValue(mockAuthStore);
+    (useAuthStore as unknown as { getState: () => unknown }).getState = () =>
+      mockAuthStore;
 
     // Mock console.log to avoid noise in tests
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -174,6 +197,16 @@ describe('useInstallationSetup Hook', () => {
         completeCallback(completeData);
       });
 
+      // Installed tools alone do not finish setup: the backend must be ready.
+      expect(mockInstallationStore.setSuccess).not.toHaveBeenCalled();
+      expect(mockAuthStore.setInitState).not.toHaveBeenCalledWith('done');
+
+      const backendReadyCallback =
+        electronAPI.onBackendReady.mock.calls[0][0];
+      act(() => {
+        backendReadyCallback({ success: true, port: 5001 });
+      });
+
       expect(mockInstallationStore.setSuccess).toHaveBeenCalled();
       expect(mockAuthStore.setInitState).toHaveBeenCalledWith('done');
     });
@@ -207,8 +240,9 @@ describe('useInstallationSetup Hook', () => {
         completeCallback(completeData);
       });
 
+      // Falls back to the localized "installation failed" message.
       expect(mockInstallationStore.setError).toHaveBeenCalledWith(
-        'Installation failed'
+        'Installation Failed'
       );
     });
   });
@@ -302,8 +336,16 @@ describe('useInstallationSetup Hook', () => {
       // Should receive logs and completion
       await vi.waitFor(() => {
         expect(mockInstallationStore.addLog).toHaveBeenCalled();
-        expect(mockInstallationStore.setSuccess).toHaveBeenCalled();
       });
+
+      // Setup succeeds once the backend reports ready.
+      act(() => {
+        electronAPI.onBackendReady.mock.calls[0][0]({
+          success: true,
+          port: 5001,
+        });
+      });
+      expect(mockInstallationStore.setSuccess).toHaveBeenCalled();
     });
   });
 
@@ -387,8 +429,23 @@ describe('useInstallationSetup Hook', () => {
       });
     });
 
-    it('should not set carousel state if initState is not done', async () => {
+    it('keeps the onboarding carousel while tools are missing', async () => {
       mockAuthStore.initState = 'loading';
+
+      window.ipcRenderer.invoke = vi.fn().mockResolvedValue({
+        success: true,
+        isInstalled: false,
+      });
+
+      renderHook(() => useInstallationSetup());
+
+      await vi.waitFor(() => {
+        expect(mockAuthStore.setInitState).toHaveBeenCalledWith('carousel');
+      });
+    });
+
+    it('does not reopen the carousel once onboarding is done', async () => {
+      mockAuthStore.initState = 'done';
 
       window.ipcRenderer.invoke = vi.fn().mockResolvedValue({
         success: true,
@@ -403,7 +460,6 @@ describe('useInstallationSetup Hook', () => {
         );
       });
 
-      // Should not call setInitState because initState is not 'done'
       expect(mockAuthStore.setInitState).not.toHaveBeenCalledWith('carousel');
     });
   });

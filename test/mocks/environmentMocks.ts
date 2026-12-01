@@ -512,6 +512,11 @@ export function createProcessUtilsMock() {
     cleanupOldVenvs: vi.fn(),
     isBinaryExists: vi.fn(),
     getUvEnv: vi.fn(),
+    getPrebuiltPythonDir: vi.fn(),
+    getPrebuiltTerminalVenvPath: vi.fn(),
+    getTerminalVenvPath: vi.fn(),
+    getVenvPythonPath: vi.fn(),
+    TERMINAL_BASE_PACKAGES: ['pandas', 'numpy', 'requests'],
     mockState: {} as MockEnvironmentState,
 
     setup: (mockState: MockEnvironmentState) => {
@@ -567,6 +572,18 @@ export function createProcessUtilsMock() {
       utilsMock.getVenvPath.mockImplementation((version: string) => {
         return `${mockState.system.homedir}/.northgtm/venvs/backend-${version}`;
       });
+
+      // No prebuilt runtimes in the mock environment (unpackaged app).
+      utilsMock.getPrebuiltPythonDir.mockReturnValue(null);
+      utilsMock.getPrebuiltTerminalVenvPath.mockReturnValue(null);
+      utilsMock.getTerminalVenvPath.mockImplementation((version: string) => {
+        return `${mockState.system.homedir}/.northgtm/venvs/terminal_base-${version}`;
+      });
+      utilsMock.getVenvPythonPath.mockImplementation((venvPath: string) =>
+        mockState.system.platform === 'win32'
+          ? `${venvPath}/Scripts/python.exe`
+          : `${venvPath}/bin/python`
+      );
 
       utilsMock.getVenvsBaseDir.mockReturnValue(
         `${mockState.system.homedir}/.northgtm/venvs`

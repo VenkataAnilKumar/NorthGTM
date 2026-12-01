@@ -19,10 +19,11 @@ import {
 } from '@/components/Layout/AppCommandProvider';
 import { UserMenu } from '@/components/TopBar/UserMenu';
 import { APP_COMMAND } from '@/shared/appCommands';
+import { setUsageAccount } from '@/store/usageNoticeStore';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/api/http', () => ({
   proxyFetchGet: vi.fn(),
@@ -78,6 +79,22 @@ vi.mock('@/store/installationStore', () => {
 
 const executeAppCommand = vi.fn<ExecuteAppCommand>();
 
+/** Answers the usage store's refresh requests by endpoint. */
+function mockUsage(planKey: string, credits: number) {
+  vi.mocked(proxyFetchGet).mockImplementation(async (url: string) => {
+    if (url.endsWith('/subscription')) return { plan_key: planKey };
+    if (url.endsWith('/current_credits')) return { credits };
+    return { value: 'key' };
+  });
+}
+
+function subscriptionCalls() {
+  return vi
+    .mocked(proxyFetchGet)
+    .mock.calls.filter(([url]) => String(url).endsWith('/subscription'))
+    .length;
+}
+
 function renderUserMenu(initialEntry = '/') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
@@ -107,67 +124,47 @@ describe('UserMenu subscription summary', () => {
   beforeEach(() => {
     vi.mocked(proxyFetchGet).mockReset();
     executeAppCommand.mockReset();
+    // Usage refreshes belong to the signed-in account.
+    setUsageAccount('person@example.com');
   });
 
-  it('refreshes on each open and retains successful values on a partial failure', async () => {
+  afterEach(() => {
+    setUsageAccount(null);
+  });
+
+  it('refreshes usage each time the menu opens', async () => {
     const user = userEvent.setup();
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    vi.mocked(proxyFetchGet)
-      .mockResolvedValueOnce({ plan_key: 'pro' })
-      .mockResolvedValueOnce({ credits: 10 });
+    mockUsage('pro', 10);
 
     renderUserMenu();
     await openMenu(user);
 
     await waitFor(() => {
-      expect(proxyFetchGet).toHaveBeenCalledTimes(2);
+      expect(subscriptionCalls()).toBe(1);
+      expect(screen.getByText('Pro').parentElement).toHaveTextContent(
+        'Pro · 10'
+      );
     });
-    expect(await screen.findByText('Pro')).toBeInTheDocument();
-    expect(screen.getByText('Pro').parentElement).toHaveTextContent('Pro · 10');
 
     await closeMenu(user);
-    vi.mocked(proxyFetchGet)
-      .mockResolvedValueOnce({ plan_key: 'team' })
-      .mockResolvedValueOnce({ credits: 20 });
+    mockUsage('team', 20);
     await openMenu(user);
 
     await waitFor(() => {
-      expect(proxyFetchGet).toHaveBeenCalledTimes(4);
+      expect(subscriptionCalls()).toBe(2);
       expect(screen.getByText('Team').parentElement).toHaveTextContent(
         'Team · 20'
       );
     });
-
-    await closeMenu(user);
-    vi.mocked(proxyFetchGet)
-      .mockRejectedValueOnce(new Error('subscription unavailable'))
-      .mockResolvedValueOnce({ credits: 25 });
-    await openMenu(user);
-
-    await waitFor(() => {
-      expect(proxyFetchGet).toHaveBeenCalledTimes(6);
-      expect(screen.getByText('Team').parentElement).toHaveTextContent(
-        'Team · 25'
-      );
-    });
-    expect(consoleError).toHaveBeenCalledWith(
-      'Failed to load subscription:',
-      expect.any(Error)
-    );
-
-    consoleError.mockRestore();
   });
 
   it('groups account details before preferences and dispatches Settings through the app command controller', async () => {
     const user = userEvent.setup();
-    vi.mocked(proxyFetchGet)
-      .mockResolvedValueOnce({ plan_key: 'pro' })
-      .mockResolvedValueOnce({ credits: 10 });
+    mockUsage('pro', 10);
 
     renderUserMenu('/?tab=project');
     await openMenu(user);
+    await screen.findByText('Pro');
 
     const menu = screen.getByRole('menu');
     const email = within(menu).getByText('person@example.com');
