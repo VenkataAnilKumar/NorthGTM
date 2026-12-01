@@ -322,7 +322,7 @@
   "back-to-agent-details": "Zurück zur Agenten-Einzelansicht.",
   "backend-not-ready": "❌ Der Hintergrunddienst ist nicht bereit. Warte einen Moment und versuche es noch einmal oder starte die Anwendung, wenn das Problem fortgesetzt wird.",
   "browser-agent": "Browser-Agent",
-  "camel-agent": "CAMEL-Agent.",
+  "camel-agent": "Einzelagent",
   "cancel-task-failed": "Die Aufgabe konnte nicht storniert werden.",
   "cloud-model-key-failed": "Kann keine Cloud-Modell-Schlüssel erhalten. Überprüfen Sie Ihre Kontoeinstellungen oder Modell-Einstellungen.",
   "cloud-model-switched": "Das Modell {{requestedModel}} ist nicht mehr verfügbar; verwendet stattdessen {{fallbackModel}}.",

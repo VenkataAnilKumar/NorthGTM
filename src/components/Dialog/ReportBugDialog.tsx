@@ -308,12 +308,12 @@ export default function ReportBugDialog({
                   <div className="flex min-w-0 flex-col">
                     <span className="text-ds-text-base font-medium text-ds-ink-default-default">
                       {t('layout.support-camel-log', {
-                        defaultValue: 'Camel log',
+                        defaultValue: 'Agent log',
                       })}
                     </span>
                     <span className="text-ds-text-meta text-ds-ink-subtle-default">
                       {t('layout.support-camel-log-desc', {
-                        defaultValue: 'Agent task logs (CAMEL backend)',
+                        defaultValue: 'Agent task logs',
                       })}
                     </span>
                   </div>
@@ -324,7 +324,7 @@ export default function ReportBugDialog({
                     onClick={() => void handleDownloadLog('camel')}
                     disabled={exportingLog !== null || !email}
                     aria-label={t('layout.support-camel-log', {
-                      defaultValue: 'Camel log',
+                      defaultValue: 'Agent log',
                     })}
                   >
                     {exportingLog === 'camel' ? (

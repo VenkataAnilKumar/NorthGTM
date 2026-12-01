@@ -323,7 +323,7 @@
   "back-to-agent-details": "Torna alle informazioni dell'agente",
   "backend-not-ready": "❌ Servizio di backend non pronto. Attendere un attimo e provare nuovamente, o riavviare l'applicazione se il problema persiste.",
   "browser-agent": "Agente browser",
-  "camel-agent": "Agente CAMEL",
+  "camel-agent": "Agente singolo",
   "cancel-task-failed": "Impossibile cancellare attività",
   "cloud-model-key-failed": "Impossibile ottenere la chiave del modello cloud. Verifica il tuo account o le impostazioni del modello.",
   "cloud-model-switched": "Il modello cloud {{requestedModel}} non è più disponibile; passato a {{fallbackModel}}.",

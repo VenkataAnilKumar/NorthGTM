@@ -321,7 +321,7 @@
   "back-to-agent-details": "エージェントの詳細に戻る",
   "backend-not-ready": "❌ バックエンドサービスの準備ができていません。少し待ってから再試行してください。問題が続く場合はアプリを再起動してください。",
   "browser-agent": "ブラウザーエージェント",
-  "camel-agent": "CAMEL エージェント",
+  "camel-agent": "シングルエージェント",
   "cancel-task-failed": "タスクをキャンセルできませんでした",
   "cloud-model-key-failed": "クラウドモデルのキーを取得できませんでした。アカウントまたはモデル設定を確認してください。",
   "cloud-model-switched": "モデル {{requestedModel}} は利用できないため、{{fallbackModel}} に切り替えました。",

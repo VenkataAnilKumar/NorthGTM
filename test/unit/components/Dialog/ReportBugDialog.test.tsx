@@ -126,7 +126,7 @@ describe('ReportBugDialog', () => {
     expect(mockElectronAPI.exportCamelLog).not.toHaveBeenCalled();
   });
 
-  it('downloads the Camel log with the signed-in email', async () => {
+  it('downloads the agent log with the signed-in email', async () => {
     mockElectronAPI.exportCamelLog.mockResolvedValueOnce({
       success: true,
       savedPath: '/tmp/northgtm-camel-logs.zip',
@@ -134,7 +134,7 @@ describe('ReportBugDialog', () => {
 
     render(<ReportBugDialog open onOpenChange={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Camel log' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Agent log' }));
 
     await waitFor(() => {
       expect(mockElectronAPI.exportCamelLog).toHaveBeenCalledWith(
@@ -148,7 +148,7 @@ describe('ReportBugDialog', () => {
     expect(mockElectronAPI.exportLog).not.toHaveBeenCalled();
   });
 
-  it('reports when no Camel logs exist yet', async () => {
+  it('reports when no agent logs exist yet', async () => {
     mockElectronAPI.exportCamelLog.mockResolvedValueOnce({
       success: false,
       error: 'no log file',
@@ -156,7 +156,7 @@ describe('ReportBugDialog', () => {
 
     render(<ReportBugDialog open onOpenChange={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Camel log' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Agent log' }));
 
     await waitFor(() => {
       expect(mockToast.error).toHaveBeenCalled();

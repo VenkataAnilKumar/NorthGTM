@@ -326,7 +326,7 @@
   "back-to-agent-details": "العودة إلى تفاصيل الوكيل",
   "backend-not-ready": "❌ خدمة الواجهة الخلفية غير جاهزة. انتظر قليلًا ثم حاول مرة أخرى، أو أعد تشغيل التطبيق إذا استمرت المشكلة.",
   "browser-agent": "وكيل المتصفح",
-  "camel-agent": "وكيل CAMEL",
+  "camel-agent": "وكيل واحد",
   "cancel-task-failed": "تعذّر إلغاء المهمة",
   "cloud-model-key-failed": "تعذّر الحصول على مفتاح النموذج السحابي. تحقّق من حسابك أو إعدادات النموذج.",
   "cloud-model-switched": "لم يعد النموذج {{requestedModel}} متاحًا؛ تم التبديل إلى {{fallbackModel}}.",

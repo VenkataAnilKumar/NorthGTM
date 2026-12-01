@@ -1,26 +1,30 @@
-# Host 抽象层
+# Host abstraction layer
 
-统一桌面（Electron）与 Web 的能力注入，避免在业务代码中显式判断运行环境。
+Injects desktop (Electron) and web capabilities through one interface, so
+feature code never checks which runtime it is in.
 
-## 使用方式
+## Usage
 
 ```tsx
 import { useHost } from '@/host';
 
 function MyComponent() {
   const host = useHost();
-  // host.electronAPI / host.ipcRenderer 在 Web 下为 null
+  // host.electronAPI and host.ipcRenderer are null on the web
   if (host?.electronAPI?.someMethod) {
     host.electronAPI.someMethod();
   }
 }
 ```
 
-## 初始化
+## Initialization
 
-`main.tsx` 中通过 `createHost()` 创建 host，由 `HostProvider` 注入。`createHost()` 是唯一读取 `window` 的地方。
+`main.tsx` creates the host with `createHost()` and provides it through
+`HostProvider`. `createHost()` is the only place that reads `window`.
 
-## 后续扩展
+## Future extensions
 
-- 桌面端若用其他技术栈（Tauri、原生等）重构，只需提供新的 host 实现
-- CLI、Browser Extension 等可复用同一套 React 组件，注入不同的 host
+- If the desktop app moves to another stack (Tauri, native, and so on), only a
+  new host implementation is needed.
+- A CLI, browser extension, or similar can reuse the same React components with
+  a different host injected.

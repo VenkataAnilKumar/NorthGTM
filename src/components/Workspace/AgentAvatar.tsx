@@ -107,6 +107,7 @@ export function resolveAgentAvatarKind(
   const hasIdentity = (...values: string[]) =>
     identities.some((identity) => values.includes(identity));
 
+  // `camelagent` matches the single-agent name stored by older sessions.
   if (hasIdentity('singleagent', 'camelagent')) return 'single';
   if (hasIdentity('developeragent', 'terminalagent')) return 'developer';
   if (hasIdentity('browseragent')) return 'browser';
