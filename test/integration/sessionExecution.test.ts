@@ -241,9 +241,13 @@ describe('production TS transport → real Python ASGI execution', () => {
       );
       // Lost response reuses both the Session and request, resolving GET before retry.
       loseAcknowledgement = true;
-      await expect(submitWorkspaceSessionDraft(a)).rejects.toThrow(
-        'lost acknowledgement'
-      );
+      // The transport reports it as Brain unreachable, keeping the cause.
+      await expect(submitWorkspaceSessionDraft(a)).rejects.toMatchObject({
+        message: 'Brain is unreachable',
+        cause: expect.objectContaining({
+          message: 'Synthetic lost acknowledgement',
+        }),
+      });
       const beforeRetry = calls.length;
       await submitWorkspaceSessionDraft(a);
       expect(
