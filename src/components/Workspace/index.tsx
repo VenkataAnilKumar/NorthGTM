@@ -705,6 +705,7 @@ export default function Workspace({
     (s) => s.openBrowserPreview
   );
   const openUseCases = useCallback(() => {
+    if (!USE_CASES_URL) return;
     if (sessionPane) {
       openBrowserPreview(USE_CASES_URL);
       return;
@@ -839,7 +840,7 @@ export default function Workspace({
                 <div className="mt-ds-32 w-full">
                   <UseCaseCards
                     onSelectPrompt={applyUseCasePrompt}
-                    onViewMore={openUseCases}
+                    onViewMore={USE_CASES_URL ? openUseCases : undefined}
                   />
                 </div>
               ) : null}

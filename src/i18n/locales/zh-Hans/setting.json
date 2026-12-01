@@ -103,7 +103,7 @@
   "accent-for-dark": "深色模式",
 
   "data-privacy": "数据隐私",
-  "data-privacy-description": "NorthGTM 基于本地优先原则确保您的隐私。您的数据默认存储在您的设备上。云功能是可选的，仅使用最小的数据来实现功能。详细信息请访问我们的",
+  "data-privacy-description": "NorthGTM 基于本地优先原则确保您的隐私。您的数据默认存储在您的设备上。云功能是可选的，仅使用最小的数据来实现功能。",
   "privacy-policy": "隐私政策",
   "how-we-handle-your-data": "我们如何处理您的数据",
   "we-only-use-the-essential-data-needed-to-run-your-tasks": "我们仅使用运行您的任务所需的关键数据",

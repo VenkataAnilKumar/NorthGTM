@@ -17,7 +17,7 @@ import AlertDialog from '@/components/ui/alertDialog';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { useHost } from '@/host';
-import { SITE_URL } from '@/lib';
+import { HAS_SITE_URL, SITE_URL } from '@/lib';
 import { useSettingsResourceCountsStore } from '@/store/settingsResourceCountsStore';
 import { Cookie, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -373,17 +373,19 @@ export default function Cookies() {
         </SettingsRow>
       </SettingsRowGroup>
 
-      <span className="block w-full text-center text-ds-text-meta text-ds-ink-muted-default">
-        <span>{t('layout.for-more-info')}</span>
-        <a
-          href={`${SITE_URL}/privacy-policy`}
-          target="_blank"
-          className="ml-1 text-ds-text-status-splitting-strong-default underline"
-          rel="noreferrer"
-        >
-          {t('layout.privacy-policy')}
-        </a>
-      </span>
+      {HAS_SITE_URL ? (
+        <span className="block w-full text-center text-ds-text-meta text-ds-ink-muted-default">
+          <span>{t('layout.for-more-info')}</span>
+          <a
+            href={`${SITE_URL}/privacy-policy`}
+            target="_blank"
+            className="ml-1 text-ds-text-status-splitting-strong-default underline"
+            rel="noreferrer"
+          >
+            {t('layout.privacy-policy')}
+          </a>
+        </span>
+      ) : null}
     </SettingsSectionPage>
   );
 }

@@ -99,7 +99,7 @@
   "accent-for-light": "Hellmodus",
   "accent-for-dark": "Dunkelmodus",
   "data-privacy": "Datenschutz",
-  "data-privacy-description": "NorthGTM wird aufgrund eines lokalen-first Ansatzes entwickelt, um Ihre Privatsphäre sicherzustellen. Ihre Daten bleiben standardmäßig auf Ihrem Gerät. Cloud-Funktionen sind optional und nutzen nur das minimale erforderliche Datenverkehr, um zu funktionieren. Für vollständige Informationen besuchen Sie unsere",
+  "data-privacy-description": "NorthGTM wird aufgrund eines lokalen-first Ansatzes entwickelt, um Ihre Privatsphäre sicherzustellen. Ihre Daten bleiben standardmäßig auf Ihrem Gerät. Cloud-Funktionen sind optional und nutzen nur das minimale erforderliche Datenverkehr, um zu funktionieren.",
   "privacy-policy": "Datenschutzrichtlinie",
   "how-we-handle-your-data": "Wie wir Ihre Daten behandeln",
   "we-only-use-the-essential-data-needed-to-run-your-tasks": "Wir verwenden nur die für die Ausführung Ihrer Aufgaben erforderlichen Daten",

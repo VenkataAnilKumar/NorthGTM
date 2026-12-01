@@ -19,6 +19,7 @@ import {
   isCreditRecoveryReason,
   isOwnKeyRecoveryReason,
 } from '@/lib/creditRecovery';
+import { NORTHGTM_NEW_ISSUE_URL } from '@/lib/projectLinks';
 import { trialAwareUsageReason, usageNoticeCopy } from '@/lib/trialQuotaCopy';
 import type { ErrorReason, UsageReason } from '@/lib/usageErrors';
 import i18n from 'i18next';
@@ -191,14 +192,15 @@ export function setUsageAccount(account: string | null) {
   });
 }
 
+/** Support goes through GitHub issues; the project has no support inbox. */
 export function contactSupport() {
-  const url = 'mailto:support@northgtm.ai';
-  const openMailto = createHost().electronAPI?.openMailto;
-  if (openMailto)
-    void openMailto(url).catch(() => {
-      window.location.href = url;
+  const url = NORTHGTM_NEW_ISSUE_URL;
+  const openExternal = createHost().electronAPI?.openExternal;
+  if (openExternal)
+    void openExternal(url).catch(() => {
+      window.open(url, '_blank', 'noopener,noreferrer');
     });
-  else window.location.href = url;
+  else window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 export function acknowledgeUsageNotice() {

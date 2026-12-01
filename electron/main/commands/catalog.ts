@@ -13,4 +13,4 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 export const NORTHGTM_GITHUB_REPOSITORY_URL =
-  'https://github.com/northgtm-ai/northgtm';
+  'https://github.com/VenkataAnilKumar/NorthGTM';

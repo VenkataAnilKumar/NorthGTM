@@ -17,6 +17,7 @@ import {
   recordAppLaunchFailed,
   recordOnboardingStepCompleted,
 } from '@/lib/events/appEvents';
+import { NORTHGTM_NEW_ISSUE_URL } from '@/lib/projectLinks';
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
@@ -237,8 +238,7 @@ export const useInstallationStore = create<InstallationStoreState>()(
         }
 
         if (response.savedPath) {
-          window.location.href =
-            'https://github.com/northgtm-ai/northgtm/issues/new/choose';
+          window.location.href = NORTHGTM_NEW_ISSUE_URL;
           alert('Log saved: ' + response.savedPath);
         }
       } catch (e: any) {

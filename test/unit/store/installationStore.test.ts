@@ -276,7 +276,7 @@ describe('Installation Store', () => {
       expect(electronAPI.exportLog).toHaveBeenCalled();
       expect(alertSpy).toHaveBeenCalledWith('Log saved: /mock/path/to/log.txt');
       expect(window.location.href).toBe(
-        'https://github.com/northgtm-ai/northgtm/issues/new/choose'
+        'https://github.com/VenkataAnilKumar/NorthGTM/issues/new'
       );
 
       // Restore

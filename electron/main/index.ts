@@ -1062,9 +1062,11 @@ if (!app.requestSingleInstanceLock()) {
 // ==================== protocol config ====================
 const setupProtocolHandlers = () => {
   if (process.env.NODE_ENV === 'development') {
-    const isDefault = app.isDefaultProtocolClient('northgtm', process.execPath, [
-      path.resolve(process.argv[1]),
-    ]);
+    const isDefault = app.isDefaultProtocolClient(
+      'northgtm',
+      process.execPath,
+      [path.resolve(process.argv[1])]
+    );
     if (!isDefault) {
       app.setAsDefaultProtocolClient('northgtm', process.execPath, [
         path.resolve(process.argv[1]),
@@ -1169,7 +1171,7 @@ function processQueuedProtocolUrls() {
 }
 
 // ==================== auth callback server ====================
-// Local HTTP server for receiving auth callbacks from external login (northgtm.ai)
+// Local HTTP server for receiving auth callbacks from external login
 // Works in both dev and production mode, avoids northgtm:// protocol issues in dev
 let authCallbackServer: http.Server | null = null;
 let authCallbackPort: number | null = null;

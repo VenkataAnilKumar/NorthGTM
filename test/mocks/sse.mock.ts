@@ -42,7 +42,7 @@ export const createSSESequence = (
   };
 };
 
-// https://github.com/northgtm-ai/northgtm/issues/619 - Two task boxes
+// upstream https://github.com/eigent-ai/eigent/issues/619 - Two task boxes
 export const issue619SseSequence = [
   {
     event: {

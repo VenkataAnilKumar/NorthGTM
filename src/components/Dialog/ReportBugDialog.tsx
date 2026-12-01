@@ -22,14 +22,13 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Textarea } from '@/components/ui/textarea';
 import { useHost } from '@/host';
+import { NORTHGTM_NEW_ISSUE_URL } from '@/lib/projectLinks';
 import { useAuthStore } from '@/store/authStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { Download, ExternalLink, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-const GITHUB_ISSUES_URL = 'https://github.com/northgtm-ai/northgtm/issues/new';
 
 /** Matches `getDiagnosticsInfo` in preload / `ElectronAPI` */
 type DiagnosticsInfo = {
@@ -167,7 +166,7 @@ export default function ReportBugDialog({
     }
 
     const url =
-      GITHUB_ISSUES_URL +
+      NORTHGTM_NEW_ISSUE_URL +
       '?title=' +
       encodeURIComponent(
         t('layout.report-bug-dialog-title', { defaultValue: 'Bug Report' })

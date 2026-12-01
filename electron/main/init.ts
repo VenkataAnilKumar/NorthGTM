@@ -41,7 +41,8 @@ import {
 
 const execAsync = promisify(exec);
 
-const DEFAULT_SERVER_URL = 'https://dev.northgtm.ai';
+// Local-first: the platform server from `server/` (see server/README_EN.md).
+const DEFAULT_SERVER_URL = 'http://localhost:3001';
 // Starts after the backend process is spawned; uv/Python dependency repair runs before this.
 const BACKEND_READY_TIMEOUT_MS = 5 * 60 * 1000;
 const BACKEND_HEALTH_CHECK_INTERVAL_MS = 1000;

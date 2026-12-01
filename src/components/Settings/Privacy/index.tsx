@@ -16,7 +16,7 @@ import { proxyFetchGet, proxyFetchPut } from '@/api/http';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Switch } from '@/components/ui/switch';
-import { SITE_URL } from '@/lib';
+import { HAS_SITE_URL, SITE_URL } from '@/lib';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,16 +54,22 @@ export default function SettingPrivacy() {
           }
           description={
             <>
-              {t('setting.data-privacy-description')}{' '}
-              <a
-                className="text-ds-text-information-strong-default no-underline"
-                href={`${SITE_URL}/privacy-policy`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('setting.privacy-policy')}
-              </a>
-              .
+              {t('setting.data-privacy-description')}
+              {HAS_SITE_URL ? (
+                <>
+                  {' '}
+                  {t('layout.for-more-info')}{' '}
+                  <a
+                    className="text-ds-text-information-strong-default no-underline"
+                    href={`${SITE_URL}/privacy-policy`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('setting.privacy-policy')}
+                  </a>
+                  .
+                </>
+              ) : null}
             </>
           }
           action={

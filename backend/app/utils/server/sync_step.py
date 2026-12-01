@@ -18,7 +18,7 @@ Syncs SSE step data to cloud server when SERVER_URL is configured.
 High-frequency events (decompose_text) are batched to reduce API calls.
 
 Config (~/.northgtm/.env):
-    SERVER_URL=https://dev.northgtm.ai/api/v1
+    SERVER_URL=http://localhost:3001/api/v1
 """
 
 import asyncio

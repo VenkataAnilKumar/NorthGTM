@@ -1255,25 +1255,12 @@ describe('Workspace', () => {
     }
   });
 
-  it('opens all use cases in the Session preview browser', () => {
-    mocks.sessionPane = {
-      projectId: null,
-      previewScopeId: 'new-session-draft',
-    };
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    try {
-      renderWorkspace({ variant: 'new-project', embedded: true });
-      fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+  it('hides "View more" while no use-case website is configured', () => {
+    renderWorkspace({ variant: 'new-project', embedded: true });
 
-      expect(mocks.pageState.openBrowserPreview).toHaveBeenCalledWith(
-        'https://www.northgtm.ai/use-cases',
-        'new-session-draft'
-      );
-      expect(open).not.toHaveBeenCalled();
-    } finally {
-      mocks.sessionPane = undefined;
-      open.mockRestore();
-    }
+    expect(
+      screen.queryByRole('button', { name: 'View more' })
+    ).not.toBeInTheDocument();
   });
 
   it('opens on the composer without a Cowork title row', () => {

@@ -592,7 +592,7 @@ describe('Integration Test: Replay Functionality', () => {
   });
 });
 
-//https://github.com/northgtm-ai/northgtm/issues/619 - Two task boxes
+//upstream https://github.com/eigent-ai/eigent/issues/619 - Two task boxes
 describe('Issue #619 - Duplicate Task Boxes after replay', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -99,7 +99,7 @@
   "accent-for-light": "라이트 모드",
   "accent-for-dark": "다크 모드",
   "data-privacy": "데이터 개인정보 보호",
-  "data-privacy-description": "NorthGTM는 개인정보 보호를 위해 로컬 우선 원칙을 기반으로 구축되었습니다. 기본적으로 데이터는 사용자의 기기에 남아 있습니다. 클라우드 기능은 선택 사항이며 작동에 필요한 최소한의 데이터만 사용합니다. 자세한 내용은 당사의",
+  "data-privacy-description": "NorthGTM는 개인정보 보호를 위해 로컬 우선 원칙을 기반으로 구축되었습니다. 기본적으로 데이터는 사용자의 기기에 남아 있습니다. 클라우드 기능은 선택 사항이며 작동에 필요한 최소한의 데이터만 사용합니다.",
   "privacy-policy": "개인정보 처리방침",
   "how-we-handle-your-data": "데이터 처리 방식",
   "we-only-use-the-essential-data-needed-to-run-your-tasks": "작업 실행에 필요한 필수 데이터만 사용합니다",

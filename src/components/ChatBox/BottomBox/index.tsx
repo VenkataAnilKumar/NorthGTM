@@ -241,7 +241,7 @@ export default function BottomBox({
 }: BottomBoxProps) {
   const { t } = useTranslation();
   const shouldReduceMotion = Boolean(useReducedMotion());
-  const enableQueuedBox = true; //TODO: Fix the reason of queued box disable in https://github.com/northgtm-ai/northgtm/issues/684
+  const enableQueuedBox = true; //TODO: Fix the reason of queued box disable in upstream https://github.com/eigent-ai/eigent/issues/684
   const inputProps: InputboxProps = providedInputProps ?? {};
   const normalizedVariant: BottomBoxVariant =
     variant === 'input' ? { kind: 'input' } : variant;

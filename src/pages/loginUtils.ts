@@ -13,7 +13,8 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 export const DESKTOP_LOGIN_CALLBACK_URL = 'northgtm://auth/callback';
-const DEFAULT_SITE_URL = 'https://www.northgtm.ai';
+// External sign-in needs a hosted site; local mode signs in automatically.
+const DEFAULT_SITE_URL = 'http://localhost:5173';
 const SITE_URL = import.meta.env.VITE_SITE_URL || DEFAULT_SITE_URL;
 
 export function getWebLoginCallbackUrl(origin: string): string {

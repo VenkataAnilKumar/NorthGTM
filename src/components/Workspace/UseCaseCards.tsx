@@ -35,8 +35,11 @@ export function readStarterUseCasesOverride(): 'show' | 'hide' | null {
   }
 }
 
-/** Public catalogue of use cases on the website. */
-export const USE_CASES_URL = 'https://www.northgtm.ai/use-cases';
+/**
+ * Public catalogue of use cases on the website. NorthGTM has no website yet,
+ * so "View more" stays hidden until this is set.
+ */
+export const USE_CASES_URL: string | null = null;
 
 /**
  * Preview tint per card: the agent identity roles (document, browser,
@@ -89,14 +92,17 @@ export const STARTER_USE_CASES: readonly UseCase[] = [
 export interface UseCaseCardsProps {
   /** Puts the use case's prompt in the composer. */
   onSelectPrompt: (prompt: string) => void;
-  /** Shows every use case ({@link USE_CASES_URL}), in the Session's preview. */
-  onViewMore: () => void;
+  /**
+   * Shows every use case ({@link USE_CASES_URL}), in the Session's preview.
+   * Omit to hide "View more".
+   */
+  onViewMore?: () => void;
 }
 
 /**
  * Starter tasks under the new-session composer: three cards that each fill
  * the composer with a ready-made prompt, and "View more" for every use case
- * on northgtm.ai. From 36rem of column width the cards sit in a row with a
+ * on the website when one is configured. From 36rem of column width the cards sit in a row with a
  * preview tile; narrower, they become compact rows of icon and name.
  */
 export function UseCaseCards({
@@ -123,16 +129,18 @@ export function UseCaseCards({
         >
           {t('layout.use-cases-title')}
         </h2>
-        <Button
-          type="button"
-          variant="text"
-          size="sm"
-          data-workspace-use-cases-view-more
-          className="shrink-0"
-          onClick={onViewMore}
-        >
-          {t('layout.use-cases-view-more')}
-        </Button>
+        {onViewMore ? (
+          <Button
+            type="button"
+            variant="text"
+            size="sm"
+            data-workspace-use-cases-view-more
+            className="shrink-0"
+            onClick={onViewMore}
+          >
+            {t('layout.use-cases-view-more')}
+          </Button>
+        ) : null}
       </div>
 
       {/* Narrow column: three compact rows (icon tile + name). From 36rem:

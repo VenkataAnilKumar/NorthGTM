@@ -32,14 +32,14 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   dismiss: vi.fn(),
   get: vi.fn(),
-  openMailto: vi.fn(async () => ({ success: true })),
+  openExternal: vi.fn(async () => ({ success: true })),
 }));
 vi.mock('sonner', () => ({
   toast: { error: mocks.error, dismiss: mocks.dismiss },
 }));
 vi.mock('i18next', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@/host/createHost', () => ({
-  createHost: () => ({ electronAPI: { openMailto: mocks.openMailto } }),
+  createHost: () => ({ electronAPI: { openExternal: mocks.openExternal } }),
 }));
 vi.mock('@/api/http', () => ({ proxyFetchGet: mocks.get }));
 
@@ -240,9 +240,11 @@ describe('account-scoped usage reminders', () => {
     setUsageModelType('cloud');
     expect(mocks.error).toHaveBeenCalledTimes(1);
   });
-  it('opens a support email draft using the desktop bridge', () => {
+  it('opens a GitHub issue using the desktop bridge', () => {
     contactSupport();
-    expect(mocks.openMailto).toHaveBeenCalledWith('mailto:support@northgtm.ai');
+    expect(mocks.openExternal).toHaveBeenCalledWith(
+      'https://github.com/VenkataAnilKumar/NorthGTM/issues/new'
+    );
   });
   it('never dismisses unrelated notifications', () => {
     reportUsageIncident({ reason: 'credits' });

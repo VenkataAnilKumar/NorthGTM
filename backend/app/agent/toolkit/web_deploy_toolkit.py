@@ -30,11 +30,13 @@ class WebDeployToolkit(BaseWebDeployToolkit, AbstractToolkit):
         self,
         api_task_id: str,
         timeout: float | None = None,
-        add_branding_tag: bool = True,
+        # No branding tag or hosted deploy service yet: pages deploy to a
+        # local server unless a remote host is passed explicitly.
+        add_branding_tag: bool = False,
         logo_path: str = "../../../../public/favicon.png",
         tag_text: str = "Created by NorthGTM",
-        tag_url: str = "https://main.northgtm.ai/",
-        remote_server_ip: str | None = "space.northgtm.ai",
+        tag_url: str = "https://github.com/VenkataAnilKumar/NorthGTM",
+        remote_server_ip: str | None = None,
         remote_server_port: int = 8080,
     ):
         self.api_task_id = api_task_id

@@ -39,13 +39,14 @@ const { resolveFiles } = require('electron-updater/out/providers/Provider') as {
   ) => Array<ResolvedUpdateFileInfo>;
 };
 
-export const DEFAULT_CDN_RELEASE_BASE_URL = 'https://cdn.northgtm.ai/releases';
+/**
+ * No release CDN by default; set `NORTHGTM_UPDATER_CDN_BASE_URL` to serve
+ * update files from one instead of GitHub releases.
+ */
+export const DEFAULT_CDN_RELEASE_BASE_URL = '';
 
 export type UpdatePlatformDirectory =
-  | 'mac-arm64'
-  | 'mac-intel'
-  | 'win-x64'
-  | 'linux-x64';
+  'mac-arm64' | 'mac-intel' | 'win-x64' | 'linux-x64';
 
 type GitHubProviderOptions = {
   provider: 'github';

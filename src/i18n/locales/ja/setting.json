@@ -99,7 +99,7 @@
   "accent-for-light": "ライトモード",
   "accent-for-dark": "ダークモード",
   "data-privacy": "データプライバシー",
-  "data-privacy-description": "NorthGTMはプライバシーを確保するためにローカルファーストの原則に基づいて構築されています。デフォルトでは、データはお客様のデバイスに残ります。クラウド機能はオプションであり、機能するために必要な最小限のデータのみを使用します。詳細については、当社の",
+  "data-privacy-description": "NorthGTMはプライバシーを確保するためにローカルファーストの原則に基づいて構築されています。デフォルトでは、データはお客様のデバイスに残ります。クラウド機能はオプションであり、機能するために必要な最小限のデータのみを使用します。",
   "privacy-policy": "プライバシーポリシー",
   "how-we-handle-your-data": "データの取り扱い方法",
   "we-only-use-the-essential-data-needed-to-run-your-tasks": "タスクを実行するために必要な最小限のデータのみを使用します",

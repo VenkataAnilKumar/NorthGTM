@@ -73,8 +73,8 @@
   "publish": [
     {
       "provider": "github",
-      "owner": "northgtm-ai",
-      "repo": "northgtm",
+      "owner": "VenkataAnilKumar",
+      "repo": "NorthGTM",
       "releaseType": "release"
     }
   ],

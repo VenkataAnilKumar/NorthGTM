@@ -23,6 +23,7 @@ import {
 } from '@/hooks/useDesktopUpdater';
 import { useHost } from '@/host';
 import { SITE_URL } from '@/lib';
+import { NORTHGTM_GITHUB_REPOSITORY_URL } from '@/lib/projectLinks';
 import { useAuthStore } from '@/store/authStore';
 import { useDesktopUpdateStore } from '@/store/updateStore';
 import { Download, ExternalLink, RefreshCw, TagIcon } from 'lucide-react';
@@ -54,7 +55,7 @@ export function AboutSettings() {
           size="sm"
           onClick={() =>
             window.open(
-              'https://github.com/northgtm-ai/northgtm',
+              NORTHGTM_GITHUB_REPOSITORY_URL,
               '_blank',
               'noopener,noreferrer'
             )

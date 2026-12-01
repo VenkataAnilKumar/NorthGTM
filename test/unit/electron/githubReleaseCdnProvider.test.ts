@@ -36,26 +36,26 @@ describe('githubReleaseCdnProvider', () => {
 
   it('normalizes the CDN base URL before building versioned release paths', () => {
     expect(
-      normalizeCdnReleaseBaseUrl('https://cdn.northgtm.ai/releases///')
-    ).toBe('https://cdn.northgtm.ai/releases');
+      normalizeCdnReleaseBaseUrl('https://cdn.example.com/releases///')
+    ).toBe('https://cdn.example.com/releases');
   });
 
   it('builds versioned CDN URLs for updater downloads', () => {
     expect(
       buildVersionedReleaseBaseUrl(
-        'https://cdn.northgtm.ai/releases/',
+        'https://cdn.example.com/releases/',
         '1.0.8',
         'mac-arm64'
       )
-    ).toBe('https://cdn.northgtm.ai/releases/v1.0.8/mac-arm64/');
+    ).toBe('https://cdn.example.com/releases/v1.0.8/mac-arm64/');
 
     expect(
       buildVersionedReleaseBaseUrl(
-        'https://cdn.northgtm.ai/releases',
+        'https://cdn.example.com/releases',
         '1.0.8',
         'win-x64'
       )
-    ).toBe('https://cdn.northgtm.ai/releases/v1.0.8/win-x64/');
+    ).toBe('https://cdn.example.com/releases/v1.0.8/win-x64/');
   });
 
   it('maps mac builds to the GitHub release channels used in CI', () => {

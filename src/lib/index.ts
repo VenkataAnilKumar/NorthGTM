@@ -12,8 +12,14 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { NORTHGTM_GITHUB_REPOSITORY_URL } from './projectLinks';
+
+/** Whether a NorthGTM website is configured (`VITE_SITE_URL`). */
+export const HAS_SITE_URL = Boolean(import.meta.env.VITE_SITE_URL);
+
+/** The NorthGTM website, or the GitHub repository until one exists. */
 export const SITE_URL =
-  import.meta.env.VITE_SITE_URL || 'https://www.northgtm.ai';
+  import.meta.env.VITE_SITE_URL || NORTHGTM_GITHUB_REPOSITORY_URL;
 
 export function getProxyBaseURL() {
   const isDev = import.meta.env.DEV;

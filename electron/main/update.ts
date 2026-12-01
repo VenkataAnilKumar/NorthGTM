@@ -77,16 +77,22 @@ export function update(win: Electron.BrowserWindow) {
   const cdnBaseUrl =
     process.env.NORTHGTM_UPDATER_CDN_BASE_URL || DEFAULT_CDN_RELEASE_BASE_URL;
   const channel = getGitHubReleaseChannel(process.platform, process.arch);
-  const feed = {
-    provider: 'custom' as const,
-    updateProvider: GitHubReleaseCdnProvider,
-    owner: 'northgtm-ai',
-    repo: 'northgtm',
+  const release = {
+    owner: 'VenkataAnilKumar',
+    repo: 'NorthGTM',
     releaseType: 'release' as const,
     channel,
-    cdnBaseUrl,
-    platformDir,
   };
+  // Without a release CDN, read update metadata straight from GitHub releases.
+  const feed = cdnBaseUrl
+    ? {
+        provider: 'custom' as const,
+        updateProvider: GitHubReleaseCdnProvider,
+        ...release,
+        cdnBaseUrl,
+        platformDir,
+      }
+    : { provider: 'github' as const, ...release };
 
   autoUpdater.setFeedURL(feed);
   console.log('[AutoUpdater] setFeedURL:', feed);

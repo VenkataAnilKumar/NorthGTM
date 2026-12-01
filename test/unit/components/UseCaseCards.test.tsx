@@ -58,9 +58,11 @@ describe('UseCaseCards', () => {
       <UseCaseCards onSelectPrompt={onSelectPrompt} onViewMore={vi.fn()} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Get to know NorthGTM/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Get to know NorthGTM/ })
+    );
     expect(onSelectPrompt).toHaveBeenCalledWith(
-      expect.stringContaining('www.northgtm.ai')
+      expect.stringContaining('this Space')
     );
     expect(onSelectPrompt.mock.calls[0][0]).toContain('interactive HTML');
   });

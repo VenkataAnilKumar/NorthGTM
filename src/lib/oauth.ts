@@ -14,6 +14,7 @@
 
 import { createHost } from '@/host';
 import { recordPermissionResolved } from '@/lib/events/appEvents';
+import { NORTHGTM_GITHUB_REPOSITORY_URL } from '@/lib/projectLinks';
 
 const EnvOauthInfoMap = {
   notion: 'NOTION_TOKEN',
@@ -23,7 +24,7 @@ const getElectronAPI = () => createHost().electronAPI;
 
 export class OAuth {
   public client_name: string = 'NorthGTM';
-  public client_uri: string = 'https://northgtm.ai/';
+  public client_uri: string = NORTHGTM_GITHUB_REPOSITORY_URL;
   public redirect_uris: string[] = [];
 
   public url: string = '';
@@ -49,8 +50,12 @@ export class OAuth {
 
     this.url = mcp.url;
     this.provider = mcp.provider;
+    // The platform server serves /api/v1/oauth/{provider}/callback.
+    const serverOrigin = String(
+      import.meta.env.VITE_PROXY_URL || 'http://localhost:3001'
+    ).replace(/\/$/, '');
     this.redirect_uris = [
-      `https://dev.northgtm.ai/api/v1/oauth/${this.provider}/callback`,
+      `${serverOrigin}/api/v1/oauth/${this.provider}/callback`,
     ];
     this.authServerUrl = new URL(mcp.url).origin;
     this.resourcePath = mcp?.resourcePath || this.resourcePath;
