@@ -1,0 +1,22 @@
+<svg width="1200" height="24" viewBox="0 0 1200 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <line x1="40" y1="12" x2="576" y2="12" stroke="url(#sep_left)" stroke-width="1"/>
+  <line x1="624" y1="12" x2="1160" y2="12" stroke="url(#sep_right)" stroke-width="1"/>
+  <path d="M600 3L600 12L597.8 9.8L600 3Z" fill="#737373"/>
+  <path d="M609 12L600 12L602.2 9.8L609 12Z" fill="#737373"/>
+  <path d="M600 21L600 12L602.2 14.2L600 21Z" fill="#737373"/>
+  <path d="M591 12L600 12L597.8 14.2L591 12Z" fill="#737373"/>
+  <path d="M600 3L602.2 9.8L600 12L600 3Z" fill="#A3A3A3"/>
+  <path d="M609 12L602.2 14.2L600 12L609 12Z" fill="#A3A3A3"/>
+  <path d="M600 21L597.8 14.2L600 12L600 21Z" fill="#A3A3A3"/>
+  <path d="M591 12L597.8 9.8L600 12L591 12Z" fill="#A3A3A3"/>
+  <defs>
+    <linearGradient id="sep_left" x1="40" y1="12" x2="576" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#888888" stop-opacity="0"/>
+      <stop offset="1" stop-color="#888888" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="sep_right" x1="624" y1="12" x2="1160" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#888888" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#888888" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+</svg>

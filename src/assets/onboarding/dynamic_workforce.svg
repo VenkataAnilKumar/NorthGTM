@@ -1,0 +1,89 @@
+<svg width="960" height="540" viewBox="0 0 960 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="960" height="540" rx="24" fill="url(#dw_bg)"/>
+  <rect x="1" y="1" width="958" height="538" rx="23" stroke="#EDE1DB" stroke-opacity="0.14" stroke-width="2"/>
+  <!-- Architectural compass rings -->
+  <g stroke="#EDE1DB" stroke-opacity="0.06" stroke-width="1">
+    <circle cx="480" cy="270" r="150"/>
+    <circle cx="480" cy="270" r="260" stroke-dasharray="4 8"/>
+    <circle cx="480" cy="270" r="370"/>
+  </g>
+  <!-- Connecting flow lines from central Coordinator to 4 parallel workers -->
+  <g stroke="#EDE1DB" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round">
+    <path d="M400 245 C320 245 310 150 240 150"/>
+    <path d="M400 295 C320 295 310 390 240 390"/>
+    <path d="M560 245 C640 245 650 150 720 150"/>
+    <path d="M560 295 C640 295 650 390 720 390"/>
+  </g>
+  <!-- Active pulse dots on connectors -->
+  <circle cx="315" cy="195" r="4" fill="#0084D1"/>
+  <circle cx="315" cy="345" r="4" fill="#009966"/>
+  <circle cx="645" cy="195" r="4" fill="#E17100"/>
+  <circle cx="645" cy="345" r="4" fill="#7E22CE"/>
+
+  <!-- Central NorthGTM Coordinator Hub -->
+  <g transform="translate(400, 198)">
+    <rect width="160" height="144" rx="20" fill="#262626" stroke="#EDE1DB" stroke-opacity="0.24" stroke-width="1.5"/>
+    <g transform="translate(56, 22)">
+      <rect width="48" height="48" rx="12" fill="#171717" stroke="#EDE1DB" stroke-opacity="0.18"/>
+      <path d="M24 8L24 24L19.5 19.5L24 8Z" fill="#FAF7F6"/>
+      <path d="M40 24L24 24L28.5 19.5L40 24Z" fill="#FAF7F6"/>
+      <path d="M24 40L24 24L28.5 28.5L24 40Z" fill="#FAF7F6"/>
+      <path d="M8 24L24 24L19.5 28.5L8 24Z" fill="#FAF7F6"/>
+      <path d="M24 8L28.5 19.5L24 24L24 8Z" fill="#EDE1DB" fill-opacity="0.6"/>
+      <path d="M40 24L28.5 28.5L24 24L40 24Z" fill="#EDE1DB" fill-opacity="0.6"/>
+      <path d="M24 40L19.5 28.5L24 24L24 40Z" fill="#EDE1DB" fill-opacity="0.6"/>
+      <path d="M8 24L19.5 19.5L24 24L8 24Z" fill="#EDE1DB" fill-opacity="0.6"/>
+      <circle cx="24" cy="24" r="2.2" fill="#1D1D1D"/>
+    </g>
+    <text x="80" y="96" text-anchor="middle" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600">Coordinator</text>
+    <rect x="34" y="108" width="92" height="20" rx="10" fill="#007A55" fill-opacity="0.24"/>
+    <text x="80" y="122" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', Inter, sans-serif" font-size="10" font-weight="600">4 parallel tasks</text>
+  </g>
+
+  <!-- Worker 1: Browser Agent -->
+  <g transform="translate(56, 98)">
+    <rect width="184" height="104" rx="16" fill="#232323" stroke="#0084D1" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="6" fill="#0084D1"/>
+    <text x="38" y="32" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Browser Agent</text>
+    <rect x="18" y="48" width="148" height="8" rx="4" fill="#FAF7F6" fill-opacity="0.14"/>
+    <rect x="18" y="64" width="112" height="8" rx="4" fill="#0084D1" fill-opacity="0.45"/>
+    <text x="18" y="90" fill="#7DD3FC" font-family="'Segoe UI', Inter, sans-serif" font-size="10">Researching &amp; navigating</text>
+  </g>
+
+  <!-- Worker 2: Terminal Agent -->
+  <g transform="translate(56, 338)">
+    <rect width="184" height="104" rx="16" fill="#232323" stroke="#009966" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="6" fill="#009966"/>
+    <text x="38" y="32" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Terminal Agent</text>
+    <rect x="18" y="48" width="148" height="8" rx="4" fill="#FAF7F6" fill-opacity="0.14"/>
+    <rect x="18" y="64" width="130" height="8" rx="4" fill="#009966" fill-opacity="0.45"/>
+    <text x="18" y="90" fill="#6EE7B7" font-family="'Segoe UI', Inter, sans-serif" font-size="10">Running scripts &amp; builds</text>
+  </g>
+
+  <!-- Worker 3: Document Agent -->
+  <g transform="translate(720, 98)">
+    <rect width="184" height="104" rx="16" fill="#232323" stroke="#E17100" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="6" fill="#E17100"/>
+    <text x="38" y="32" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Document Agent</text>
+    <rect x="18" y="48" width="148" height="8" rx="4" fill="#FAF7F6" fill-opacity="0.14"/>
+    <rect x="18" y="64" width="124" height="8" rx="4" fill="#E17100" fill-opacity="0.45"/>
+    <text x="18" y="90" fill="#FFD479" font-family="'Segoe UI', Inter, sans-serif" font-size="10">Drafting reports &amp; decks</text>
+  </g>
+
+  <!-- Worker 4: Analysis Agent -->
+  <g transform="translate(720, 338)">
+    <rect width="184" height="104" rx="16" fill="#232323" stroke="#7E22CE" stroke-opacity="0.5" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="6" fill="#A855F7"/>
+    <text x="38" y="32" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Review Agent</text>
+    <rect x="18" y="48" width="148" height="8" rx="4" fill="#FAF7F6" fill-opacity="0.14"/>
+    <rect x="18" y="64" width="140" height="8" rx="4" fill="#A855F7" fill-opacity="0.45"/>
+    <text x="18" y="90" fill="#E9D5FF" font-family="'Segoe UI', Inter, sans-serif" font-size="10">Verifying deliverables</text>
+  </g>
+
+  <defs>
+    <linearGradient id="dw_bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#222222"/>
+      <stop offset="1" stop-color="#141414"/>
+    </linearGradient>
+  </defs>
+</svg>

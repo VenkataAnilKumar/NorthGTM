@@ -1,0 +1,28 @@
+<svg width="376" height="110" viewBox="0 0 376 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- NorthGTM Squircle Mark -->
+  <g transform="translate(16 19)">
+    <rect width="72" height="72" rx="16.5" fill="url(#northgtm_lockup_bg)"/>
+    <rect x="1" y="1" width="70" height="70" rx="15.5" stroke="#EDE1DB" stroke-opacity="0.14" stroke-width="2"/>
+    <circle cx="36" cy="36" r="21.5" stroke="#EDE1DB" stroke-opacity="0.12" stroke-width="1.2"/>
+    <!-- Bright warm-white facets -->
+    <path d="M36 9.5L36 36L29.25 29.25L36 9.5Z" fill="#FAF7F6"/>
+    <path d="M61.5 36L36 36L42.75 29.25L61.5 36Z" fill="#FAF7F6"/>
+    <path d="M36 61L36 36L42.75 42.75L36 61Z" fill="#FAF7F6"/>
+    <path d="M10.5 36L36 36L29.25 42.75L10.5 36Z" fill="#FAF7F6"/>
+    <!-- Shaded warm-alabaster facets -->
+    <path d="M36 9.5L42.75 29.25L36 36L36 9.5Z" fill="#EDE1DB" fill-opacity="0.6"/>
+    <path d="M61.5 36L42.75 42.75L36 36L61.5 36Z" fill="#EDE1DB" fill-opacity="0.6"/>
+    <path d="M36 61L29.25 42.75L36 36L36 61Z" fill="#EDE1DB" fill-opacity="0.6"/>
+    <path d="M10.5 36L29.25 29.25L36 36L10.5 36Z" fill="#EDE1DB" fill-opacity="0.6"/>
+    <!-- Center compass pivot -->
+    <circle cx="36" cy="36" r="3.2" fill="#1D1D1D"/>
+  </g>
+  <!-- NorthGTM Wordmark -->
+  <text x="106" y="71" fill="#1D1D1D" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="-1.6">North<tspan font-weight="500" letter-spacing="-0.8">GTM</tspan></text>
+  <defs>
+    <linearGradient id="northgtm_lockup_bg" x1="0" y1="0" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#282828"/>
+      <stop offset="1" stop-color="#161616"/>
+    </linearGradient>
+  </defs>
+</svg>

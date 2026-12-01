@@ -1,0 +1,66 @@
+<svg width="960" height="540" viewBox="0 0 960 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="960" height="540" rx="24" fill="url(#aw_bg)"/>
+  <rect x="1" y="1" width="958" height="538" rx="23" stroke="#EDE1DB" stroke-opacity="0.14" stroke-width="2"/>
+  <g stroke="#EDE1DB" stroke-opacity="0.06" stroke-width="1">
+    <circle cx="480" cy="270" r="180"/>
+    <circle cx="480" cy="270" r="300" stroke-dasharray="4 8"/>
+  </g>
+
+  <!-- Left: Custom Worker Card -->
+  <g transform="translate(88, 128)">
+    <rect width="312" height="284" rx="20" fill="#252525" stroke="#EDE1DB" stroke-opacity="0.2" stroke-width="1.5"/>
+    <text x="28" y="44" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="16" font-weight="600">Custom Worker</text>
+    <text x="28" y="66" fill="#EDE1DB" fill-opacity="0.58" font-family="'Segoe UI', Inter, sans-serif" font-size="12">Attach specialized MCP tools &amp; skills</text>
+    <rect x="28" y="92" width="256" height="44" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.12"/>
+    <circle cx="48" cy="114" r="6" fill="#16A34A"/>
+    <text x="64" y="118" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="12" font-weight="500">GitHub &amp; Linear MCP</text>
+    <rect x="28" y="150" width="256" height="44" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.12"/>
+    <circle cx="48" cy="172" r="6" fill="#0084D1"/>
+    <text x="64" y="176" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="12" font-weight="500">Notion &amp; Docs MCP</text>
+    <rect x="28" y="208" width="256" height="44" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.12"/>
+    <circle cx="48" cy="230" r="6" fill="#E17100"/>
+    <text x="64" y="234" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="12" font-weight="500">Slack &amp; CRM MCP</text>
+  </g>
+
+  <!-- Center Plug Connector -->
+  <g stroke="#EDE1DB" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 6">
+    <line x1="400" y1="270" x2="548" y2="270"/>
+  </g>
+  <circle cx="474" cy="270" r="24" fill="#1D1D1D" stroke="#EDE1DB" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M474 260V280M464 270H484" stroke="#FAF7F6" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Right: MCP Registry Grid -->
+  <g transform="translate(548, 128)">
+    <rect width="324" height="284" rx="20" fill="#252525" stroke="#EDE1DB" stroke-opacity="0.2" stroke-width="1.5"/>
+    <text x="28" y="44" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="16" font-weight="600">Pluggable MCP Ecosystem</text>
+    <text x="28" y="66" fill="#EDE1DB" fill-opacity="0.58" font-family="'Segoe UI', Inter, sans-serif" font-size="12">One-click connect across your stack</text>
+    <!-- 2x2 tool tiles -->
+    <g transform="translate(28, 92)">
+      <rect width="126" height="76" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.14"/>
+      <text x="16" y="34" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Browser</text>
+      <text x="16" y="54" fill="#7DD3FC" font-family="'Segoe UI', Inter, sans-serif" font-size="11">Connected</text>
+    </g>
+    <g transform="translate(170, 92)">
+      <rect width="126" height="76" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.14"/>
+      <text x="16" y="34" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Database</text>
+      <text x="16" y="54" fill="#6EE7B7" font-family="'Segoe UI', Inter, sans-serif" font-size="11">Connected</text>
+    </g>
+    <g transform="translate(28, 182)">
+      <rect width="126" height="76" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.14"/>
+      <text x="16" y="34" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Calendar</text>
+      <text x="16" y="54" fill="#FFD479" font-family="'Segoe UI', Inter, sans-serif" font-size="11">Ready</text>
+    </g>
+    <g transform="translate(170, 182)">
+      <rect width="126" height="76" rx="12" fill="#1B1B1B" stroke="#EDE1DB" stroke-opacity="0.14"/>
+      <text x="16" y="34" fill="#FAF7F6" font-family="'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Custom API</text>
+      <text x="16" y="54" fill="#E9D5FF" font-family="'Segoe UI', Inter, sans-serif" font-size="11">Extensible</text>
+    </g>
+  </g>
+
+  <defs>
+    <linearGradient id="aw_bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#222222"/>
+      <stop offset="1" stop-color="#141414"/>
+    </linearGradient>
+  </defs>
+</svg>
