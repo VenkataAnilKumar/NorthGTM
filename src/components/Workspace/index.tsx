@@ -157,11 +157,18 @@ export default function Workspace({
   const [managedAvailable, setManagedAvailable] = useState(false);
   const [managedSelected, setManagedSelected] = useState(false);
   const managedDraftRef = useRef<WorkspaceSessionDraft | null>(null);
+  // The submit flow reads the draft synchronously from the ref; this state
+  // mirrors whether one exists so the opt-in checkbox re-renders with it.
+  const [hasManagedDraft, setHasManagedDraft] = useState(false);
+  const setManagedDraft = useCallback((draft: WorkspaceSessionDraft | null) => {
+    managedDraftRef.current = draft;
+    setHasManagedDraft(draft !== null);
+  }, []);
   const managedLifetime = useRef(new AbortController());
   useEffect(() => {
     setManagedAvailable(false);
     setManagedSelected(false);
-    managedDraftRef.current = null;
+    setManagedDraft(null);
     const controller = new AbortController();
     managedLifetime.current = controller;
     void fetchGet('/executions/capabilities', undefined, undefined, {
@@ -174,7 +181,7 @@ export default function Workspace({
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [accountKey, activeSpaceId]);
+  }, [accountKey, activeSpaceId, setManagedDraft]);
   const directProjectStartRef = useRef(false);
   const activeSubmission = useRef<symbol | null>(null);
   const composerGeneration = useRef(0);
@@ -185,7 +192,7 @@ export default function Workspace({
     if (managedSelected) {
       // A newer selection owns a new composer. The older accepted execution
       // may finish in the background, but cannot clear or navigate this view.
-      managedDraftRef.current = null;
+      setManagedDraft(null);
       activeSubmission.current = null;
       directProjectStartRef.current = false;
       setIsStartingDirectProject(false);
@@ -196,6 +203,7 @@ export default function Workspace({
     accountKey,
     activeSpaceId,
     managedSelected,
+    setManagedDraft,
   ]);
   const { hasModel } = useModelConfigCheck();
   // A fresh Session resolves its materialized Space model at launch. The
@@ -433,7 +441,7 @@ export default function Workspace({
             composerThinkingEffort ?? null,
             managedLifetime.current.signal
           );
-          managedDraftRef.current = draft;
+          setManagedDraft(draft);
         } else {
           reviseWorkspaceSessionDraft(
             draft,
@@ -445,7 +453,7 @@ export default function Workspace({
         if (ownsComposer()) {
           useProjectRuntimeStore.getState().setActiveProject(projectId);
           setMessage('');
-          managedDraftRef.current = null;
+          setManagedDraft(null);
           handOffNewSessionDraft(projectId);
           setActiveWorkspaceTab('project');
         }
@@ -739,9 +747,7 @@ export default function Workspace({
           <Checkbox
             checked={managedSelected}
             onCheckedChange={(checked) => setManagedSelected(checked === true)}
-            disabled={
-              isStartingDirectProject || Boolean(managedDraftRef.current)
-            }
+            disabled={isStartingDirectProject || hasManagedDraft}
           />
           <DsText as="span" role="base">
             {t('chat.parallel-opt-in')}

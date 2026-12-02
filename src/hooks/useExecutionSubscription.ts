@@ -635,8 +635,9 @@ export function useExecutionSubscription(enabled: boolean = true) {
     };
   }, [manualReconnect, setWsReconnectCallback]);
 
+  // Connection state is not returned: it lives in a ref, so a value read
+  // here during render would be stale. Nothing consumes it today.
   return {
-    isConnected: wsRef.current?.readyState === WebSocket.OPEN,
     disconnect,
     reconnect: manualReconnect,
   };
