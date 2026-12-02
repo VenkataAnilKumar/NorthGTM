@@ -106,6 +106,7 @@ npm run dev:web
 - [Product Terminology Contract](./docs/product-terminology.md)
 - [Design System Guideline](./docs/design-system/design.md)
 - [Model Capabilities](./docs/model-capabilities.md)
+- [ADR 0001: Repository Structure](./docs/architecture/0001-repository-structure.md)
 
 <br/>
 
