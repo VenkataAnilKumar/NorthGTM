@@ -32,6 +32,35 @@ from app.agent.toolkit.terminal_toolkit import (
 from app.service.task import TaskLock, task_locks
 
 
+def _process_group_has_live_members(process_group: int) -> bool:
+    """Whether any process in the group is still running.
+
+    A killed descendant is reparented to PID 1 and stays a zombie until PID 1
+    reaps it. In containers whose PID 1 reaps slowly, killpg(group, 0) keeps
+    succeeding for those zombies although nothing is running. On Linux, read
+    process states from /proc and ignore zombies; elsewhere use killpg.
+    """
+    proc = "/proc"
+    if os.path.isdir(proc):
+        for entry in os.listdir(proc):
+            if not entry.isdigit():
+                continue
+            try:
+                with open(f"{proc}/{entry}/stat") as stat_file:
+                    # Fields after the parenthesised command: state, ppid, pgrp.
+                    fields = stat_file.read().rsplit(")", 1)[1].split()
+            except OSError:
+                continue
+            if int(fields[2]) == process_group and fields[0] != "Z":
+                return True
+        return False
+    try:
+        os.killpg(process_group, 0)
+    except (PermissionError, ProcessLookupError):
+        return False
+    return True
+
+
 @pytest.mark.unit
 class TestTerminalToolkit:
     """Test to verify the RuntimeError: no running event loop."""
@@ -316,9 +345,7 @@ class TestTerminalToolkit:
 
             deadline = time.monotonic() + 1.0
             while time.monotonic() < deadline:
-                try:
-                    os.killpg(process_group, 0)
-                except (PermissionError, ProcessLookupError):
+                if not _process_group_has_live_members(process_group):
                     break
                 time.sleep(0.02)
             else:

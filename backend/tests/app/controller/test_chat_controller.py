@@ -184,6 +184,7 @@ class TestChatController:
     @pytest.mark.asyncio
     async def test_post_chat_endpoint_success(
         self,
+        tmp_path,
         sample_chat_data,
         mock_request,
         mock_task_lock,
@@ -208,7 +209,7 @@ class TestChatController:
                 new=AsyncMock(return_value=True),
             ),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(
@@ -1305,7 +1306,7 @@ class TestChatController:
 
     @pytest.mark.asyncio
     async def test_post_chat_sets_run_context_and_third_party_env(
-        self, sample_chat_data, mock_request, mock_task_lock
+        self, tmp_path, sample_chat_data, mock_request, mock_task_lock
     ):
         """Run-scoped values stay in RunContext; CAMEL path keys are published."""
         chat_data = Chat(**sample_chat_data, timezone="America/New_York")
@@ -1325,7 +1326,7 @@ class TestChatController:
                 return_value=True,
             ),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(
@@ -1357,7 +1358,7 @@ class TestChatController:
 
     @pytest.mark.asyncio
     async def test_post_chat_sets_cdp_url_when_browser_ready(
-        self, sample_chat_data, mock_request, mock_task_lock
+        self, tmp_path, sample_chat_data, mock_request, mock_task_lock
     ):
         """Web mode should set NORTHGTM_CDP_URL after successful browser ensure."""
         chat_data = Chat(**sample_chat_data)
@@ -1382,7 +1383,7 @@ class TestChatController:
             patch("app.controller.chat_controller.load_dotenv"),
             patch("app.controller.chat_controller.set_current_task_id"),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(
@@ -1407,7 +1408,7 @@ class TestChatController:
 
     @pytest.mark.asyncio
     async def test_post_chat_clears_cdp_url_when_browser_unavailable(
-        self, sample_chat_data, mock_request, mock_task_lock
+        self, tmp_path, sample_chat_data, mock_request, mock_task_lock
     ):
         """Web mode should mark browser unavailable and clear NORTHGTM_CDP_URL."""
         chat_data = Chat(**sample_chat_data)
@@ -1432,7 +1433,7 @@ class TestChatController:
             patch("app.controller.chat_controller.load_dotenv"),
             patch("app.controller.chat_controller.set_current_task_id"),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(
@@ -1459,7 +1460,7 @@ class TestChatController:
 
     @pytest.mark.asyncio
     async def test_post_chat_preserves_existing_cdp_url(
-        self, sample_chat_data, mock_request, mock_task_lock
+        self, tmp_path, sample_chat_data, mock_request, mock_task_lock
     ):
         chat_data = Chat(**sample_chat_data)
         mock_request.state = SimpleNamespace()
@@ -1482,7 +1483,7 @@ class TestChatController:
             patch("app.controller.chat_controller.load_dotenv"),
             patch("app.controller.chat_controller.set_current_task_id"),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(
@@ -2163,7 +2164,7 @@ class TestChatControllerIntegration:
     """Integration tests for chat controller."""
 
     def test_chat_endpoint_integration(
-        self, client: TestClient, sample_chat_data
+        self, tmp_path, client: TestClient, sample_chat_data
     ):
         """Test chat endpoint through FastAPI test client."""
         with (
@@ -2180,7 +2181,7 @@ class TestChatControllerIntegration:
                 new=AsyncMock(return_value=True),
             ),
             patch("pathlib.Path.mkdir"),
-            patch("pathlib.Path.home", return_value=MagicMock()),
+            patch("pathlib.Path.home", return_value=tmp_path),
             # A mocked home folder is not a path; the Space folder check
             # has its own tests.
             patch(

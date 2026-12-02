@@ -15,6 +15,7 @@
 """R16: revalidate Git discovery dependencies without Git on the event loop."""
 
 import asyncio
+import os
 import threading
 from pathlib import Path
 
@@ -47,6 +48,18 @@ INVALID = (
     "missing_include_created",
 )
 VALID = ("commit", "branch", "unborn", "detached", "legacy_head")
+# Cases that remove file permissions. Root ignores permission bits, so the
+# repository stays readable and these cases cannot be exercised as root.
+PERMISSION_CASES = {
+    "head_unreadable",
+    "objects_unsearchable",
+    "refs_unsearchable",
+}
+
+
+def _skip_permission_case_as_root(change: str) -> None:
+    if change in PERMISSION_CASES and os.geteuid() == 0:
+        pytest.skip("permission-based case; root bypasses file permissions")
 
 
 def prepare_change(root, change):
@@ -141,6 +154,7 @@ def prepare_change(root, change):
 @pytest.mark.parametrize("linked", [False, True])
 @pytest.mark.parametrize("change", INVALID + VALID)
 def test_repository_discovery_state_tracks_validity(tmp_path, linked, change):
+    _skip_permission_case_as_root(change)
     source, store, runtime, _ = gp.build(tmp_path)
     if linked:
         root = tmp_path / "linked"
@@ -224,6 +238,7 @@ def test_include_edit_during_discovery_cannot_hide_new_dependency(
 async def test_completed_worker_revalidates_git_dependencies(
     deployment, monkeypatch, path, change
 ):
+    _skip_permission_case_as_root(change)
     d = deployment
     d.project("a", git=True)
     root = Path(d.projects["a"]["space_root"])

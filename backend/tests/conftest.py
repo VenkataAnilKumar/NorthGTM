@@ -33,6 +33,25 @@ load_dotenv()
 
 
 @pytest.fixture(autouse=True)
+def restore_run_published_environment():
+    """Undo process-wide env values a chat run publishes for third parties.
+
+    Starting a run writes CAMEL_LOG_DIR and CAMEL_WORKDIR into os.environ.
+    Without this, one test's paths (even a mocked one) leak into every later
+    test, and CAMEL then writes conversation logs there.
+    """
+    from app.run_context.context import THIRD_PARTY_OS_ENV_KEYS
+
+    saved = {key: os.environ.get(key) for key in THIRD_PARTY_OS_ENV_KEYS}
+    yield
+    for key, value in saved.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+
+
+@pytest.fixture(autouse=True)
 def reset_local_control_process_boundary(monkeypatch):
     """Each test that supplies a capability models a fresh Brain process."""
 
