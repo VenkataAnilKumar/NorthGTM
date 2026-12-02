@@ -79,11 +79,16 @@ export function capitalizeFirstLetter(input: string): string {
   return input.charAt(0).toUpperCase() + input.slice(1);
 }
 
+/**
+ * Whether Stack Auth is configured for this build. Only the public project
+ * id and publishable key belong in the frontend: any VITE_ variable is
+ * inlined into the shipped bundle, so the secret server key must never be
+ * read here.
+ */
 export function hasStackKeys() {
-  return (
+  return Boolean(
     import.meta.env.VITE_STACK_PROJECT_ID &&
-    import.meta.env.VITE_STACK_PUBLISHABLE_CLIENT_KEY &&
-    import.meta.env.VITE_STACK_SECRET_SERVER_KEY
+    import.meta.env.VITE_STACK_PUBLISHABLE_CLIENT_KEY
   );
 }
 
