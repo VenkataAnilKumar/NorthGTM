@@ -62,7 +62,7 @@ We're thrilled to have your support.
 - If you are a contributor from the community:
   - Follow the [Fork-and-Pull-Request][fork-pr] workflow when opening
     your pull requests.
-- If you are a member of [CAMEL-AI.org](https://github.com/camel-ai):
+- If you have write access to the repository:
   - Follow the [Checkout-and-Pull-Request][checkout-pr] workflow when
     opening your pull request; this will allow the PR to pass all tests
     that require [GitHub Secrets][gh-secrets].

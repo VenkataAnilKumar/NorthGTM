@@ -6,8 +6,8 @@ The following versions of NorthGTM are currently being supported with security u
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.0.x   | :white_check_mark: |
-| < 0.0   | :x:                |
+| 1.0.x   | :white_check_mark: |
+| < 1.0   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -15,8 +15,9 @@ If you discover a security vulnerability in NorthGTM, please report it responsib
 
 ### How to Report
 
-- **Email**: Send details to info@northgtm.ai
-- **GitHub**: Use GitHub's private security advisory feature
+- **GitHub**: Use GitHub's private vulnerability reporting
+  ([Security → Report a vulnerability](https://github.com/VenkataAnilKumar/NorthGTM/security/advisories/new)).
+  Do not open a public issue for security problems.
 - **Include**: Detailed description, steps to reproduce, and potential impact
 
 ### What to Expect

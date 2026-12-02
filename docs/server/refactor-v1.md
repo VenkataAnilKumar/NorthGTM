@@ -1,7 +1,6 @@
 # Server Refactor v1 - Upgrade Guide
 
 > Applies to: v0.0.89+
-> PR: #1509
 
 ## What Changed
 
@@ -9,17 +8,17 @@ The server codebase has been restructured from a flat layout to a **domain-drive
 
 ### Directory Mapping
 
-| Before | After | Description |
-|---|---|---|
-| `app/component/` | `app/core/` | Infrastructure utilities (database, encryption, celery, etc.) |
-| `app/controller/` | `app/domains/*/api/` | API controllers, grouped by domain |
-| `app/service/` | `app/domains/*/service/` | Business logic, grouped by domain |
-| `app/exception/` | `app/shared/exception/` | Exception handling |
-| `app/type/` | `app/shared/types/` | Shared type definitions |
-| _(new)_ | `app/shared/auth/` | Authentication & authorization |
-| _(new)_ | `app/shared/middleware/` | CORS, rate limiting, trace ID |
-| _(new)_ | `app/shared/http/` | HTTP client utilities |
-| _(new)_ | `app/shared/logging/` | Logging & sensitive data filtering |
+| Before            | After                    | Description                                                   |
+| ----------------- | ------------------------ | ------------------------------------------------------------- |
+| `app/component/`  | `app/core/`              | Infrastructure utilities (database, encryption, celery, etc.) |
+| `app/controller/` | `app/domains/*/api/`     | API controllers, grouped by domain                            |
+| `app/service/`    | `app/domains/*/service/` | Business logic, grouped by domain                             |
+| `app/exception/`  | `app/shared/exception/`  | Exception handling                                            |
+| `app/type/`       | `app/shared/types/`      | Shared type definitions                                       |
+| _(new)_           | `app/shared/auth/`       | Authentication & authorization                                |
+| _(new)_           | `app/shared/middleware/` | CORS, rate limiting, trace ID                                 |
+| _(new)_           | `app/shared/http/`       | HTTP client utilities                                         |
+| _(new)_           | `app/shared/logging/`    | Logging & sensitive data filtering                            |
 
 ### Domain Structure
 
