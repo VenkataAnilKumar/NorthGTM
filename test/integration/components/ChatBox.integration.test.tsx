@@ -26,6 +26,38 @@ import ChatBox from '../../../src/components/ChatBox/index';
 
 // Import proxy mock to enable API mocking
 import '../../mocks/proxy.mock';
+
+// These cases cover the ChatStore read path (VITE_CHATBOX_EVENT_BUS=false)
+// on the legacy execution route. Stub only those external boundaries; the
+// event-native timeline and durable admission have their own tests.
+vi.mock('@/store/chatEventProjectionBridge', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/store/chatEventProjectionBridge')
+  >()),
+  isChatEventTimelineEnabled: () => false,
+}));
+vi.mock('@/hooks/useSessionExecution', () => ({
+  useSessionExecution: (projectId: string) => ({
+    scope: { projectId, accountKey: 'integration-test' },
+    state: {
+      route: { route: 'legacy', project_id: projectId },
+      managed: false,
+      error: null,
+    },
+  }),
+}));
+vi.mock('@/hooks/useProjectEventRuntime', () => ({
+  useProjectEventRuntime: () => ({
+    hydration: {
+      status: 'ready',
+      errorCode: null,
+      eventsTruncated: false,
+      retry: vi.fn(),
+    },
+    projectId: null,
+    snapshot: null,
+  }),
+}));
 // Also Mock authStore & sse
 import '../../mocks/authStore.mock';
 import '../../mocks/sse.mock';
@@ -61,6 +93,13 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => (
   <BrowserRouter>{children}</BrowserRouter>
 );
 
+/** The composer's placeholder rotates through these example prompts. */
+const COMPOSER_EXAMPLE_PROMPTS = [
+  'Automate market research, analysis, and reports',
+  'Create slides, social posts, and brand content',
+  'Organize files, documents, and desktop tasks',
+];
+
 describe('ChatBox Integration Tests - Different ChatStore Configurations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -90,7 +129,7 @@ describe('ChatBox Integration Tests - Different ChatStore Configurations', () =>
   });
 
   describe('Task States and UI Rendering', () => {
-    it('should render welcome screen when no messages exist', () => {
+    it('shows only the composer when the Session has no messages', () => {
       renderHook(() => useChatStoreAdapter());
 
       render(
@@ -99,10 +138,10 @@ describe('ChatBox Integration Tests - Different ChatStore Configurations', () =>
         </TestWrapper>
       );
 
-      expect(screen.getByText(/layout.welcome-to-northgtm/i)).toBeInTheDocument();
-      expect(
-        screen.getByText(/layout.how-can-i-help-you/i)
-      ).toBeInTheDocument();
+      // The welcome copy lives on the Workspace page; an empty Session
+      // conversation is just the composer, with no task or message rows.
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     });
 
     it('should render task splitting UI when task is in to_sub_tasks state', async () => {
@@ -391,12 +430,8 @@ describe('ChatBox Integration Tests - Different ChatStore Configurations', () =>
         );
       }).not.toThrow();
 
-      // Should show some content (either welcome screen or handle the error gracefully)
-      expect(
-        screen.getByText(/layout.welcome-to-northgtm/i) ||
-          screen.getByText(/error/i) ||
-          screen.getByRole('main')
-      ).toBeTruthy();
+      // Still usable: the composer renders.
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
     });
 
     it('should handle missing activeTaskId gracefully', async () => {
@@ -438,18 +473,17 @@ describe('ChatBox Integration Tests - Different ChatStore Configurations', () =>
   });
 
   describe('User Interaction Flows', () => {
-    it('should show textarea input field with correct placeholder', async () => {
+    it('shows the rich-text composer with an example-prompt placeholder', async () => {
       render(
         <TestWrapper>
           <ChatBox />
         </TestWrapper>
       );
 
-      // Based on the error messages, the actual placeholder is "chat.ask-placeholder"
-      // This appears to be a translation key rather than plain text
-      const textarea = screen.getByPlaceholderText('chat.ask-placeholder');
-      expect(textarea).toBeInTheDocument();
-      expect(textarea.tagName).toBe('TEXTAREA');
+      const composer = screen.getByRole('textbox');
+      expect(COMPOSER_EXAMPLE_PROMPTS).toContain(
+        composer.getAttribute('aria-placeholder')
+      );
     });
 
     it('should have send button that is initially disabled', async () => {
