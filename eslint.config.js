@@ -38,6 +38,14 @@ const reactConfig = {
     'react-hooks/static-components': 'off',
     // Disable set-state-in-effect as it's too strict for legitimate use cases
     'react-hooks/set-state-in-effect': 'off',
+    // React Compiler rules. This app runs React 18 without the compiler, and
+    // several hits are deliberate render-time stale-guards (generation
+    // counters in the human-approval flow) whose timing must not move into
+    // effects. Keep them visible as warnings; fix genuine stale reads
+    // case by case rather than blocking every lint run.
+    'react-hooks/refs': 'warn',
+    'react-hooks/immutability': 'warn',
+    'react-hooks/preserve-manual-memoization': 'warn',
   },
 };
 

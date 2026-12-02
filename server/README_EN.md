@@ -125,6 +125,16 @@ uv run uvicorn main:api --reload --port 3001 --host 0.0.0.0
 
 ---
 
+### Running Tests
+
+The test dependencies are in the `dev` extra:
+
+```bash
+cd server
+uv sync --extra dev
+uv run pytest
+```
+
 ### Others
 
 - API docs: `http://localhost:3001/docs`
