@@ -44,3 +44,6 @@ uv.lock
 # Generated files
 messages.pot
 *.po
+
+# Generated contract schemas (written by `uv run northgtm-contracts` in libs/)
+libs/contracts/schemas/

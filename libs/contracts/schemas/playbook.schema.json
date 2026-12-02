@@ -1,0 +1,189 @@
+{
+  "$defs": {
+    "Capability": {
+      "enum": [
+        "browser",
+        "search",
+        "terminal",
+        "files",
+        "crm"
+      ],
+      "title": "Capability",
+      "type": "string"
+    },
+    "InputType": {
+      "enum": [
+        "text",
+        "number",
+        "choice",
+        "list"
+      ],
+      "title": "InputType",
+      "type": "string"
+    },
+    "OutputKind": {
+      "enum": [
+        "accounts",
+        "research_brief",
+        "draft",
+        "report"
+      ],
+      "title": "OutputKind",
+      "type": "string"
+    },
+    "PlaybookInput": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/InputType"
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "type"
+      ],
+      "title": "PlaybookInput",
+      "type": "object"
+    },
+    "PlaybookOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/OutputKind"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "PlaybookOutput",
+      "type": "object"
+    },
+    "PlaybookStep": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "instructions": {
+          "minLength": 1,
+          "title": "Instructions",
+          "type": "string"
+        },
+        "produces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Produces",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "instructions"
+      ],
+      "title": "PlaybookStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/PlaybookInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/PlaybookOutput"
+      },
+      "minItems": 1,
+      "title": "Outputs",
+      "type": "array"
+    },
+    "requires": {
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "title": "Requires",
+      "type": "array"
+    },
+    "send_policy": {
+      "const": "human_approval",
+      "default": "human_approval",
+      "title": "Send Policy",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/PlaybookStep"
+      },
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "description",
+    "version",
+    "steps",
+    "outputs"
+  ],
+  "title": "Playbook",
+  "type": "object"
+}

@@ -1,0 +1,66 @@
+{
+  "$defs": {
+    "Seniority": {
+      "description": "Ordered from most junior to most senior.",
+      "enum": [
+        "individual",
+        "manager",
+        "director",
+        "vp",
+        "c_level"
+      ],
+      "title": "Seniority",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "email": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Email"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "seniority": {
+      "$ref": "#/$defs/Seniority"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    }
+  },
+  "required": [
+    "id",
+    "account_id",
+    "name",
+    "seniority"
+  ],
+  "title": "Contact",
+  "type": "object"
+}

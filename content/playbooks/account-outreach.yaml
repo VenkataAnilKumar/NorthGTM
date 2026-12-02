@@ -1,0 +1,43 @@
+# Research one account with cited sources, then draft outreach for review.
+# Validated by northgtm_gtm.playbooks.Playbook (libs/gtm).
+id: account-outreach
+name: Account research and outreach draft
+description: >-
+  Researches one account from public sources, records every claim with its
+  source and everything it could not find, then drafts a short message that
+  relies only on cited claims. Nothing is sent: the draft goes to Review.
+version: 1
+inputs:
+  - name: company_domain
+    label: Company website
+    type: text
+  - name: persona
+    label: Who to write to
+    type: text
+  - name: angle
+    label: What we offer them
+    type: text
+    required: false
+steps:
+  - id: research
+    agent: scout
+    instructions: >-
+      Research {company_domain} for a {persona} audience. Return a research
+      brief: every claim must cite at least one source you actually opened,
+      with its URL and retrieval time. List anything you looked for and could
+      not establish as an unknown. Do not guess.
+    produces: [research_brief]
+  - id: draft
+    agent: outreach
+    instructions: >-
+      Write a first email to the {persona} using only claims from the research
+      brief, and list the ids of the claims you used. Follow the Space's brand
+      voice and send policy.
+    produces: [draft]
+outputs:
+  - name: research_brief
+    kind: research_brief
+  - name: draft
+    kind: draft
+requires: [browser, search]
+send_policy: human_approval

@@ -1,0 +1,35 @@
+# Shared libraries
+
+Python libraries shared by NorthGTM's services, as described in
+[ADR 0001](../docs/architecture/0001-repository-structure.md). They are a
+[uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) and
+support Python 3.11 and later, so both the local runtime (3.11) and the
+platform server (3.12) can use them.
+
+| Package      | Import name          | Purpose                                                                                                                                           |
+| ------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gtm/`       | `northgtm_gtm`       | GTM domain: accounts, signals, cited evidence, drafts and their checks, the review queue, playbooks                                               |
+| `engine/`    | `northgtm_engine`    | Agent engine boundary: `AgentRunner`, `AgentSpec`, typed results, and `ScriptedRunner` for tests. Only this package may import an agent framework |
+| `contracts/` | `northgtm_contracts` | JSON Schema for models shared across boundaries, committed in `contracts/schemas/`                                                                |
+
+Rules:
+
+- GTM code depends on `northgtm_engine`, never on CAMEL directly.
+- Nothing in `northgtm_gtm` sends or writes anywhere: it decides whether a
+  draft may go to review, and records review decisions.
+- After changing a model in `CONTRACTS`, regenerate and commit the schemas.
+
+## Working on the libraries
+
+```bash
+cd libs
+uv sync --python 3.11
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+uv run northgtm-contracts           # regenerate schemas after a model change
+uv run northgtm-contracts --check   # what CI runs
+```
+
+The libraries are not yet imported by `backend/` or `server/`. Wiring them
+in, and bundling them into the desktop app, comes with the first GTM
+feature.

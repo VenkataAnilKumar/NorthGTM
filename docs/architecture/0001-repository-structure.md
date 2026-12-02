@@ -39,6 +39,11 @@ Problems that block scaling:
 6. **Duplicated release pipelines.** Four release workflows of about 450
    near-identical lines each.
 
+Phase 1 progress (2026-12-02): `libs/` (gtm, engine, contracts) and
+`content/playbooks` exist with tests and a CI job, and `src/features/gtm/`
+is reserved. Still to do: the CAMEL adapter behind `northgtm_engine`, and
+wiring the libraries into the local runtime and the desktop bundle.
+
 Already addressed (2026-12-02): `package-lock.json` is committed and CI
 installs with `npm ci`; CI runs the full Vitest suite, ESLint, i18n checks,
 the backend tests and the platform server tests.

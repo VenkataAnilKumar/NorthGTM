@@ -1,0 +1,79 @@
+{
+  "$defs": {
+    "FitScore": {
+      "description": "How well an account matches the ICP, with the reasons for the score.",
+      "properties": {
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "score"
+      ],
+      "title": "FitScore",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "domain": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Domain"
+    },
+    "fit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FitScore"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "segment": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Segment"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Account",
+  "type": "object"
+}

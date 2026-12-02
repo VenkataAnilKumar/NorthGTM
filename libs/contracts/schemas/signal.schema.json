@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "SignalKind": {
+      "enum": [
+        "funding",
+        "hiring",
+        "leadership_change",
+        "job_change",
+        "pricing_change",
+        "web_visit",
+        "product_usage",
+        "other"
+      ],
+      "title": "SignalKind",
+      "type": "string"
+    }
+  },
+  "description": "An event that suggests an account may be ready to buy.",
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/SignalKind"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "source_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Id"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "account_id",
+    "kind",
+    "summary",
+    "observed_at"
+  ],
+  "title": "Signal",
+  "type": "object"
+}

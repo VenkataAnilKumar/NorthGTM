@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "Seniority": {
+      "description": "Ordered from most junior to most senior.",
+      "enum": [
+        "individual",
+        "manager",
+        "director",
+        "vp",
+        "c_level"
+      ],
+      "title": "Seniority",
+      "type": "string"
+    }
+  },
+  "description": "Rules every draft is checked against. Values come from Space context.",
+  "properties": {
+    "banned_phrases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Banned Phrases",
+      "type": "array"
+    },
+    "human_owned_from": {
+      "$ref": "#/$defs/Seniority",
+      "default": "vp",
+      "description": "Recipients at or above this seniority are human-written."
+    },
+    "max_words": {
+      "default": 90,
+      "exclusiveMinimum": 0,
+      "title": "Max Words",
+      "type": "integer"
+    }
+  },
+  "title": "SendPolicy",
+  "type": "object"
+}

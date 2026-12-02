@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "Channel": {
+      "enum": [
+        "email",
+        "linkedin"
+      ],
+      "title": "Channel",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "body": {
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+    },
+    "channel": {
+      "$ref": "#/$defs/Channel"
+    },
+    "claim_ids": {
+      "description": "Claims from the research brief this draft relies on.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Claim Ids",
+      "type": "array"
+    },
+    "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Subject"
+    }
+  },
+  "required": [
+    "id",
+    "account_id",
+    "contact_id",
+    "channel",
+    "body"
+  ],
+  "title": "Draft",
+  "type": "object"
+}
