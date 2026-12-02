@@ -31,8 +31,8 @@ backend/context_files/
 *.sln
 *.sw?
 
-#lockfile
-package-lock.json
+# Lockfiles: npm is the package manager; its lockfile is committed for
+# reproducible installs. Other managers' lockfiles stay out.
 pnpm-lock.yaml
 yarn.lock
 /test-results/

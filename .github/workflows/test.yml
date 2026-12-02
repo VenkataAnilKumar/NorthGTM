@@ -4,11 +4,9 @@ name: Test
   pull_request:
     branches:
       - main
-      - feat/workforce-bundle-product
   push:
     branches:
       - main
-      - feat/workforce-bundle-product
 
 permissions:
   contents: read
@@ -33,7 +31,7 @@ jobs:
           node-version: 20
 
       - name: Install frontend dependencies
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -69,10 +67,16 @@ jobs:
           node-version: 20
 
       - name: Install frontend dependencies
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
 
       - name: Run type check
         run: npm run type-check
+
+      - name: Lint (ESLint + design-token usage)
+        run: npm run lint
+
+      - name: i18n locale parity and source usage
+        run: npm run check:i18n
 
       - name: Check Electron Access Guard
         run: bash scripts/check-electron-access.sh
@@ -105,19 +109,16 @@ jobs:
         working-directory: backend
         run: uv sync
 
-      # The full suite currently contains known failures, so keep this gate
-      # focused on tests that the change adds or updates.
-      - name: Run changed frontend tests
-        env:
-          VITEST_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          VITEST_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/run-changed-vitest.mjs
+      # The full suite is green, so run all of it rather than only the
+      # tests a change touches: stale tests are caught when they break.
+      - name: Run frontend tests
+        run: npm test
 
-      - name: Upload changed-test report
+      - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vitest-changed-test-report
+          name: vitest-test-report
           path: test-results/junit.xml
           if-no-files-found: warn
 
@@ -148,7 +149,7 @@ jobs:
           node-version: 20
 
       - name: Install frontend dependencies
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
 
       - name: Install Electron runtime
         run: npm rebuild electron
@@ -187,3 +188,28 @@ jobs:
         run: |
           cd backend
           uv run pytest tests/app -v
+
+  server-pytest:
+    name: Run Platform Server Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        working-directory: server
+        run: uv sync --extra dev
+
+      - name: Run tests
+        working-directory: server
+        run: uv run pytest

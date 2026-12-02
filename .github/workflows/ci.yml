@@ -22,7 +22,6 @@ jobs:
           list-files: json
           filters: |
             change:
-              - 'package-lock.json'
               - 'yarn.lock'
               - 'pnpm-lock.yaml'
 
@@ -34,8 +33,9 @@ jobs:
           script: |
             let workflowFailMessage = "It looks like you've modified some files that we can't accept as contributions."
             try {
+              // npm is the package manager and package-lock.json is committed;
+              // lockfiles from other package managers are not accepted.
               const badFilesArr = [
-                'package-lock.json',
                 'yarn.lock',
                 'pnpm-lock.yaml',
               ]
