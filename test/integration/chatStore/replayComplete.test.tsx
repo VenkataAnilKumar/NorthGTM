@@ -26,7 +26,7 @@ import '../../mocks/sse.mock';
 import '../../../src/store/chatStore';
 
 import useChatStoreAdapter from '../../../src/hooks/useChatStoreAdapter';
-import { replayActiveTask, replayProject } from '../../../src/lib';
+import { replayProject } from '../../../src/lib';
 import { useProjectStore } from '../../../src/store/projectStore';
 import {
   createSSESequence,
@@ -140,7 +140,7 @@ describe('Integration Test: Replay Functionality', () => {
     mockFetchEventSource.mockImplementation(
       async (url: string, options: any) => {
         console.log('SSE URL called:', url);
-        if (url.includes('/api/chat/steps/playback/') && options.onmessage) {
+        if (url.includes('/chat/steps/playback/') && options.onmessage) {
           await replayEventSequence(options.onmessage);
         }
       }
@@ -180,16 +180,20 @@ describe('Integration Test: Replay Functionality', () => {
         const replayChatStores = projectStore.getAllChatStores(
           replayProject!.id
         );
-        //Initial one is empty one - TODO: Reuse the empty one (even if projectid isgiven)
-        expect(replayChatStores).toHaveLength(2);
+        // A replay project holds one chat store with only the replay task.
+        expect(replayChatStores).toHaveLength(1);
 
-        const replayChatStore = replayChatStores[1].chatStore;
+        const replayChatStore = replayChatStores[0].chatStore;
         const replayTaskId = replayChatStore.getState().activeTaskId;
 
         // The main test: taskId should equal the projectId passed to replayProject
         // In this case we passed generateUniqueId() as the projectId
         expect(replayTaskId).toBeDefined();
+        expect(replayTaskId).toBe(replayProject!.id);
         expect(replayTaskId).not.toBe(initialProjectId); // Should be different from initial project
+        expect(Object.keys(replayChatStore.getState().tasks)).toEqual([
+          replayTaskId,
+        ]);
 
         // Verify the replay task has correct properties
         const replayTask = replayChatStore.getState().tasks[replayTaskId];
@@ -252,7 +256,7 @@ describe('Integration Test: Replay Functionality', () => {
 
     mockFetchEventSource.mockImplementation(
       async (url: string, options: any) => {
-        if (url.includes('/api/chat/steps/playback/') && options.onmessage) {
+        if (url.includes('/chat/steps/playback/') && options.onmessage) {
           await replayEventSequence(options.onmessage);
         }
       }
@@ -292,10 +296,11 @@ describe('Integration Test: Replay Functionality', () => {
         const replayChatStores = projectStore.getAllChatStores(
           replayProject!.id
         );
-        expect(replayChatStores).toHaveLength(2);
+        expect(replayChatStores).toHaveLength(1);
 
-        // Verify the single chatStore has the replay task
-        const replayChatStore = replayChatStores[1].chatStore;
+        // Verify the single chatStore has only the replay task
+        const replayChatStore = replayChatStores[0].chatStore;
+        expect(Object.keys(replayChatStore.getState().tasks)).toHaveLength(1);
         const activeTaskId = replayChatStore.getState().activeTaskId;
         const task = activeTaskId
           ? replayChatStore.getState().tasks[activeTaskId]
@@ -334,7 +339,7 @@ describe('Integration Test: Replay Functionality', () => {
 
     mockFetchEventSource.mockImplementation(
       async (url: string, options: any) => {
-        if (url.includes('/api/chat/steps/playback/') && options.onmessage) {
+        if (url.includes('/chat/steps/playback/') && options.onmessage) {
           await replayEventSequence(options.onmessage);
         }
       }
@@ -359,6 +364,12 @@ describe('Integration Test: Replay Functionality', () => {
           p.name.includes('Replay Project')
         );
         expect(replayProj).toBeDefined();
+        const replayStore = projectStoreResult.result.current.getChatStore(
+          replayProj!.id
+        )!;
+        const replayTask =
+          replayStore.getState().tasks[replayStore.getState().activeTaskId!];
+        expect(replayTask?.status).toBe('finished');
       },
       { timeout: 2000 }
     );
@@ -389,7 +400,7 @@ describe('Integration Test: Replay Functionality', () => {
     // Update mock for post-replay events
     mockFetchEventSource.mockImplementation(
       async (url: string, options: any) => {
-        if (!url.includes('/api/chat/steps/playback/') && options.onmessage) {
+        if (!url.includes('/chat/steps/playback/') && options.onmessage) {
           await postReplayEventSequence(options.onmessage);
         }
       }
@@ -441,15 +452,15 @@ describe('Integration Test: Replay Functionality', () => {
           'Post Replay Task|New task after replay'
         );
 
-        // Verify we now have 2 chatStores in the replay project (replay + post-replay task)
+        // One chat store holds the replay task and the follow-up turn.
         const allChatStores = projectStore.getAllChatStores(
           projectStore.activeProjectId
         );
-        // Expected: on createProject + original replay chatStore + new post-replay chatStore = 3
-        expect(allChatStores).toHaveLength(3);
-
-        console.log('Post-replay chatStore count:', allChatStores.length);
-        console.log('Successfully created new chatStore after replay');
+        expect(allChatStores).toHaveLength(1);
+        const tasks = Object.values(newChatStore.tasks) as any[];
+        expect(tasks).toHaveLength(2);
+        expect(tasks.filter((task) => task.type === 'replay')).toHaveLength(1);
+        expect(activeTask.type).not.toBe('replay');
       },
       { timeout: 2000 }
     );
@@ -503,7 +514,7 @@ describe('Integration Test: Replay Functionality', () => {
     mockFetchEventSource.mockImplementation(
       async (url: string, options: any) => {
         console.log('Mock SSE called with URL:', url);
-        if (url.includes('/api/chat/steps/playback/') && options.onmessage) {
+        if (url.includes('/chat/steps/playback/') && options.onmessage) {
           // This is replay SSE
           console.log('Processing replay events');
           await replayEventSequence(options.onmessage);
@@ -570,30 +581,20 @@ describe('Integration Test: Replay Functionality', () => {
           projectStore.activeProjectId
         );
 
-        // Should have exactly 2 chatStores: onCreate + replay + parallel
-        expect(allChatStores).toHaveLength(3);
+        // One chat store holds the replay task and the parallel turn.
+        expect(allChatStores).toHaveLength(1);
+        const tasks = Object.values(
+          allChatStores[0].chatStore.getState().tasks
+        ) as any[];
+        expect(tasks).toHaveLength(2);
 
-        // Get both chatStores and verify they have different content
-        const chatStore1 = allChatStores[1].chatStore;
-        const chatStore2 = allChatStores[2].chatStore;
-
-        const task1 =
-          chatStore1.getState().tasks[chatStore1.getState().activeTaskId];
-        const task2 =
-          chatStore2.getState().tasks[chatStore2.getState().activeTaskId];
-
-        expect(task1).toBeDefined();
-        expect(task2).toBeDefined();
-
-        // Verify they have different messages
-        const contents = [task1.messages[0].content, task2.messages[0].content];
+        // Each task keeps its own first message.
+        const contents = tasks.map((task) => task.messages[0]?.content);
         expect(contents).toContain('Long running replay task');
         expect(contents).toContain('Parallel task during replay');
-
-        console.log(
-          'Parallel startTask during replay test completed successfully'
-        );
-        console.log('Both tasks ran independently with separate chatStores');
+        expect(
+          tasks.find((task) => task.type === 'replay')?.messages[0].content
+        ).toBe('Long running replay task');
       },
       { timeout: 3000 }
     );
@@ -615,7 +616,7 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
     vi.clearAllMocks();
   });
 
-  it('should create a separate chatStore for each replay', async () => {
+  it('keeps one task per turn after a replay (no duplicate task boxes)', async () => {
     const { result, rerender } = renderHook(() => useChatStoreAdapter());
 
     let sseCallCount = 0;
@@ -667,7 +668,7 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
 
         if (options.onmessage) {
           // First simulate replay of previous event to establish context
-          if (sseCallCount === 1 && url.includes('/api/chat/steps/playback/')) {
+          if (sseCallCount === 1 && url.includes('/chat/steps/playback/')) {
             console.log(
               'Simulating replay mechanism for previous calendar task'
             );
@@ -705,9 +706,12 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
           p.name.includes('Replay Project')
         );
         expect(replayProject).toBeDefined();
-        console.log('Replay mechanism completed - context established');
+        const replayStore = projectStore.getChatStore(replayProject!.id)!;
+        const replayTask =
+          replayStore.getState().tasks[replayStore.getState().activeTaskId!];
+        expect(replayTask?.status).toBe('finished');
       },
-      { timeout: 1000 }
+      { timeout: 2000 }
     );
 
     // Get initial state
@@ -783,12 +787,20 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
       'Task|Please help me check Google Calendar when is the next meeting, what kind of meeting it is, and who is attending the meeting.'
     );
 
-    console.log(
-      'Test completed - queue management verified: one task processed, one remains'
-    );
+    // Issue #619: the follow-up appears once, beside the replay task.
+    const tasks = Object.values(finalChatStore.tasks) as any[];
+    expect(
+      tasks.filter(
+        (task) =>
+          task.messages[0]?.content ===
+          'Please help me check Google Calendar when is the next meeting, what kind of meeting it is, and who is attending the meeting.'
+      )
+    ).toHaveLength(1);
+    expect(tasks.filter((task) => task.type === 'replay')).toHaveLength(1);
+    expect(finalProjectStore.getAllChatStores(projectId)).toHaveLength(1);
   });
 
-  it('should have correct first question on replayActiveTask', async () => {
+  it('replays a finished Session with its original first question', async () => {
     const { result, rerender } = renderHook(() => useChatStoreAdapter());
     const _projectStoreResult = renderHook(() => useProjectStore());
 
@@ -887,7 +899,7 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
             // First call: initial task
             console.log('Processing initial task events');
             await initialSequence(options.onmessage);
-          } else if (url.includes('/api/chat/steps/playback/')) {
+          } else if (url.includes('/chat/steps/playback/')) {
             // Subsequent calls: replay
             console.log('Processing replay events');
             await replaySequence(options.onmessage);
@@ -940,9 +952,17 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
     expect(completedTask.messages[0].content).toBe(originalUserMessage);
     expect(completedTask.status).toBe('finished');
 
-    // Step 5: Call replayActiveTask using the completed chatStore
+    // Step 5: Replay the finished Session with its first question. This
+    // overwrites the Session with its replay, as replaying a Session does.
+    const completedProjectId = projectStore.activeProjectId as string;
     await act(async () => {
-      await replayActiveTask(completedChatStore, projectStore, mockNavigate);
+      await replayProject(
+        projectStore,
+        mockNavigate,
+        completedProjectId,
+        completedTask.messages[0].content,
+        projectStore.getHistoryId(completedProjectId) ?? 'calendar-history'
+      );
       rerender();
     });
 
@@ -960,12 +980,13 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
         expect(replayProject).toBeDefined();
 
         // Get the replay chatStore
+        expect(replayProject!.id).toBe(completedProjectId);
         const replayChatStores = updatedProjectStore.getAllChatStores(
           replayProject!.id
         );
-        expect(replayChatStores.length).toBeGreaterThan(1);
+        expect(replayChatStores).toHaveLength(1);
 
-        const replayChatStore = replayChatStores[1].chatStore; // Skip the empty initial one
+        const replayChatStore = replayChatStores[0].chatStore;
         const replayTaskId = replayChatStore.getState().activeTaskId;
         const replayTask = replayChatStore.getState().tasks[replayTaskId];
 
@@ -979,14 +1000,11 @@ describe('Issue #619 - Duplicate Task Boxes after replay', () => {
           replayTask.messages[0].content
         );
         console.log('✅ Original user message:', originalUserMessage);
-        console.log(
-          '✅ Test passed: replayActiveTask preserves correct first question'
-        );
       },
       { timeout: 3000 }
     );
 
     // Verify navigation was called for replay
-    expect(mockNavigate).toHaveBeenCalledWith('/');
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/' });
   });
 });
