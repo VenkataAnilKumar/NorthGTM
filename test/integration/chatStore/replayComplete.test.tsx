@@ -601,7 +601,7 @@ describe('Integration Test: Replay Functionality', () => {
   });
 });
 
-//upstream https://github.com/eigent-ai/eigent/issues/619 - Two task boxes
+// Regression: duplicate task boxes after replay
 describe('Issue #619 - Duplicate Task Boxes after replay', () => {
   beforeEach(() => {
     vi.clearAllMocks();

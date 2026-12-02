@@ -241,7 +241,7 @@ export default function BottomBox({
 }: BottomBoxProps) {
   const { t } = useTranslation();
   const shouldReduceMotion = Boolean(useReducedMotion());
-  const enableQueuedBox = true; //TODO: Fix the reason of queued box disable in upstream https://github.com/eigent-ai/eigent/issues/684
+  const enableQueuedBox = true; // TODO: find why the queued box was once disabled, then drop this flag
   const inputProps: InputboxProps = providedInputProps ?? {};
   const normalizedVariant: BottomBoxVariant =
     variant === 'input' ? { kind: 'input' } : variant;

@@ -42,7 +42,7 @@ export const createSSESequence = (
   };
 };
 
-// upstream https://github.com/eigent-ai/eigent/issues/619 - Two task boxes
+// Regression fixture: duplicate task boxes after replay
 export const issue619SseSequence = [
   {
     event: {
