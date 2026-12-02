@@ -29,6 +29,13 @@ import { useProjectStore } from '../../../src/store/projectStore';
 import { mockFetchEventSource } from '../../mocks/sse.mock';
 
 // Helper function for sequential SSE events
+/**
+ * A Session keeps one chat store; each turn is a task in it. The task created
+ * with the Session stays empty, so turns are the tasks that carry messages.
+ */
+const turnTasks = (chatStore: { tasks: Record<string, any> }) =>
+  Object.values(chatStore.tasks).filter((task) => task.messages.length > 0);
+
 const createSSESequence = (events: Array<{ event: any; delay: number }>) => {
   return async (onMessage: (data: any) => void) => {
     for (let i = 0; i < events.length; i++) {
@@ -96,7 +103,7 @@ describe('Integration Test: Case 2 - same session new chat', () => {
     vi.clearAllMocks();
   });
 
-  it('Sequential startTask appends chatStores to same project', async () => {
+  it('Sequential startTask adds each turn to the Session chat store', async () => {
     const { result, rerender } = renderHook(() => useChatStoreAdapter());
 
     // Setup the events sequence
@@ -186,10 +193,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         expect(updatedTask?.taskInfo).toHaveLength(3);
         expect(updatedTask?.taskRunning).toHaveLength(3);
 
-        //Two chatStores - first initial
+        // One chat store; this is the first turn in it.
         expect(
           projectStore.getAllChatStores(projectStore.activeProjectId)
-        ).toHaveLength(2);
+        ).toHaveLength(1);
+        expect(turnTasks(newChatStore)).toHaveLength(1);
       },
       { timeout: 1000 }
     );
@@ -232,11 +240,10 @@ describe('Integration Test: Case 2 - same session new chat', () => {
 
     //Before starting new chatStore
     const { chatStore, projectStore } = result.current;
-    expect(Object.keys(chatStore.tasks)).toHaveLength(1);
-    //Initial ChatStore + appendedOne
+    expect(turnTasks(chatStore)).toHaveLength(1);
     expect(
       projectStore.getAllChatStores(projectStore.activeProjectId)
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     //Make all tasks are skipped after end
     chatStore.tasks[chatStore.activeTaskId].taskRunning.forEach((task: any) => {
       expect(task.status).toBe('skipped');
@@ -327,10 +334,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
           expect(task.summaryTask).toBe('Todo App|Build a todo application');
         }
 
-        // Should now have 3 chat stores (initial + 2 task sessions)
+        // Still one chat store, now holding two turns.
         expect(
           projectStore.getAllChatStores(projectStore.activeProjectId)
-        ).toHaveLength(3);
+        ).toHaveLength(1);
+        expect(turnTasks(newChatStore)).toHaveLength(2);
       },
       { timeout: 1500 }
     );
@@ -357,11 +365,10 @@ describe('Integration Test: Case 2 - same session new chat', () => {
 
     //Before starting new chatStore
     const { chatStore: secondChatStore } = result.current;
-    expect(Object.keys(secondChatStore.tasks)).toHaveLength(1);
-    //Initial ChatStore + appendedOne
+    expect(turnTasks(secondChatStore)).toHaveLength(2);
     expect(
       projectStore.getAllChatStores(projectStore.activeProjectId)
-    ).toHaveLength(3);
+    ).toHaveLength(1);
     //Make all tasks are skipped after end
     secondChatStore.tasks[secondChatStore.activeTaskId].taskRunning.forEach(
       (task: any) => {
@@ -472,12 +479,12 @@ describe('Integration Test: Case 2 - same session new chat', () => {
   });
 
   //TODO: Don't let new startTask until newChatStore appended
-  it('Parallel startTask calls with separate chatStores (startTask -> wait for append -> startTask)', async () => {
+  it('Back-to-back startTask calls keep separate turns (startTask -> wait -> startTask)', async () => {
     const { result, rerender } = renderHook(() => useChatStoreAdapter());
 
     let sseCallCount = 0;
-    let firstTaskChatStore: any = null;
-    let secondTaskChatStore: any = null;
+    let firstTurnId: string | null = null;
+    let secondTurnId: string | null = null;
 
     // Setup SSE events for the first task
     const firstTaskEventSequence = createSSESequence([
@@ -552,7 +559,7 @@ describe('Integration Test: Case 2 - same session new chat', () => {
     // Get initial chatStore reference
     const { chatStore: initialChatStore, projectStore: _projectStore } =
       result.current;
-    const initialChatStoreRef = initialChatStore;
+    const initialTaskIdRef = initialChatStore.activeTaskId;
     const initiatorTaskId = initialChatStore.activeTaskId;
 
     // Step 1: Start first task
@@ -578,15 +585,13 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         rerender();
         const { chatStore: currentChatStore, projectStore } = result.current;
 
-        // Should have 2 chatStores: initial + first task
+        // One chat store; the first turn is a new task in it.
         const allChatStores = projectStore.getAllChatStores(
           projectStore.activeProjectId
         );
-        expect(allChatStores).toHaveLength(2);
-
-        // Current chatStore should be different from initial (new one created)
-        expect(currentChatStore).not.toBe(initialChatStoreRef);
-        firstTaskChatStore = currentChatStore;
+        expect(allChatStores).toHaveLength(1);
+        expect(currentChatStore.activeTaskId).not.toBe(initialTaskIdRef);
+        firstTurnId = currentChatStore.activeTaskId;
 
         // Verify first task details
         const activeTaskId = currentChatStore.activeTaskId;
@@ -639,11 +644,11 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         rerender();
         const { projectStore } = result.current;
 
-        // Ensure the project has been properly updated with the appended first chatStore
+        // The Session still has its one chat store
         const allChatStores = projectStore.getAllChatStores(
           projectStore.activeProjectId
         );
-        expect(allChatStores).toHaveLength(2);
+        expect(allChatStores).toHaveLength(1);
 
         // Verify the active chatStore is properly set and ready for next task
         const activeChatStore = projectStore.getActiveChatStore(
@@ -684,15 +689,13 @@ describe('Integration Test: Case 2 - same session new chat', () => {
         rerender();
         const { chatStore: currentChatStore, projectStore } = result.current;
 
-        // Should now have 3 chatStores: initial + first task + second task
+        // Same chat store; the second turn is another new task in it.
         const allChatStores = projectStore.getAllChatStores(
           projectStore.activeProjectId
         );
-        expect(allChatStores).toHaveLength(3);
-
-        // Current chatStore should be different from first task chatStore
-        expect(currentChatStore).not.toBe(firstTaskChatStore);
-        secondTaskChatStore = currentChatStore;
+        expect(allChatStores).toHaveLength(1);
+        expect(currentChatStore.activeTaskId).not.toBe(firstTurnId);
+        secondTurnId = currentChatStore.activeTaskId;
 
         // Verify second task details
         const activeTaskId = currentChatStore.activeTaskId;
@@ -737,44 +740,23 @@ describe('Integration Test: Case 2 - same session new chat', () => {
       { timeout: 2000 }
     );
 
-    // Final verification: Both chatStores should have separate states
+    // Final verification: both turns keep separate state in the one store
     const { projectStore: finalProjectStore } = result.current;
     const allFinalChatStores = finalProjectStore.getAllChatStores(
       finalProjectStore.activeProjectId
     );
-
-    // Verify we have 3 separate chatStores with their own states
-    expect(allFinalChatStores).toHaveLength(3);
+    expect(allFinalChatStores).toHaveLength(1);
     expect(sseCallCount).toBe(2); // Two separate SSE calls
 
-    // Verify each chatStore has its own task with different content
-    expect(firstTaskChatStore).not.toBe(secondTaskChatStore);
+    const finalTasks = allFinalChatStores[0].chatStore.getState().tasks;
+    expect(turnTasks({ tasks: finalTasks })).toHaveLength(2);
 
-    // Get the current state of chatStores from the project store to verify final states
-    const [
-      _initialChatStoreFromProject,
-      firstChatStoreFromProject,
-      secondChatStoreFromProject,
-    ] = allFinalChatStores;
-
-    // Verify first chatStore state (should be the second in the array after initial)
-    const firstTaskId =
-      firstChatStoreFromProject.chatStore.getState().activeTaskId;
-    const firstTask =
-      firstChatStoreFromProject.chatStore.getState().tasks[firstTaskId];
+    const firstTask = finalTasks[firstTurnId!];
     expect(firstTask.messages[0].content).toBe('Build a calculator app');
     expect(firstTask.summaryTask).toBe('First Task|Build a calculator app');
 
-    // Verify second chatStore state (should be the third in the array)
-    const secondTaskId =
-      secondChatStoreFromProject.chatStore.getState().activeTaskId;
-    const secondTask =
-      secondChatStoreFromProject.chatStore.getState().tasks[secondTaskId];
+    const secondTask = finalTasks[secondTurnId!];
     expect(secondTask.messages[0].content).toBe('Build a todo app');
     expect(secondTask.summaryTask).toBe('Second Task|Build a todo app');
-
-    console.log(
-      'Sequential startTask test with separate chatStores completed successfully'
-    );
   });
 });
