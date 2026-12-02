@@ -210,6 +210,13 @@ describe('Case 3: Add to the workforce queue', () => {
               delay: 300,
             },
           ]);
+          // Warm admission of the queued message, as ChatBox does: the
+          // queued id becomes the next Run, so CONFIRMED appends that task.
+          useProjectStore
+            .getState()
+            .getChatStore(currentProjectId)!
+            .getState()
+            .setNextTaskId(queuedTaskIds[0]);
           await queueSequence(options.onmessage);
         }
       }
@@ -700,6 +707,13 @@ describe('Case 3: Add to the workforce queue', () => {
               delay: 300,
             },
           ]);
+          // Warm admission of the queued message, as ChatBox does: the
+          // queued id becomes the next Run, so CONFIRMED appends that task.
+          useProjectStore
+            .getState()
+            .getChatStore(projectId)!
+            .getState()
+            .setNextTaskId(comprehensiveQueuedTaskIds[0]);
           await queueSequence(options.onmessage);
         }
       }
@@ -892,15 +906,19 @@ describe('Case 3: Add to the workforce queue', () => {
       'Calculator App|Build a comprehensive calculator'
     );
 
-    //Get previous chatStore
+    // One chat store holds both turns; the queued follow-up kept its id.
     const allChatStores = finalProjectStore.getAllChatStores(
       finalProjectStore.activeProjectId
     );
-    // Should have initial + first task + second task = 3 chat stores
-    expect(allChatStores).toHaveLength(3);
-    const [_initial, first, _second] = allChatStores;
-    const originalTaskId = first.chatStore.getState().activeTaskId;
-    const originalFinalTask = first.chatStore.getState().tasks[originalTaskId];
+    expect(allChatStores).toHaveLength(1);
+    expect(finalTaskId).toBe(comprehensiveQueuedTaskIds[0]);
+    const turns = Object.entries(finalChatStore.tasks).filter(
+      ([, task]: [string, any]) => task.messages.length > 0
+    );
+    expect(turns).toHaveLength(2);
+    const [, originalFinalTask] = turns.find(
+      ([taskId]) => taskId !== finalTaskId
+    ) as [string, any];
     expect(originalFinalTask.summaryTask).toBe(
       'Calculator App|Build a comprehensive calculator'
     );
@@ -913,9 +931,5 @@ describe('Case 3: Add to the workforce queue', () => {
     originalFinalTask.taskInfo.forEach((task: any) => {
       expect(task.status).toBe('skipped');
     });
-
-    console.log(
-      '✓ Complete test sequence verified: confirmed → subtasks → end → new_task_state → remove_task → one task processed, one remains'
-    );
   });
 });
