@@ -197,6 +197,11 @@ jobs:
           cd backend
           uv run pytest tests/app -v
 
+      - name: Run scripted-model end-to-end tests
+        run: |
+          cd backend
+          uv run pytest tests/e2e_scripted -p no:cacheprovider
+
   server-pytest:
     name: Run Platform Server Tests
     runs-on: ubuntu-latest

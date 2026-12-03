@@ -62,6 +62,7 @@ from app.run_policy import (
 )
 from app.run_runtime import (
     RunExecutionError,
+    RunRuntimeError,
     SubscriberLaggedError,
     get_default_run_coordinator,
 )
@@ -942,6 +943,8 @@ def _control_error(exc: Exception) -> HTTPException:
             InvalidRunTransitionError,
             OptimisticConcurrencyError,
             IdempotencyConflictError,
+            # e.g. resuming a Run whose consumer is still alive.
+            RunRuntimeError,
         ),
     ):
         return HTTPException(status_code=409, detail=str(exc))
