@@ -12,12 +12,12 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { applyDefaultModelSelection } from '@/lib/applyDefaultModelSelection';
 import {
   createSessionMessageIntent,
   executionScope,
   prepareSessionMessage,
 } from '@/service/executionApi';
+import { applyDefaultModelSelection } from '@/service/orchestration/applyDefaultModelSelection';
 import {
   createWorkspaceSessionDraft,
   reviseWorkspaceSessionDraft,
@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
   prefer: vi.fn(),
   configs: vi.fn(),
 }));
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   createSyncedProjectInSpace: mocks.create,
 }));
 vi.mock('@/api/http', () => ({

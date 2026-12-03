@@ -12,7 +12,6 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
 import { presentationForKind } from '@/lib/sessionNavLead';
 import {
   listOpenSessionWindows,
@@ -20,6 +19,7 @@ import {
   postSessionWindowMessage,
   type SessionWindowTarget,
 } from '@/lib/sessionWindows';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
 import { useAuthStore } from '@/store/authStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionControlsStore } from '@/store/sessionControlsStore';

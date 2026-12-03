@@ -29,7 +29,7 @@ vi.mock('@/store/sessionExecutionStore', () => ({
 import {
   ensureProjectRuntimeLoaded,
   withoutTriggerPlaceholderTasks,
-} from '@/lib/projectRuntimeHydration';
+} from '@/service/orchestration/projectRuntimeHydration';
 
 const PLACEHOLDER = {
   id: 1,

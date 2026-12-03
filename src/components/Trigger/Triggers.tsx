@@ -34,8 +34,8 @@ import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { useTriggerCacheInvalidation } from '@/hooks/queries/useTriggerQueries';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
-import { startRequestedExecution } from '@/lib/triggerExecutionRequests';
 import { cn } from '@/lib/utils';
+import { startRequestedExecution } from '@/service/orchestration/triggerExecutionRequests';
 import {
   proxyActivateTrigger,
   proxyDeactivateTrigger,

@@ -19,13 +19,13 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getSessionDisplayName } from '@/lib/spaceLabel';
 import {
   listMemoryEntries,
   listMemoryScopeSummaries,
   type MemoryScopeSummary,
   type MemoryScopeType,
 } from '@/service/memoryApi';
+import { getSessionDisplayName } from '@/service/orchestration/spaceLabel';
 import {
   getVisibleProjectMetasForSpace,
   isUnconfiguredPlaceholderSpace,

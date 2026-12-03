@@ -12,8 +12,8 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { isPlaceholderProjectName } from '@/lib/spaceLabel';
 import type { MemoryScopeType } from '@/service/memoryApi';
+import { isPlaceholderProjectName } from '@/service/orchestration/spaceLabel';
 import type { ProjectGroup } from '@/types/history';
 
 export interface SpaceDetailMemoryTarget {

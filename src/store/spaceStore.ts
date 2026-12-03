@@ -22,15 +22,15 @@ import {
   getSessionNavLeadFromHistoryProject,
   type SessionNavLeadPresentation,
 } from '@/lib/sessionNavLead';
+import { fetchGroupedHistoryProjects } from '@/service/historyApi';
 import {
   isLegacySpace,
   isLocalWorkspaceSpace,
   isPlaceholderProjectName,
   isPlaceholderSpaceNameStatic,
   sessionHistoryDisplayName,
-} from '@/lib/spaceLabel';
-import { scheduleWorkspaceUnbind } from '@/lib/workspaceUnbind';
-import { fetchGroupedHistoryProjects } from '@/service/historyApi';
+} from '@/service/orchestration/spaceLabel';
+import { scheduleWorkspaceUnbind } from '@/service/orchestration/workspaceUnbind';
 import {
   proxyEnsureLegacySpace,
   proxyFetchSpaceProjects,
@@ -744,7 +744,7 @@ const verifyKeptScratchRoots = async (
   environmentKey: string
 ) => {
   const [scratchModule, installationModule] = await Promise.all([
-    import('@/lib/scratchSpaceWorkspace'),
+    import('@/service/orchestration/scratchSpaceWorkspace'),
     import('@/store/installationStore'),
   ]);
   await installationModule.waitForBackendReadiness();

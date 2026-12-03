@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { openSessionInShell } from '@/lib/sessionOpen';
+import { openSessionInShell } from '@/service/orchestration/sessionOpen';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionWindowsStore } from '@/store/sessionWindowsStore';
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   routeState: { route: null as { route: string } | null },
 }));
 
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: mocks.ensureProjectRuntimeLoaded,
 }));
 vi.mock('@/store/sessionExecutionStore', () => ({

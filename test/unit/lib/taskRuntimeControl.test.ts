@@ -13,7 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { runProjectionStore } from '@/lib/runEvents/projectionStore';
-import { takeControlOfTask } from '@/lib/taskRuntimeControl';
+import { takeControlOfTask } from '@/service/orchestration/taskRuntimeControl';
 import type { ChatStore } from '@/store/chatStore';
 import { ChatTaskStatus } from '@/types/constants';
 import { afterEach, describe, expect, it, vi } from 'vitest';

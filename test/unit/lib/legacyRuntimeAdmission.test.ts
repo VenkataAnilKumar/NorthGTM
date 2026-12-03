@@ -16,7 +16,7 @@ import { fetchGet, fetchPost } from '@/api/http';
 import {
   prepareColdAdmission,
   prepareFollowUpAdmission,
-} from '@/lib/legacyRuntimeAdmission';
+} from '@/service/orchestration/legacyRuntimeAdmission';
 import {
   closeIdleSSEConnectionsForTasks,
   getIdleSSETransportTaskId,

@@ -19,7 +19,7 @@ import {
   isSessionOutcomeSeen,
   markSessionOutcomeSeen,
   useSessionOutcomeRuns,
-} from '@/lib/sessionOutcome';
+} from '@/service/orchestration/sessionOutcome';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionControlsStore } from '@/store/sessionControlsStore';
 import { act, renderHook } from '@testing-library/react';

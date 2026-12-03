@@ -19,7 +19,7 @@ import {
   deleteSpaceAndSessions,
   type DeleteSpaceFailure,
   type DeleteSpacePhase,
-} from '@/lib/spaceDeletion';
+} from '@/service/orchestration/spaceDeletion';
 import { useAuthStore } from '@/store/authStore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

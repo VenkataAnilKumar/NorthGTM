@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { getSessionDisplayName } from '@/lib/spaceLabel';
+import { getSessionDisplayName } from '@/service/orchestration/spaceLabel';
 import type { ProjectGroup } from '@/types/history';
 import { MessageCircle } from 'lucide-react';
 import { useMemo } from 'react';

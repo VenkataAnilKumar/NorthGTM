@@ -19,14 +19,14 @@ import { useNewSessionModelQuota } from '@/hooks/useNewSessionModelQuota';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { useUsageIncidentBanner } from '@/hooks/useUsageIncidentBanner';
 import { useHost } from '@/host';
-import { notifyError } from '@/lib/notifyError';
-import {
-  parseSpaceModelChoice,
-  SPACE_MODEL_METADATA_KEY,
-} from '@/lib/spaceModelChoice';
 import { startSessionInSpace } from '@/lib/startSessionInSpace';
 import { cn } from '@/lib/utils';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { notifyError } from '@/service/orchestration/notifyError';
+import {
+  parseSpaceModelChoice,
+  SPACE_MODEL_METADATA_KEY,
+} from '@/service/orchestration/spaceModelChoice';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
 import { openSettings, useSettingsStore } from '@/store/settingsStore';

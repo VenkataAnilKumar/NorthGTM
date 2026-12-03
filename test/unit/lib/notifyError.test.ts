@@ -12,8 +12,11 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { notifyExecutionError, reportError } from '@/lib/notifyError';
 import { sanitizeResponseError } from '@/lib/responseError';
+import {
+  notifyExecutionError,
+  reportError,
+} from '@/service/orchestration/notifyError';
 import {
   acknowledgeUsageNotice,
   confirmCloudRecovery,

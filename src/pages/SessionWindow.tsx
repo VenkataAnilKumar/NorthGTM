@@ -22,13 +22,13 @@ import { useInstallationSetup } from '@/hooks/useInstallationSetup';
 import { useMarkSessionOutcomeSeen } from '@/hooks/useMarkSessionOutcomeSeen';
 import { useSessionWindowLink } from '@/hooks/useSessionWindows';
 import { useHost } from '@/host';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
 import { selectProjectWorkspaceRoot } from '@/lib/projectWorkspaceRoot';
 import {
   returnSessionWindowToMain,
   type SessionWindowTarget,
 } from '@/lib/sessionWindows';
-import { getSessionMetaDisplayName } from '@/lib/spaceLabel';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
+import { getSessionMetaDisplayName } from '@/service/orchestration/spaceLabel';
 import { useInstallationUI } from '@/store/installationStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';

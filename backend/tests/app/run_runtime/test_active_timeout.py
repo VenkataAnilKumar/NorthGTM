@@ -19,7 +19,7 @@ import time
 
 import pytest
 
-from app.run_runtime.active_timeout import (
+from app.run_context.active_timeout import (
     ActiveExecutionTimeout,
     pause_active_execution_timeout,
     refresh_active_execution_timeout,

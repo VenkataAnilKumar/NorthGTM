@@ -155,8 +155,6 @@ ignore_imports = [
     "app.artifacts -> app.workspace_runtime.entry_guard",
     "app.model.chat -> app.remote_sub_agent.config",
     "app.model.chat -> app.service.skill_config_service",
-    "app.model.provider_wait -> app.run_runtime.active_timeout",
-    "app.permission_policy.runtime -> app.run_runtime.active_timeout",
     "app.permission_policy.runtime -> app.run_runtime.task_lock",
     "app.permission_policy.runtime -> app.run_runtime.tool_checkpoint",
     "app.router_layer.message_router -> app.controller.chat_controller",

@@ -15,7 +15,7 @@
 import { useTerminalProcesses } from '@/components/Session/PreviewPanel/tabs/terminal/useTerminalProcesses';
 import { Button } from '@/components/ui/button';
 import { useSessionPageTabStore } from '@/hooks/useSessionPageTabStore';
-import { openTerminalProcessPreview } from '@/lib/terminalPreview';
+import { openTerminalProcessPreview } from '@/service/orchestration/terminalPreview';
 
 import { ToolInputOutputDetails } from '@/components/ChatBox/MessageItem/ToolInputOutputDetails';
 import {

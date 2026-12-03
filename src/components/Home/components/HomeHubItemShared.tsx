@@ -22,9 +22,9 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DS_FOCUS_RING } from '@/components/ui/semanticProps';
 import { Tag } from '@/components/ui/tag';
-import { getSpaceStatusLabel } from '@/lib/spaceLabel';
 import { iconForTriggerType } from '@/lib/triggerIcon';
 import { cn } from '@/lib/utils';
+import { getSpaceStatusLabel } from '@/service/orchestration/spaceLabel';
 import type { Space } from '@/store/spaceStore';
 import { Trigger } from '@/types';
 import { HistoryTask, ProjectGroup as ProjectGroupType } from '@/types/history';
@@ -93,7 +93,7 @@ export const homeHubSurfaceClass =
 export const homeHubBoardSurfaceClass =
   'h-auto w-full rounded-xl bg-ds-neutral-subtle-default px-6 py-4 ring-1 ring-transparent hover:ring-ds-hairline-subtle-disabled ease-[cubic-bezier(0.23,1,0.32,1)] text-left transition-[background-color,box-shadow] duration-150 hover:ring-4';
 
-export { getSpaceKindLabel } from '@/lib/spaceLabel';
+export { getSpaceKindLabel } from '@/service/orchestration/spaceLabel';
 
 export function resolveProjectTokenCount(project: ProjectGroupType): number {
   const direct = Number(project.total_tokens);

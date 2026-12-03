@@ -14,8 +14,8 @@
 
 import { AgentMessageCard } from '@/components/ChatBox/MessageItem/AgentMessageCard';
 import { Toaster } from '@/components/ui/sonner';
-import { notifyError } from '@/lib/notifyError';
 import { errorCopy, type ErrorReason } from '@/lib/usageErrors';
+import { notifyError } from '@/service/orchestration/notifyError';
 import {
   closeSSEConnectionsForTasks,
   createChatStoreInstance,

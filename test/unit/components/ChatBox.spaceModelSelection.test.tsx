@@ -15,7 +15,6 @@
 import ChatBox from '@/components/ChatBox';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
 import { localErrorMessage } from '@/lib/localError';
-import { notifyError } from '@/lib/notifyError';
 import {
   runDomainEventHub,
   runEventIngressRegistry,
@@ -27,6 +26,7 @@ import {
 } from '@/lib/runResumeRequest';
 import { listControlOperations } from '@/service/controlOperations';
 import { CONTROL_REQUEST_TIMEOUT_MS } from '@/service/controlRequest';
+import { notifyError } from '@/service/orchestration/notifyError';
 import { closeSSEConnectionsForTasks, useChatStore } from '@/store/chatStore';
 import { useCloudModelStore } from '@/store/cloudModelStore';
 import {
@@ -182,8 +182,10 @@ vi.mock('@/hooks/useInterruptedRunStatus', async (load) => {
           },
   };
 });
-vi.mock('@/lib/notifyError', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/notifyError')>()),
+vi.mock('@/service/orchestration/notifyError', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/notifyError')
+  >()),
   notifyError: mocks.notifyError,
 }));
 vi.mock('@/store/usageNoticeStore', async (importOriginal) => ({

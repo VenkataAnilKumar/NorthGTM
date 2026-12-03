@@ -16,15 +16,15 @@ import { useNewSpaceCreation } from '@/components/Home/hooks/useNewSpaceCreation
 import { Button } from '@/components/ui/button';
 import { DsText } from '@/components/ui/ds-text';
 import {
-  isCreditRecoveryReason,
-  isOwnKeyRecoveryReason,
-  openPricing,
-} from '@/lib/creditRecovery';
-import {
   errorCopy,
   isSpaceFolderReason,
   type ErrorReason,
 } from '@/lib/usageErrors';
+import {
+  isCreditRecoveryReason,
+  isOwnKeyRecoveryReason,
+  openPricing,
+} from '@/service/orchestration/creditRecovery';
 import {
   contactSupport,
   presentedUsageReason,

@@ -23,7 +23,10 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { recordFeatureUsed } from '@/lib/events/appEvents';
-import { buildSkillMd, parseSkillMd } from '@/lib/skillToolkit';
+import {
+  buildSkillMd,
+  parseSkillMd,
+} from '@/service/orchestration/skillToolkit';
 import { useSkillsStore } from '@/store/skillsStore';
 
 import { DsIcon } from '@/components/ui/ds-icon';

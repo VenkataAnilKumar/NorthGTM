@@ -18,8 +18,8 @@ import {
   resolveSpaceModelBinding,
   spaceModelError,
 } from '@/lib/spaceModelBinding';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
 import { errorCopy } from '@/lib/usageErrors';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { useAuthStore } from '@/store/authStore';
 import { openSettings } from '@/store/settingsStore';
 import {
@@ -133,7 +133,7 @@ vi.mock('@/store/spaceStore', async (importOriginal) => ({
     { getState: () => mocks.spaceState, subscribe: () => () => {} }
   ),
 }));
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   createSyncedProjectInSpace: vi.fn(),
 }));
 

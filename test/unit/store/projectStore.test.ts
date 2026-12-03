@@ -36,8 +36,8 @@ import { PROJECT_CACHE_SCHEMA_VERSION } from '@/lib/projectCache';
 import { normalizeLocalRunEvent } from '@/lib/projector';
 import { selectPendingHumanControlCount } from '@/lib/projector/control';
 import { runProjectionStore } from '@/lib/runEvents/projectionStore';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
 import { settleTaskElapsedMs } from '@/lib/taskDuration';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { refreshSessionNavStatuses } from '@/service/sessionNavStatus';
 import type {
   ProjectPayload,

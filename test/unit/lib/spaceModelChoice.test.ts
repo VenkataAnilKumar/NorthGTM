@@ -17,7 +17,7 @@ import {
   parseSpaceModelChoice,
   resolveSpaceModelChoice,
   setSpaceModelChoice,
-} from '@/lib/spaceModelChoice';
+} from '@/service/orchestration/spaceModelChoice';
 import { useCloudModelStore } from '@/store/cloudModelStore';
 import { useSpaceStore, type Space } from '@/store/spaceStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

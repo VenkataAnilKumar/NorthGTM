@@ -34,11 +34,11 @@ from openai import (
     __version__,
 )
 
-from app.run_context.context import get_current_run_context
-from app.run_runtime.active_timeout import (
+from app.run_context.active_timeout import (
     refresh_active_execution_timeout,
     remaining_active_execution_seconds,
 )
+from app.run_context.context import get_current_run_context
 
 logger = logging.getLogger("provider_wait")
 _CURRENT: ContextVar[_Observation | None] = ContextVar(

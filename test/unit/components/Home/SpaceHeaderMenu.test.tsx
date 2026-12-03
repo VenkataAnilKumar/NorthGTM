@@ -23,8 +23,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ deleteSpaceAndSessions: vi.fn() }));
-vi.mock('@/lib/spaceDeletion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/spaceDeletion')>()),
+vi.mock('@/service/orchestration/spaceDeletion', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/spaceDeletion')
+  >()),
   deleteSpaceAndSessions: mocks.deleteSpaceAndSessions,
 }));
 vi.mock('@/hooks/useWorkspaceSavePoint', () => ({
@@ -125,7 +127,8 @@ describe('SpaceHeaderMenu', () => {
   });
 
   it('explains that a Workspace Bundle source Space has to stay, without offering Retry', async () => {
-    const { SpaceHasBundlesError } = await import('@/lib/spaceDeletion');
+    const { SpaceHasBundlesError } =
+      await import('@/service/orchestration/spaceDeletion');
     mocks.deleteSpaceAndSessions.mockRejectedValue(new SpaceHasBundlesError());
     render(<SpaceHeaderMenu spaceId={space.id} appearance="sidebar" />);
     const { user, menu } = await openMenu();
@@ -150,7 +153,8 @@ describe('SpaceHeaderMenu', () => {
   });
 
   it('explains why it stopped when it could not check every Workspace Bundle', async () => {
-    const { SpaceBundlesUncheckedError } = await import('@/lib/spaceDeletion');
+    const { SpaceBundlesUncheckedError } =
+      await import('@/service/orchestration/spaceDeletion');
     mocks.deleteSpaceAndSessions.mockRejectedValue(
       new SpaceBundlesUncheckedError()
     );

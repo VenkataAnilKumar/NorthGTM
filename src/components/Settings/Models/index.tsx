@@ -39,10 +39,6 @@ import { Switch } from '@/components/ui/switch';
 import { useConfiguredModels } from '@/hooks/useConfiguredModels';
 import { SITE_URL } from '@/lib';
 import {
-  cloudModelAvailabilityStatus,
-  isCloudModelAvailable,
-} from '@/lib/cloudModelAvailability';
-import {
   configurationHint,
   modelProviders,
   notifyModelConfigurationsChanged,
@@ -53,6 +49,10 @@ import {
   type ConfiguredProvider,
 } from '@/lib/configuredModels';
 import { getProviderValid } from '@/lib/providerStatus';
+import {
+  cloudModelAvailabilityStatus,
+  isCloudModelAvailable,
+} from '@/service/orchestration/cloudModelAvailability';
 import {
   getModelImage,
   needsInvertModelImage,

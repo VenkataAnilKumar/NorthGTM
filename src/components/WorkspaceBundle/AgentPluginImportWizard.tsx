@@ -24,7 +24,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Input } from '@/components/ui/input';
 import { useHost } from '@/host';
-import { ensureScratchSpaceWorkspaceBinding } from '@/lib/scratchSpaceWorkspace';
 import {
   convertAgentPluginToWorkspaceBundleDraft,
   inspectAgentPluginSource,
@@ -32,6 +31,7 @@ import {
   type AgentPluginInspection,
   type AgentPluginSelectedSource,
 } from '@/service/agentPluginImportApi';
+import { ensureScratchSpaceWorkspaceBinding } from '@/service/orchestration/scratchSpaceWorkspace';
 import { fetchWorkspaceConfiguration } from '@/service/workspaceConfigurationApi';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';

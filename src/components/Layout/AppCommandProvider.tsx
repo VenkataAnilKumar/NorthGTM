@@ -17,10 +17,10 @@ import ReportBugDialog from '@/components/Dialog/ReportBugDialog';
 import { useDesktopShortcutPlatform } from '@/hooks/useDesktopShortcutPlatform';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { useHost, type AppShellElectronAPI } from '@/host';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
 import { getSessionWindowRole } from '@/lib/sessionWindows';
-import { isHomePagePath } from '@/lib/shellRoutes';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
+import { isHomePagePath } from '@/service/orchestration/shellRoutes';
 import {
   APP_COMMAND,
   PINNED_SPACE_COMMANDS,

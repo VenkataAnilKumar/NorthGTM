@@ -21,7 +21,6 @@ import {
 } from '@/api/http';
 import { isDesktop } from '@/client/platform';
 import { notifySessionWindowOfRun } from '@/hooks/useSessionWindows';
-import { prepareFollowUpAdmission } from '@/lib/legacyRuntimeAdmission';
 import {
   getRemoteControlDesktopInstanceId,
   getRemoteControlWebSocketUrl,
@@ -38,6 +37,7 @@ import {
   type DurableFollowUpRequest,
 } from '@/service/followUpQueueApi';
 import { humanInteractionDecisionPath } from '@/service/humanInteractionApi';
+import { prepareFollowUpAdmission } from '@/service/orchestration/legacyRuntimeAdmission';
 import { toLocalSpace, type ServerProject } from '@/service/spaceApi';
 import { getAuthStore } from '@/store/authStore';
 import { useProjectStore } from '@/store/projectStore';

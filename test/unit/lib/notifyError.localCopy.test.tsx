@@ -13,9 +13,9 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { Toaster } from '@/components/ui/sonner';
-import { notifyError } from '@/lib/notifyError';
 import { spaceModelError } from '@/lib/spaceModelBinding';
 import { errorCopy } from '@/lib/usageErrors';
+import { notifyError } from '@/service/orchestration/notifyError';
 import { setUsageAccount, useUsageNoticeStore } from '@/store/usageNoticeStore';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import i18next from 'i18next';

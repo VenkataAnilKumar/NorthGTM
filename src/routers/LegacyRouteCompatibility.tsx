@@ -15,7 +15,10 @@
 import { isDesktop } from '@/client/platform';
 import NewSpaceDialog from '@/components/Home/NewSpaceDialog';
 import { useNewSpaceCreation } from '@/components/Home/hooks/useNewSpaceCreation';
-import { isSettingsSection, settingsPageSearch } from '@/lib/shellRoutes';
+import {
+  isSettingsSection,
+  settingsPageSearch,
+} from '@/service/orchestration/shellRoutes';
 import { useSpaceStore } from '@/store/spaceStore';
 import { useCallback } from 'react';
 import {

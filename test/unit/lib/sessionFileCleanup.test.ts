@@ -13,7 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { fetchDelete, proxyFetchDelete, proxyFetchGet } from '@/api/http';
-import { deleteSessionTaskData } from '@/lib/sessionFileCleanup';
+import { deleteSessionTaskData } from '@/service/orchestration/sessionFileCleanup';
 import { deleteWorkspaceProjectWorkdir } from '@/service/workspaceApi';
 import { app } from 'electron';
 import fs from 'node:fs';

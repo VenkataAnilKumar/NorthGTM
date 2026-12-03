@@ -47,7 +47,7 @@ vi.mock('@/store/spaceStore', () => {
   useSpaceStore.getState = () => state;
   return { useSpaceStore };
 });
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/components/ui/tooltip', () => ({

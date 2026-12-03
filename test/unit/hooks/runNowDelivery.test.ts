@@ -71,7 +71,7 @@ vi.mock('sonner', () => ({
 import { fetchPost } from '@/api/http';
 import { useExecutionSubscription } from '@/hooks/useExecutionSubscription';
 import { useTriggerTaskExecutor } from '@/hooks/useTriggerTaskExecutor';
-import { startRequestedExecution } from '@/lib/triggerExecutionRequests';
+import { startRequestedExecution } from '@/service/orchestration/triggerExecutionRequests';
 import {
   proxyFetchPendingExecutions,
   proxyFetchTrigger,

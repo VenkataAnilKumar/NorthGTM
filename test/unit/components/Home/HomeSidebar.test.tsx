@@ -59,8 +59,10 @@ vi.mock('@/hooks/useSpaceSwitch', () => ({
   useSpaceSwitch: () => ({ switchToSpace: mocks.switchToSpace }),
 }));
 
-vi.mock('@/lib/sessionOpen', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/sessionOpen')>()),
+vi.mock('@/service/orchestration/sessionOpen', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/sessionOpen')
+  >()),
   openSessionInShell: mocks.openSessionInShell,
 }));
 
@@ -79,8 +81,10 @@ vi.mock('@/hooks/useSessionNavStatuses', () => ({
 }));
 
 // The dialogs and Space creation have their own tests.
-vi.mock('@/lib/spaceDeletion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/spaceDeletion')>()),
+vi.mock('@/service/orchestration/spaceDeletion', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/spaceDeletion')
+  >()),
   deleteSpaceAndSessions: mocks.deleteSpaceAndSessions,
 }));
 vi.mock('@/components/SpaceSidebar/SessionControlDialogs', () => ({

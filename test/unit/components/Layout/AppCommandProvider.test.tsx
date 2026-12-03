@@ -97,7 +97,7 @@ vi.mock('@/lib/workspaceConfigurationNavigationGuard', () => ({
   runAfterWorkspaceConfigurationSave: mocks.runAfterWorkspaceConfigurationSave,
 }));
 
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: mocks.ensureProjectRuntimeLoaded,
 }));
 

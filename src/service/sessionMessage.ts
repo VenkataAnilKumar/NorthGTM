@@ -16,7 +16,6 @@ import {
   captureDefaultModelSelection,
   type DefaultModelSelectionSnapshot,
 } from '@/lib/defaultModelSelectionState';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
 import {
   assertExecutionScope,
   createSessionMessageIntent,
@@ -27,6 +26,7 @@ import {
   type SessionMessageConfiguration,
   type SessionMessageIntent,
 } from '@/service/executionApi';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { waitForPendingProjectConfigurationWrites } from '@/store/projectStore';

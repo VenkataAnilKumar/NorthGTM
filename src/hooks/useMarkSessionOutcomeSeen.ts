@@ -13,7 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { runProjectionStore } from '@/lib/runEvents/projectionStore';
-import { markSessionOutcomeSeen } from '@/lib/sessionOutcome';
+import { markSessionOutcomeSeen } from '@/service/orchestration/sessionOutcome';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useEffect } from 'react';
 

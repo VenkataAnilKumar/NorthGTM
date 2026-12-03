@@ -41,7 +41,7 @@ import {
   runProjectionStore,
 } from '@/lib/runEvents';
 import { settleTaskElapsedMs } from '@/lib/taskDuration';
-import { takeControlOfTask } from '@/lib/taskRuntimeControl';
+import { takeControlOfTask } from '@/service/orchestration/taskRuntimeControl';
 import { useAuthStore } from '@/store/authStore';
 import { isChatEventTimelineEnabled } from '@/store/chatEventProjectionBridge';
 import { closeSSEConnectionsForTasks } from '@/store/chatStore';

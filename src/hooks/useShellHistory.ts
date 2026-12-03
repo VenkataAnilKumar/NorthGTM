@@ -13,8 +13,8 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
-import { openSessionInShell } from '@/lib/sessionOpen';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { openSessionInShell } from '@/service/orchestration/sessionOpen';
 import {
   displayedWorkspaceTab,
   usePageTabStore,

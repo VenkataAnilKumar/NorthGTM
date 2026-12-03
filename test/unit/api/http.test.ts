@@ -37,7 +37,7 @@ vi.mock('@/host/createHost', () => ({
   }),
 }));
 
-vi.mock('@/lib/notifyError', () => ({
+vi.mock('@/service/orchestration/notifyError', () => ({
   reportError: mocked.reportError,
 }));
 

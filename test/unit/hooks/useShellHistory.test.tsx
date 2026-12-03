@@ -38,7 +38,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/hooks/useSpaceSwitch', () => ({
   useSpaceSwitch: () => ({ switchToSpace: mocks.switchToSpace }),
 }));
-vi.mock('@/lib/sessionOpen', () => ({
+vi.mock('@/service/orchestration/sessionOpen', () => ({
   openSessionInShell: mocks.openSessionInShell,
 }));
 vi.mock('@/lib/workspaceConfigurationNavigationGuard', () => ({

@@ -19,7 +19,7 @@ import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
 import { useHost } from '@/host';
-import { ensureScratchSpaceWorkspaceBinding } from '@/lib/scratchSpaceWorkspace';
+import { ensureScratchSpaceWorkspaceBinding } from '@/service/orchestration/scratchSpaceWorkspace';
 import {
   approveWorkspaceBundleScript,
   bindWorkspaceBundleConnector,

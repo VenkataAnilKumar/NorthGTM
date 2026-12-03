@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { openTerminalProcessPreview } from '@/lib/terminalPreview';
+import { openTerminalProcessPreview } from '@/service/orchestration/terminalPreview';
 import { getSessionPreviewSlice, usePageTabStore } from '@/store/pageTabStore';
 import {
   useTerminalProcessStore,

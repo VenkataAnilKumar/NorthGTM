@@ -32,13 +32,13 @@ from app.permission_policy import (
 )
 from app.permission_policy.service import PermissionPolicyService
 from app.run_context import RunContext, run_context_scope
+from app.run_context.active_timeout import ActiveExecutionTimeout
 from app.run_journal import SQLiteRunJournal
 from app.run_journal.context_projection import (
     build_project_execution_context_projection,
 )
 from app.run_journal.models import RunEventDraft
 from app.run_runtime import runtime as run_runtime, tool_checkpoint
-from app.run_runtime.active_timeout import ActiveExecutionTimeout
 from app.run_runtime.task_lock import TaskLock
 from app.run_runtime.tool_checkpoint import (
     dispatch_tool_checkpoint,

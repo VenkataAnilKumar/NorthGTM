@@ -14,8 +14,8 @@
 
 import type { FileAttachment } from '@/components/ChatBox/BottomBox';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { isLocalWorkspaceSpace } from '@/lib/spaceLabel';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
+import { isLocalWorkspaceSpace } from '@/service/orchestration/spaceLabel';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { getAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';

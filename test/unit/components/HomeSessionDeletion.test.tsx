@@ -118,7 +118,7 @@ vi.mock('@/components/Home/HomeGreeting', () => ({ default: () => null }));
 vi.mock('@/components/Home/HomeHeader', () => ({ default: () => null }));
 vi.mock('@/components/Home/HomeSections', () => ({ default: () => null }));
 vi.mock('@/lib/share', () => ({ share: vi.fn() }));
-vi.mock('@/lib/sessionStop', () => ({
+vi.mock('@/service/orchestration/sessionStop', () => ({
   stopSessionForDeletion: mocks.stop,
   SessionStopError: mocks.SessionStopError,
 }));
@@ -129,7 +129,9 @@ vi.mock('@/service/workspaceApi', () => ({
 vi.mock('@/service/spaceApi', () => ({
   proxyFetchSpaceProjectOverlays: async () => ({ overlays: [] }),
 }));
-vi.mock('@/lib/taskRuntimeControl', () => ({ takeControlOfTask: vi.fn() }));
+vi.mock('@/service/orchestration/taskRuntimeControl', () => ({
+  takeControlOfTask: vi.fn(),
+}));
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
 
 function DeleteAction() {

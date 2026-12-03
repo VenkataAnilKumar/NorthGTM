@@ -14,8 +14,8 @@
 
 import Workspace from '@/components/Workspace';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { notifyError } from '@/lib/notifyError';
 import { errorCopy } from '@/lib/usageErrors';
+import { notifyError } from '@/service/orchestration/notifyError';
 import { closeSSEConnectionsForTasks, useChatStore } from '@/store/chatStore';
 import { useCloudModelStore } from '@/store/cloudModelStore';
 import { setConnectionConfig } from '@/store/connectionStore';
@@ -134,7 +134,9 @@ vi.mock('@/host/createHost', () => ({
   }),
 }));
 vi.mock('@/store/settingsStore', () => ({ openSettings: vi.fn() }));
-vi.mock('@/lib/notifyError', () => ({ notifyError: vi.fn() }));
+vi.mock('@/service/orchestration/notifyError', () => ({
+  notifyError: vi.fn(),
+}));
 vi.mock('@/lib/events/appEvents', () => ({
   recordTaskSubmitted: vi.fn(),
   recordTaskFailed: vi.fn(),

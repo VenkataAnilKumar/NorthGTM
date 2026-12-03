@@ -15,7 +15,7 @@
 import {
   getSessionDisplayName,
   getSessionMetaDisplayName,
-} from '@/lib/spaceLabel';
+} from '@/service/orchestration/spaceLabel';
 import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 

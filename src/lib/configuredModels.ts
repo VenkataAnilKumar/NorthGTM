@@ -14,10 +14,10 @@
 
 import { proxyFetchGet, proxyFetchPost } from '@/api/http';
 import { LOCAL_MODEL_OPTIONS } from '@/components/Settings/Models/localModels';
-import { isCloudModelAvailable } from '@/lib/cloudModelAvailability';
 import { INIT_PROVODERS } from '@/lib/llm';
 import { configuredModelName, modelDisplayName } from '@/lib/modelDisplayName';
 import { getProviderValid } from '@/lib/providerStatus';
+import { isCloudModelAvailable } from '@/service/orchestration/cloudModelAvailability';
 import { getAuthStore } from '@/store/authStore';
 import type { CloudModel } from '@/store/cloudModelStore';
 import type { Provider } from '@/types';

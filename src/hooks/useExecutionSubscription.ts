@@ -13,8 +13,8 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import i18n from '@/i18n';
-import { notifyExecutionError } from '@/lib/notifyError';
 import { queryClient, queryKeys } from '@/lib/queryClient';
+import { notifyExecutionError } from '@/service/orchestration/notifyError';
 import { proxyFetchTriggerConfig } from '@/service/triggerApi';
 import { ActivityType, useActivityLogStore } from '@/store/activityLogStore';
 import { useAuthStore } from '@/store/authStore';

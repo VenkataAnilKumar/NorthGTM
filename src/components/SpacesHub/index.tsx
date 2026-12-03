@@ -17,17 +17,17 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Tag } from '@/components/ui/tag';
 import { pathBasename } from '@/lib/pathBasename';
+import { cn } from '@/lib/utils';
 import {
   buildTaskQuestionsById,
   computeProjectFreshnessAnchor,
-} from '@/lib/replay';
+} from '@/service/orchestration/replay';
 import {
   canCreateProjectInSpace,
   isLegacySpace,
   isLocalWorkspaceSpace,
-} from '@/lib/spaceLabel';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceLabel';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import {

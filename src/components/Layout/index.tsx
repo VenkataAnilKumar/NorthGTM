@@ -19,12 +19,12 @@ import { useDesktopUpdater } from '@/hooks/useDesktopUpdater';
 import { useInstallationSetup } from '@/hooks/useInstallationSetup';
 import { useHost } from '@/host';
 import { selectProjectWorkspaceRoot } from '@/lib/projectWorkspaceRoot';
+import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import {
   isSettingsPagePath,
   isSettingsRoutePath,
   shellBackState,
-} from '@/lib/shellRoutes';
-import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+} from '@/service/orchestration/shellRoutes';
 import { useAuthStore } from '@/store/authStore';
 import { useInstallationUI } from '@/store/installationStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';

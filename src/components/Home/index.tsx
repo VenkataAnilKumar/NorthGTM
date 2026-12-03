@@ -20,9 +20,12 @@ import {
 } from '@/components/Session/DeleteSessionDialog';
 import AlertDialog from '@/components/ui/alertDialog';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
-import { SessionStopError, stopSessionForDeletion } from '@/lib/sessionStop';
 import { share } from '@/lib/share';
-import { takeControlOfTask } from '@/lib/taskRuntimeControl';
+import {
+  SessionStopError,
+  stopSessionForDeletion,
+} from '@/service/orchestration/sessionStop';
+import { takeControlOfTask } from '@/service/orchestration/taskRuntimeControl';
 import {
   type ReactNode,
   useCallback,

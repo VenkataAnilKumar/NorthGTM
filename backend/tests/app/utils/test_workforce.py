@@ -38,8 +38,8 @@ from app.agent.workforce.workforce import (
     default_workforce_task_timeout,
 )
 from app.exception.exception import UserException
+from app.run_context.active_timeout import pause_active_execution_timeout
 from app.run_journal.store import SQLiteRunJournal
-from app.run_runtime.active_timeout import pause_active_execution_timeout
 from app.run_runtime.step_coordinator import RunStepCoordinator, stable_step_id
 from app.run_runtime.task_lock import (
     ActionAssignTaskData,

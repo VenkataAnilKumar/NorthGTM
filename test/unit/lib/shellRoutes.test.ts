@@ -22,7 +22,7 @@ import {
   shellDetailBackState,
   shellDetailBackTarget,
   withoutShellDetailBackState,
-} from '@/lib/shellRoutes';
+} from '@/service/orchestration/shellRoutes';
 import { describe, expect, it } from 'vitest';
 
 describe('isSettingsRoutePath', () => {

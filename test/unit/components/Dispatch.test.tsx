@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   remoteControlSupported: true,
 }));
 
-vi.mock('@/lib/spaceLabel', () => ({
+vi.mock('@/service/orchestration/spaceLabel', () => ({
   canUseRemoteControlInSpace: () => mocks.remoteControlSupported,
 }));
 

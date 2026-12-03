@@ -16,7 +16,7 @@ import type { UsageLimitBannerProps } from '@/components/ChatBox/BottomBox/Usage
 import {
   isCreditRecoveryReason,
   isOwnKeyRecoveryReason,
-} from '@/lib/creditRecovery';
+} from '@/service/orchestration/creditRecovery';
 import {
   activeUsageIncident,
   contactSupport,

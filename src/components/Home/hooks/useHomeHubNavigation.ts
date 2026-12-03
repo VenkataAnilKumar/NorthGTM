@@ -16,8 +16,8 @@ import {
   buildTaskQuestionsById,
   computeProjectFreshnessAnchor,
   loadProjectFromHistory,
-} from '@/lib/replay';
-import { shellDetailBackState } from '@/lib/shellRoutes';
+} from '@/service/orchestration/replay';
+import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore } from '@/store/spaceStore';

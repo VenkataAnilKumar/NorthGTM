@@ -32,13 +32,13 @@ import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TooltipSimple } from '@/components/ui/tooltip';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
+import { AUTOMATION_ICON } from '@/lib/triggerIcon';
+import { cn } from '@/lib/utils';
 import {
   getSpaceStatusLabel,
   isLegacySpace,
   isLocalWorkspaceSpace,
-} from '@/lib/spaceLabel';
-import { AUTOMATION_ICON } from '@/lib/triggerIcon';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceLabel';
 import { useSpaceStore } from '@/store/spaceStore';
 import { motion, useReducedMotion } from 'framer-motion';
 import {

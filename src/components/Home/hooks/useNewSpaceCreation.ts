@@ -16,9 +16,9 @@ import { useHost } from '@/host';
 import {
   createSpaceFromFolderPicker,
   getFolderSpaceErrorMessage,
-} from '@/lib/createSpaceFromFolder';
-import { ensureScratchSpaceWorkspaceBinding } from '@/lib/scratchSpaceWorkspace';
-import { getDefaultNewSpaceName } from '@/lib/spaceLabel';
+} from '@/service/orchestration/createSpaceFromFolder';
+import { ensureScratchSpaceWorkspaceBinding } from '@/service/orchestration/scratchSpaceWorkspace';
+import { getDefaultNewSpaceName } from '@/service/orchestration/spaceLabel';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';

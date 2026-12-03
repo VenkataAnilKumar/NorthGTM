@@ -34,12 +34,12 @@ vi.mock('@/store/sessionExecutionStore', () => ({
 }));
 
 import type { SSETransportOptions } from '@/api/http';
-import { prepareFollowUpAdmission } from '@/lib/legacyRuntimeAdmission';
 import {
   runDomainEventHub,
   runEventIngressRegistry,
   runProjectionStore,
 } from '@/lib/runEvents';
+import { prepareFollowUpAdmission } from '@/service/orchestration/legacyRuntimeAdmission';
 import { useAuthStore } from '@/store/authStore';
 import {
   closeSSEConnectionsForTasks,

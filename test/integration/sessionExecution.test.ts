@@ -53,7 +53,7 @@ vi.mock('@/host/createHost', () => ({
     ipcRenderer: null,
   }),
 }));
-vi.mock('@/lib/notifyError', () => ({
+vi.mock('@/service/orchestration/notifyError', () => ({
   reportError: () => 'task',
   notifyError: vi.fn(),
 }));

@@ -21,14 +21,17 @@ import {
 import AlertDialog from '@/components/ui/alertDialog';
 import { Input } from '@/components/ui/input';
 import { useHost } from '@/host';
-import { setProjectAchievedState } from '@/lib/projectAchievement';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
+import { setProjectAchievedState } from '@/service/orchestration/projectAchievement';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
 import {
   assertSessionCleanupIdentity,
   deleteSessionTaskData,
-} from '@/lib/sessionFileCleanup';
-import { renameSession } from '@/lib/sessionRename';
-import { SessionStopError, stopSessionForDeletion } from '@/lib/sessionStop';
+} from '@/service/orchestration/sessionFileCleanup';
+import { renameSession } from '@/service/orchestration/sessionRename';
+import {
+  SessionStopError,
+  stopSessionForDeletion,
+} from '@/service/orchestration/sessionStop';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';

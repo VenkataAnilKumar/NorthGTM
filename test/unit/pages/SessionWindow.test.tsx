@@ -43,13 +43,13 @@ vi.mock('@/store/installationStore', () => ({
 vi.mock('@/hooks/useSessionWindows', () => ({
   useSessionWindowLink: state.link,
 }));
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: state.ensureLoaded,
 }));
 vi.mock('@/lib/projectWorkspaceRoot', () => ({
   selectProjectWorkspaceRoot: () => null,
 }));
-vi.mock('@/lib/spaceLabel', () => ({
+vi.mock('@/service/orchestration/spaceLabel', () => ({
   getSessionMetaDisplayName: (meta: { name: string }) => meta.name,
   getActiveSpaceTriggerLabel: () => 'Space one',
 }));

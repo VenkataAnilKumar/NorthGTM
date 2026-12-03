@@ -29,15 +29,18 @@ import { useDesktopShortcutPlatform } from '@/hooks/useDesktopShortcutPlatform';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { useHost } from '@/host';
 import { parseServerTimestamp } from '@/lib/serverTimestamp';
-import { openSessionInShell, shouldListSession } from '@/lib/sessionOpen';
 import { spaceEmoji } from '@/lib/spaceEmoji';
-import {
-  getActiveSpaceTriggerLabel,
-  getSessionMetaDisplayName,
-} from '@/lib/spaceLabel';
 import { AUTOMATION_ICON } from '@/lib/triggerIcon';
 import { cn } from '@/lib/utils';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import {
+  openSessionInShell,
+  shouldListSession,
+} from '@/service/orchestration/sessionOpen';
+import {
+  getActiveSpaceTriggerLabel,
+  getSessionMetaDisplayName,
+} from '@/service/orchestration/spaceLabel';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { getKeyboardShortcutById } from '@/shared/keyboardShortcuts';
 import { useAuthStore } from '@/store/authStore';

@@ -79,7 +79,7 @@ import {
   QUERIT_ENABLED,
   SEARCH_ENGINE_ID,
 } from '@/lib/searchConfig';
-import { shellDetailBackState } from '@/lib/shellRoutes';
+import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
 import { useAuthStore } from '@/store/authStore';
 import { useServerCapabilityStore } from '@/store/serverCapabilityStore';
 import type { TFunction } from 'i18next';

@@ -16,8 +16,8 @@ import '@/api/http';
 
 import { SpaceQuickComposer } from '@/components/Home/SpaceQuickComposer';
 import { peekWorkspaceSendRecovery } from '@/components/Workspace/sendRecovery';
-import { notifyError } from '@/lib/notifyError';
 import { startSessionInSpace } from '@/lib/startSessionInSpace';
+import { notifyError } from '@/service/orchestration/notifyError';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useSpaceStore, type Space } from '@/store/spaceStore';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -77,7 +77,9 @@ vi.mock('@/hooks/useUsageIncidentBanner', () => ({
 vi.mock('@/lib/startSessionInSpace', () => ({
   startSessionInSpace: vi.fn(),
 }));
-vi.mock('@/lib/notifyError', () => ({ notifyError: vi.fn() }));
+vi.mock('@/service/orchestration/notifyError', () => ({
+  notifyError: vi.fn(),
+}));
 vi.mock('@/host', () => ({
   useHost: () => ({ electronAPI: { selectFile: mocks.selectFile } }),
 }));

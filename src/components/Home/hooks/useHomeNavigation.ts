@@ -15,9 +15,12 @@
 import type { SpaceDetailTab } from '@/components/Home/SpaceDetailTabsNav';
 import { useAppCommand } from '@/components/Layout/AppCommandProvider';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
-import { openSessionInShell } from '@/lib/sessionOpen';
-import { isHomePagePath, shellBackState } from '@/lib/shellRoutes';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { openSessionInShell } from '@/service/orchestration/sessionOpen';
+import {
+  isHomePagePath,
+  shellBackState,
+} from '@/service/orchestration/shellRoutes';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
 import { useSettingsStore } from '@/store/settingsStore';

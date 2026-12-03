@@ -37,12 +37,12 @@ import {
 } from '@/lib/configuredModels';
 import { configuredModelName, modelDisplayName } from '@/lib/modelDisplayName';
 import { getProviderValid } from '@/lib/providerStatus';
+import { cn } from '@/lib/utils';
 import {
   parseSpaceModelChoice,
   setSpaceModelChoice,
   SPACE_MODEL_METADATA_KEY,
-} from '@/lib/spaceModelChoice';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceModelChoice';
 import {
   getModelImage,
   needsInvertModelImage,

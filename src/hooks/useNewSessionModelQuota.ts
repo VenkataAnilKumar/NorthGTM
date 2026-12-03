@@ -16,9 +16,9 @@ import {
   fetchSpaceModelSelection,
   spaceModelError,
 } from '@/lib/spaceModelBinding';
-import { getSpaceModelChoice } from '@/lib/spaceModelChoice';
 import { parseSpaceModelReference } from '@/lib/spaceModelReference';
 import { errorCopy } from '@/lib/usageErrors';
+import { getSpaceModelChoice } from '@/service/orchestration/spaceModelChoice';
 import { getAuthStore } from '@/store/authStore';
 import { useSpaceStore } from '@/store/spaceStore';
 import { useUsageNoticeStore } from '@/store/usageNoticeStore';

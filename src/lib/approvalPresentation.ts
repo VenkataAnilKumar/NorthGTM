@@ -12,11 +12,11 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import type { HumanInteractionPayload } from '@/lib/humanInteractionTypes';
 import {
   type RunTerminalReason,
   runTerminalReasonText,
 } from '@/lib/runTerminalReason';
-import type { HumanInteractionPayload } from '@/service/humanInteractionApi';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 

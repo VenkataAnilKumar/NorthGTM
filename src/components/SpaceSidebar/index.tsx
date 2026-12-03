@@ -32,19 +32,22 @@ import {
   getSplitViewUnavailableReason,
   useVisibleSessionPanes,
 } from '@/hooks/useSessionSplitView';
-import { isProjectAchieved } from '@/lib/projectAchievement';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
-import { ensureScratchSpaceWorkspaceBinding } from '@/lib/scratchSpaceWorkspace';
 import { resolveSessionNavLeadPresentation } from '@/lib/sessionNavLead';
-import { openSessionInShell, shouldListSession } from '@/lib/sessionOpen';
 import { openSessionWindow } from '@/lib/sessionWindows';
+import { AUTOMATION_ICON, AUTOMATION_OFF_ICON } from '@/lib/triggerIcon';
+import { cn } from '@/lib/utils';
+import { isProjectAchieved } from '@/service/orchestration/projectAchievement';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
+import { ensureScratchSpaceWorkspaceBinding } from '@/service/orchestration/scratchSpaceWorkspace';
+import {
+  openSessionInShell,
+  shouldListSession,
+} from '@/service/orchestration/sessionOpen';
 import {
   getFilesTabBindingLabel,
   getSessionDisplayName,
   isUnboundUntitledSpace,
-} from '@/lib/spaceLabel';
-import { AUTOMATION_ICON, AUTOMATION_OFF_ICON } from '@/lib/triggerIcon';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceLabel';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { useAuthStore } from '@/store/authStore';
 import { displayedWorkspaceTab, usePageTabStore } from '@/store/pageTabStore';

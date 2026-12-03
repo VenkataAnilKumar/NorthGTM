@@ -30,9 +30,9 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from app.run_context import get_current_run_context
+from app.run_context.execution_observation import execution_activity
 from app.run_journal import SQLiteRunJournal, get_default_run_journal
 from app.run_policy import ToolSafetyClass
-from app.run_runtime.execution_observation import execution_activity
 from app.run_runtime.step_coordinator import (
     RunStepCoordinator,
     get_current_step_id,

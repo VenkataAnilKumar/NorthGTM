@@ -27,8 +27,8 @@ Problems that block scaling:
 1. **No package boundaries, inside or between folders.** One root
    `package.json`; desktop, web, design system and every feature share
    `src/`. Within the code, 21 of 29 `backend/app` packages form one import
-   cycle (98% of the lines), and 10 of 19 `src/` folders do too (72 upward
-   imports, e.g. `lib` importing `store` 62 times). Moving folders without
+   cycle (98% of the lines), and 10 of 19 `src/` folders do too (upward
+   imports, e.g. `lib` importing `store` 65 times before phase A). Moving folders without
    breaking these cycles would not create real boundaries.
 2. **The two Python services cannot share code.** Both name their package
    `app`, and nothing is shared, so API and event models are duplicated by
@@ -155,10 +155,16 @@ point and may be adjusted where the code disagrees.
 (5) `features/<name>/` (no feature imports another's internals; each exposes
 an `index.ts`); (6) `pages`, `routers`.
 
-Measured today: 127 of 686 cross-package backend imports violate the backend
-rules (largest: `agent` to `service`, 47). A few misplaced files cause most of
-them: task-lock code that lives in `service`, and workforce files in `utils`
-that belong in `agent`.
+Measured at file level, before and after the first moves of phase A
+(2026-12-03):
+
+| Side     | Violating imports at the start | Baseline now | Moved                                                                                                                           |
+| -------- | ------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | 113                            | 50           | task lock to `run_runtime`, workforce files to `agent/workforce`, `active_timeout` and `execution_observation` to `run_context` |
+| Frontend | 108                            | 45           | 26 orchestration modules from `lib/` to `service/orchestration/`; the human-interaction types to `lib/humanInteractionTypes.ts` |
+
+An earlier package-level count gave 127 backend and 72 frontend violations;
+the file-level numbers above are the ones the checks enforce.
 
 ## Migration
 

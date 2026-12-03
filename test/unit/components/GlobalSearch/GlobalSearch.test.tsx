@@ -75,8 +75,10 @@ vi.mock('@/hooks/useSpaceSwitch', () => ({
     switchToSpace: mocks.switchToSpace,
   }),
 }));
-vi.mock('@/lib/sessionOpen', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/sessionOpen')>()),
+vi.mock('@/service/orchestration/sessionOpen', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/sessionOpen')
+  >()),
   openSessionInShell: mocks.openSessionInShell,
 }));
 vi.mock('@/lib/workspaceConfigurationNavigationGuard', () => ({

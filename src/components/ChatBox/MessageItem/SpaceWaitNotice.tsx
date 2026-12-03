@@ -18,7 +18,7 @@ import { DsText } from '@/components/ui/ds-text';
 import ShinyText from '@/components/ui/ShinyText/ShinyText';
 import { useSessionProjectId } from '@/hooks/useSessionProjectId';
 import type { ProjectedWriterWait } from '@/lib/projector';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
 import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore } from '@/store/spaceStore';

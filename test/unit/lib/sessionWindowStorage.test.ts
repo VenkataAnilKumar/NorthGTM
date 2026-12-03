@@ -16,8 +16,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 // Same module order as the app entry: i18n before the stores.
+import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
 import '../../../src/i18n';
-import { applySessionWindowStoragePolicy } from '../../../src/lib/sessionWindowStorage';
 
 type PersistApi = {
   persist: {

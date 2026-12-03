@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { renameSession } from '@/lib/sessionRename';
+import { renameSession } from '@/service/orchestration/sessionRename';
 import type { Project } from '@/store/projectRuntimeStore';
 import type { SpaceProjectMeta } from '@/store/spaceStore';
 import { describe, expect, it, vi } from 'vitest';

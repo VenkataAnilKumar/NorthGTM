@@ -13,6 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { isWeb } from '@/client/platform';
+import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -31,7 +32,6 @@ import {
   getSessionWindowTarget,
   initSessionWindows,
 } from './lib/sessionWindows';
-import { applySessionWindowStoragePolicy } from './lib/sessionWindowStorage';
 import { injectHost } from './store/chatStore';
 import './style/index.css';
 

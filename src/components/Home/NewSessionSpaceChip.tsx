@@ -27,8 +27,8 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Input } from '@/components/ui/input';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
-import { getActiveSpaceTriggerLabel } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
+import { getActiveSpaceTriggerLabel } from '@/service/orchestration/spaceLabel';
 import { WorkspaceTab } from '@/store/pageTabStore';
 import { useSpaceStore } from '@/store/spaceStore';
 import {

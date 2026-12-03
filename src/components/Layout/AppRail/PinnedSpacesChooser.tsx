@@ -27,8 +27,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { spaceEmoji } from '@/lib/spaceEmoji';
-import { getActiveSpaceTriggerLabel } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
+import { getActiveSpaceTriggerLabel } from '@/service/orchestration/spaceLabel';
 import { usePageTabStore } from '@/store/pageTabStore';
 import {
   MAX_PINNED_SPACES,

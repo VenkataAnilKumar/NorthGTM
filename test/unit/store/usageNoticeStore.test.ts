@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { reportError } from '@/lib/notifyError';
+import { reportError } from '@/service/orchestration/notifyError';
 import {
   acknowledgeUsageNotice,
   activeUsageIncident,

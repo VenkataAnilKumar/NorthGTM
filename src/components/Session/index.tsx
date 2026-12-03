@@ -27,10 +27,10 @@ import {
   useIsFocusedSessionPane,
   useSessionProjectId,
 } from '@/hooks/useSessionProjectId';
-import { isProjectAchieved } from '@/lib/projectAchievement';
 import { inferSessionModeFromTask } from '@/lib/sessionMode';
-import { getSessionMetaDisplayName } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
+import { isProjectAchieved } from '@/service/orchestration/projectAchievement';
+import { getSessionMetaDisplayName } from '@/service/orchestration/spaceLabel';
 import { isChatEventTimelineEnabled } from '@/store/chatEventProjectionBridge';
 import {
   getSessionPreviewSlice,

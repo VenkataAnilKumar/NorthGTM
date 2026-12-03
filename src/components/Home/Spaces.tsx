@@ -13,7 +13,10 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { pathBasename } from '@/lib/pathBasename';
-import { isLegacySpace, isLocalWorkspaceSpace } from '@/lib/spaceLabel';
+import {
+  isLegacySpace,
+  isLocalWorkspaceSpace,
+} from '@/service/orchestration/spaceLabel';
 import {
   getVisibleProjectMetasForSpace,
   isUnconfiguredPlaceholderSpace,

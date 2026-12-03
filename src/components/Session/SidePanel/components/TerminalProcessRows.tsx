@@ -24,7 +24,7 @@ import {
   stopShellSession,
   subscribeShellRegistry,
 } from '@/lib/shellSessions';
-import { openTerminalProcessPreview } from '@/lib/terminalPreview';
+import { openTerminalProcessPreview } from '@/service/orchestration/terminalPreview';
 import { usePageTabStore, type SessionPreviewTab } from '@/store/pageTabStore';
 import { useTerminalProcessStore } from '@/store/terminalProcessStore';
 import { Globe, Square, SquareTerminal } from 'lucide-react';

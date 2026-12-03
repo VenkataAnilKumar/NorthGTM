@@ -168,7 +168,7 @@ import {
   reconcileTimelineRuns,
 } from '@/lib/projector/chat/presentation';
 import { settleTaskElapsedMs } from '@/lib/taskDuration';
-import { takeControlOfTask } from '@/lib/taskRuntimeControl';
+import { takeControlOfTask } from '@/service/orchestration/taskRuntimeControl';
 import { proxyUpdateTriggerExecution } from '@/service/triggerApi';
 import { getAuthStore } from '@/store/authStore';
 import { isChatEventTimelineEnabled } from '@/store/chatEventProjectionBridge';

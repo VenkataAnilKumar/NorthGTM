@@ -17,7 +17,7 @@ import {
   isHomePagePath,
   isSettingsRoutePath,
   SHELL_BACK_STATE_KEY,
-} from '@/lib/shellRoutes';
+} from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';

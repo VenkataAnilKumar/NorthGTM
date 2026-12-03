@@ -15,9 +15,9 @@
 import Workspace from '@/components/Workspace';
 import { useWorkspaceComposerRequests } from '@/components/Workspace/composerRequests';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { notifyError, reportError } from '@/lib/notifyError';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
 import { errorCopy } from '@/lib/usageErrors';
+import { notifyError, reportError } from '@/service/orchestration/notifyError';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { getAuthStore } from '@/store/authStore';
 import {
   resetSessionDrafts,
@@ -184,8 +184,11 @@ vi.mock('@/hooks/useModelConfigCheck', () => ({
   useModelConfigCheck: () => mocks.modelConfig,
 }));
 
-vi.mock('@/lib/notifyError', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/notifyError')>();
+vi.mock('@/service/orchestration/notifyError', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/service/orchestration/notifyError')
+    >();
   return { ...actual, notifyError: vi.fn(actual.notifyError) };
 });
 
@@ -244,7 +247,7 @@ vi.mock('@/store/spaceStore', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   createSyncedProjectInSpace: vi.fn(),
 }));
 

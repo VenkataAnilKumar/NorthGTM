@@ -100,8 +100,10 @@ vi.mock('@/store/spaceStore', () => ({
       },
     }),
 }));
-vi.mock('@/lib/spaceModelChoice', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/spaceModelChoice')>()),
+vi.mock('@/service/orchestration/spaceModelChoice', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/spaceModelChoice')
+  >()),
   setSpaceModelChoice: mocks.setSpaceModelChoice,
 }));
 vi.mock('@/store/settingsStore', () => ({ openSettings: mocks.openSettings }));

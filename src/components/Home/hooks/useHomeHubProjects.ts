@@ -14,11 +14,11 @@
 
 import { proxyFetchPut } from '@/api/http';
 import { useHost } from '@/host';
+import { fetchGroupedHistoryTasks } from '@/service/historyApi';
 import {
   assertSessionCleanupIdentity,
   deleteSessionTaskData,
-} from '@/lib/sessionFileCleanup';
-import { fetchGroupedHistoryTasks } from '@/service/historyApi';
+} from '@/service/orchestration/sessionFileCleanup';
 import { getAuthStore, useAuthStore } from '@/store/authStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useProjectStore } from '@/store/projectStore';

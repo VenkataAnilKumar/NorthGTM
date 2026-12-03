@@ -34,8 +34,8 @@ import {
   revokeRemoteControlSession,
   waitForRemoteControlBridgeConnected,
 } from '@/lib/remoteControl';
-import { canUseRemoteControlInSpace } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
+import { canUseRemoteControlInSpace } from '@/service/orchestration/spaceLabel';
 import { getConnectionConfig } from '@/store/connectionStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore } from '@/store/spaceStore';

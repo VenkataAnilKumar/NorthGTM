@@ -41,9 +41,9 @@ import {
   type AutomationDraftV1,
 } from '@/lib/automationDraft';
 import { spaceEmoji } from '@/lib/spaceEmoji';
-import { getActiveSpaceTriggerLabel } from '@/lib/spaceLabel';
 import { AUTOMATION_ICON } from '@/lib/triggerIcon';
 import { cn } from '@/lib/utils';
+import { getActiveSpaceTriggerLabel } from '@/service/orchestration/spaceLabel';
 import { useAuthStore } from '@/store/authStore';
 import { isChatEventTimelineEnabled } from '@/store/chatEventProjectionBridge';
 import { getSessionPreviewSlice } from '@/store/pageTabStore';

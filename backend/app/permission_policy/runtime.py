@@ -24,13 +24,13 @@ from app.permission_policy.models import PolicyDecision, PolicyEffect
 from app.permission_policy.service import PermissionPolicyService
 from app.permission_policy.tool_actions import build_tool_action_descriptor
 from app.run_context import get_current_run_context
+from app.run_context.active_timeout import pause_active_execution_timeout
 from app.run_journal import (
     InvalidRunTransitionError,
     SQLiteRunJournal,
     get_default_run_journal,
 )
 from app.run_policy import TimeoutOutcome, TimeoutScope
-from app.run_runtime.active_timeout import pause_active_execution_timeout
 from app.run_runtime.task_lock import (
     TASK_LOCK_CLEANUP_SENTINEL,
     Action,

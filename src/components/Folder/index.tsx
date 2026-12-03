@@ -105,13 +105,13 @@ import {
   injectPreviewContentSecurityPolicy,
   repairGeneratedReportBraces,
 } from '@/lib/htmlSanitization';
-import { isLocalWorkspaceSpace } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
 import {
   normalizeWorkspaceRelativePath,
   resolveWorkspaceFilePath,
 } from '@/lib/workspaceRelativePath';
 import { resolveArtifactAssetFile } from '@/service/artifactAssetApi';
+import { isLocalWorkspaceSpace } from '@/service/orchestration/spaceLabel';
 import {
   formatFileSize,
   type FilePreviewPayload,

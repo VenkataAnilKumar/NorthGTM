@@ -129,22 +129,24 @@ vi.mock('@/service/workspaceApi', () => ({
   fetchWorkspaceProjectWorkdir: mocks.workdir,
   deleteWorkspaceProjectWorkdir: mocks.deleteWorkdir,
 }));
-vi.mock('@/lib/sessionStop', () => ({
+vi.mock('@/service/orchestration/sessionStop', () => ({
   stopSessionForDeletion: mocks.stop,
   SessionStopError: mocks.SessionStopError,
 }));
-vi.mock('@/lib/projectAchievement', () => ({
+vi.mock('@/service/orchestration/projectAchievement', () => ({
   isProjectAchieved: () => false,
   setProjectAchievedState: vi.fn(),
 }));
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: vi.fn(),
 }));
-vi.mock('@/lib/scratchSpaceWorkspace', () => ({
+vi.mock('@/service/orchestration/scratchSpaceWorkspace', () => ({
   ensureScratchSpaceWorkspaceBinding: vi.fn(),
 }));
-vi.mock('@/lib/spaceLabel', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/spaceLabel')>()),
+vi.mock('@/service/orchestration/spaceLabel', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/service/orchestration/spaceLabel')
+  >()),
   getFilesTabBindingLabel: () => null,
   isUnboundUntitledSpace: () => false,
 }));

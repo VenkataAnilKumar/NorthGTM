@@ -12,8 +12,8 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { shellBackState } from '@/lib/shellRoutes';
 import WorkspaceSettingsRouteLayout from '@/routers/WorkspaceSettingsRouteLayout';
+import { shellBackState } from '@/service/orchestration/shellRoutes';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';

@@ -13,13 +13,13 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import {
-  isProjectAchieved,
-  setProjectAchievedState,
-} from '@/lib/projectAchievement';
-import {
   getSessionNavLeadFromRunStatus,
   resolveSessionNavLeadPresentation,
 } from '@/lib/sessionNavLead';
+import {
+  isProjectAchieved,
+  setProjectAchievedState,
+} from '@/service/orchestration/projectAchievement';
 import { proxyUpdateSpaceProject } from '@/service/spaceApi';
 import { useProjectStore } from '@/store/projectStore';
 import { useSpaceStore } from '@/store/spaceStore';

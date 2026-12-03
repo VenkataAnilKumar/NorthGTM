@@ -16,7 +16,7 @@ import { useSessionPageTabStore } from '@/hooks/useSessionPageTabStore';
 import { useHost } from '@/host';
 import { isVisibleAgentFile } from '@/lib/agentFileFilters';
 import { selectProjectSpaceId } from '@/lib/projectWorkspaceRoot';
-import { isLocalWorkspaceSpace } from '@/lib/spaceLabel';
+import { isLocalWorkspaceSpace } from '@/service/orchestration/spaceLabel';
 import {
   proxyFetchSpaceProjectOverlays,
   type SpaceOverlay,

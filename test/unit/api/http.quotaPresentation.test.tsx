@@ -14,8 +14,8 @@
 
 import { fetchPost } from '@/api/http';
 import { Toaster } from '@/components/ui/sonner';
-import { notifyError } from '@/lib/notifyError';
 import { classifyError, errorCopy } from '@/lib/usageErrors';
+import { notifyError } from '@/service/orchestration/notifyError';
 import { setConnectionConfig } from '@/store/connectionStore';
 import { setUsageAccount, useUsageNoticeStore } from '@/store/usageNoticeStore';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';

@@ -32,7 +32,6 @@ import {
   SESSION_NAV_IDLE_LEAD,
 } from '@/lib/sessionNavLead';
 import { hasSessionPane } from '@/lib/sessionPaneLifetime';
-import { isPlaceholderProjectName } from '@/lib/spaceLabel';
 import {
   recoverSpaceSessionModel,
   spaceModelError,
@@ -40,6 +39,7 @@ import {
 import { resolveHistoricalRunElapsedMs } from '@/lib/taskDuration';
 import { executionScope } from '@/service/executionApi';
 import { followRestoredTaskTimer } from '@/service/legacyTaskTimer';
+import { isPlaceholderProjectName } from '@/service/orchestration/spaceLabel';
 import {
   fetchProjectRuns,
   projectRunSummaries,

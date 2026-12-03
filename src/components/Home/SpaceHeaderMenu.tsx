@@ -30,8 +30,11 @@ import { TooltipSimple } from '@/components/ui/tooltip';
 import { WorkspaceVersionHistoryDialog } from '@/components/Workspace/WorkspaceVersionHistoryDialog';
 import { useOpenSpaceHomeTab } from '@/hooks/useSpaceSwitch';
 import { useWorkspaceSavePoint } from '@/hooks/useWorkspaceSavePoint';
-import { getActiveSpaceTriggerLabel, isLegacySpace } from '@/lib/spaceLabel';
 import { cn } from '@/lib/utils';
+import {
+  getActiveSpaceTriggerLabel,
+  isLegacySpace,
+} from '@/service/orchestration/spaceLabel';
 import { useAuthStore } from '@/store/authStore';
 import { useSpaceStore } from '@/store/spaceStore';
 import { ChevronDown, Folder } from 'lucide-react';

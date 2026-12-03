@@ -54,7 +54,6 @@ import {
   resolveSourceMessageId,
 } from '@/lib/messageIdentity';
 import { buildAgentModelConfigFromProvider } from '@/lib/modelConfig';
-import { reportError } from '@/lib/notifyError';
 import { isTerminalHumanControlEvent } from '@/lib/projector/control/adapter';
 import { isStoppedRunStatus } from '@/lib/projector/runSummary';
 import {
@@ -72,10 +71,6 @@ import { runTerminalReasonText } from '@/lib/runTerminalReason';
 import { buildSearchRuntimeConfig } from '@/lib/searchConfig';
 import { hasSessionPane } from '@/lib/sessionPaneLifetime';
 import {
-  isLocalWorkspaceSpace,
-  isPlaceholderProjectName,
-} from '@/lib/spaceLabel';
-import {
   fetchSpaceModelSelection,
   recoverSpaceSessionModel,
   resolveSpaceModelBinding,
@@ -83,13 +78,6 @@ import {
   type ResolvedSpaceModel,
   type SpaceModelSelection,
 } from '@/lib/spaceModelBinding';
-import {
-  getSpaceModelChoice,
-  resolveSpaceModelChoice,
-  sameSpaceModelChoice,
-  setSpaceModelChoice,
-  type SpaceModelChoice,
-} from '@/lib/spaceModelChoice';
 import {
   createPlaybackUserWaitTracker,
   settleTaskElapsedMs,
@@ -106,6 +94,18 @@ import {
   createTaskTimerWaitSync,
   isRunWaitingForUser,
 } from '@/service/legacyTaskTimer';
+import { reportError } from '@/service/orchestration/notifyError';
+import {
+  isLocalWorkspaceSpace,
+  isPlaceholderProjectName,
+} from '@/service/orchestration/spaceLabel';
+import {
+  getSpaceModelChoice,
+  resolveSpaceModelChoice,
+  sameSpaceModelChoice,
+  setSpaceModelChoice,
+  type SpaceModelChoice,
+} from '@/service/orchestration/spaceModelChoice';
 import { reconcileLegacyRunState } from '@/service/reconcileLegacyRunState';
 import { RUN_RECONCILIATION_MARKERS } from '@/service/runStateReconciliation';
 import {

@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import type { ProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -42,15 +42,6 @@ import {
 } from '@/lib/approvalPresentation';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
 import { onRunStreamReopened } from '@/lib/events/durableRunEvents';
-import {
-  prepareColdAdmission,
-  prepareFollowUpAdmission,
-} from '@/lib/legacyRuntimeAdmission';
-import { notifyError } from '@/lib/notifyError';
-import {
-  isProjectAchieved,
-  setProjectAchievedState,
-} from '@/lib/projectAchievement';
 import { TERMINAL_RUN_STATUSES } from '@/lib/projector/runSummary';
 import { runEventIngressRegistry } from '@/lib/runEvents/registry';
 import {
@@ -58,12 +49,7 @@ import {
   finishResumeRequest,
 } from '@/lib/runResumeRequest';
 import { inferSessionModeFromTask } from '@/lib/sessionMode';
-import {
-  parseSpaceModelChoice,
-  SPACE_MODEL_METADATA_KEY,
-} from '@/lib/spaceModelChoice';
 import { parseSpaceModelReference } from '@/lib/spaceModelReference';
-import { takeControlOfTask } from '@/lib/taskRuntimeControl';
 import { errorCopy } from '@/lib/usageErrors';
 import { buildUsageLimitBannerState } from '@/lib/usageLimitBanner';
 import {
@@ -88,6 +74,20 @@ import {
 import { completeHumanInteraction } from '@/service/humanInteractionCompletion';
 import { reconcileHumanInteractionEvents } from '@/service/humanInteractionEventReconciliation';
 import { watchHumanInteractionPending } from '@/service/humanInteractionPendingCheck';
+import {
+  prepareColdAdmission,
+  prepareFollowUpAdmission,
+} from '@/service/orchestration/legacyRuntimeAdmission';
+import { notifyError } from '@/service/orchestration/notifyError';
+import {
+  isProjectAchieved,
+  setProjectAchievedState,
+} from '@/service/orchestration/projectAchievement';
+import {
+  parseSpaceModelChoice,
+  SPACE_MODEL_METADATA_KEY,
+} from '@/service/orchestration/spaceModelChoice';
+import { takeControlOfTask } from '@/service/orchestration/taskRuntimeControl';
 import { cancelProjectRun } from '@/service/projectRunsApi';
 import { proxyUpdateTriggerExecution } from '@/service/triggerApi';
 import { useAuthStore } from '@/store/authStore';

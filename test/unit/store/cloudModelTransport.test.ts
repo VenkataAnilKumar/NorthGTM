@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { isCloudModelAvailable } from '@/lib/cloudModelAvailability';
+import { isCloudModelAvailable } from '@/service/orchestration/cloudModelAvailability';
 import {
   cloudModelRequestExtraParams,
   type CloudModel,

@@ -68,14 +68,14 @@ vi.mock('@/service/workspaceApi', () => ({
   unbindWorkspaceFromBrain: mocks.unbindWorkspace,
 }));
 
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   createSyncedProjectInSpace: mocks.createProject,
 }));
 
 import {
   createSpaceFromFolderPicker,
   getFolderSpaceErrorMessage,
-} from '@/lib/createSpaceFromFolder';
+} from '@/service/orchestration/createSpaceFromFolder';
 
 describe('createSpaceFromFolderPicker', () => {
   beforeEach(() => {

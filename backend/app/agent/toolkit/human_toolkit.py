@@ -21,8 +21,8 @@ from camel.toolkits.function_tool import FunctionTool
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.run_context import RunContext
+from app.run_context.active_timeout import pause_active_execution_timeout
 from app.run_journal import get_default_run_journal
-from app.run_runtime.active_timeout import pause_active_execution_timeout
 from app.run_runtime.task_lock import (
     TASK_LOCK_CLEANUP_SENTINEL,
     Action,

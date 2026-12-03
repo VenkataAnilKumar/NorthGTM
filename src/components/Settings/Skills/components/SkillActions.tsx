@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DsIcon } from '@/components/ui/ds-icon';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
-import { shellDetailBackState } from '@/lib/shellRoutes';
+import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
 import { Ellipsis, MessageSquare, Settings, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';

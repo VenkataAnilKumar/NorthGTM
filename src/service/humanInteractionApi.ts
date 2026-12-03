@@ -17,10 +17,8 @@ import {
   interactionExpiryMs,
   isInteractionTerminal,
 } from '@/lib/approvalPresentation';
-import {
-  type RunTerminalReason,
-  runTerminalReason,
-} from '@/lib/runTerminalReason';
+import type { HumanInteractionPayload } from '@/lib/humanInteractionTypes';
+import { runTerminalReason } from '@/lib/runTerminalReason';
 import {
   createControlOperation,
   submitControlOperation,
@@ -31,59 +29,10 @@ import {
   controlRequest,
 } from './controlRequest';
 
-export type InteractionDecisionScope = 'once' | 'run' | 'space';
-
-export interface HumanInteractionPayload {
-  interaction_id: string;
-  interaction_type:
-    | 'question'
-    | 'choice'
-    | 'form'
-    | 'confirmation'
-    | 'approval'
-    | 'diff_review'
-    | 'merge_conflict'
-    | 'credential_binding'
-    | 'memory_change_review';
-  run_id?: string;
-  status?: string;
-  reason?: string;
-  /** Closed cause of the Attempt this interaction ended with; null if none. */
-  terminal_reason?: RunTerminalReason | null;
-  expires_at?: number | string | null;
-  /** Persisted display receipt only; never submitted as decision authority. */
-  receipt?: { runStatus: string };
-  version?: number;
-  approval_id?: string;
-  action_digest?: string;
-  title?: string;
-  question?: string;
-  agent?: string;
-  operation?: string;
-  safety_class?: string;
-  target_resources?: string[];
-  display_arguments?: Record<string, unknown>;
-  rule_matcher?: {
-    action_pattern?: string | null;
-    display_operation?: string | null;
-    resource_pattern?: string | null;
-    matcher_kind?: string | null;
-  } | null;
-  allowed_scopes?: InteractionDecisionScope[];
-  options?: Array<{
-    option_id?: string;
-    id?: string;
-    label: string;
-    value?: unknown;
-    description?: string;
-  }>;
-  fields?: Array<{
-    id: string;
-    label: string;
-    type?: string;
-    required?: boolean;
-  }>;
-}
+export type {
+  HumanInteractionPayload,
+  InteractionDecisionScope,
+} from '@/lib/humanInteractionTypes';
 
 export type HumanInteractionReceipt = Pick<
   HumanInteractionPayload,

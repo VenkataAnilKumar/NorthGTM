@@ -30,13 +30,13 @@ import { ConnectorsNavigationProvider } from '@/components/Settings/Connectors/C
 import SkillDetail from '@/components/Settings/Skills/components/SkillDetail';
 import SkillDetailSidebar from '@/components/Settings/Skills/components/SkillDetailSidebar';
 import { SkillsProvider } from '@/components/Settings/Skills/SkillsProvider';
+import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import {
   isSettingsSection,
   settingsPageSearch,
   shellDetailBackTarget,
   withoutShellDetailBackState,
-} from '@/lib/shellRoutes';
-import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+} from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import {
   useSettingsStore,

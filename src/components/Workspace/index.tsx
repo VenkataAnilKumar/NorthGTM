@@ -42,14 +42,17 @@ import { useSessionPane } from '@/hooks/useSessionPane';
 import { useUsageIncidentBanner } from '@/hooks/useUsageIncidentBanner';
 import { useHost } from '@/host';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { notifyError } from '@/lib/notifyError';
-import { isLegacySpace, isLocalWorkspaceSpace } from '@/lib/spaceLabel';
+import { cn } from '@/lib/utils';
+import { notifyError } from '@/service/orchestration/notifyError';
+import {
+  isLegacySpace,
+  isLocalWorkspaceSpace,
+} from '@/service/orchestration/spaceLabel';
 import {
   parseSpaceModelChoice,
   SPACE_MODEL_METADATA_KEY,
-} from '@/lib/spaceModelChoice';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceModelChoice';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import {
   createWorkspaceSessionDraft,
   reviseWorkspaceSessionDraft,

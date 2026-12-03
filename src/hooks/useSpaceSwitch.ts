@@ -12,10 +12,13 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
-import { isSettingsRoutePath, shellBackState } from '@/lib/shellRoutes';
-import { resolveServerBackedSpaceId } from '@/lib/spaceProject';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
+import {
+  isSettingsRoutePath,
+  shellBackState,
+} from '@/service/orchestration/shellRoutes';
+import { resolveServerBackedSpaceId } from '@/service/orchestration/spaceProject';
 import {
   WorkspaceTab,
   usePageTabStore,

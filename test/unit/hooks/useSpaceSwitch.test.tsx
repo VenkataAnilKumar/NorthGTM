@@ -27,10 +27,10 @@ const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
 }));
 
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: mocks.ensureProjectRuntimeLoaded,
 }));
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   resolveServerBackedSpaceId: async (_: unknown, spaceId: string) => spaceId,
 }));
 

@@ -15,8 +15,8 @@
 import '@/api/http';
 
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { createSyncedProjectInSpace } from '@/lib/spaceProject';
 import { startSessionInSpace } from '@/lib/startSessionInSpace';
+import { createSyncedProjectInSpace } from '@/service/orchestration/spaceProject';
 import { getAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
@@ -40,7 +40,7 @@ const mocks = vi.hoisted(() => {
   return { chat, startingDuringStart: false, setActiveSpace: vi.fn() };
 });
 
-vi.mock('@/lib/spaceProject', () => ({
+vi.mock('@/service/orchestration/spaceProject', () => ({
   createSyncedProjectInSpace: vi.fn(),
 }));
 

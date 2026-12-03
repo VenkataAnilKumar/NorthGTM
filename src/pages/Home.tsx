@@ -29,12 +29,12 @@ import {
   AnimatedContentPane,
   useShellPaneMotion,
 } from '@/components/Layout/ShellPaneTransition';
+import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
+import { LegacyRouteWorkflowDialog } from '@/routers/LegacyRouteCompatibility';
 import {
   isLegacyHomeSettingsSearch,
   settingsPageSearch,
-} from '@/lib/shellRoutes';
-import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
-import { LegacyRouteWorkflowDialog } from '@/routers/LegacyRouteCompatibility';
+} from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import {
   isUnconfiguredPlaceholderSpace,

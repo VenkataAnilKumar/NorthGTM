@@ -16,8 +16,8 @@ import { resolveEventStreamFetch } from '@/api/brainStreamRelay';
 import { showStorageToast } from '@/components/Toast/storageToast';
 import { createHost } from '@/host/createHost';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
-import { reportError } from '@/lib/notifyError';
 import { sanitizeResponseError } from '@/lib/responseError';
+import { reportError } from '@/service/orchestration/notifyError';
 import { getAuthStore } from '@/store/authStore';
 import {
   getConnectionConfig,

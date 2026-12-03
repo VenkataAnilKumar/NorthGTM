@@ -45,7 +45,7 @@ vi.mock('@/service/workspaceConfigurationApi', () => ({
   fetchWorkspaceConfiguration: mocks.fetchWorkspaceConfiguration,
 }));
 
-vi.mock('@/lib/scratchSpaceWorkspace', () => ({
+vi.mock('@/service/orchestration/scratchSpaceWorkspace', () => ({
   ensureScratchSpaceWorkspaceBinding: mocks.ensureScratchSpaceWorkspaceBinding,
 }));
 

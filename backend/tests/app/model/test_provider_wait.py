@@ -26,8 +26,8 @@ import httpx
 import openai
 import pytest
 
+from app.run_context.active_timeout import ActiveExecutionTimeout
 from app.run_journal.model_capture import instrument_model_backend
-from app.run_runtime.active_timeout import ActiveExecutionTimeout
 
 
 class Clock:
@@ -641,7 +641,7 @@ async def test_connection_trace_is_evidence_based_and_preserves_prior_hook(
 async def test_tool_and_hitl_boundaries_preserve_pause_accounting(
     monkeypatch, caplog
 ):
-    from app.run_runtime.active_timeout import (
+    from app.run_context.active_timeout import (
         pause_active_execution_timeout,
         remaining_active_execution_seconds,
     )

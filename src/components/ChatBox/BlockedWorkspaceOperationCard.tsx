@@ -14,7 +14,7 @@
 
 import { Button } from '@/components/ui/button';
 import { DsText } from '@/components/ui/ds-text';
-import { isLocalWorkspaceSpace } from '@/lib/spaceLabel';
+import { isLocalWorkspaceSpace } from '@/service/orchestration/spaceLabel';
 import {
   checkpointBlockedWorkspaceOperation,
   dismissBlockedWorkspaceOperation,

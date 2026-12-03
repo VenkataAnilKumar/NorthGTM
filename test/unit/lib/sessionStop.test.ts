@@ -17,7 +17,7 @@ import {
   SessionStopError,
   stopSessionAndWait,
   stopSessionForDeletion,
-} from '@/lib/sessionStop';
+} from '@/service/orchestration/sessionStop';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/api/http', () => ({

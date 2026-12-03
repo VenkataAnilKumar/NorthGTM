@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/resizable';
 import { TooltipSimple } from '@/components/ui/tooltip';
 import { useVisibleSessionPanes } from '@/hooks/useSessionSplitView';
-import { ensureProjectRuntimeLoaded } from '@/lib/projectRuntimeHydration';
+import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionSplitViewStore } from '@/store/sessionSplitViewStore';
 import { useSpaceStore } from '@/store/spaceStore';

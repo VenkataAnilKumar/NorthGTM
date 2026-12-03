@@ -93,12 +93,12 @@ export function hasStackKeys() {
 }
 
 // Re-export replay utilities
-export { buildTaskQuestionsById } from './historyPrompts';
 export {
   computeProjectFreshnessAnchor,
   loadProjectFromHistory,
   replayProject,
-} from './replay';
+} from '@/service/orchestration/replay';
+export { buildTaskQuestionsById } from './historyPrompts';
 
 export async function uploadLog(taskId: string, type?: string | undefined) {
   if (import.meta.env.VITE_USE_LOCAL_PROXY !== 'true' && !type) {

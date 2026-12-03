@@ -91,7 +91,7 @@ vi.mock('@/host', () => ({
   }),
 }));
 
-vi.mock('@/lib/scratchSpaceWorkspace', () => ({
+vi.mock('@/service/orchestration/scratchSpaceWorkspace', () => ({
   ensureScratchSpaceWorkspaceBinding: mocks.ensureScratch,
 }));
 
@@ -763,10 +763,14 @@ describe('WorkspaceBundleInstallWizard', () => {
       ).toHaveValue('');
       expect(mocks.decide).not.toHaveBeenCalled();
       expect(
-        localStorage.getItem('northgtm:workspace-bundle-active-install:v1:user-2')
+        localStorage.getItem(
+          'northgtm:workspace-bundle-active-install:v1:user-2'
+        )
       ).toBeNull();
       expect(
-        localStorage.getItem('northgtm:workspace-bundle-active-install:v1:user-1')
+        localStorage.getItem(
+          'northgtm:workspace-bundle-active-install:v1:user-1'
+        )
       ).toBe(previousPointer);
 
       // Returning to the original account must not resurrect retired props either.

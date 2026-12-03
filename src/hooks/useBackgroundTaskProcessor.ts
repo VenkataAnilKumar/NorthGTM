@@ -16,13 +16,13 @@ import { fetchGet } from '@/api/http';
 import { notifySessionWindowOfRun } from '@/hooks/useSessionWindows';
 import i18n from '@/i18n';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
+import { executionScope } from '@/service/executionApi';
 import {
   type LegacyChatRuntimeStatus,
   isLegacyRuntimeBusy,
   retireIdleLegacyRuntime,
-} from '@/lib/legacyRuntimeAdmission';
-import { notifyExecutionError } from '@/lib/notifyError';
-import { executionScope } from '@/service/executionApi';
+} from '@/service/orchestration/legacyRuntimeAdmission';
+import { notifyExecutionError } from '@/service/orchestration/notifyError';
 import {
   flushPendingTriggerExecutionUpdates,
   proxyUpdateTriggerExecution,

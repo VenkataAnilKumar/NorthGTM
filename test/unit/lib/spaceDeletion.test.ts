@@ -31,11 +31,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // The real module pulls in the whole Run client; only its contract matters.
-vi.mock('@/lib/sessionStop', () => ({
+vi.mock('@/service/orchestration/sessionStop', () => ({
   SessionStopError: class SessionStopError extends Error {},
   stopSessionForDeletion: mocks.stopSessionForDeletion,
 }));
-vi.mock('@/lib/sessionFileCleanup', () => ({
+vi.mock('@/service/orchestration/sessionFileCleanup', () => ({
   assertSessionCleanupIdentity: mocks.assertSessionCleanupIdentity,
   deleteSessionTaskData: mocks.deleteSessionTaskData,
 }));
@@ -67,13 +67,13 @@ vi.mock('@/store/projectRuntimeStore', () => ({
   },
 }));
 
-import { SessionStopError } from '@/lib/sessionStop';
+import { SessionStopError } from '@/service/orchestration/sessionStop';
 import {
   classifyDeleteSpaceFailure,
   deleteSpaceAndSessions,
   SpaceBundlesUncheckedError,
   SpaceHasBundlesError,
-} from '@/lib/spaceDeletion';
+} from '@/service/orchestration/spaceDeletion';
 
 const identity = { email: 'person@example.test', userId: 7 };
 

@@ -13,7 +13,10 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { Button } from '@/components/ui/button';
-import { openModelSettings, openPricing } from '@/lib/creditRecovery';
+import {
+  openModelSettings,
+  openPricing,
+} from '@/service/orchestration/creditRecovery';
 import { useTranslation } from 'react-i18next';
 
 export interface CreditRecoveryActionsProps {

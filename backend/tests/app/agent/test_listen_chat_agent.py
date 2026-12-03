@@ -35,7 +35,7 @@ from app.agent.listen_chat_agent import (
     default_step_timeout,
 )
 from app.model.chat import Chat
-from app.run_runtime.active_timeout import (
+from app.run_context.active_timeout import (
     pause_active_execution_timeout,
     refresh_active_execution_timeout,
 )

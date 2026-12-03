@@ -14,13 +14,13 @@
 
 import { proxyFetchGet } from '@/api/http';
 import i18n from '@/i18n';
-import { notifyExecutionError } from '@/lib/notifyError';
-import { withoutTriggerPlaceholderTasks } from '@/lib/projectRuntimeHydration';
 import { parseServerTimestamp } from '@/lib/serverTimestamp';
 import { onSessionWindowMessage } from '@/lib/sessionWindows';
-import { triggerExecutionEvent } from '@/lib/triggerExecutionRequests';
 import { executionScope } from '@/service/executionApi';
 import { createFollowUpRequest } from '@/service/followUpQueueApi';
+import { notifyExecutionError } from '@/service/orchestration/notifyError';
+import { withoutTriggerPlaceholderTasks } from '@/service/orchestration/projectRuntimeHydration';
+import { triggerExecutionEvent } from '@/service/orchestration/triggerExecutionRequests';
 import {
   proxyFetchPendingExecutions,
   proxyFetchTrigger,

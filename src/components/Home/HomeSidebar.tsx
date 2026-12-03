@@ -50,28 +50,28 @@ import {
   useSpaceAttention,
   type SpaceAttention,
 } from '@/hooks/useSpaceAttention';
-import { isProjectAchieved } from '@/lib/projectAchievement';
 import {
   presentationForKind,
   resolveSessionNavLeadPresentation,
   SESSION_NAV_IDLE_LEAD,
   type SessionNavLeadPresentation,
 } from '@/lib/sessionNavLead';
-import { shouldListSession } from '@/lib/sessionOpen';
+import { openSessionWindow } from '@/lib/sessionWindows';
+import { spaceEmoji } from '@/lib/spaceEmoji';
+import { cn } from '@/lib/utils';
+import { isProjectAchieved } from '@/service/orchestration/projectAchievement';
+import { shouldListSession } from '@/service/orchestration/sessionOpen';
 import {
   isSessionOutcomeSeen,
   markSessionOutcomeSeen,
   useSessionOutcomeRuns,
-} from '@/lib/sessionOutcome';
-import { openSessionWindow } from '@/lib/sessionWindows';
-import { isHomePagePath } from '@/lib/shellRoutes';
-import { spaceEmoji } from '@/lib/spaceEmoji';
+} from '@/service/orchestration/sessionOutcome';
+import { isHomePagePath } from '@/service/orchestration/shellRoutes';
 import {
   getActiveSpaceTriggerLabel,
   getSessionMetaDisplayName,
   isLegacySpace,
-} from '@/lib/spaceLabel';
-import { cn } from '@/lib/utils';
+} from '@/service/orchestration/spaceLabel';
 import type { RunAttentionState } from '@/service/projectRunsApi';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
@@ -736,7 +736,9 @@ function HomeSidebar() {
               className="flex h-8 w-full min-w-0 shrink-0 items-center gap-3 px-3"
             >
               <img
-                src={appearance === 'dark' ? northgtmIconWhite : northgtmIconBlack}
+                src={
+                  appearance === 'dark' ? northgtmIconWhite : northgtmIconBlack
+                }
                 alt=""
                 draggable={false}
                 className="-mx-1 size-6 shrink-0 pt-[0.5px] select-none"

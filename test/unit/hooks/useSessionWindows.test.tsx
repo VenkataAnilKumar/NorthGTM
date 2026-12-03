@@ -57,7 +57,7 @@ vi.mock('@/store/authStore', () => {
     getAuthStore: () => account,
   };
 });
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/store/sessionControlsStore', () => ({

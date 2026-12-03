@@ -72,7 +72,7 @@ vi.mock('@/service/humanInteractionApi', async (importOriginal) => ({
   isHumanInteractionStillPending: vi.fn(async () => true),
 }));
 
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: navigation.ensureProjectRuntimeLoaded,
 }));
 

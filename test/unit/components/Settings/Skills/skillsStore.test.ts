@@ -44,8 +44,8 @@ vi.mock('@/api/brain', () => ({
 vi.mock('@/store/authStore', () => ({
   useAuthStore: { getState: () => auth },
 }));
-vi.mock('@/lib/skillToolkit', async (original) => ({
-  ...(await original<typeof import('@/lib/skillToolkit')>()),
+vi.mock('@/service/orchestration/skillToolkit', async (original) => ({
+  ...(await original<typeof import('@/service/orchestration/skillToolkit')>()),
   hasSkillsFsApi: () => true,
 }));
 const skill: Skill = {

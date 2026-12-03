@@ -31,7 +31,7 @@ import {
   technicalRefLabel,
 } from '@/components/Workspace/workspaceVersionHistoryView';
 import { formatAppDate } from '@/lib/appDate';
-import { getSessionDisplayName } from '@/lib/spaceLabel';
+import { getSessionDisplayName } from '@/service/orchestration/spaceLabel';
 import {
   executeAdvancedGit,
   fetchWorkspaceGitHistory,

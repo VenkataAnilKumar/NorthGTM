@@ -17,11 +17,11 @@ import AlertDialog from '@/components/ui/alertDialog';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Input } from '@/components/ui/input';
+import { iconForTriggerType } from '@/lib/triggerIcon';
 import {
   getSessionDisplayName,
   isPlaceholderProjectName,
-} from '@/lib/spaceLabel';
-import { iconForTriggerType } from '@/lib/triggerIcon';
+} from '@/service/orchestration/spaceLabel';
 import { useSpaceStore } from '@/store/spaceStore';
 import { TriggerStatus } from '@/types';
 import {

@@ -26,8 +26,8 @@ import {
 import { RIGHT_RAIL_CONTENT_WIDTH_CLASS } from '@/components/Layout/rightRail';
 import { Button } from '@/components/ui/button';
 import { DsText } from '@/components/ui/ds-text';
-import { shellDetailBackState } from '@/lib/shellRoutes';
-import { splitFrontmatter } from '@/lib/skillToolkit';
+import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
+import { splitFrontmatter } from '@/service/orchestration/skillToolkit';
 import { decideFilePreview } from '@/shared/filePreviewContract';
 import { useAuthStore } from '@/store/authStore';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';

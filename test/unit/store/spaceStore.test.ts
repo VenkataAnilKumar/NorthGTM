@@ -766,7 +766,7 @@ describe('spaceStore server deletion', () => {
     const workspaceApi = await import('@/service/workspaceApi');
     // Warm the scheduler imports before switching timers so this test controls
     // the request deadline without depending on dynamic-import timing.
-    await import('@/lib/workspaceUnbind');
+    await import('@/service/orchestration/workspaceUnbind');
     vi.mocked(workspaceApi.unbindWorkspaceFromBrain).mockImplementationOnce(
       (_spaceId, _email, _userId, options) =>
         new Promise((_resolve, reject) => {
@@ -1686,7 +1686,7 @@ describe('spaceStore user scoping', () => {
   it('clears a kept scratch root whose folder the backend no longer has, so the binding flow recreates it', async () => {
     const workspaceApi = await import('@/service/workspaceApi');
     const { ensureScratchSpaceWorkspaceBinding } =
-      await import('@/lib/scratchSpaceWorkspace');
+      await import('@/service/orchestration/scratchSpaceWorkspace');
     vi.mocked(workspaceApi.fetchWorkspaceCurrent).mockResolvedValue({
       space_id: 'space_selected',
       email: 'new@example.com',

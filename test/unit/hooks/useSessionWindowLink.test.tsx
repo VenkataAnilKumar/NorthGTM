@@ -36,7 +36,7 @@ vi.mock('@/lib/sessionWindows', () => ({
   },
   postSessionWindowMessage: h.post,
 }));
-vi.mock('@/lib/projectRuntimeHydration', () => ({
+vi.mock('@/service/orchestration/projectRuntimeHydration', () => ({
   ensureProjectRuntimeLoaded: h.ensureLoaded,
 }));
 vi.mock('@/store/authStore', () => ({

@@ -27,7 +27,7 @@ import {
   hasSkillsFsApi,
   parseSkillMd,
   skillNameToDirName,
-} from '@/lib/skillToolkit';
+} from '@/service/orchestration/skillToolkit';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAuthStore } from './authStore';

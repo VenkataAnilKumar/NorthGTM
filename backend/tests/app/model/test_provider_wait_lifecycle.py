@@ -20,9 +20,9 @@ from app.model.provider_wait import (
     provider_stream_scope,
 )
 from app.run_context import RunContext, run_context_scope
+from app.run_context.active_timeout import ActiveExecutionTimeout
 from app.run_journal.model_capture import instrument_model_backend
 from app.run_journal.store import SQLiteRunJournal
-from app.run_runtime.active_timeout import ActiveExecutionTimeout
 from app.workload import (
     CAPTURE_POLICY_REQUIRED,
     DEFAULT_PRODUCTION_WORKLOAD_PROFILE,

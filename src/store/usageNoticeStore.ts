@@ -14,14 +14,14 @@
 
 import { CreditRecoveryToastBody } from '@/components/ChatBox/CreditRecoveryActions';
 import { createHost } from '@/host/createHost';
+import { NORTHGTM_NEW_ISSUE_URL } from '@/lib/projectLinks';
+import { trialAwareUsageReason, usageNoticeCopy } from '@/lib/trialQuotaCopy';
+import type { ErrorReason, UsageReason } from '@/lib/usageErrors';
 import {
   isAccountWithoutCredits,
   isCreditRecoveryReason,
   isOwnKeyRecoveryReason,
-} from '@/lib/creditRecovery';
-import { NORTHGTM_NEW_ISSUE_URL } from '@/lib/projectLinks';
-import { trialAwareUsageReason, usageNoticeCopy } from '@/lib/trialQuotaCopy';
-import type { ErrorReason, UsageReason } from '@/lib/usageErrors';
+} from '@/service/orchestration/creditRecovery';
 import i18n from 'i18next';
 import { createElement } from 'react';
 import { toast } from 'sonner';

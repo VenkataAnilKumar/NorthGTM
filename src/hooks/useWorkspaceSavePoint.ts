@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { isLocalWorkspaceSpace } from '@/lib/spaceLabel';
+import { isLocalWorkspaceSpace } from '@/service/orchestration/spaceLabel';
 import {
   bootstrapWorkspaceGit,
   createWorkspaceSavePoint,

@@ -48,7 +48,7 @@ from app.permission_policy import (
     ToolPermissionRejectedError,
     authorize_tool_checkpoint,
 )
-from app.run_runtime.active_timeout import (
+from app.run_context.active_timeout import (
     ActiveExecutionTimeout,
     refresh_active_execution_timeout,
 )

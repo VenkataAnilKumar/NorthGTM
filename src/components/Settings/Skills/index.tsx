@@ -41,7 +41,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { TooltipSimple } from '@/components/ui/tooltip';
-import { shellDetailBackState } from '@/lib/shellRoutes';
+import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
 import { Bell, Folder, RefreshCw, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
