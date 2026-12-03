@@ -1,14 +1,15 @@
 # ADR 0001: Repository structure for scaling the repo and the product
 
-- **Status:** Proposed
+- **Status:** Accepted (phases 0 and 1 done; phase A next)
 - **Date:** 2026-12-02
+- **Deciders:** project owner
 - **Scope:** folder layout, package boundaries, tooling, and the migration order
 
 ## Context
 
-NorthGTM is a fork of an open-source local-first agent platform, rebranded
-and being turned into a GTM agent platform. The code works and every test
-suite passes, but the layout was built for a single general-purpose app.
+NorthGTM is a local-first agent platform (desktop and web) that is being
+turned into a GTM agent platform. The code works and every test suite
+passes, but the layout was built for a single general-purpose app.
 
 What the repository looks like today:
 
@@ -23,9 +24,12 @@ What the repository looks like today:
 
 Problems that block scaling:
 
-1. **No package boundaries.** One root `package.json`; desktop, web, design
-   system and every feature share `src/`, so nothing builds, tests or is
-   owned independently.
+1. **No package boundaries, inside or between folders.** One root
+   `package.json`; desktop, web, design system and every feature share
+   `src/`. Within the code, 21 of 29 `backend/app` packages form one import
+   cycle (98% of the lines), and 10 of 19 `src/` folders do too (72 upward
+   imports, e.g. `lib` importing `store` 62 times). Moving folders without
+   breaking these cycles would not create real boundaries.
 2. **The two Python services cannot share code.** Both name their package
    `app`, and nothing is shared, so API and event models are duplicated by
    hand on each side and in TypeScript.
@@ -38,11 +42,6 @@ Problems that block scaling:
    `src/store/chatStore.ts` (9,355) and `electron/main/index.ts` (4,486).
 6. **Duplicated release pipelines.** Four release workflows of about 450
    near-identical lines each.
-
-Phase 1 progress (2026-12-02): `libs/` (gtm, engine, contracts) and
-`content/playbooks` exist with tests and a CI job, and `src/features/gtm/`
-is reserved. Still to do: the CAMEL adapter behind `northgtm_engine`, and
-wiring the libraries into the local runtime and the desktop bundle.
 
 Already addressed (2026-12-02): `package-lock.json` is committed and CI
 installs with `npm ci`; CI runs the full Vitest suite, ESLint, i18n checks,
@@ -74,6 +73,7 @@ northgtm/
 ├── libs/                   # Python libraries shared by services
 │   ├── contracts/          # northgtm_contracts: REST models + run-event JSON Schema
 │   ├── engine/             # northgtm_engine: agent engine interfaces + CAMEL adapter
+│   ├── toolkits/           # later: the toolkit wrappers, the stable adapter over CAMEL toolkits
 │   └── gtm/                # northgtm_gtm: accounts, signals, plays, evidence, approvals
 ├── content/                # versioned product content
 │   ├── skills/
@@ -94,9 +94,13 @@ northgtm/
 3. **One source for every contract.** Pydantic models in `libs/contracts`
    produce the OpenAPI spec for REST and JSON Schema for run events;
    `packages/api-client` is generated from both. Nothing is typed twice.
-4. **Only the engine library touches the agent framework.** `libs/engine`
-   wraps CAMEL behind NorthGTM interfaces (run an agent, register tools,
-   orchestrate a play). Replacing CAMEL later changes one adapter.
+4. **New code reaches the agent framework only through the engine library.**
+   CAMEL stays the framework. `libs/engine` wraps it behind NorthGTM
+   interfaces for new (GTM) code, so adding another framework later is one
+   adapter there. The existing runtime is not behind this boundary: it
+   subclasses CAMEL agents and workforces, overrides about 15 private
+   methods, and wraps about 40 CAMEL toolkits. Replacing CAMEL in the
+   runtime would be a project, not an adapter swap.
 5. **GTM is a domain library.** `libs/gtm` holds the core concepts (account,
    claim with source, play, draft, approval) as plain Python, used by the
    local runtime now and the hosted platform later.
@@ -116,19 +120,66 @@ northgtm/
   filters are enough at the current team size. Add them when builds get slow
   or there are several teams.
 
+## Options considered
+
+| Option                                                | Complexity | Risk          | Result                                                        |
+| ----------------------------------------------------- | ---------- | ------------- | ------------------------------------------------------------- |
+| A. Keep the layout, add only GTM code                 | Low        | Low           | Cycles keep growing; every new feature deepens them           |
+| B. Move folders now (apps/, services/)                | High       | High          | New names, same cycles; breaks packaging for no real boundary |
+| C. Guardrails first, then extract, then move (chosen) | Medium     | Low to medium | Boundaries are enforced by tools before any file moves        |
+
+Trade-off: C delivers the final layout later than B, but each step ships on
+its own and the baseline proves progress. A is cheapest today and most
+expensive once GTM features depend on the current structure.
+
+## Layering rules
+
+Imports may only go **downward**. Enforced in CI by `import-linter` (Python)
+and an import-boundary ESLint rule (TypeScript), with a recorded baseline of
+today's violations that may only shrink. New code, `libs/` and
+`features/gtm` are strict from the start. Layer assignments are a starting
+point and may be adjusted where the code disagrees.
+
+`services/brain` (`backend/app`), lowest first:
+
+1. `run_context`, `utils`, `auth`, `file_access`, `hardware`
+2. `model`, `component`, `workspace_config`, `permission_policy`, `run_journal`
+3. `run_runtime`, `run_sync`, `memory`, `hands`, `workspace_git`
+4. `workspace_runtime`, `workspace_bundle`, `router_layer`
+5. `agent`, `remote_sub_agent`
+6. `service`
+7. `controller`
+
+`packages/client` (`src/`): (1) `types`, `style`, `assets`; (2) `lib`, `api`,
+`host`, `i18n`, `shared`; (3) `store`, `service`, `hooks`; (4) `components`;
+(5) `features/<name>/` (no feature imports another's internals; each exposes
+an `index.ts`); (6) `pages`, `routers`.
+
+Measured today: 127 of 686 cross-package backend imports violate the backend
+rules (largest: `agent` to `service`, 47). A few misplaced files cause most of
+them: task-lock code that lives in `service`, and workforce files in `utils`
+that belong in `agent`.
+
 ## Migration
 
-Each phase is shippable on its own; feature work continues throughout.
+Each phase is shippable on its own; feature work continues throughout. No
+folder moves until the cycles are broken.
 
-| Phase    | Change                                                                                                                                                                                 | Risk   |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0        | Committed lockfile; CI runs every suite (done)                                                                                                                                         | Low    |
-| 1        | Add new code in new places: `libs/contracts`, `libs/engine` (CAMEL behind it), `libs/gtm`, `content/playbooks` with schema, `client` feature folder `features/gtm`. Nothing old moves. | Low    |
-| 2        | Turn on npm and uv workspaces; extract `packages/shared` (Electron's imports), then `packages/ui`; generate `packages/api-client` and the run-event types                              | Medium |
-| 3        | `git mv` `electron/`, `backend/`, `server/` into `apps/` and `services/` in one focused pull request; update packaging and CI; test desktop builds on macOS, Windows and Linux         | High   |
-| Separate | Split `run_journal/store.py` and `chatStore.ts`; consolidate release workflows; optional Python 3.12 move                                                                              | Medium |
+| Phase    | Change                                                                                                                                                | Risk   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0        | Committed lockfile; CI runs every suite (done)                                                                                                        | Low    |
+| 1        | New code in new places: `libs/gtm`, `libs/engine`, `libs/contracts`, `content/playbooks`, `src/features/gtm` (done; CAMEL adapter and wiring pending) | Low    |
+| A        | Boundary checks with a shrinking baseline; move the few misplaced files (no folder moves)                                                             | Low    |
+| B        | npm and uv workspaces; extract `shared`, `ui`, `i18n` once verified to sit outside the cycles; generate `api-client` and run-event types              | Medium |
+| C        | Break remaining cycles as features touch them; extract `libs/toolkits` once decoupled                                                                 | Medium |
+| D        | `git mv` `electron/`, `backend/`, `server/` into `apps/` and `services/` in one pull request; test desktop builds on all platforms                    | High   |
+| Separate | Split `run_journal/store.py`, `chatStore.ts`, `electron/main/index.ts`; consolidate release workflows; optional Python 3.12 move                      | Medium |
 
-### What phase 3 must update
+Ownership: add CODEOWNERS and Turborepo when there is a second team or builds
+get slow; write an ADR for each structural decision. `resources/example-skills`
+moves to `content/skills` in phase D, since the desktop bundle references it by path.
+
+### What phase D must update
 
 - `electron-builder.json`: bundles `backend/`, `resources/prebuilt` and
   `resources/example-skills` by path.
@@ -146,5 +197,13 @@ Each phase is shippable on its own; feature work continues throughout.
   the big move.
 - Contracts become generated, removing the class of drift that broke tests.
 - The agent framework becomes replaceable.
-- Phase 3 is a one-off cost concentrated in packaging; it should be merged
+- Phase D is a one-off cost concentrated in packaging; it should be merged
   when few other branches are open.
+
+## Action items
+
+1. [ ] Phase A: add `import-linter` and the TypeScript boundary rule with baselines; wire into CI
+2. [ ] Move the misplaced task-lock and workforce files
+3. [ ] Write the CAMEL-backed `AgentRunner` in `libs/engine`
+4. [ ] Phase B: workspaces and `packages/ui`, `shared`, `i18n` extraction (verify they sit outside the cycles first)
+5. [ ] Re-measure file and import counts before phase D
