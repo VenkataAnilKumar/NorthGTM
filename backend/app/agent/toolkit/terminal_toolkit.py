@@ -48,19 +48,19 @@ from app.run_journal import (
     WorkspaceMutationBlockedError,
 )
 from app.run_policy import ToolSafetyClass
+from app.run_runtime.task_lock import (
+    Action,
+    ActionTerminalData,
+    Agents,
+    get_task_lock_if_exists,
+    process_task,
+)
 from app.run_runtime.tool_checkpoint import (
     BackgroundToolResult,
     ToolInvocationNotDispatchedError,
     declare_tool_safety,
     finish_tool_checkpoint,
     get_current_tool_checkpoint,
-)
-from app.service.task import (
-    Action,
-    ActionTerminalData,
-    Agents,
-    get_task_lock_if_exists,
-    process_task,
 )
 from app.service.terminal_processes import terminal_processes
 from app.utils.listen.toolkit_listen import (
@@ -333,7 +333,7 @@ class TerminalToolkit(BaseTerminalToolkit, AbstractToolkit):
         )
 
         # Auto-register with TaskLock for cleanup when task ends
-        from app.service.task import get_task_lock_if_exists
+        from app.run_runtime.task_lock import get_task_lock_if_exists
 
         task_lock = get_task_lock_if_exists(api_task_id)
         if task_lock:

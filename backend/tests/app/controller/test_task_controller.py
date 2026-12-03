@@ -26,7 +26,7 @@ from app.controller.task_controller import (
     take_control,
 )
 from app.model.chat import AgentModelConfig, NewAgent, TaskContent, UpdateData
-from app.service.task import Action
+from app.run_runtime.task_lock import Action
 
 
 @pytest.mark.unit

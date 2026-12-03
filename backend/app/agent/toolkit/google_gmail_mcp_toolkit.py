@@ -17,7 +17,7 @@ from camel.toolkits import BaseToolkit, FunctionTool, MCPToolkit
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.command import bun
 from app.component.environment import env, env_or_fail
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 
 
 class GoogleGmailMCPToolkit(BaseToolkit, AbstractToolkit):

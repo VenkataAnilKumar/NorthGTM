@@ -33,7 +33,7 @@ from typing_extensions import TypedDict
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 
 logger = logging.getLogger("hybrid_browser_toolkit")

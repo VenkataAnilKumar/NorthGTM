@@ -160,7 +160,7 @@ class ModelScript:
 
 def assert_drained(execution):
     from app.agent.listen_chat_agent import ListenChatAgent
-    from app.utils.managed_workforce import ManagedWorkforce
+    from app.agent.workforce.managed_workforce import ManagedWorkforce
 
     workforce = execution.workforce
     assert type(workforce) is ManagedWorkforce

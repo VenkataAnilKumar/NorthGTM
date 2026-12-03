@@ -51,8 +51,8 @@ from app.component.environment import env
 from app.hands.interface import IHands
 from app.model.chat import Chat
 from app.run_policy import ToolSafetyClass
+from app.run_runtime.task_lock import Agents, get_task_lock_if_exists
 from app.run_runtime.tool_checkpoint import declare_tool_safety
-from app.service.task import Agents, get_task_lock_if_exists
 from app.utils.browser_launcher import normalize_cdp_url
 from app.utils.workspace_paths import runtime_task_root
 from app.workspace_bundle.runtime import ResolvedRuntimeEnvironment

@@ -40,7 +40,7 @@ from app.controller.run_controller import (
 from app.run_journal import RunEventDraft, SQLiteRunJournal
 from app.run_policy import ToolSafetyClass
 from app.run_runtime import RunCoordinator
-from app.service.task import TaskLock
+from app.run_runtime.task_lock import TaskLock
 from app.workspace_config import EnvironmentConfigResolver
 from app.workspace_config.admission import (
     EnvironmentAdmissionService,
@@ -229,7 +229,7 @@ async def test_typed_interaction_api_lists_and_resolves_question(tmp_path):
                 return_value=journal,
             ),
             patch(
-                "app.service.task.get_task_lock_if_exists",
+                "app.run_runtime.task_lock.get_task_lock_if_exists",
                 return_value=task_lock,
             ),
         ):
@@ -297,7 +297,7 @@ async def test_interaction_decision_converges_on_terminal_state(tmp_path):
                 return_value=journal,
             ),
             patch(
-                "app.service.task.get_task_lock_if_exists",
+                "app.run_runtime.task_lock.get_task_lock_if_exists",
                 return_value=task_lock,
             ),
         ):
@@ -358,7 +358,7 @@ async def test_lost_approval_receipt_retry_does_not_deliver_twice(tmp_path):
                 return_value=journal,
             ),
             patch(
-                "app.service.task.get_task_lock_if_exists",
+                "app.run_runtime.task_lock.get_task_lock_if_exists",
                 return_value=task_lock,
             ),
         ):
@@ -790,7 +790,7 @@ async def test_overlapping_retry_delivers_only_once(tmp_path, monkeypatch):
                 return_value=journal,
             ),
             patch(
-                "app.service.task.get_task_lock_if_exists",
+                "app.run_runtime.task_lock.get_task_lock_if_exists",
                 return_value=task_lock,
             ),
         ):
@@ -884,7 +884,7 @@ async def test_cancelled_request_still_delivers_committed_decision(
                     return_value=journal,
                 ),
                 patch(
-                    "app.service.task.get_task_lock_if_exists",
+                    "app.run_runtime.task_lock.get_task_lock_if_exists",
                     return_value=task_lock,
                 ),
             ):

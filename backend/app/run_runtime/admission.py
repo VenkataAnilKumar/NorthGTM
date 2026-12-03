@@ -34,7 +34,11 @@ from app.run_journal.models import (
     RunAttemptRecord,
     WarmAdmissionReceipt,
 )
-from app.service.task import ActionImproveData, ActionSkipTaskData, TaskLock
+from app.run_runtime.task_lock import (
+    ActionImproveData,
+    ActionSkipTaskData,
+    TaskLock,
+)
 from app.workspace_git.coordinator import get_default_workspace_git_coordinator
 from app.workspace_git.scheduler import WorkspaceWriterScheduler
 

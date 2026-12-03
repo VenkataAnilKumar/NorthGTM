@@ -25,10 +25,10 @@ msgstr ""
 msgid "Please wait task done"
 msgstr ""
 
-#: app/service/task.py:269 app/service/task.py:288
+#: app/run_runtime/task_lock.py:269 app/run_runtime/task_lock.py:288
 msgid "Task not found"
 msgstr ""
 
-#: app/service/task.py:275
+#: app/run_runtime/task_lock.py:275
 msgid "Task already exists"
 msgstr ""

@@ -24,6 +24,15 @@ from camel.tasks.task import TaskState
 from app.model.chat import AgentModelConfig, Chat, NewAgent
 from app.model.enums import DEFAULT_SUMMARY_PROMPT
 from app.run_journal import SQLiteRunJournal
+from app.run_runtime.task_lock import (
+    Action,
+    ActionEndData,
+    ActionImproveData,
+    ActionInstallMcpData,
+    ActionStopData,
+    ImprovePayload,
+    TaskLock,
+)
 from app.service.chat_service import (
     _activate_improve_admission,
     _answer_simple_question,
@@ -47,15 +56,6 @@ from app.service.chat_service import (
     to_sub_tasks,
     tree_sub_tasks,
     update_sub_tasks,
-)
-from app.service.task import (
-    Action,
-    ActionEndData,
-    ActionImproveData,
-    ActionInstallMcpData,
-    ActionStopData,
-    ImprovePayload,
-    TaskLock,
 )
 
 
@@ -1902,7 +1902,7 @@ class TestChatServiceErrorCases:
 
     def test_format_agent_description_with_none_values(self):
         """Test format_agent_description handles empty values gracefully."""
-        from app.service.task import ActionNewAgent
+        from app.run_runtime.task_lock import ActionNewAgent
 
         # Test with ActionNewAgent that might have empty values
         agent_data = ActionNewAgent(

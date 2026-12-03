@@ -69,6 +69,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "babel>=2.17.0",
+    "import-linter>=2.17",
     "pre-commit>=4.0.0",
     "pytest>=8.4.1",
     "pytest-asyncio>=1.1.0",
@@ -128,3 +129,78 @@ pythonpath = ["."]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Brain layers: imports only go downward"
+type = "layers"
+# Highest layer first; packages on one line share a layer (":" = may import
+# each other). See docs/architecture/0001-repository-structure.md.
+layers = [
+    "app.controller",
+    "app.service",
+    "app.agent : app.remote_sub_agent",
+    "app.workspace_runtime : app.workspace_bundle : app.router_layer",
+    "app.run_runtime : app.run_sync : app.memory : app.hands : app.workspace_git",
+    "app.model : app.component : app.workspace_config : app.permission_policy : app.run_journal",
+    "app.run_context : app.utils : app.auth : app.file_access : app.hardware",
+]
+# BEGIN import baseline (generated; shrink only)
+ignore_imports = [
+    "app.agent.toolkit.skill_toolkit -> app.service.skill_config_service",
+    "app.agent.toolkit.terminal_toolkit -> app.service.terminal_processes",
+    "app.artifacts -> app.workspace_runtime.entry_guard",
+    "app.model.chat -> app.remote_sub_agent.config",
+    "app.model.chat -> app.service.skill_config_service",
+    "app.model.provider_wait -> app.run_runtime.active_timeout",
+    "app.permission_policy.runtime -> app.run_runtime.active_timeout",
+    "app.permission_policy.runtime -> app.run_runtime.task_lock",
+    "app.permission_policy.runtime -> app.run_runtime.tool_checkpoint",
+    "app.router_layer.message_router -> app.controller.chat_controller",
+    "app.run_journal.managed_context_projection -> app.workspace_runtime.admission",
+    "app.run_journal.model_capture -> app.run_runtime.owned_tasks",
+    "app.run_journal.model_capture -> app.run_runtime.step_coordinator",
+    "app.run_journal.recorder -> app.run_runtime.owned_tasks",
+    "app.run_journal.recorder -> app.run_runtime.step_coordinator",
+    "app.run_journal.runtime -> app.run_sync.runtime",
+    "app.run_journal.store -> app.run_runtime.step_coordinator",
+    "app.run_journal.store -> app.workspace_runtime.entry_guard",
+    "app.run_journal.store -> app.workspace_runtime.schema",
+    "app.run_journal.store -> app.workspace_runtime.store",
+    "app.run_runtime.coordinator -> app.artifacts",
+    "app.utils.cdp_browser_state -> app.component.environment",
+    "app.utils.event_loop_utils -> app.run_runtime.owned_tasks",
+    "app.utils.file_utils -> app.component.environment",
+    "app.utils.file_utils -> app.model.chat",
+    "app.utils.file_utils -> app.run_runtime.task_lock",
+    "app.utils.listen.toolkit_listen -> app.agent.toolkit.abstract_toolkit",
+    "app.utils.listen.toolkit_listen -> app.run_runtime.task_lock",
+    "app.utils.listen.toolkit_listen -> app.run_runtime.tool_checkpoint",
+    "app.utils.runtime_environment_cleanup -> app.run_journal.transitions",
+    "app.utils.runtime_environment_cleanup -> app.run_runtime.task_lock",
+    "app.utils.server.sync_step -> app.component.environment",
+    "app.utils.server.sync_step -> app.run_journal.models",
+    "app.utils.server.sync_step -> app.run_journal.runtime",
+    "app.utils.server.sync_step -> app.run_runtime",
+    "app.utils.server.sync_step -> app.run_runtime.task_lock",
+    "app.utils.server.sync_step -> app.run_sync.runtime",
+    "app.utils.space_overlay_client -> app.run_runtime.task_lock",
+    "app.utils.workspace_paths -> app.component.environment",
+    "app.utils.workspace_resolver -> app.model.chat",
+    "app.utils.workspace_resolver -> app.router_layer.hands_resolver",
+    "app.workspace_config.admission -> app.workspace_bundle.runtime",
+    "app.workspace_config.admission -> app.workspace_git.backend",
+    "app.workspace_config.discovery -> app.workspace_bundle.mcp_destination",
+    "app.workspace_config.discovery -> app.workspace_bundle.runtime",
+    "app.workspace_config.global_resources -> app.service.mcp_config",
+    "app.workspace_config.global_resources -> app.service.skill_config_service",
+    "app.workspace_config.global_resources -> app.service.skill_service",
+    "app.workspace_config.model_selection -> app.workspace_bundle.runtime",
+    "app.workspace_git.lifecycle -> app.workspace_runtime.entry_guard",
+    "app.workspace_runtime.agent_adapter -> app.service.single_agent_service",
+    "app.workspace_runtime.workforce_adapter -> app.agent.factory.managed_workforce",
+]
+# END import baseline

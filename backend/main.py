@@ -339,7 +339,7 @@ async def cleanup_resources():
     except Exception as e:
         app_logger.warning(f"CloudSyncWorker shutdown failed: {e}")
 
-    from app.service.task import _cleanup_task, task_locks
+    from app.run_runtime.task_lock import _cleanup_task, task_locks
 
     if _cleanup_task and not _cleanup_task.done():
         _cleanup_task.cancel()

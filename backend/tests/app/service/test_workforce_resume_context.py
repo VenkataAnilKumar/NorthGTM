@@ -23,14 +23,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from camel.tasks import Task
 
+from app.agent.workforce.workforce import Workforce
 from app.controller.chat_controller import _EXPLICIT_RESUME_INSTRUCTION
 from app.model.chat import Chat
 from app.run_journal import SQLiteRunJournal
 from app.run_journal.models import RunEventDraft
 from app.run_policy import ToolSafetyClass
+from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
 from app.service import chat_service
-from app.service.task import ActionImproveData, ImprovePayload
-from app.utils.workforce import Workforce
 
 pytestmark = pytest.mark.unit
 

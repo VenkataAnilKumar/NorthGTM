@@ -40,7 +40,7 @@ from app.model.subscription_runtime import (
 )
 from app.run_journal.model_capture import instrument_model_backend
 from app.run_runtime.owned_tasks import get_task_lock
-from app.service.task import ActionCreateAgentData, Agents
+from app.run_runtime.task_lock import ActionCreateAgentData, Agents
 from app.utils.event_loop_utils import _schedule_async_task
 
 # OpenAI chat-completions streaming only returns token usage when

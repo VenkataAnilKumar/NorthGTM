@@ -60,6 +60,16 @@ from app.run_runtime.owned_tasks import (
 )
 from app.run_runtime.runtime import process_shutting_down
 from app.run_runtime.step_coordinator import step_scope
+from app.run_runtime.task_lock import (
+    Action,
+    ActionActivateAgentData,
+    ActionActivateToolkitData,
+    ActionBudgetNotEnough,
+    ActionDeactivateAgentData,
+    ActionDeactivateToolkitData,
+    ActionRequestUsageData,
+    set_process_task,
+)
 from app.run_runtime.timeout_config import (
     normalize_optional_timeout_seconds,
     optional_timeout_seconds_from_env,
@@ -72,16 +82,6 @@ from app.run_runtime.tool_checkpoint import (
     finish_tool_checkpoint,
     prepare_tool_checkpoint,
     tool_checkpoint_scope,
-)
-from app.service.task import (
-    Action,
-    ActionActivateAgentData,
-    ActionActivateToolkitData,
-    ActionBudgetNotEnough,
-    ActionDeactivateAgentData,
-    ActionDeactivateToolkitData,
-    ActionRequestUsageData,
-    set_process_task,
 )
 from app.tool_validation import (
     check_tool_arguments,

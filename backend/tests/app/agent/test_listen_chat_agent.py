@@ -39,12 +39,12 @@ from app.run_runtime.active_timeout import (
     pause_active_execution_timeout,
     refresh_active_execution_timeout,
 )
+from app.run_runtime.task_lock import process_task
 from app.run_runtime.tool_checkpoint import (
     ToolCheckpointError,
     ToolInvocationNotDispatchedError,
     UnsafeToolOutcomeError,
 )
-from app.service.task import process_task
 
 _LCA = "app.agent.listen_chat_agent"
 

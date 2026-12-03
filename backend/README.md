@@ -56,3 +56,25 @@ pybabel update -i messages.pot -d lang
 # regular search
 \berror\b(?!\])
 ```
+
+## Import boundaries
+
+`app/` is layered; imports may only go downward (see
+[ADR 0001](../docs/architecture/0001-repository-structure.md)). The layers
+are the `layers` contract in `pyproject.toml`, checked by import-linter:
+
+```bash
+uv run lint-imports
+```
+
+Existing violations are recorded in the generated baseline at the end of
+`pyproject.toml`. The check fails on any new one. The baseline may only
+shrink: after fixing a violation, run
+
+```bash
+uv run python scripts/update_import_baseline.py
+```
+
+and commit the smaller list. Packages not named in the contract
+(`channels`, `command`, `exception`, `lightweight_memory`, `middleware`,
+`workload`, and the top-level modules) are not checked yet.

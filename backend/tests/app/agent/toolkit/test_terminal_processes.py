@@ -24,7 +24,7 @@ import pytest
 
 import app.agent.toolkit.terminal_toolkit as module
 from app.agent.toolkit.terminal_toolkit import TerminalToolkit
-from app.service.task import process_task
+from app.run_runtime.task_lock import process_task
 from app.service.terminal_processes import (
     OUTPUT_LIMIT,
     TerminalProcessRegistry,

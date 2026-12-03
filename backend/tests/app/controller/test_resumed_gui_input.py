@@ -28,7 +28,7 @@ from app.run_journal.context_projection import (
     build_project_execution_context_projection,
 )
 from app.run_runtime import RunCoordinator
-from app.service.task import TaskLock
+from app.run_runtime.task_lock import TaskLock
 
 
 def _run_context(tmp_path):
@@ -278,7 +278,8 @@ async def test_resumed_gui_reply_commits_before_delivery_and_survives_restart(
             run_context=_run_context(tmp_path),
         )
         monkeypatch.setattr(
-            "app.service.task.get_task_lock_if_exists", lambda _: task_lock
+            "app.run_runtime.task_lock.get_task_lock_if_exists",
+            lambda _: task_lock,
         )
         monkeypatch.setattr(
             chat_controller, "get_task_lock_if_exists", lambda _: task_lock
@@ -364,7 +365,8 @@ async def test_resumed_gui_reply_commits_before_delivery_and_survives_restart(
         assert resolutions[0]["event_id"] in projection.source_event_ids
         if transport == "typed":
             monkeypatch.setattr(
-                "app.service.task.get_task_lock_if_exists", lambda _: None
+                "app.run_runtime.task_lock.get_task_lock_if_exists",
+                lambda _: None,
             )
             # A retry after another restart is a canonical read, never a new
             # decision or a signal to some later live waiter.
@@ -431,7 +433,7 @@ async def test_overlapping_gui_replies_deliver_only_transition_owner(
             chat_controller, "get_task_lock_if_exists", lambda _: lock
         )
         monkeypatch.setattr(
-            "app.service.task.get_task_lock_if_exists", lambda _: lock
+            "app.run_runtime.task_lock.get_task_lock_if_exists", lambda _: lock
         )
         monkeypatch.setattr(
             "app.run_sync.runtime.notify_default_cloud_sync_worker",

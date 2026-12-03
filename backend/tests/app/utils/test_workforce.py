@@ -30,22 +30,22 @@ from camel.tasks import Task
 from camel.tasks.task import TaskState
 
 from app.agent.listen_chat_agent import ListenChatAgent
-from app.exception.exception import UserException
-from app.run_journal.store import SQLiteRunJournal
-from app.run_runtime.active_timeout import pause_active_execution_timeout
-from app.run_runtime.step_coordinator import RunStepCoordinator, stable_step_id
-from app.service.task import (
-    ActionAssignTaskData,
-    ActionTaskStateData,
-    TaskLock,
-    create_task_lock,
-)
-from app.utils.workforce import (
+from app.agent.workforce.workforce import (
     _ANALYZE_TASK_MAX_RETRIES,
     Workforce,
     _persist_workforce_subtask_step,
     default_workforce_stall_timeout,
     default_workforce_task_timeout,
+)
+from app.exception.exception import UserException
+from app.run_journal.store import SQLiteRunJournal
+from app.run_runtime.active_timeout import pause_active_execution_timeout
+from app.run_runtime.step_coordinator import RunStepCoordinator, stable_step_id
+from app.run_runtime.task_lock import (
+    ActionAssignTaskData,
+    ActionTaskStateData,
+    TaskLock,
+    create_task_lock,
 )
 
 
@@ -69,7 +69,7 @@ async def test_workforce_persists_running_step_before_dispatch(tmp_path):
     )
 
     with patch(
-        "app.utils.workforce.get_default_run_journal",
+        "app.agent.workforce.workforce.get_default_run_journal",
         return_value=journal,
     ):
         step_id = await _persist_workforce_subtask_step(
@@ -109,14 +109,17 @@ async def test_workforce_post_orders_step_before_queue_and_dispatch():
 
     task_lock.put_queue.side_effect = put_queue
     with (
-        patch("app.utils.workforce.get_task_lock", return_value=task_lock),
+        patch(
+            "app.agent.workforce.workforce.get_task_lock",
+            return_value=task_lock,
+        ),
         patch.object(
             workforce,
             "_get_agent_id_from_node_id",
             return_value="agent-1",
         ),
         patch(
-            "app.utils.workforce._persist_workforce_subtask_step",
+            "app.agent.workforce.workforce._persist_workforce_subtask_step",
             side_effect=persist,
         ),
         patch.object(BaseWorkforce, "_post_task", new=dispatch),
@@ -208,10 +211,13 @@ async def test_workforce_excludes_human_wait_from_its_timeout_budgets():
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock_if_exists",
+            "app.agent.workforce.workforce.get_task_lock_if_exists",
             return_value=task_lock,
         ),
-        patch("app.utils.workforce._WORKFORCE_PROGRESS_POLL_SECONDS", 0.002),
+        patch(
+            "app.agent.workforce.workforce._WORKFORCE_PROGRESS_POLL_SECONDS",
+            0.002,
+        ),
     ):
         assert await workforce._get_returned_task() is expected
 
@@ -291,7 +297,10 @@ def test_northgtm_make_sub_tasks_success():
             "handle_decompose_append_task",
             side_effect=fake_decompose,
         ),
-        patch("app.utils.workforce.validate_task_content", return_value=True),
+        patch(
+            "app.agent.workforce.workforce.validate_task_content",
+            return_value=True,
+        ),
     ):
         result = workforce.northgtm_make_sub_tasks(task)
 
@@ -323,7 +332,10 @@ def test_northgtm_make_sub_tasks_with_streaming_decomposition():
             "_decompose_task",
             return_value=mock_streaming_decomposition(),
         ),
-        patch("app.utils.workforce.validate_task_content", return_value=True),
+        patch(
+            "app.agent.workforce.workforce.validate_task_content",
+            return_value=True,
+        ),
     ):
         result = workforce.northgtm_make_sub_tasks(task)
 
@@ -345,7 +357,8 @@ def test_northgtm_make_sub_tasks_invalid_content():
     task = Task(content="", id="invalid_task")
 
     with patch(
-        "app.utils.workforce.validate_task_content", return_value=False
+        "app.agent.workforce.workforce.validate_task_content",
+        return_value=False,
     ):
         with pytest.raises(UserException):
             workforce.northgtm_make_sub_tasks(task)
@@ -435,11 +448,11 @@ async def test_find_assignee_with_notifications(mock_task_lock):
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             return_value=mock_task_lock,
         ),
         patch(
-            "app.utils.workforce.get_camel_task",
+            "app.agent.workforce.workforce.get_camel_task",
             side_effect=lambda task_id, task_list: next(
                 (t for t in task_list if t.id == task_id), None
             ),
@@ -480,7 +493,7 @@ async def test_post_task_notification(mock_task_lock):
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             return_value=mock_task_lock,
         ),
         patch.object(
@@ -569,7 +582,7 @@ async def test_handle_completed_task(mock_task_lock):
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             return_value=mock_task_lock,
         ),
         patch.object(
@@ -608,7 +621,7 @@ async def test_handle_failed_task(mock_task_lock):
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             return_value=mock_task_lock,
         ),
         patch.object(
@@ -642,7 +655,7 @@ async def test_stop_sends_end_notification(mock_task_lock):
 
     with (
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             return_value=mock_task_lock,
         ),
         patch.object(
@@ -664,7 +677,7 @@ async def test_cleanup_deletes_task_lock():
         api_task_id=api_task_id, description="Test workforce"
     )
 
-    with patch("app.service.task.delete_task_lock") as mock_delete:
+    with patch("app.run_runtime.task_lock.delete_task_lock") as mock_delete:
         await workforce.cleanup()
 
         mock_delete.assert_called_once_with(api_task_id)
@@ -680,7 +693,7 @@ async def test_cleanup_handles_exception():
     )
 
     with patch(
-        "app.service.task.delete_task_lock",
+        "app.run_runtime.task_lock.delete_task_lock",
         side_effect=Exception("Delete failed"),
     ):
         await workforce.cleanup()
@@ -716,7 +729,8 @@ def test_northgtm_make_sub_tasks_with_malformed_task():
     fake_task.id = "fake_task"
 
     with patch(
-        "app.utils.workforce.validate_task_content", return_value=False
+        "app.agent.workforce.workforce.validate_task_content",
+        return_value=False,
     ):
         with pytest.raises(UserException):
             workforce.northgtm_make_sub_tasks(fake_task)
@@ -778,7 +792,7 @@ async def test_find_assignee_with_get_task_lock_failure():
             return_value=TaskAssignResult(assignments=[]),
         ) as mock_super_find,
         patch(
-            "app.utils.workforce.get_task_lock",
+            "app.agent.workforce.workforce.get_task_lock",
             side_effect=Exception("Task lock not found"),
         ),
     ):
@@ -799,7 +813,7 @@ async def test_cleanup_with_nonexistent_task_lock():
     )
 
     with patch(
-        "app.service.task.delete_task_lock",
+        "app.run_runtime.task_lock.delete_task_lock",
         side_effect=Exception("Task lock not found"),
     ):
         await workforce.cleanup()
@@ -844,9 +858,14 @@ async def test_full_workforce_lifecycle():
     ]
 
     with (
-        patch("app.utils.workforce.validate_task_content", return_value=True),
+        patch(
+            "app.agent.workforce.workforce.validate_task_content",
+            return_value=True,
+        ),
         # Mock asyncio.run to return subtasks directly (can't nest event loops)
-        patch("app.utils.workforce.asyncio.run", return_value=subtasks),
+        patch(
+            "app.agent.workforce.workforce.asyncio.run", return_value=subtasks
+        ),
         patch.object(workforce, "start", new_callable=AsyncMock),
     ):
         result_subtasks = workforce.northgtm_make_sub_tasks(main_task)

@@ -22,7 +22,7 @@ from app.agent.agent_model import (
     agent_model,
 )
 from app.model.chat import AgentModelConfig, Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.workspace_config import (
     ModelCapabilityConfigError,
     ModelCapabilityRegistry,
@@ -135,7 +135,7 @@ class TestAgentFactoryFunctions:
         system_prompt = "You are a helpful assistant"
 
         # Setup task lock in the registry before calling agent_model
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         task_locks[options.task_id] = mock_task_lock
@@ -243,7 +243,7 @@ class TestAgentFactoryFunctions:
         monkeypatch.setenv("CODEX_RESOLVER_SECRET", "resolver-secret")
 
         from app.model.subscription_runtime import codex
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         class Response:
             status_code = 200
@@ -300,7 +300,7 @@ class TestAgentFactoryFunctions:
             }
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         task_locks[options.task_id] = mock_task_lock
@@ -346,7 +346,7 @@ class TestAgentFactoryFunctions:
             }
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         mock_task_lock.put_queue = MagicMock(return_value=None)
@@ -400,7 +400,7 @@ class TestAgentFactoryFunctions:
             }
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         mock_task_lock.put_queue = MagicMock(return_value=None)
@@ -614,7 +614,7 @@ class TestAgentFactoryFunctions:
             model_config_dict={"temperature": 0.1}
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         mock_task_lock.put_queue = MagicMock(return_value=None)
@@ -659,7 +659,7 @@ class TestAgentFactoryFunctions:
             },
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         mock_task_lock.put_queue = MagicMock(return_value=None)
@@ -709,7 +709,7 @@ class TestAgentFactoryFunctions:
             },
         )
 
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         mock_task_lock = MagicMock()
         mock_task_lock.put_queue = MagicMock(return_value=None)
@@ -755,14 +755,14 @@ class TestAgentIntegration:
 
     def setup_method(self):
         """Clean up before each test."""
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         task_locks.clear()
 
     @pytest.mark.asyncio
     async def test_full_agent_workflow(self, sample_chat_data):
         """Test complete agent creation and usage workflow."""
-        from app.service.task import task_locks
+        from app.run_runtime.task_lock import task_locks
 
         options = Chat(**sample_chat_data)
         api_task_id = options.task_id

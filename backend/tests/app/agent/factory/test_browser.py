@@ -20,7 +20,7 @@ import pytest
 from app.agent.factory import browser_agent
 from app.agent.factory.browser import CdpBrowserPoolManager
 from app.model.chat import Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 
 pytestmark = pytest.mark.unit
 
@@ -56,7 +56,7 @@ def test_browser_agent_creation(sample_chat_data):
     options = Chat(**sample_chat_data)
 
     # Setup task lock in the registry before calling agent function
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     mock_task_lock = MagicMock()
     task_locks[options.task_id] = mock_task_lock
@@ -125,7 +125,7 @@ def test_browser_agent_prefers_preconnected_cdp_url(sample_chat_data):
     """A browser connected from the Browser page should be reused by the agent."""
     options = Chat(**sample_chat_data)
 
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     mock_task_lock = MagicMock()
     task_locks[options.task_id] = mock_task_lock
@@ -187,7 +187,7 @@ def test_browser_agent_uses_cdp_browser_endpoint(sample_chat_data):
     options = Chat(**sample_chat_data)
 
     from app.agent.factory import browser as browser_factory
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     mock_task_lock = MagicMock()
     task_locks[options.task_id] = mock_task_lock
@@ -251,7 +251,7 @@ def test_electron_browser_agent_propagates_exact_owned_target(
     options = Chat(**sample_chat_data)
 
     from app.agent.factory import browser as browser_factory
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     task_locks[options.task_id] = MagicMock()
     module = "app.agent.factory.browser"

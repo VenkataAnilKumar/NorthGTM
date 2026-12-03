@@ -1217,7 +1217,7 @@ class TestChatController:
     async def test_retire_idle_runtime_waits_before_queue_reuse(
         self, controller_run_journal
     ):
-        from app.service.task import TaskLock
+        from app.run_runtime.task_lock import TaskLock
 
         coordinator = RunCoordinator()
         task_lock = TaskLock("project-1", asyncio.Queue(), {})

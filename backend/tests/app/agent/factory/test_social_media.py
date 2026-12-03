@@ -28,7 +28,7 @@ async def test_social_media_agent_creation(sample_chat_data):
     options = Chat(**sample_chat_data)
 
     # Setup task lock in the registry before calling agent function
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     mock_task_lock = MagicMock()
     task_locks[options.task_id] = mock_task_lock

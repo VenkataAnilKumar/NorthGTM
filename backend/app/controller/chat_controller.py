@@ -80,8 +80,7 @@ from app.run_runtime.admission import (
     admission_to_thread,
     drain_admission,
 )
-from app.service.chat_service import step_solve
-from app.service.task import (
+from app.run_runtime.task_lock import (
     Action,
     ActionAddTaskData,
     ActionImproveData,
@@ -99,6 +98,7 @@ from app.service.task import (
     get_task_lock_if_exists,
     set_current_task_id,
 )
+from app.service.chat_service import step_solve
 from app.utils.browser_launcher import (
     ensure_cdp_browser_endpoint,
     has_northgtm_embedded_browser_target,

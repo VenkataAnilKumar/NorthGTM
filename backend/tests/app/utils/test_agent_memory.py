@@ -14,7 +14,7 @@
 
 import asyncio
 
-from app.service.task import TaskLock
+from app.run_runtime.task_lock import TaskLock
 from app.utils.agent_memory import (
     build_agent_memory_snapshot,
     build_memory_context,

@@ -31,8 +31,12 @@ from app.run_journal import (
 )
 from app.run_policy import TimeoutOutcome, TimeoutScope
 from app.run_runtime.active_timeout import pause_active_execution_timeout
+from app.run_runtime.task_lock import (
+    TASK_LOCK_CLEANUP_SENTINEL,
+    Action,
+    ActionAskData,
+)
 from app.run_runtime.tool_checkpoint import ToolCheckpointContext
-from app.service.task import TASK_LOCK_CLEANUP_SENTINEL, Action, ActionAskData
 
 
 class ToolPermissionRejectedError(RuntimeError):

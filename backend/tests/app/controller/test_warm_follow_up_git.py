@@ -36,7 +36,7 @@ from app.run_journal import (
     SQLiteRunJournal,
 )
 from app.run_runtime import RunCoordinator, admission as activation
-from app.service.task import TaskLock
+from app.run_runtime.task_lock import TaskLock
 from app.workspace_git import (
     GitBackend,
     WorkspaceGitCoordinator,
@@ -384,7 +384,8 @@ async def activate(warm, item):
 @pytest_asyncio.fixture
 async def live_warm(warm, monkeypatch):
     """The actual Single Agent consumer and detached pump, without a model."""
-    from app.service import run_cancellation, single_agent_service, task
+    from app.run_runtime import task_lock as task
+    from app.service import run_cancellation, single_agent_service
     from app.utils.event_loop_utils import set_main_event_loop
 
     write_and_finish(warm, "first.txt")
@@ -1298,7 +1299,7 @@ async def test_workforce_follow_up_keeps_internal_writer_identity(warm):
 async def test_publication_gate_works_across_consumer_event_loops(warm):
     from concurrent.futures import Future
 
-    from app.service.task import ActionImproveData, ImprovePayload
+    from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
 
     item = ActionImproveData(data=ImprovePayload(question="test gate"))
     item._publication = Future()

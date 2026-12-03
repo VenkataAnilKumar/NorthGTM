@@ -29,7 +29,7 @@ from app.agent.toolkit.terminal_toolkit import (
     _isolated_local_command,
     _restore_isolated_commands_for_log,
 )
-from app.service.task import TaskLock, task_locks
+from app.run_runtime.task_lock import TaskLock, task_locks
 
 
 def _process_group_has_live_members(process_group: int) -> bool:

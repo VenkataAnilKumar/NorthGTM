@@ -28,7 +28,7 @@ from app.run_journal import (
     configured_run_journal_path,
     get_default_run_journal,
 )
-from app.service.task import get_task_lock_if_exists
+from app.run_runtime.task_lock import get_task_lock_if_exists
 from app.utils.space_overlay_client import overlay_sync_failure_count
 from app.utils.workspace_paths import (
     get_northgtm_root,

@@ -21,7 +21,7 @@ import app.agent.factory.toolkit_assembler as assembler
 from app.agent.factory import browser as browser_factory
 from app.agent.factory.toolkit_assembler import assemble_single_agent_toolkits
 from app.model.chat import Chat
-from app.service.task import TaskLock, task_locks
+from app.run_runtime.task_lock import TaskLock, task_locks
 
 pytestmark = pytest.mark.unit
 

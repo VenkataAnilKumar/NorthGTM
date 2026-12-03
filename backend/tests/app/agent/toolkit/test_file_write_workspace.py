@@ -24,8 +24,8 @@ from app.agent.toolkit import file_write_toolkit
 from app.agent.toolkit.file_write_toolkit import FileToolkit
 from app.run_context import RunContext, run_context_scope
 from app.run_journal import SQLiteRunJournal
+from app.run_runtime.task_lock import ActionWriteFileData
 from app.run_runtime.tool_checkpoint import ToolInvocationNotDispatchedError
-from app.service.task import ActionWriteFileData
 from app.utils.listen import toolkit_listen
 from app.utils.space_overlay_client import relative_to_artifact_root
 from app.workspace_git import (

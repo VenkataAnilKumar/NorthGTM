@@ -22,7 +22,7 @@ from inspect import Signature, iscoroutinefunction, signature
 from typing import Any, TypeVar
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
-from app.service.task import (
+from app.run_runtime.task_lock import (
     ActionActivateToolkitData,
     ActionDeactivateToolkitData,
     get_task_lock,

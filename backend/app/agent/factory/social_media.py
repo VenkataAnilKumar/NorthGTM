@@ -40,7 +40,7 @@ from app.agent.toolkit.twitter_toolkit import TwitterToolkit
 from app.agent.toolkit.whatsapp_toolkit import WhatsAppToolkit
 from app.agent.utils import agent_current_time
 from app.model.chat import Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.file_utils import get_working_directory
 
 

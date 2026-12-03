@@ -689,7 +689,10 @@ async def decide_run_interaction(
     interaction_id: str,
     body: InteractionDecisionBody,
 ):
-    from app.service.task import commit_and_deliver, get_task_lock_if_exists
+    from app.run_runtime.task_lock import (
+        commit_and_deliver,
+        get_task_lock_if_exists,
+    )
 
     journal = get_default_run_journal()
 

@@ -55,8 +55,8 @@ def test_retryable_turn_error_classification(error, expected):
 
 
 def test_write_file_sse_carries_portable_relative_identity():
+    from app.run_runtime.task_lock import ActionWriteFileData
     from app.service.single_agent_service import _action_to_sse
-    from app.service.task import ActionWriteFileData
 
     line = _action_to_sse(
         ActionWriteFileData(
@@ -78,8 +78,8 @@ def test_write_file_sse_carries_portable_relative_identity():
 
 
 def test_write_file_sse_omits_untrusted_relative_identity():
+    from app.run_runtime.task_lock import ActionWriteFileData
     from app.service.single_agent_service import _action_to_sse
-    from app.service.task import ActionWriteFileData
 
     line = _action_to_sse(
         ActionWriteFileData(
@@ -99,8 +99,8 @@ def test_write_file_sse_omits_untrusted_relative_identity():
 
 
 def test_notice_sse_carries_stable_tool_call_identity():
+    from app.run_runtime.task_lock import ActionNoticeData
     from app.service.single_agent_service import _action_to_sse
-    from app.service.task import ActionNoticeData
 
     line = _action_to_sse(
         ActionNoticeData(
@@ -133,8 +133,8 @@ def test_notice_sse_carries_stable_tool_call_identity():
 @pytest.mark.asyncio
 async def test_project_metadata_precedes_single_agent_end():
     from app.model.chat import Chat
+    from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
     from app.service.single_agent_service import single_agent_solve
-    from app.service.task import ActionImproveData, ImprovePayload
 
     fake_agent = MagicMock()
     fake_agent.astep = AsyncMock(return_value=object())
@@ -253,8 +253,8 @@ class _ClientClosedRequest(RuntimeError):
 async def test_turn_error_emits_structured_reason(error, retryable, reason):
     from app.model.chat import Chat
     from app.run_runtime import RunInterruptedError
+    from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
     from app.service.single_agent_service import single_agent_solve
-    from app.service.task import ActionImproveData, ImprovePayload
 
     fake_agent = MagicMock()
     fake_agent.astep = AsyncMock(side_effect=error)
@@ -344,12 +344,12 @@ async def test_skip_task_emits_end_without_blocking_on_cancellation():
     """
 
     from app.model.chat import Chat
-    from app.service.single_agent_service import single_agent_solve
-    from app.service.task import (
+    from app.run_runtime.task_lock import (
         ActionImproveData,
         ActionSkipTaskData,
         ImprovePayload,
     )
+    from app.service.single_agent_service import single_agent_solve
 
     # A running_turn that ignores cancellation -- mimics a stuck model call.
     async def never_resolves():
@@ -449,8 +449,8 @@ async def test_skip_task_emits_end_without_blocking_on_cancellation():
 @pytest.mark.asyncio
 async def test_follow_up_rebuilds_agent_when_environment_spec_changes():
     from app.model.chat import Chat
+    from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
     from app.service.single_agent_service import single_agent_solve
-    from app.service.task import ActionImproveData, ImprovePayload
 
     def fake_agent(name: str, cleanup_toolkit=None):
         value = MagicMock()
@@ -556,8 +556,8 @@ async def test_follow_up_rebuilds_agent_when_environment_spec_changes():
 @pytest.mark.asyncio
 async def test_follow_up_reuses_runtime_but_resets_camel_conversation():
     from app.model.chat import Chat
+    from app.run_runtime.task_lock import ActionImproveData, ImprovePayload
     from app.service.single_agent_service import single_agent_solve
-    from app.service.task import ActionImproveData, ImprovePayload
 
     lifecycle: list[str] = []
     agent = MagicMock()

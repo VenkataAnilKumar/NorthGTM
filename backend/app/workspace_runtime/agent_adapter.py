@@ -217,7 +217,7 @@ class SingleAgentExecutionAdapter:
             run_owned_thread,
             task_lock_scope,
         )
-        from app.service.task import TaskLock
+        from app.run_runtime.task_lock import TaskLock
         from app.workspace_config.models import EffectiveEnvironmentSpec
 
         snapshot = self.configuration.snapshot

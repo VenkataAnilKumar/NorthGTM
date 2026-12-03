@@ -58,6 +58,7 @@ from app.agent.toolkit.skill_toolkit import SkillToolkit
 from app.agent.toolkit.terminal_toolkit import TerminalToolkit
 from app.agent.tools import get_mcp_tools, get_toolkits
 from app.agent.utils import agent_current_time
+from app.agent.workforce.workforce import Workforce
 from app.hands.interface import IHands
 from app.memory import (
     build_durable_context_projection_for_task_lock,
@@ -77,8 +78,7 @@ from app.run_runtime.admission import (
     activate_improve_admission,
     skip_targets_current_turn,
 )
-from app.service.single_agent_service import single_agent_solve
-from app.service.task import (
+from app.run_runtime.task_lock import (
     Action,
     ActionDecomposeProgressData,
     ActionDecomposeTextData,
@@ -92,6 +92,7 @@ from app.service.task import (
     set_current_task_id,
     write_file_event_payload,
 )
+from app.service.single_agent_service import single_agent_solve
 from app.utils.agent_memory import (
     build_memory_context,
     estimate_memory_size,
@@ -102,7 +103,6 @@ from app.utils.event_loop_utils import set_main_event_loop
 from app.utils.file_utils import get_working_directory, list_files
 from app.utils.server.sync_step import sync_step
 from app.utils.telemetry.workforce_metrics import WorkforceMetricsCallback
-from app.utils.workforce import Workforce
 
 logger = logging.getLogger("chat_service")
 

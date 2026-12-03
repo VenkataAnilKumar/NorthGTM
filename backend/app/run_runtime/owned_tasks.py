@@ -44,7 +44,7 @@ def task_lock_scope(task_lock):
 
 def get_task_lock(project_id):
     from app.exception.exception import ProgramException
-    from app.service.task import get_task_lock as legacy
+    from app.run_runtime.task_lock import get_task_lock as legacy
 
     projection = _projection.get()
     if projection is None:
@@ -55,7 +55,7 @@ def get_task_lock(project_id):
 
 
 def get_task_lock_if_exists(project_id):
-    from app.service.task import get_task_lock_if_exists as legacy
+    from app.run_runtime.task_lock import get_task_lock_if_exists as legacy
 
     projection = _projection.get()
     if projection is None:

@@ -21,7 +21,7 @@ from app.agent.factory import multi_modal_agent
 from app.agent.toolkit.audio_analysis_toolkit import AudioAnalysisToolkit
 from app.agent.toolkit.openai_image_toolkit import OpenAIImageToolkit
 from app.model.chat import Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 
 pytestmark = pytest.mark.unit
 
@@ -86,7 +86,7 @@ def test_multi_modal_agent_creation(sample_chat_data):
     options = Chat(**sample_chat_data)
 
     # Setup task lock in the registry before calling agent function
-    from app.service.task import task_locks
+    from app.run_runtime.task_lock import task_locks
 
     mock_task_lock = MagicMock()
     task_locks[options.task_id] = mock_task_lock

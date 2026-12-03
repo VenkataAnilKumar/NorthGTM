@@ -17,7 +17,7 @@ import asyncio
 import pytest
 
 from app.agent.toolkit.observable_todo_toolkit import ObservableTodoToolkit
-from app.service.task import Action, TaskLock, task_locks
+from app.run_runtime.task_lock import Action, TaskLock, task_locks
 
 
 @pytest.mark.unit

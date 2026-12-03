@@ -15,8 +15,11 @@
 """Production construction for the registered private-file Workforce profile."""
 
 from app.agent.agent_model import agent_model
-from app.service.task import Agents
-from app.utils.managed_workforce import ManagedFileWorker, ManagedWorkforce
+from app.agent.workforce.managed_workforce import (
+    ManagedFileWorker,
+    ManagedWorkforce,
+)
+from app.run_runtime.task_lock import Agents
 from app.workspace_runtime.agent_adapter import ManagedAgentExecution
 
 

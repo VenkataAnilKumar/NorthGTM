@@ -33,8 +33,8 @@ from app.component.environment import env
 from app.run_context import get_current_run_context
 from app.run_journal.models import CommittedRunEvent
 from app.run_journal.runtime import get_default_event_recorder
+from app.run_runtime.task_lock import get_task_lock_if_exists
 from app.run_sync.runtime import _uses_northgtm_hosted_control_plane
-from app.service.task import get_task_lock_if_exists
 
 logger = logging.getLogger("sync_step")
 

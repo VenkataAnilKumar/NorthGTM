@@ -218,7 +218,7 @@ def test_terminal_teardown_stops_group_reader_and_settles_once(
     wait_for(lambda: (context.working_directory / "growing.txt").exists())
     task_lock = type("Lock", (), {"registered_toolkits": toolkits})()
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists", lambda _: task_lock
+        "app.run_runtime.task_lock.get_task_lock_if_exists", lambda _: task_lock
     )
     runtime = RunCoordinator(journal)
 

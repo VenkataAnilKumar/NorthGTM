@@ -188,7 +188,7 @@ def collect_runtime_environments(
 
 async def _idle_project_toolkits(project_id: str) -> tuple | None:
     """Read TaskLock state on its own loop; None means the project is busy."""
-    from app.service.task import get_task_lock_if_exists
+    from app.run_runtime.task_lock import get_task_lock_if_exists
 
     lock = get_task_lock_if_exists(project_id)
     if lock is None:

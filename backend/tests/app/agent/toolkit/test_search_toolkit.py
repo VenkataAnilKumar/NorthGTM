@@ -19,7 +19,7 @@ import pytest
 
 from app.agent.toolkit import search_toolkit as search_module
 from app.agent.toolkit.search_toolkit import SearchToolkit
-from app.service.task import task_locks
+from app.run_runtime.task_lock import task_locks
 
 pytestmark = pytest.mark.unit
 

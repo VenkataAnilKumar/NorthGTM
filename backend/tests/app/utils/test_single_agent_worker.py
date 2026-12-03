@@ -21,7 +21,7 @@ from camel.tasks import Task
 from camel.tasks.task import TaskState
 
 from app.agent.listen_chat_agent import ListenChatAgent
-from app.utils.single_agent_worker import SingleAgentWorker
+from app.agent.workforce.single_agent_worker import SingleAgentWorker
 
 
 @pytest.mark.unit
@@ -468,7 +468,7 @@ class TestSingleAgentWorker:
                 worker, "_get_dep_tasks_info", return_value="No dependencies"
             ),
             patch(
-                "app.utils.single_agent_worker.is_task_result_insufficient",
+                "app.agent.workforce.single_agent_worker.is_task_result_insufficient",
                 return_value=True,
             ),
         ):

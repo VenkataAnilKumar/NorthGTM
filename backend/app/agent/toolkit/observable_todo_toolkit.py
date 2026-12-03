@@ -27,7 +27,11 @@ from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.run_context import get_current_run_context
 from app.run_journal import get_default_run_journal
 from app.run_runtime.step_coordinator import PlanStepInput, RunStepCoordinator
-from app.service.task import ActionTodoStateData, Agents, get_task_lock
+from app.run_runtime.task_lock import (
+    ActionTodoStateData,
+    Agents,
+    get_task_lock,
+)
 from app.utils.listen.toolkit_listen import _safe_put_queue
 
 logger = logging.getLogger("observable_todo_toolkit")

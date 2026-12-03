@@ -25,15 +25,15 @@ from camel.toolkits import BaseToolkit, FunctionTool
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.lightweight_memory import get_lightweight_memory_service
 from app.run_policy import ToolSafetyClass
-from app.run_runtime.tool_checkpoint import (
-    declare_tool_safety,
-    get_current_tool_checkpoint,
-)
-from app.service.task import (
+from app.run_runtime.task_lock import (
     TASK_LOCK_CLEANUP_SENTINEL,
     Action,
     ActionAskData,
     get_task_lock,
+)
+from app.run_runtime.tool_checkpoint import (
+    declare_tool_safety,
+    get_current_tool_checkpoint,
 )
 
 _AGENT_WRITABLE_MEMORY_KINDS = frozenset(

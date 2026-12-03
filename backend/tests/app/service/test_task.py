@@ -23,7 +23,7 @@ from camel.tasks import Task
 
 from app.exception.exception import ProgramException
 from app.model.chat import Status, SupplementChat, TaskContent, UpdateData
-from app.service.task import (
+from app.run_runtime.task_lock import (
     TASK_LOCK_CLEANUP_SENTINEL,
     Action,
     ActionAskData,
@@ -606,7 +606,7 @@ class TestPeriodicCleanup:
     @pytest.mark.asyncio
     async def test_periodic_cleanup_handles_exceptions(self):
         """Test that periodic cleanup handles exceptions gracefully."""
-        import app.service.task as task_module
+        import app.run_runtime.task_lock as task_module
 
         # Create a stale task lock
         task_lock = create_task_lock("test_task")

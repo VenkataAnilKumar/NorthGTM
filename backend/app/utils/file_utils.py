@@ -400,7 +400,7 @@ def get_working_directory(options: Chat, task_lock=None) -> str:
     Result is normalized for safety (traversal, length, existence).
     """
     if not task_lock:
-        from app.service.task import get_task_lock_if_exists
+        from app.run_runtime.task_lock import get_task_lock_if_exists
 
         task_lock = get_task_lock_if_exists(options.project_id)
 

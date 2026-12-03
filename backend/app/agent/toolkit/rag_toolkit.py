@@ -26,7 +26,7 @@ from camel.types import StorageType
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 
 logger = logging.getLogger("rag_toolkit")
 

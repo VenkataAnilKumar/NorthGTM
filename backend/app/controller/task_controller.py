@@ -22,7 +22,7 @@ from pydantic import BaseModel
 from app.auth import require_local_control_if_configured
 from app.component.environment import sanitize_env_path, set_user_env_path
 from app.model.chat import NewAgent, UpdateData
-from app.service.task import (
+from app.run_runtime.task_lock import (
     Action,
     ActionNewAgent,
     ActionStartData,

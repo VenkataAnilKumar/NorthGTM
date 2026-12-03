@@ -39,12 +39,12 @@ from app.run_journal.context_projection import (
 from app.run_journal.models import RunEventDraft
 from app.run_runtime import runtime as run_runtime, tool_checkpoint
 from app.run_runtime.active_timeout import ActiveExecutionTimeout
+from app.run_runtime.task_lock import TaskLock
 from app.run_runtime.tool_checkpoint import (
     dispatch_tool_checkpoint,
     finish_tool_checkpoint,
     prepare_tool_checkpoint,
 )
-from app.service.task import TaskLock
 
 
 def _context(tmp_path: Path) -> RunContext:

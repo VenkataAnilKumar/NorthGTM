@@ -35,7 +35,7 @@ from camel.toolkits.hybrid_browser_toolkit_py.snapshot import PageSnapshot
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.exception.exception import ProgramException
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.listen.toolkit_listen import auto_listen_toolkit, listen_toolkit
 
 logger = logging.getLogger("hybrid_browser_python_toolkit")

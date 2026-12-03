@@ -20,7 +20,7 @@ from camel.toolkits import (
 )
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 
 

@@ -43,7 +43,7 @@ from app.agent.utils import agent_current_time
 from app.component.environment import env
 from app.hands.interface import IHands
 from app.model.chat import Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.browser_launcher import normalize_cdp_url
 from app.utils.file_utils import get_working_directory
 

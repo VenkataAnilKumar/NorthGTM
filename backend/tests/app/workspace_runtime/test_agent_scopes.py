@@ -28,7 +28,7 @@ from app.run_runtime.owned_tasks import (
     run_owned_thread,
     task_lock_scope,
 )
-from app.service.task import (
+from app.run_runtime.task_lock import (
     TaskLock,
     task_locks,
 )

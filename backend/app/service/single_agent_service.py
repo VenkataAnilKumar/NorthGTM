@@ -44,7 +44,7 @@ from app.run_runtime.admission import (
     skip_targets_current_turn,
 )
 from app.run_runtime.coordinator import RunInterruptedError
-from app.service.task import (
+from app.run_runtime.task_lock import (
     Action,
     ActionData,
     ActionImproveData,

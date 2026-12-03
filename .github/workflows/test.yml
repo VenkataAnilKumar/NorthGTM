@@ -78,6 +78,9 @@ jobs:
       - name: i18n locale parity and source usage
         run: npm run check:i18n
 
+      - name: Import boundaries (ratchet)
+        run: npm run check:boundaries
+
       - name: Check Electron Access Guard
         run: bash scripts/check-electron-access.sh
 
@@ -183,6 +186,11 @@ jobs:
         run: |
           cd backend
           uv sync
+
+      - name: Import boundaries (ratchet)
+        run: |
+          cd backend
+          uv run lint-imports
 
       - name: Run unit tests
         run: |

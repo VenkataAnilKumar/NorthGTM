@@ -22,7 +22,7 @@ from camel.utils.mcp_client import MCPClient
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env, env_not_empty
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.listen.toolkit_listen import auto_listen_toolkit, listen_toolkit
 
 logger = logging.getLogger("search_toolkit")

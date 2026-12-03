@@ -639,7 +639,7 @@ async def test_completed_run_quiesces_background_terminal_mutations(
         {"registered_toolkits": [_TerminalToolkit()]},
     )()
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists",
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
         lambda project_id: task_lock if project_id == "project-1" else None,
     )
     try:
@@ -693,7 +693,8 @@ async def test_unsuccessful_run_quiesces_before_terminal(
 
         task_lock = type("Lock", (), {"registered_toolkits": [Terminal()]})()
         monkeypatch.setattr(
-            "app.service.task.get_task_lock_if_exists", lambda _: task_lock
+            "app.run_runtime.task_lock.get_task_lock_if_exists",
+            lambda _: task_lock,
         )
         if outcome == "failed":
             await coordinator._commit_run_terminal(

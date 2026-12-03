@@ -161,7 +161,7 @@ async def test_coordinator_cleanup_single_flight_and_terminal_only(
     coordinator = RunCoordinator(journal)
     release = Mock()
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists",
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
         lambda project: SimpleNamespace(
             registered_toolkits=[
                 SimpleNamespace(release_run_environment=release)
@@ -211,7 +211,7 @@ async def test_cleanup_failure_does_not_change_run_outcome(
     coordinator = RunCoordinator(journal)
     release = Mock(side_effect=RuntimeError("still running"))
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists",
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
         lambda project: SimpleNamespace(
             registered_toolkits=[
                 SimpleNamespace(release_run_environment=release)
@@ -241,7 +241,7 @@ async def test_cancel_after_restart_removes_retained_copy(
     # After a restart the project has no toolkit, or only a follow-up's.
     release = Mock()
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists",
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
         lambda project: SimpleNamespace(
             registered_toolkits=[
                 SimpleNamespace(release_run_environment=release)
@@ -310,7 +310,7 @@ def shutdown_toolkit(path, context):
 
 @pytest.mark.asyncio
 async def test_shutdown_keeps_run_environment_for_resume(owner_home):
-    from app.service.task import create_task_lock, task_locks
+    from app.run_runtime.task_lock import create_task_lock, task_locks
 
     kept = environment(owner_home, "interrupted")
     run_toolkit = shutdown_toolkit(kept, SimpleNamespace(run_id="interrupted"))
@@ -344,7 +344,7 @@ def test_brain_shutdown_keeps_interrupted_run_environment(tmp_path):
 
         import main
         from app.agent.toolkit.terminal_toolkit import TerminalToolkit
-        from app.service.task import create_task_lock
+        from app.run_runtime.task_lock import create_task_lock
 
         path = Path.home() / (
             ".northgtm/user_42/runtime/project_p/task_r/toolchains/agents/h/.venv"
@@ -380,7 +380,7 @@ def test_brain_shutdown_keeps_interrupted_run_environment(tmp_path):
 
 @pytest.mark.asyncio
 async def test_task_lock_cleanup_still_removes_run_environment(owner_home):
-    from app.service.task import create_task_lock, task_locks
+    from app.run_runtime.task_lock import create_task_lock, task_locks
 
     path = environment(owner_home, "deleted")
     lock = create_task_lock("cleanup-removes-run-environment")
@@ -423,7 +423,7 @@ async def test_loop_guard_spares_busy_projects_and_held_toolkits(
         background_tasks={background}, registered_toolkits=[toolkit]
     )
     monkeypatch.setattr(
-        "app.service.task.get_task_lock_if_exists", lambda project: lock
+        "app.run_runtime.task_lock.get_task_lock_if_exists", lambda project: lock
     )
     guard = cleanup.loop_project_guard(asyncio.get_running_loop())
 

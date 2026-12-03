@@ -35,11 +35,11 @@ from app.run_context import RunContext, run_context_scope
 from app.run_journal import SQLiteRunJournal
 from app.run_policy import ToolSafetyClass
 from app.run_runtime import tool_checkpoint
-from app.run_runtime.tool_checkpoint import UnsafeToolOutcomeError
-from app.service.task import (
+from app.run_runtime.task_lock import (
     ActionActivateToolkitData,
     ActionDeactivateToolkitData,
 )
+from app.run_runtime.tool_checkpoint import UnsafeToolOutcomeError
 from app.utils.listen import toolkit_listen
 from app.utils.listen.toolkit_listen import _log_deactivate
 

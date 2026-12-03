@@ -16,7 +16,7 @@ from unittest.mock import MagicMock
 
 import app.agent.toolkit.terminal_toolkit as terminal_toolkit_module
 from app.agent.toolkit.terminal_toolkit import TerminalToolkit
-from app.service.task import Action, process_task
+from app.run_runtime.task_lock import Action, process_task
 
 
 def test_terminal_output_uses_threadsafe_tasklock_queue(monkeypatch):

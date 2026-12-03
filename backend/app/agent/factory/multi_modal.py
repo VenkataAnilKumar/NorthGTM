@@ -43,7 +43,7 @@ from app.agent.utils import agent_current_time
 from app.hands.interface import IHands
 from app.model.chat import Chat
 from app.model.subscription_runtime import is_subscription_auth
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.file_utils import get_working_directory
 
 

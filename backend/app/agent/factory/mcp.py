@@ -25,7 +25,7 @@ from app.agent.toolkit.mcp_search_toolkit import McpSearchToolkit
 from app.agent.toolkit.memory_toolkit import add_memory_tools
 from app.agent.tools import get_mcp_tools
 from app.model.chat import Chat
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 from app.utils.file_utils import get_working_directory
 
 

@@ -821,7 +821,7 @@ class RunCoordinator:
         run = await asyncio.to_thread(journal.get_run, run_id)
         if run is None or run.status not in RUN_TERMINAL_STATES:
             return
-        from app.service.task import get_task_lock_if_exists
+        from app.run_runtime.task_lock import get_task_lock_if_exists
         from app.utils.runtime_environment_cleanup import (
             release_run_environments,
         )
@@ -852,7 +852,7 @@ class RunCoordinator:
     ) -> None:
         """Close Run-owned background mutations before terminal Git work."""
 
-        from app.service.task import get_task_lock_if_exists
+        from app.run_runtime.task_lock import get_task_lock_if_exists
 
         task_lock = get_task_lock_if_exists(project_id)
         if task_lock is None:

@@ -24,15 +24,15 @@ from camel.toolkits import FileToolkit as BaseFileToolkit
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_context import RunContext
-from app.run_runtime.tool_checkpoint import (
-    ToolInvocationNotDispatchedError,
-    get_current_tool_checkpoint,
-)
-from app.service.task import (
+from app.run_runtime.task_lock import (
     ActionWriteFileData,
     Agents,
     get_task_lock,
     process_task,
+)
+from app.run_runtime.tool_checkpoint import (
+    ToolInvocationNotDispatchedError,
+    get_current_tool_checkpoint,
 )
 from app.utils.listen.toolkit_listen import (
     _safe_put_queue,

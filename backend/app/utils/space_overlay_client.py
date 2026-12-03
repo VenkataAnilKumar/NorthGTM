@@ -24,7 +24,7 @@ from typing import Literal
 import httpx
 
 from app.run_context import RunContext, get_current_run_context
-from app.service.task import get_task_lock_if_exists
+from app.run_runtime.task_lock import get_task_lock_if_exists
 
 logger = logging.getLogger("space_overlay")
 

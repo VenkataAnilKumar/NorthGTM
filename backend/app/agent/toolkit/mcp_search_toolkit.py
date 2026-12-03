@@ -19,7 +19,12 @@ from camel.toolkits import BaseToolkit, FunctionTool
 
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env_not_empty
-from app.service.task import Action, ActionSearchMcpData, Agents, get_task_lock
+from app.run_runtime.task_lock import (
+    Action,
+    ActionSearchMcpData,
+    Agents,
+    get_task_lock,
+)
 from app.utils.listen.toolkit_listen import listen_toolkit
 
 

@@ -23,7 +23,7 @@ import app.agent.utils as clock_utils
 import app.service.chat_service as service
 from app.model.chat import Chat, NewAgent
 from app.run_context import RunContext, run_context_scope
-from app.service.task import (
+from app.run_runtime.task_lock import (
     ActionDecomposeTextData,
     ActionImproveData,
     ActionNewAgent,

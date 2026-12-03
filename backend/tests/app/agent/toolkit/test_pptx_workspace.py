@@ -21,7 +21,7 @@ from camel.toolkits import PPTXToolkit as BasePPTXToolkit
 from app.agent.toolkit import pptx_toolkit
 from app.agent.toolkit.pptx_toolkit import PPTXToolkit
 from app.run_context import RunContext, run_context_scope
-from app.service.task import ActionWriteFileData
+from app.run_runtime.task_lock import ActionWriteFileData
 from app.utils.listen import toolkit_listen
 
 

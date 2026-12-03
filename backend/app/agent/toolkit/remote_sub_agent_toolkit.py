@@ -26,7 +26,7 @@ from app.remote_sub_agent.provider_registry import (
 )
 from app.remote_sub_agent.runtime import RemoteSubAgentRuntime
 from app.remote_sub_agent.types import RemoteSubAgentRequest
-from app.service.task import Agents
+from app.run_runtime.task_lock import Agents
 
 logger = logging.getLogger(__name__)
 

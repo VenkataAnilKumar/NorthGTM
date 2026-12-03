@@ -27,14 +27,7 @@ from app.run_context import RunContext, run_context_scope
 from app.run_journal import EventRecorder, RunEventDraft, SQLiteRunJournal
 from app.run_policy import ToolSafetyClass
 from app.run_runtime.step_coordinator import PlanStepInput, RunStepCoordinator
-from app.run_runtime.tool_checkpoint import (
-    BackgroundToolResult,
-    build_tool_display_projection,
-    finish_tool_checkpoint,
-    prepare_tool_checkpoint,
-)
-from app.service.single_agent_service import _action_to_sse
-from app.service.task import (
+from app.run_runtime.task_lock import (
     ActionCreateAgentData,
     ActionNoticeData,
     ActionRequestUsageData,
@@ -42,6 +35,13 @@ from app.service.task import (
     ActionTodoStateData,
     ActionWriteFileData,
 )
+from app.run_runtime.tool_checkpoint import (
+    BackgroundToolResult,
+    build_tool_display_projection,
+    finish_tool_checkpoint,
+    prepare_tool_checkpoint,
+)
+from app.service.single_agent_service import _action_to_sse
 
 pytestmark = pytest.mark.unit
 
