@@ -27,7 +27,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import uvicorn
@@ -160,8 +160,15 @@ class FakeOpenAI:
                 if rule.match(body):
                     if rule.respond is not None:
                         return rule.respond(body)
-                    return (
-                        rule.replies.pop(0) if rule.replies else rule.fallback
+                    if rule.replies:
+                        return rule.replies.pop(0)
+                    # The fallback repeats; each repeat needs fresh call ids.
+                    return replace(
+                        rule.fallback,
+                        tool_calls=[
+                            replace(tc, id=f"call_{uuid.uuid4().hex[:12]}")
+                            for tc in rule.fallback.tool_calls
+                        ],
                     )
         self.unmatched.append(body)
         return say("Done.")

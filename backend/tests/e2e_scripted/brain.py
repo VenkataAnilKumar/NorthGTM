@@ -203,6 +203,7 @@ class Brain:
             NORTHGTM_RUNTIME="electron",
             NORTHGTM_LOCAL_CONTROL_CAPABILITY=CAPABILITY,
             PYTHONUNBUFFERED="1",
+            NORTHGTM_AGENT_MAX_ITERATIONS="12",
             # The fake model is on loopback; never route it through a proxy.
             NO_PROXY="127.0.0.1,localhost",
             no_proxy="127.0.0.1,localhost",

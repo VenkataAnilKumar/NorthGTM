@@ -13,6 +13,7 @@
 # ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import logging
+import os
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -59,6 +60,22 @@ _NATIVE_STREAM_USAGE_PLATFORMS = {
     "reka",
     "watsonx",
 }
+
+
+DEFAULT_MAX_ITERATION = 200
+
+
+def default_max_iteration() -> int:
+    """Cap on model calls per agent step, so a looping model cannot run forever.
+
+    Override with NORTHGTM_AGENT_MAX_ITERATIONS (a positive integer).
+    """
+    raw = os.environ.get("NORTHGTM_AGENT_MAX_ITERATIONS", "")
+    try:
+        value = int(raw)
+    except ValueError:
+        return DEFAULT_MAX_ITERATION
+    return value if value > 0 else DEFAULT_MAX_ITERATION
 
 
 def _responses_instructions(system_message: str | BaseMessage) -> str:
@@ -236,7 +253,9 @@ def agent_model(
             )
 
         effective_api_url = effective_config.get("api_url")
-        is_effective_cloud = is_northgtm_cloud_model_endpoint(effective_api_url)
+        is_effective_cloud = is_northgtm_cloud_model_endpoint(
+            effective_api_url
+        )
 
         # Cloud mode: inject default Bedrock region and adjust URL for proxy.
         if (
@@ -478,7 +497,7 @@ def agent_model(
     model = build_model()
 
     managed_options = (
-        {}
+        {"max_iteration": default_max_iteration()}
         if managed_resources is None
         else {
             "step_timeout": options.extra_params["timeout"],
