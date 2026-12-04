@@ -6,11 +6,11 @@ Python libraries shared by NorthGTM's services, as described in
 support Python 3.11 and later, so both the local runtime (3.11) and the
 platform server (3.12) can use them.
 
-| Package      | Import name          | Purpose                                                                                                                                           |
-| ------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gtm/`       | `northgtm_gtm`       | GTM domain: accounts, signals, cited evidence, drafts and their checks, the review queue, playbooks                                               |
-| `engine/`    | `northgtm_engine`    | Agent engine boundary: `AgentRunner`, `AgentSpec`, typed results, and `ScriptedRunner` for tests. Only this package may import an agent framework |
-| `contracts/` | `northgtm_contracts` | JSON Schema for models shared across boundaries, committed in `contracts/schemas/`                                                                |
+| Package      | Import name          | Purpose                                                                                                                                                                          |
+| ------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gtm/`       | `northgtm_gtm`       | GTM domain: accounts, signals, cited evidence, drafts and their checks, the review queue, playbooks                                                                              |
+| `engine/`    | `northgtm_engine`    | Agent engine boundary: `AgentRunner`, `AgentSpec`, typed results, `ScriptedRunner` for tests, and `CamelRunner` (extra `camel`). Only this package may import an agent framework |
+| `contracts/` | `northgtm_contracts` | JSON Schema for models shared across boundaries, committed in `contracts/schemas/`                                                                                               |
 
 Rules:
 
@@ -23,13 +23,15 @@ Rules:
 
 ```bash
 cd libs
-uv sync --python 3.11
+uv sync --python 3.11 --extra camel   # --extra camel adds the CAMEL adapter and its tests
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run northgtm-contracts           # regenerate schemas after a model change
 uv run northgtm-contracts --check   # what CI runs
 ```
 
-The libraries are not yet imported by `backend/` or `server/`. Wiring them
-in, and bundling them into the desktop app, comes with the first GTM
-feature.
+`CamelRunner(model_factory, tools)` is the CAMEL adapter: callers inject how
+models are built and which tools exist, so the local runtime can pass its own
+model configuration. The libraries are not yet imported by `backend/` or
+`server/`; wiring them in, and bundling them into the desktop app, comes with
+the first GTM feature.
