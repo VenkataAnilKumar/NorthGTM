@@ -42,6 +42,13 @@ from .review import (
     approve,
     reject,
 )
+from .runner import (
+    PlaybookConfigError,
+    PlaybookInputError,
+    PlaybookRun,
+    RunStatus,
+    run_playbook,
+)
 
 __all__ = [
     "Account",
@@ -56,14 +63,18 @@ __all__ = [
     "InputType",
     "OutputKind",
     "Playbook",
+    "PlaybookConfigError",
     "PlaybookInput",
+    "PlaybookInputError",
     "PlaybookOutput",
+    "PlaybookRun",
     "PlaybookStep",
     "Provenance",
     "ResearchBrief",
     "ReviewError",
     "ReviewItem",
     "ReviewStatus",
+    "RunStatus",
     "SendPolicy",
     "Seniority",
     "Signal",
@@ -77,4 +88,5 @@ __all__ = [
     "load_playbook",
     "load_playbooks",
     "reject",
+    "run_playbook",
 ]

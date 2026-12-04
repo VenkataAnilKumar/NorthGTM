@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 NorthGTM contributors
+"""Run a playbook: research, draft, check, and queue for human review.
+
+The runner talks to agents only through ``northgtm_engine.AgentRunner``. It
+never sends anything and never approves anything: the most it produces is a
+*pending* ReviewItem. Any engine failure ends the run as ``failed`` with the
+step that failed; a failed run has no review item.
+"""
+
+import json
+import re
+import uuid
+from collections.abc import Mapping
+from datetime import datetime
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+from northgtm_engine import AgentRunner, AgentSpec, EngineError
+
+from .accounts import Contact
+from .evidence import Provenance, ResearchBrief
+from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
+from .playbooks import InputType, OutputKind, Playbook, PlaybookStep
+from .review import ActionKind, ReviewItem
+
+_PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
+_NOT_PROVIDED = "(not provided)"
+
+_OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
+    OutputKind.RESEARCH_BRIEF: ResearchBrief,
+    OutputKind.DRAFT: Draft,
+}
+_ACTIONS = {
+    Channel.EMAIL: ActionKind.SEND_EMAIL,
+    Channel.LINKEDIN: ActionKind.SEND_LINKEDIN,
+}
+
+
+class PlaybookInputError(ValueError):
+    """The caller's inputs do not match the playbook. Nothing was run."""
+
+
+class PlaybookConfigError(ValueError):
+    """The playbook uses a step shape this runner does not support."""
+
+
+class RunStatus(StrEnum):
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class PlaybookRun(BaseModel):
+    run_id: str
+    playbook_id: str
+    playbook_version: int
+    status: RunStatus
+    failed_step: str | None = None
+    reason: str | None = None
+    brief: ResearchBrief | None = None
+    draft: Draft | None = None
+    checks: list[CheckResult] = Field(default_factory=list)
+    review_item: ReviewItem | None = Field(
+        default=None,
+        description="Set only on completed runs, and always pending.",
+    )
+
+
+def validate_inputs(playbook: Playbook, inputs: Mapping[str, str]) -> dict[str, str]:
+    declared = {item.name: item for item in playbook.inputs}
+    unknown = sorted(set(inputs) - set(declared))
+    if unknown:
+        raise PlaybookInputError(f"unknown inputs: {', '.join(unknown)}")
+    clean: dict[str, str] = {}
+    for name, item in declared.items():
+        value = str(inputs.get(name, "")).strip()
+        if not value:
+            if item.required:
+                raise PlaybookInputError(f"missing required input: {name}")
+            continue
+        if item.type is InputType.CHOICE and value not in item.options:
+            raise PlaybookInputError(
+                f"input {name!r} must be one of: {', '.join(item.options)}"
+            )
+        clean[name] = value
+    return clean
+
+
+def render_instructions(step: PlaybookStep, inputs: Mapping[str, str]) -> str:
+    return _PLACEHOLDER.sub(
+        lambda match: inputs.get(match.group(1), _NOT_PROVIDED), step.instructions
+    )
+
+
+def _step_kind(playbook: Playbook, step: PlaybookStep) -> OutputKind:
+    kinds = {output.kind for output in playbook.outputs if output.name in step.produces}
+    if len(step.produces) != 1 or len(kinds) != 1:
+        raise PlaybookConfigError(f"step {step.id!r} must produce exactly one output")
+    kind = next(iter(kinds))
+    if kind not in _OUTPUT_TYPES:
+        raise PlaybookConfigError(
+            f"step {step.id!r} produces {kind.value!r}, which this runner "
+            "does not support"
+        )
+    return kind
+
+
+def _schema(model: type[BaseModel]) -> str:
+    return json.dumps(model.model_json_schema())
+
+
+def _research_prompt(inputs: Mapping[str, str], contact: Contact, now: datetime) -> str:
+    facts = "\n".join(f"- {name}: {value}" for name, value in inputs.items())
+    return (
+        f"Inputs:\n{facts}\n\n"
+        f"Use account_id exactly: {contact.account_id}\n"
+        f"Current time (for retrieved_at): {now.isoformat()}\n"
+        "Only list a source you actually opened. Put anything you could not "
+        "establish in `unknowns`. Every claim needs source_ids from `sources`.\n"
+        "Return one JSON object matching this schema:\n"
+        f"{_schema(ResearchBrief)}"
+    )
+
+
+def _draft_prompt(
+    inputs: Mapping[str, str],
+    contact: Contact,
+    brief: ResearchBrief,
+    policy: SendPolicy,
+    draft_id: str,
+) -> str:
+    banned = ", ".join(policy.banned_phrases) or "none"
+    return (
+        f"Research brief (the only facts you may use):\n"
+        f"{brief.model_dump_json(exclude={'produced_by'})}\n\n"
+        f"Recipient: {contact.name}, {contact.title or contact.seniority.value}\n"
+        f"Use exactly: id={draft_id} account_id={contact.account_id} "
+        f"contact_id={contact.id}\n"
+        f"Channel: email. At most {policy.max_words} words. "
+        f"Never use these phrases: {banned}.\n"
+        "List the ids of the claims you used in claim_ids; use only claims "
+        "that have sources.\n"
+        "Return one JSON object matching this schema:\n"
+        f"{_schema(Draft)}"
+    )
+
+
+def _failed(run: PlaybookRun, step: str, reason: str, **extra: object) -> PlaybookRun:
+    return run.model_copy(
+        update={
+            "status": RunStatus.FAILED,
+            "failed_step": step,
+            "reason": reason,
+            **extra,
+        }
+    )
+
+
+async def run_playbook(
+    playbook: Playbook,
+    inputs: Mapping[str, str],
+    runner: AgentRunner,
+    *,
+    policy: SendPolicy,
+    contact: Contact,
+    now: datetime,
+    run_id: str | None = None,
+) -> PlaybookRun:
+    """Run the playbook's research and draft steps and queue the result.
+
+    Raises PlaybookInputError / PlaybookConfigError before running anything
+    when the call itself is wrong. Engine failures return a failed run.
+    """
+    clean = validate_inputs(playbook, inputs)
+    kinds = [_step_kind(playbook, step) for step in playbook.steps]
+    if kinds != [OutputKind.RESEARCH_BRIEF, OutputKind.DRAFT]:
+        raise PlaybookConfigError(
+            "this runner supports a research_brief step followed by a draft step"
+        )
+
+    rid = run_id or uuid.uuid4().hex[:12]
+    run = PlaybookRun(
+        run_id=rid,
+        playbook_id=playbook.id,
+        playbook_version=playbook.version,
+        status=RunStatus.COMPLETED,
+    )
+    research_step, draft_step = playbook.steps
+
+    def spec(step: PlaybookStep) -> AgentSpec:
+        return AgentSpec(
+            name=step.agent,
+            version=str(playbook.version),
+            instructions=render_instructions(step, clean),
+        )
+
+    try:
+        research = await runner.run(
+            spec(research_step),
+            _research_prompt(clean, contact, now),
+            ResearchBrief,
+        )
+    except EngineError as error:
+        return _failed(run, research_step.id, str(error))
+    # Provenance is system-owned: record what actually ran, not what the
+    # model claimed.
+    brief = research.output.model_copy(
+        update={
+            "produced_by": Provenance(
+                agent=research.agent,
+                agent_version=research.agent_version,
+                created_at=now,
+            )
+        }
+    )
+    if brief.account_id != contact.account_id:
+        return _failed(
+            run,
+            research_step.id,
+            f"research is about account {brief.account_id!r}, "
+            f"expected {contact.account_id!r}",
+        )
+    run = run.model_copy(update={"brief": brief})
+
+    draft_id = f"{rid}:draft"
+    try:
+        written = await runner.run(
+            spec(draft_step),
+            _draft_prompt(clean, contact, brief, policy, draft_id),
+            Draft,
+        )
+    except EngineError as error:
+        return _failed(run, draft_step.id, str(error))
+    # The draft id is system-owned so review items never collide.
+    draft = written.output.model_copy(update={"id": draft_id})
+    try:
+        checks = check_draft(draft, brief, contact, policy)
+    except ValueError as error:  # draft is about another account or contact
+        return _failed(run, draft_step.id, str(error), draft=draft)
+
+    item = ReviewItem(
+        id=f"{rid}:review",
+        action=_ACTIONS[draft.channel],
+        subject_id=draft.id,
+        checks=checks,
+    )
+    return run.model_copy(
+        update={"draft": draft, "checks": checks, "review_item": item}
+    )

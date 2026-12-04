@@ -868,12 +868,14 @@ name = "northgtm-gtm"
 version = "0.1.0"
 source = { editable = "gtm" }
 dependencies = [
+    { name = "northgtm-engine" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "northgtm-engine", editable = "engine" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]

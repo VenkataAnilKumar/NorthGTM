@@ -4,9 +4,13 @@ version = "0.1.0"
 description = "NorthGTM GTM domain: accounts, signals, evidence, drafts, review and playbooks"
 requires-python = ">=3.11"
 dependencies = [
+    "northgtm-engine",
     "pydantic>=2.7",
     "pyyaml>=6.0",
 ]
+
+[tool.uv.sources]
+northgtm-engine = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

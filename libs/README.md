@@ -32,6 +32,15 @@ uv run northgtm-contracts --check   # what CI runs
 
 `CamelRunner(model_factory, tools)` is the CAMEL adapter: callers inject how
 models are built and which tools exist, so the local runtime can pass its own
-model configuration. The libraries are not yet imported by `backend/` or
+model configuration. `northgtm_gtm.run_playbook(playbook, inputs, runner, policy=, contact=, now=)`
+runs the `account-outreach` shape (a research step, then a draft step) through
+any `AgentRunner`, checks the draft and returns a `PlaybookRun`. A completed run
+holds a _pending_ `ReviewItem`, which may carry failing checks and then cannot
+be approved. An engine failure returns a failed run with the failing step and
+no review item. The runner never approves or sends. It owns the provenance and
+the draft id, so it overwrites what the model wrote there. An opt-in test
+(`NORTHGTM_E2E_OLLAMA_URL`) runs the draft step on a local Ollama model.
+
+The libraries are not yet imported by `backend/` or
 `server/`; wiring them in, and bundling them into the desktop app, comes with
 the first GTM feature.
