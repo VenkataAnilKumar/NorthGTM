@@ -61,8 +61,8 @@ from app.run_policy import (
     ToolSafetyClass,
 )
 from app.run_runtime import (
+    RunAlreadyActiveError,
     RunExecutionError,
-    RunRuntimeError,
     SubscriberLaggedError,
     get_default_run_coordinator,
 )
@@ -944,7 +944,7 @@ def _control_error(exc: Exception) -> HTTPException:
             OptimisticConcurrencyError,
             IdempotencyConflictError,
             # e.g. resuming a Run whose consumer is still alive.
-            RunRuntimeError,
+            RunAlreadyActiveError,
         ),
     ):
         return HTTPException(status_code=409, detail=str(exc))

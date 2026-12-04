@@ -1,17 +1,17 @@
 # Scripted-model end-to-end tests
 
-These tests start the **real Brain** (`python main.py`, started the way the
-desktop app starts it) and drive real sessions over its HTTP and SSE API. Only
+These tests start the **real Brain** (`python -m uvicorn main:api`, the command the
+desktop app runs) and drive real sessions over its HTTP and SSE API. Only
 the model is scripted: a small OpenAI-compatible server on a localhost socket
 replays the answers a test gives it. Nothing needs an API key or the network.
 
 What they cover:
 
-| File                    | Scenarios                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `test_single_agent.py`  | answer a question; write a file only after approval; rejected write; malformed tool call refused before it runs          |
-| `test_workforce.py`     | classify, plan, confirm the plan, assign to workers, workers write files, closing report                                |
-| `test_run_lifecycle.py` | stop mid-run; replay from the journal; resume of a finished run; history after restart; crash, resume and finish        |
+| File                    | Scenarios                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `test_single_agent.py`  | answer a question; write a file only after approval; rejected write; malformed tool call refused before it runs  |
+| `test_workforce.py`     | classify, plan, confirm the plan, assign to workers, workers write files, closing report                         |
+| `test_run_lifecycle.py` | stop mid-run; replay from the journal; resume of a finished run; history after restart; crash, resume and finish |
 
 ## Run
 

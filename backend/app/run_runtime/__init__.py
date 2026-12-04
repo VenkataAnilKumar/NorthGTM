@@ -20,6 +20,7 @@ from app.run_policy import (
     automatic_tool_replay_allowed,
 )
 from app.run_runtime.coordinator import (
+    RunAlreadyActiveError,
     RunCoordinator,
     RunExecutionError,
     RunInterruptedError,
@@ -37,6 +38,7 @@ __all__ = [
     "RunCoordinator",
     "RunExecutionError",
     "RunInterruptedError",
+    "RunAlreadyActiveError",
     "RunRuntimeError",
     "RunTimeoutPolicy",
     "RuntimeHandle",

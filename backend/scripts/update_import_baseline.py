@@ -1,6 +1,7 @@
 """Regenerate the import-linter baseline in pyproject.toml.
 
 Run from backend/:  uv run python scripts/update_import_baseline.py
+(refuses to add violations; --allow-new overrides, for reviewed exceptions)
 
 The baseline lists today's layering violations (ignore_imports). It may only
 shrink: after removing a violation from the code, rerun this script and commit
@@ -46,6 +47,7 @@ def with_baseline(text: str, found: list[str]) -> str:
 
 
 def main() -> int:
+    allow_new = "--allow-new" in sys.argv[1:]
     original = PYPROJECT.read_text()
     bare = strip_baseline(original)
     try:
@@ -55,7 +57,7 @@ def main() -> int:
         return 2
 
     with tempfile.NamedTemporaryFile(
-        "w", suffix=".toml", dir=PYPROJECT.parent, delete=False
+        "w", suffix=".toml", delete=False  # system temp dir: nothing to commit
     ) as handle:
         handle.write(bare)
         probe = Path(handle.name)
@@ -80,6 +82,17 @@ def main() -> int:
         print(output, file=sys.stderr)
         print("error: import-linter failed but no violations were parsed; "
               "pyproject.toml unchanged", file=sys.stderr)
+        return 1
+
+    added = sorted(set(found) - set(violations(original)))
+    if added and not allow_new:
+        print("\n".join(added), file=sys.stderr)
+        print(
+            f"error: {len(added)} violation(s) above are not in the baseline. "
+            "The baseline may only shrink: fix them, or pass --allow-new "
+            "with a reviewer's agreement. pyproject.toml unchanged",
+            file=sys.stderr,
+        )
         return 1
 
     updated = with_baseline(bare, found)

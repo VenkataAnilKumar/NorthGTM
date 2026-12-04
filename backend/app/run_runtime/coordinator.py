@@ -52,6 +52,13 @@ class RunRuntimeError(RuntimeError):
     pass
 
 
+class RunAlreadyActiveError(RunRuntimeError):
+    """The Run (or its command queue) already has a live runtime owner.
+
+    A caller conflict, unlike other RunRuntimeError cases, which are internal.
+    """
+
+
 class RunExecutionError(RunRuntimeError):
     pass
 
@@ -388,7 +395,7 @@ class RunCoordinator:
             existing = self._handles.get(run_id)
             if existing is not None and existing.consumer_alive:
                 if existing.retiring:
-                    raise RunRuntimeError(
+                    raise RunAlreadyActiveError(
                         f"run {run_id!r} consumer is retiring"
                     )
                 return existing.subscribe(max_buffer=subscriber_buffer)
@@ -404,7 +411,7 @@ class RunCoordinator:
                     None,
                 )
                 if queue_owner is not None:
-                    raise RunRuntimeError(
+                    raise RunAlreadyActiveError(
                         "TaskLock queue already has a live consumer owned by "
                         f"run {queue_owner.run_id!r}"
                     )
@@ -455,7 +462,7 @@ class RunCoordinator:
                 self._require_dormant_owner(existing, attempt_id, generation)
                 return existing
             if run_id in self._handles:
-                raise RunRuntimeError("Run already has another runtime owner")
+                raise RunAlreadyActiveError("Run already has another runtime owner")
             handle = RuntimeHandle(run_id=run_id)
             handle._dormant = _DormantExecution(attempt_id, generation, runner)
             self._dormant_handles[run_id] = handle
@@ -613,7 +620,7 @@ class RunCoordinator:
 
             target = self._handles.get(run_id)
             if target is not None and target is not handle:
-                raise RunRuntimeError(
+                raise RunAlreadyActiveError(
                     f"run {run_id!r} already has a live consumer"
                 )
 
@@ -906,7 +913,7 @@ class RunCoordinator:
         async with self.admission_scope(run_id):
             handle = await self.get_handle(run_id)
             if handle is not None and handle.consumer_alive:
-                raise RunRuntimeError(
+                raise RunAlreadyActiveError(
                     f"run {run_id!r} already has a live consumer"
                 )
             journal = self._run_journal()

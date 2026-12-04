@@ -6,7 +6,8 @@
 // src/features/gtm is strict: it may not appear in the baseline at all.
 //
 //   node scripts/check-import-boundaries.mjs            check
-//   node scripts/check-import-boundaries.mjs --update   rewrite the baseline (only to shrink it)
+//   node scripts/check-import-boundaries.mjs --update   rewrite the baseline (refuses to grow it;
+//                                                        --allow-new overrides, for reviewed exceptions)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,6 +90,18 @@ if (process.argv.includes('--update')) {
   if (bad.length) {
     console.error(
       'Refusing to baseline strict-zone violations:\n' + bad.join('\n')
+    );
+    process.exit(1);
+  }
+  const old = fs.existsSync(baselinePath)
+    ? new Set(JSON.parse(fs.readFileSync(baselinePath, 'utf8')))
+    : new Set();
+  const grown = current.filter((v) => !old.has(v));
+  if (grown.length && !process.argv.includes('--allow-new')) {
+    console.error(
+      'Refusing to add violations to the baseline (it may only shrink). ' +
+        "Fix them, or pass --allow-new with a reviewer's agreement:\n  " +
+        grown.join('\n  ')
     );
     process.exit(1);
   }

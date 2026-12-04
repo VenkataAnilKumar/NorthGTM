@@ -13,8 +13,8 @@
 
 """Start the real Brain as a subprocess and drive it over HTTP and SSE.
 
-The Brain runs exactly as the desktop app starts it (``python main.py`` with
-the Electron runtime flag and a local-control capability), but with a
+The Brain runs exactly as the desktop app starts it (``python -m uvicorn main:api``
+with the Electron runtime flag and a local-control capability), but with a
 throw-away HOME so nothing touches the developer's ``~/.northgtm``. Only the
 model endpoint is scripted, through :mod:`fake_openai`.
 """
@@ -209,7 +209,19 @@ class Brain:
         )
         log = self.log_path.open("ab")
         self._process = subprocess.Popen(
-            [sys.executable, "main.py"],
+            # The same command the desktop app runs (electron/main/init.ts).
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "main:api",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(self.port),
+                "--loop",
+                "asyncio",
+            ],
             cwd=BACKEND_ROOT,
             env=env,
             stdout=log,
