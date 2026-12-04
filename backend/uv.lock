@@ -237,6 +237,9 @@ dependencies = [
     { name = "mcp-simple-arxiv" },
     { name = "mistralai" },
     { name = "nodejs-wheel" },
+    { name = "northgtm-contracts" },
+    { name = "northgtm-engine", extra = ["camel"] },
+    { name = "northgtm-gtm" },
     { name = "numpy" },
     { name = "onnxruntime" },
     { name = "openai" },
@@ -304,6 +307,9 @@ requires-dist = [
     { name = "mcp-simple-arxiv", specifier = "==0.2.2" },
     { name = "mistralai", specifier = ">=1.1.0,<2" },
     { name = "nodejs-wheel", specifier = ">=22.18.0" },
+    { name = "northgtm-contracts", editable = "../libs/contracts" },
+    { name = "northgtm-engine", extras = ["camel"], editable = "../libs/engine" },
+    { name = "northgtm-gtm", editable = "../libs/gtm" },
     { name = "numpy", specifier = ">=1.2,<=2.2" },
     { name = "numpy", specifier = ">=1.23.0,<2.0.0" },
     { name = "onnxruntime", specifier = "<=1.19.2" },
@@ -1676,6 +1682,58 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/01/0a/34461b9050cb45ee371dccdefc622aef6351506ea2691b08fc761ca67150/nodejs_wheel_binaries-24.15.0-py2.py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:3984cb8d87766567aee67a49743227ab40ede6f47734ec990ff90e50b74e7740", size = 62326172, upload-time = "2026-04-19T15:48:04.094Z" },
     { url = "https://files.pythonhosted.org/packages/c9/17/09252bf35672dba926649d59dfe51443a0f6955ad13784e91131d5ec82a2/nodejs_wheel_binaries-24.15.0-py2.py3-none-win_amd64.whl", hash = "sha256:a437601956b532dcb3082046e6978e622733f90edc0932cbb9adb3bb97a16501", size = 41543461, upload-time = "2026-04-19T15:48:09.332Z" },
     { url = "https://files.pythonhosted.org/packages/0a/7e/b649777d148e1e0c2ce349156603cdb12f7ed99921b95d93717393650193/nodejs_wheel_binaries-24.15.0-py2.py3-none-win_arm64.whl", hash = "sha256:bdf4a431e08321a32efc604111c6f23941f87055d796a537e8c4110daecad23f", size = 39233248, upload-time = "2026-04-19T15:48:13.326Z" },
+]
+
+[[package]]
+name = "northgtm-contracts"
+version = "0.1.0"
+source = { editable = "../libs/contracts" }
+dependencies = [
+    { name = "northgtm-gtm" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "northgtm-gtm", editable = "../libs/gtm" },
+    { name = "pydantic", specifier = ">=2.7" },
+]
+
+[[package]]
+name = "northgtm-engine"
+version = "0.1.0"
+source = { editable = "../libs/engine" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.optional-dependencies]
+camel = [
+    { name = "camel-ai" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "camel-ai", marker = "extra == 'camel'", specifier = "==0.2.91a7" },
+    { name = "pydantic", specifier = ">=2.7" },
+]
+provides-extras = ["camel"]
+
+[[package]]
+name = "northgtm-gtm"
+version = "0.1.0"
+source = { editable = "../libs/gtm" }
+dependencies = [
+    { name = "northgtm-engine" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "northgtm-engine", editable = "../libs/engine" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "pyyaml", specifier = ">=6.0" },
 ]
 
 [[package]]

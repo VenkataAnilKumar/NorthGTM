@@ -37,6 +37,22 @@
       "filter": ["**/*", "!.venv/**/*", "!workspace/.initial_env/**/*"]
     },
     {
+      "from": "libs",
+      "to": "libs",
+      "filter": [
+        "**/*",
+        "!**/.venv/**/*",
+        "!**/__pycache__/**/*",
+        "!**/tests/**/*",
+        "!**/.pytest_cache/**/*",
+        "!**/.ruff_cache/**/*"
+      ]
+    },
+    {
+      "from": "content/playbooks",
+      "to": "content/playbooks"
+    },
+    {
       "from": "resources/prebuilt",
       "to": "prebuilt",
       "filter": [

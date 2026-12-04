@@ -11,7 +11,7 @@ step that failed; a failed run has no review item.
 import json
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from enum import StrEnum
 
@@ -166,8 +166,12 @@ async def run_playbook(
     contact: Contact,
     now: datetime,
     run_id: str | None = None,
+    verify_brief: Callable[[ResearchBrief], ResearchBrief] | None = None,
 ) -> PlaybookRun:
     """Run the playbook's research and draft steps and queue the result.
+
+    ``verify_brief`` lets the host check the research against what its tools
+    really did (for example ``restrict_to_opened_sources``) before drafting.
 
     Raises PlaybookInputError / PlaybookConfigError before running anything
     when the call itself is wrong. Engine failures return a failed run.
@@ -221,6 +225,22 @@ async def run_playbook(
             f"research is about account {brief.account_id!r}, "
             f"expected {contact.account_id!r}",
         )
+    if verify_brief is not None:
+        try:
+            brief = verify_brief(brief)
+        except Exception as error:  # a host hook must not crash the run
+            return _failed(
+                run,
+                research_step.id,
+                f"verifying the research brief failed: {error}",
+            )
+        if brief.account_id != contact.account_id:
+            return _failed(
+                run,
+                research_step.id,
+                "the verified research brief is about account "
+                f"{brief.account_id!r}, expected {contact.account_id!r}",
+            )
     run = run.model_copy(update={"brief": brief})
 
     draft_id = f"{rid}:draft"

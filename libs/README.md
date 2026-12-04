@@ -41,6 +41,8 @@ no review item. The runner never approves or sends. It owns the provenance and
 the draft id, so it overwrites what the model wrote there. An opt-in test
 (`NORTHGTM_E2E_OLLAMA_URL`) runs the draft step on a local Ollama model.
 
-The libraries are not yet imported by `backend/` or
-`server/`; wiring them in, and bundling them into the desktop app, comes with
-the first GTM feature.
+`backend/` (the local Brain) uses all three libraries through `app/gtm/` (see
+the backend README); `server/` does not use them yet. `libs/` and
+`content/playbooks` are now listed in `electron-builder.json` `extraResources`
+(next to `backend/`, so the `../libs` path sources resolve in the packaged
+app), but a desktop build with them has not been tested yet.

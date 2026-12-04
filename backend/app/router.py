@@ -166,6 +166,27 @@ def register_routers(app: FastAPI, prefix: str = "") -> None:
         },
     ]
 
+    # GTM needs the shared libraries (../libs). If they are not installed (for
+    # example a packaging problem), the rest of the Brain must still start.
+    try:
+        from app.controller import gtm_controller
+
+        routers_config.append(
+            {
+                "router": gtm_controller.router,
+                "tags": ["GTM"],
+                "description": "Authenticated local GTM playbook runs and review queue",
+                "self_authenticated": True,
+            }
+        )
+    except ModuleNotFoundError as error:
+        if not (error.name or "").startswith("northgtm_"):
+            raise  # a real bug in the controller or its imports
+        logger.warning(
+            "GTM endpoints disabled: northgtm libraries are not installed",
+            exc_info=True,
+        )
+
     app.include_router(health_controller.router, tags=["Health"])
     logger.info(
         "Registered Health router at root level for Docker health checks"

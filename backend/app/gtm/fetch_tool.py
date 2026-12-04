@@ -1,0 +1,239 @@
+# ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""The one research tool GTM agents get: fetch a public web page, read-only.
+
+Every URL that is successfully opened is recorded. After research, the brief's
+cited sources are checked against that record, so an agent cannot cite a page
+it never read. The tool only performs GET requests.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import os
+import re
+import socket
+import threading
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
+
+import httpx
+from camel.toolkits import FunctionTool
+
+MAX_BYTES = 400_000
+MAX_CHARS = 12_000
+MAX_REDIRECTS = 4
+ALLOWED_TYPES = (
+    "text/html",
+    "text/plain",
+    "application/json",
+    "application/xhtml",
+)
+
+
+class FetchRefused(ValueError):
+    """The URL is not allowed to be fetched."""
+
+
+def allow_private_hosts() -> bool:
+    """Test-only escape hatch for loopback fixtures, read from the process
+    environment only (never from run-scoped or user env files)."""
+    return os.environ.get("NORTHGTM_GTM_ALLOW_PRIVATE_FETCH", "").strip() in {
+        "1",
+        "true",
+        "yes",
+    }
+
+
+def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
+def resolve_and_vet(url: str, *, allow_private: bool = False) -> str:
+    """Resolve ``url``'s host once and return one vetted IP address.
+
+    The caller must connect to this address (not re-resolve the name), which
+    closes the DNS-rebinding window between the check and the connection.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise FetchRefused("only http and https URLs can be fetched")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as error:
+        raise FetchRefused("invalid port in URL") from error
+    try:
+        infos = socket.getaddrinfo(
+            parts.hostname, port, type=socket.SOCK_STREAM
+        )
+    except (socket.gaierror, UnicodeError) as error:
+        raise FetchRefused(f"cannot resolve {parts.hostname}") from error
+    addresses = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos]
+    if not addresses:
+        raise FetchRefused(f"cannot resolve {parts.hostname}")
+    if not allow_private and not all(_is_public(ip) for ip in addresses):
+        raise FetchRefused("private and local addresses cannot be fetched")
+    return str(addresses[0])
+
+
+def check_url(url: str, *, allow_private: bool = False) -> None:
+    """Refuse non-web schemes and (by default) loopback/private hosts."""
+    resolve_and_vet(url, allow_private=allow_private)
+
+
+class OpenedUrls:
+    """Thread-safe record of URLs whose content the tool really returned."""
+
+    def __init__(self) -> None:
+        self._urls: list[str] = []
+        self._lock = threading.Lock()
+
+    def add(self, url: str) -> None:
+        with self._lock:
+            if url not in self._urls:
+                self._urls.append(url)
+
+    @property
+    def urls(self) -> list[str]:
+        with self._lock:
+            return list(self._urls)
+
+
+class _Text(HTMLParser):
+    _SKIP = {"script", "style", "noscript", "svg", "head"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self._SKIP:
+            self._skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in self._SKIP and self._skip:
+            self._skip -= 1
+        if tag in {"p", "div", "li", "br", "h1", "h2", "h3", "tr"}:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self._skip and data.strip():
+            self.parts.append(data.strip() + " ")
+
+
+def html_to_text(html: str) -> str:
+    parser = _Text()
+    parser.feed(html)
+    text = "".join(parser.parts)
+    return re.sub(r"\n\s*\n+", "\n", text).strip()
+
+
+def _pinned_request(url: str, address: str) -> tuple[str, dict, dict]:
+    """The request target pinned to ``address``, keeping Host and TLS name."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    literal = f"[{address}]" if ":" in address else address
+    port = f":{parts.port}" if parts.port else ""
+    target = parts._replace(netloc=f"{literal}{port}").geturl()
+    headers = {
+        "User-Agent": "NorthGTM-research",
+        "Host": host + port,
+    }
+    extensions = {"sni_hostname": host} if parts.scheme == "https" else {}
+    return target, headers, extensions
+
+
+def fetch_page(
+    url: str, opened: OpenedUrls, *, allow_private: bool | None = None
+) -> str:
+    """Fetch ``url`` with GET, following a few redirects, and return its text.
+
+    Each hop resolves the host once, vets the address, and connects to that
+    address. Only a URL whose content was actually returned is recorded.
+    """
+    if allow_private is None:
+        allow_private = allow_private_hosts()
+    current = url
+    with httpx.Client(timeout=20, follow_redirects=False) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            address = resolve_and_vet(current, allow_private=allow_private)
+            target, headers, extensions = _pinned_request(current, address)
+            with client.stream(
+                "GET", target, headers=headers, extensions=extensions
+            ) as response:
+                if response.is_redirect and response.headers.get("location"):
+                    current = urljoin(current, response.headers["location"])
+                    continue
+                if response.status_code >= 400:
+                    return f"Could not open {current}: HTTP {response.status_code}"
+                kind = (
+                    response.headers.get("content-type", "")
+                    .split(";")[0]
+                    .strip()
+                )
+                if kind and not kind.startswith(ALLOWED_TYPES):
+                    return (
+                        f"Could not read {current}: "
+                        f"unsupported content type {kind}"
+                    )
+                raw = bytearray()
+                for chunk in response.iter_bytes():
+                    raw.extend(chunk)
+                    if len(raw) >= MAX_BYTES:
+                        break
+                try:
+                    body = bytes(raw[:MAX_BYTES]).decode(
+                        response.encoding or "utf-8", errors="replace"
+                    )
+                except LookupError:
+                    body = bytes(raw[:MAX_BYTES]).decode(
+                        "utf-8", errors="replace"
+                    )
+            text = html_to_text(body) if "html" in kind or not kind else body
+            opened.add(current)
+            return f"URL: {current}\n\n{text[:MAX_CHARS]}"
+    return f"Could not open {url}: too many redirects"
+
+
+def build_fetch_tool(
+    opened: OpenedUrls, *, allow_private: bool | None = None
+) -> FunctionTool:
+    """A read-only ``fetch_url`` tool that records every page it opens.
+
+    ``allow_private`` lets tests reach a loopback fixture server; production
+    code leaves it unset so private and local addresses stay blocked.
+    """
+
+    def fetch_url(url: str) -> str:
+        """Open a public web page and return its text. Only http(s) GET.
+
+        Args:
+            url (str): The full page URL, for example https://example.com/about.
+        """
+        try:
+            return fetch_page(url, opened, allow_private=allow_private)
+        except FetchRefused as error:
+            return f"Refused to open {url}: {error}"
+        except Exception as error:  # a tool must never raise into the agent
+            return f"Could not open {url}: {type(error).__name__}: {error}"
+
+    return FunctionTool(fetch_url)

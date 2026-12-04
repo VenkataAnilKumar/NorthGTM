@@ -200,3 +200,48 @@ async def test_unsupported_playbook_shape_is_a_config_error(
             contact=contact,
             now=NOW,
         )
+
+
+async def test_verify_brief_hook_makes_unopened_sources_unapprovable(
+    brief, draft, contact, policy
+) -> None:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    result = await run(
+        scripted(brief, draft),
+        contact,
+        policy,
+        verify_brief=lambda b: restrict_to_opened_sources(b, []),
+    )
+    item = result.review_item
+    assert item is not None and not item.checks_passed
+    with pytest.raises(ReviewError, match="claims_cited"):
+        approve(item, "Ana Reviewer", NOW)
+
+
+async def test_verify_brief_hook_error_is_a_failed_run(
+    brief, draft, contact, policy
+) -> None:
+    def boom(_brief):
+        raise ValueError("bad url in brief")
+
+    result = await run(scripted(brief, draft), contact, policy, verify_brief=boom)
+    assert result.status.value == "failed"
+    assert result.failed_step == "research"
+    assert "bad url in brief" in (result.reason or "")
+    assert result.review_item is None
+
+
+async def test_verify_brief_hook_cannot_swap_the_account(
+    brief, draft, contact, policy
+) -> None:
+    result = await run(
+        scripted(brief, draft),
+        contact,
+        policy,
+        verify_brief=lambda b: b.model_copy(update={"account_id": "other"}),
+    )
+    assert result.status.value == "failed"
+    assert result.failed_step == "research"
+    assert "other" in (result.reason or "")
+    assert result.review_item is None

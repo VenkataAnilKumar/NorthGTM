@@ -14,6 +14,8 @@ from .evidence import (
     Source,
     SourceOrigin,
     Unknown,
+    normalize_url,
+    restrict_to_opened_sources,
 )
 from .outreach import (
     Channel,
@@ -70,6 +72,8 @@ __all__ = [
     "PlaybookRun",
     "PlaybookStep",
     "Provenance",
+    "normalize_url",
+    "restrict_to_opened_sources",
     "ResearchBrief",
     "ReviewError",
     "ReviewItem",

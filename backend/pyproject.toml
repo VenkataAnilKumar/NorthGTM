@@ -8,6 +8,11 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "pip>=23.0",
     "camel-ai==0.2.91a7",
+    # NorthGTM shared libraries (../libs). Installed from local paths; the
+    # desktop bundle must ship libs/ next to backend/ (see electron-builder.json).
+    "northgtm-gtm",
+    "northgtm-engine[camel]",
+    "northgtm-contracts",
     # Toolkit dependencies the agents need (formerly a camel-ai extra).
     "anthropic<0.90.0,>=0.89.0",
     "av<16",
@@ -74,6 +79,11 @@ dev = [
     "pytest>=8.4.1",
     "pytest-asyncio>=1.1.0",
 ]
+
+[tool.uv.sources]
+northgtm-gtm = { path = "../libs/gtm", editable = true }
+northgtm-engine = { path = "../libs/engine", editable = true }
+northgtm-contracts = { path = "../libs/contracts", editable = true }
 
 [tool.ruff]
 line-length = 79

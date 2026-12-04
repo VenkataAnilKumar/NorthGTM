@@ -204,6 +204,9 @@ class Brain:
             NORTHGTM_LOCAL_CONTROL_CAPABILITY=CAPABILITY,
             PYTHONUNBUFFERED="1",
             NORTHGTM_AGENT_MAX_ITERATIONS="12",
+            # The GTM fetch tool refuses loopback by default; the test pages
+            # live on localhost.
+            NORTHGTM_GTM_ALLOW_PRIVATE_FETCH="1",
             # The fake model is on loopback; never route it through a proxy.
             NO_PROXY="127.0.0.1,localhost",
             no_proxy="127.0.0.1,localhost",

@@ -15,19 +15,19 @@ uv run python main.py
 
 ### Environment Variables (Standalone)
 
-| Variable                           | Default             | Description                                                                               |
-| ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| `NORTHGTM_BRAIN_PORT`                | 5001                | Listening port                                                                            |
-| `NORTHGTM_BRAIN_HOST`                | 0.0.0.0             | Listening address                                                                         |
-| `NORTHGTM_DEBUG`                     | -                   | Set to 1/true to enable reload                                                            |
+| Variable                             | Default               | Description                                                                               |
+| ------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------- |
+| `NORTHGTM_BRAIN_PORT`                | 5001                  | Listening port                                                                            |
+| `NORTHGTM_BRAIN_HOST`                | 0.0.0.0               | Listening address                                                                         |
+| `NORTHGTM_DEBUG`                     | -                     | Set to 1/true to enable reload                                                            |
 | `NORTHGTM_WORKSPACE`                 | ~/.northgtm/workspace | Working directory                                                                         |
-| `NORTHGTM_DEPLOYMENT_TYPE`           | (auto)              | `local` / `cloud_vm` / `sandbox` / `docker`; determines Hands capabilities (see ADR-0006) |
-| `NORTHGTM_HANDS_MODE`                | -                   | Set to `remote` to enable `RemoteHands` (remote cluster resource mode)                    |
-| `NORTHGTM_HANDS_CLUSTER_CONFIG_FILE` | -                   | Path to `RemoteHands` config file (TOML); **recommended**                                 |
-| `NORTHGTM_HANDS_TERMINAL`            | -                   | Override terminal hand: `1`/`true`/`yes` or `0`/`false`/`no`                              |
-| `NORTHGTM_HANDS_BROWSER`             | -                   | Override browser hand                                                                     |
-| `NORTHGTM_HANDS_FILESYSTEM`          | -                   | Override filesystem scope: `full` / `workspace_only`                                      |
-| `NORTHGTM_HANDS_MCP`                 | -                   | Override MCP mode: `all` / `allowlist`                                                    |
+| `NORTHGTM_DEPLOYMENT_TYPE`           | (auto)                | `local` / `cloud_vm` / `sandbox` / `docker`; determines Hands capabilities (see ADR-0006) |
+| `NORTHGTM_HANDS_MODE`                | -                     | Set to `remote` to enable `RemoteHands` (remote cluster resource mode)                    |
+| `NORTHGTM_HANDS_CLUSTER_CONFIG_FILE` | -                     | Path to `RemoteHands` config file (TOML); **recommended**                                 |
+| `NORTHGTM_HANDS_TERMINAL`            | -                     | Override terminal hand: `1`/`true`/`yes` or `0`/`false`/`no`                              |
+| `NORTHGTM_HANDS_BROWSER`             | -                     | Override browser hand                                                                     |
+| `NORTHGTM_HANDS_FILESYSTEM`          | -                     | Override filesystem scope: `full` / `workspace_only`                                      |
+| `NORTHGTM_HANDS_MCP`                 | -                     | Override MCP mode: `all` / `allowlist`                                                    |
 
 RemoteHands config file example:
 
@@ -78,3 +78,29 @@ uv run python scripts/update_import_baseline.py
 and commit the smaller list. Packages not named in the contract
 (`channels`, `command`, `exception`, `lightweight_memory`, `middleware`,
 `workload`, and the top-level modules) are not checked yet.
+
+## GTM playbooks and the review queue
+
+`app/gtm/` hosts GTM playbook runs and the human review queue, using the
+shared libraries in `../libs` (`northgtm_gtm`, `northgtm_engine` with the
+`camel` extra, `northgtm_contracts`; local editable path dependencies).
+Everything under `/gtm` uses the same local-control authentication as the
+other Brain routers:
+
+| Endpoint                              | Purpose                                                              |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `GET /gtm/playbooks`                  | Playbooks loaded from `content/playbooks` (`NORTHGTM_PLAYBOOKS_DIR`) |
+| `POST /gtm/playbook-runs`             | Start a run (202). Body: playbook, inputs, contact, model            |
+| `GET /gtm/playbook-runs[/{id}]`       | Run state and result                                                 |
+| `GET /gtm/review-items?status=`       | Queue, with the draft and research brief                             |
+| `POST /gtm/review-items/{id}/approve` | `{reviewer}`; 409 with the failing checks if any check fails         |
+| `POST /gtm/review-items/{id}/reject`  | `{reviewer, reason}`; both required                                  |
+
+Rules: runs and decisions are stored in `~/.northgtm/gtm.sqlite3`
+(`NORTHGTM_GTM_DB_PATH`); decisions are final; approving only records the
+decision, because nothing in this package can send anything. Research agents
+get one read-only `fetch_url` tool that records every page it opens, and
+after research, any cited web source that was not opened is dropped, so
+claims that relied on it fail the `claims_cited` check. The fetch tool refuses
+loopback and private addresses unless `NORTHGTM_GTM_ALLOW_PRIVATE_FETCH=1`
+(the scripted end-to-end tests set it).

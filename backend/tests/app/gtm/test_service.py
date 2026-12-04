@@ -1,0 +1,230 @@
+# ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from northgtm_engine import ScriptedRunner
+from northgtm_gtm import (
+    Contact,
+    PlaybookInputError,
+    ReviewError,
+    ReviewStatus,
+    Seniority,
+)
+
+from app.gtm import service as service_module
+from app.gtm.service import (
+    GtmService,
+    ModelSettings,
+    StartRunRequest,
+    UnknownPlaybookError,
+    default_playbooks_dir,
+)
+from app.gtm.store import GtmStore, RunState
+
+NOW = datetime(2026, 12, 4, tzinfo=UTC).isoformat()
+MODEL = ModelSettings(model_platform="openai-compatible-model", model_type="m")
+
+
+def brief_json(url="https://ledgerline.example/careers"):
+    return {
+        "account_id": "ledgerline",
+        "sources": [
+            {
+                "id": "s1",
+                "title": "Careers",
+                "origin": "web",
+                "url": url,
+                "retrieved_at": NOW,
+            }
+        ],
+        "claims": [{"id": "c1", "text": "6 SDR roles", "source_ids": ["s1"]}],
+        "unknowns": [],
+        "produced_by": {"agent": "x", "agent_version": "0", "created_at": NOW},
+    }
+
+
+def draft_json():
+    return {
+        "id": "ignored",
+        "account_id": "ledgerline",
+        "contact_id": "ct1",
+        "channel": "email",
+        "subject": "Hello",
+        "body": "Saw you are hiring six SDRs.",
+        "claim_ids": ["c1"],
+    }
+
+
+def request(**overrides) -> StartRunRequest:
+    data = {
+        "playbook_id": "account-outreach",
+        "inputs": {
+            "company_domain": "ledgerline.example",
+            "persona": "RevOps",
+        },
+        "contact": Contact(
+            id="ct1",
+            account_id="ledgerline",
+            name="Sam",
+            seniority=Seniority.MANAGER,
+        ),
+        "model": MODEL,
+    }
+    data.update(overrides)
+    return StartRunRequest(**data)
+
+
+class FakeCamelRunner(ScriptedRunner):
+    """Stands in for CamelRunner: scripted answers, and the fetch tool is
+    called for real so the 'opened URLs' record is exercised."""
+
+    script: dict = {}
+    fetch: str | None = None
+
+    def __init__(self, model_factory, tools=None):
+        super().__init__({k: list(v) for k, v in self.script.items()})
+        self._tools = tools or {}
+
+    async def run(self, agent, prompt, output_type):
+        if agent.tools and self.fetch:
+            assert agent.tools == ["fetch_url"]
+            self._tools["fetch_url"].func(self.fetch)
+        return await super().run(agent, prompt, output_type)
+
+
+@pytest.fixture
+def make(monkeypatch, tmp_path):
+    monkeypatch.setenv("NORTHGTM_GTM_ALLOW_PRIVATE_FETCH", "1")
+    monkeypatch.setattr(service_module, "CamelRunner", FakeCamelRunner)
+
+    def build(brief, draft, fetch=None):
+        FakeCamelRunner.script = {"scout": [brief], "outreach": [draft]}
+        FakeCamelRunner.fetch = fetch
+        return GtmService(
+            GtmStore(tmp_path / "gtm.sqlite3"),
+            default_playbooks_dir(),
+            model_builder=lambda settings: object(),
+        )
+
+    return build
+
+
+def test_default_playbooks_dir_has_the_outreach_playbook():
+    assert (default_playbooks_dir() / "account-outreach.yaml").exists()
+
+
+@pytest.mark.asyncio
+async def test_run_queues_pending_item_when_the_source_was_opened(
+    make, tmp_path
+):
+    # A local page the "agent" really opens; the brief cites it.
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<p>careers</p>")
+
+        def log_message(self, *a):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_port}/careers"
+    try:
+        svc = make(brief_json(url), draft_json(), fetch=url)
+        record = svc.start_run(request())
+        assert record.state is RunState.RUNNING
+        await svc.wait_idle()
+    finally:
+        httpd.shutdown()
+
+    done = svc.store.get_run(record.id)
+    assert done.state is RunState.COMPLETED
+    [queued] = svc.review_items(ReviewStatus.PENDING)
+    assert queued.item.checks_passed
+    approved = svc.approve(queued.item.id, "Ana Reviewer")
+    assert approved.decided_by == "Ana Reviewer"
+
+
+@pytest.mark.asyncio
+async def test_unopened_source_makes_the_item_unapprovable(make):
+    svc = make(brief_json(), draft_json(), fetch=None)  # nothing was opened
+    record = svc.start_run(request())
+    await svc.wait_idle()
+
+    [queued] = svc.review_items(ReviewStatus.PENDING)
+    assert not queued.item.checks_passed
+    with pytest.raises(ReviewError, match="claims_cited"):
+        svc.approve(queued.item.id, "Ana")
+    brief = svc.store.get_run(record.id).result.brief
+    assert brief.sources == [] and any(
+        "not opened" in u.note for u in brief.unknowns
+    )
+    assert svc.reject(queued.item.id, "Ana", "uncited").reason == "uncited"
+
+
+@pytest.mark.asyncio
+async def test_api_key_is_not_stored(make):
+    svc = make(brief_json(), draft_json())
+    secret = ModelSettings(
+        model_platform="openai-compatible-model",
+        model_type="m",
+        api_key="sk-secret",
+    )
+    record = svc.start_run(request(model=secret))
+    await svc.wait_idle()
+    assert "sk-secret" not in json.dumps(
+        svc.store.get_run(record.id).model_dump(mode="json")
+    )
+
+
+@pytest.mark.asyncio
+async def test_engine_failure_ends_the_run_without_an_item(make):
+    svc = make({"account_id": 3}, draft_json())  # invalid brief
+    record = svc.start_run(request())
+    await svc.wait_idle()
+    done = svc.store.get_run(record.id)
+    assert (
+        done.state is RunState.FAILED and done.result.failed_step == "research"
+    )
+    assert svc.review_items(None) == []
+
+
+def test_bad_requests_store_nothing(make):
+    svc = make(brief_json(), draft_json())
+    with pytest.raises(UnknownPlaybookError):
+        svc.start_run(request(playbook_id="nope"))
+    with pytest.raises(PlaybookInputError):
+        svc.start_run(
+            request(inputs={"company_domain": "x"})
+        )  # persona missing
+    assert svc.store.list_runs() == []
+
+
+@pytest.mark.asyncio
+async def test_start_run_async_launches_on_the_loop(make):
+    svc = make(brief_json("https://ledgerline.example/"), draft_json())
+    record = await svc.start_run_async(request())
+    assert svc.store.get_run(record.id).state is RunState.RUNNING
+    await svc.wait_idle()
+    assert svc.store.get_run(record.id).state in {
+        RunState.COMPLETED,
+        RunState.FAILED,
+    }

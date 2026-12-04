@@ -7,8 +7,10 @@ cites sources the brief actually contains, or it is reported as unsupported.
 What could not be found is recorded as an Unknown instead of being guessed.
 """
 
+from collections.abc import Collection
 from datetime import datetime
 from enum import StrEnum
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -86,3 +88,74 @@ class ResearchBrief(BaseModel):
 
     def unsupported_claims(self) -> list[Claim]:
         return [claim for claim in self.claims if not claim.is_supported]
+
+
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def normalize_url(url: str) -> str | None:
+    """Compare URLs ignoring scheme case, default ports, fragments, trailing slash.
+
+    A port is dropped only when it is the default for the URL's own scheme, so
+    ``http://a:443`` and ``https://a`` stay different. Returns ``None`` for a
+    URL that cannot be parsed (bad port, malformed host): such a URL never
+    matches anything.
+    """
+    try:
+        parts = urlsplit(url.strip())
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError:
+        return None
+    if not scheme or not host:
+        return None
+    shown = f":{port}" if port not in (None, _DEFAULT_PORTS.get(scheme)) else ""
+    path = parts.path.rstrip("/")
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{scheme}://{host}{shown}{path}{query}"
+
+
+def restrict_to_opened_sources(
+    brief: ResearchBrief, opened_urls: Collection[str]
+) -> ResearchBrief:
+    """Drop web sources the research never opened, and the claims' reliance on them.
+
+    A model can cite a URL it never read. Given the URLs the tools really
+    fetched, remove every other web source from the brief and from claim
+    citations. A claim left with no source becomes unsupported, so a draft
+    that relies on it fails the ``claims_cited`` check. The removal is
+    recorded as an unknown, so the reviewer can see it happened.
+    """
+    opened = {n for n in (normalize_url(url) for url in opened_urls) if n}
+    unopened = {
+        source.id
+        for source in brief.sources
+        if source.origin is SourceOrigin.WEB
+        and (source.url is None or (normalize_url(source.url) or "") not in opened)
+    }
+    if not unopened:
+        return brief
+    kept_sources = [s for s in brief.sources if s.id not in unopened]
+    claims = [
+        claim.model_copy(
+            update={"source_ids": [i for i in claim.source_ids if i not in unopened]}
+        )
+        for claim in brief.claims
+    ]
+    notes = [
+        Unknown(
+            topic=f"source {source.id}",
+            note=f"cited {source.url or 'a web source with no url'} but it was "
+            "not opened during research; claims relying only on it are unsupported",
+        )
+        for source in brief.sources
+        if source.id in unopened
+    ]
+    return brief.model_copy(
+        update={
+            "sources": kept_sources,
+            "claims": claims,
+            "unknowns": [*brief.unknowns, *notes],
+        }
+    )
