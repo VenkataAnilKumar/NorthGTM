@@ -453,8 +453,10 @@ def run_standalone():
         )
         return
 
+    # Pass the app object, not "main:api": running `python main.py` makes this
+    # module `__main__`, and an import string would load it a second time.
     config = uvicorn.Config(
-        "main:api",
+        api,
         host=host,
         port=port,
         reload=False,
