@@ -1,0 +1,115 @@
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const http = vi.hoisted(() => ({ fetchGet: vi.fn(), fetchPost: vi.fn() }));
+vi.mock('@/api/http', () => http);
+
+import {
+  approveReviewItem,
+  GtmApiError,
+  listReviewItems,
+  listRuns,
+  rejectReviewItem,
+  startRun,
+} from './api';
+import { sampleRun } from './mocks/fixtures';
+
+beforeEach(() => {
+  http.fetchGet.mockReset();
+  http.fetchPost.mockReset();
+});
+
+describe('gtm api', () => {
+  it('lists runs and passes the limit', async () => {
+    http.fetchGet.mockResolvedValue([sampleRun()]);
+    const runs = await listRuns(50);
+    expect(runs).toHaveLength(1);
+    expect(http.fetchGet).toHaveBeenCalledWith('/gtm/playbook-runs', {
+      limit: 50,
+    });
+  });
+
+  it('filters review items by status', async () => {
+    http.fetchGet.mockResolvedValue([]);
+    await listReviewItems('pending');
+    expect(http.fetchGet).toHaveBeenCalledWith('/gtm/review-items', {
+      status: 'pending',
+    });
+  });
+
+  it('treats an HTTP 200 { code: 100 } reply as a validation error', async () => {
+    http.fetchPost.mockResolvedValue({
+      code: 100,
+      text: 'inputs.company_domain is required',
+    });
+    const failure = await startRun(sampleRun().request).catch((e) => e);
+    expect(failure).toBeInstanceOf(GtmApiError);
+    expect(failure.kind).toBe('validation');
+    expect(failure.message).toBe('inputs.company_domain is required');
+  });
+
+  it('rejects a list endpoint that answers with an error envelope', async () => {
+    http.fetchGet.mockResolvedValue({ code: 100, text: 'bad query' });
+    await expect(listRuns()).rejects.toMatchObject({ kind: 'validation' });
+  });
+
+  it('rejects replies that are not the expected shape', async () => {
+    http.fetchGet.mockResolvedValue('<html></html>');
+    await expect(listRuns()).rejects.toMatchObject({ kind: 'shape' });
+  });
+
+  it('carries the failed checks of a 409 conflict', async () => {
+    const failed = [{ name: 'claims_cited', passed: false, detail: 'x' }];
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('conflict'), {
+        status: 409,
+        response: {
+          data: {
+            detail: { message: 'checks failed', failed_checks: failed },
+          },
+        },
+      })
+    );
+    const failure = await approveReviewItem('item-1', 'Sam').catch((e) => e);
+    expect(failure.kind).toBe('conflict');
+    expect(failure.message).toBe('checks failed');
+    expect(failure.failedChecks).toEqual(failed);
+  });
+
+  it('wraps transport errors', async () => {
+    http.fetchGet.mockRejectedValue(new Error('network down'));
+    await expect(listRuns()).rejects.toMatchObject({
+      kind: 'request',
+      message: 'network down',
+    });
+  });
+
+  it('posts the reviewer and reason for decisions', async () => {
+    http.fetchPost.mockResolvedValue({ id: 'item-1' });
+    await approveReviewItem('item-1', 'Sam');
+    await rejectReviewItem('item-1', 'Sam', 'Too long');
+    expect(http.fetchPost).toHaveBeenNthCalledWith(
+      1,
+      '/gtm/review-items/item-1/approve',
+      { reviewer: 'Sam' }
+    );
+    expect(http.fetchPost).toHaveBeenNthCalledWith(
+      2,
+      '/gtm/review-items/item-1/reject',
+      { reviewer: 'Sam', reason: 'Too long' }
+    );
+  });
+});

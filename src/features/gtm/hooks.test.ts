@@ -1,0 +1,282 @@
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const api = vi.hoisted(() => ({
+  listRuns: vi.fn(),
+  startRun: vi.fn(),
+  listReviewItems: vi.fn(),
+  approveReviewItem: vi.fn(),
+  rejectReviewItem: vi.fn(),
+}));
+vi.mock('./api', async () => ({
+  ...(await vi.importActual<typeof import('./api')>('./api')),
+  ...api,
+}));
+const model = vi.hoisted(() => ({ resolveModelSettings: vi.fn() }));
+vi.mock('./modelSettings', () => model);
+
+import {
+  REVIEW_POLL_INTERVAL_MS,
+  RUN_POLL_INTERVAL_MS,
+  useGtmRuns,
+  useReviewItems,
+} from './hooks';
+import { sampleReviewView, sampleRun } from './mocks/fixtures';
+
+beforeEach(() => {
+  Object.values(api).forEach((mock) => mock.mockReset());
+  model.resolveModelSettings.mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
+describe('useGtmRuns', () => {
+  it('loads runs and reports a load failure', async () => {
+    api.listRuns.mockRejectedValueOnce(new Error('down'));
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() => expect(result.current.error?.message).toBe('down'));
+    expect(result.current.loading).toBe(false);
+
+    api.listRuns.mockResolvedValueOnce([sampleRun()]);
+    await act(() => result.current.refresh());
+    expect(result.current.error).toBeNull();
+    expect(result.current.data).toHaveLength(1);
+  });
+
+  it('polls while a run is working and stops when it finishes', async () => {
+    vi.useFakeTimers();
+    api.listRuns
+      .mockResolvedValueOnce([sampleRun({ state: 'running', result: null })])
+      .mockResolvedValueOnce([sampleRun()]);
+    const { result } = renderHook(() => useGtmRuns());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.data[0].state).toBe('running');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(RUN_POLL_INTERVAL_MS);
+    });
+    expect(result.current.data[0].state).toBe('completed');
+
+    const calls = api.listRuns.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(RUN_POLL_INTERVAL_MS * 3);
+    });
+    expect(api.listRuns).toHaveBeenCalledTimes(calls);
+  });
+
+  it('starts a run with the configured model and the form inputs', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.startRun.mockResolvedValue(sampleRun());
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'ollama',
+      model_type: 'llama',
+      api_key: '',
+      api_url: 'http://localhost:11434/v1',
+    });
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(() =>
+      result.current.research({
+        companyDomain: ' acme.example ',
+        persona: 'Head of Ops',
+        angle: '',
+        contactName: 'Dana Lee',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'director',
+      })
+    );
+
+    const body = api.startRun.mock.calls[0][0];
+    expect(body.playbook_id).toBe('account-outreach');
+    // The Brain stores the normalised domain, matching how the UI groups.
+    expect(body.inputs).toEqual({
+      company_domain: 'acme.example',
+      persona: 'Head of Ops',
+    });
+    expect(body.contact.account_id).toBe('acme.example');
+    expect(body.contact).toMatchObject({
+      name: 'Dana Lee',
+      seniority: 'director',
+      title: null,
+      email: null,
+    });
+    expect(body.model.model_platform).toBe('ollama');
+  });
+
+  it('sends a normalised domain, not what the user typed', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.startRun.mockResolvedValue(sampleRun());
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'ollama',
+      model_type: 'llama',
+      api_key: '',
+      api_url: 'http://localhost:11434/v1',
+    });
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() =>
+      result.current.research({
+        companyDomain: 'https://WWW.Example.com/about',
+        persona: 'x',
+        angle: '',
+        contactName: 'y',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'vp',
+      })
+    );
+    const body = api.startRun.mock.calls[0][0];
+    expect(body.inputs.company_domain).toBe('example.com');
+    expect(body.contact.account_id).toBe('example.com');
+  });
+
+  it('ignores a slow, older response that arrives after a newer one', async () => {
+    let releaseOld: (value: unknown) => void = () => undefined;
+    api.listRuns
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (releaseOld = resolve))
+      )
+      .mockResolvedValueOnce([sampleRun({ domain: 'new.example' })]);
+    const { result } = renderHook(() => useGtmRuns());
+    await act(() => result.current.refresh());
+    expect(result.current.data[0].id).toBe('run-new.example');
+
+    await act(async () => {
+      releaseOld([sampleRun({ domain: 'old.example' })]);
+    });
+    expect(result.current.data[0].id).toBe('run-new.example');
+  });
+
+  it('does not start a run without a model', async () => {
+    api.listRuns.mockResolvedValue([]);
+    model.resolveModelSettings.mockRejectedValue(new Error('none'));
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await expect(
+      result.current.research({
+        companyDomain: 'a.co',
+        persona: 'x',
+        angle: '',
+        contactName: 'y',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'vp',
+      })
+    ).rejects.toThrow('none');
+    expect(api.startRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReviewItems', () => {
+  it('reloads after a decision', async () => {
+    api.listReviewItems.mockResolvedValue([sampleReviewView()]);
+    api.approveReviewItem.mockResolvedValue({});
+    const { result } = renderHook(() => useReviewItems('pending'));
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    api.listReviewItems.mockResolvedValue([]);
+    await act(() => result.current.approve('item-1', 'Sam'));
+
+    expect(api.approveReviewItem).toHaveBeenCalledWith('item-1', 'Sam');
+    expect(result.current.data).toHaveLength(0);
+  });
+
+  it('refetches for the selected status', async () => {
+    api.listReviewItems.mockResolvedValue([]);
+    const { rerender } = renderHook(({ status }) => useReviewItems(status), {
+      initialProps: { status: 'pending' as const } as {
+        status: 'pending' | 'approved';
+      },
+    });
+    await waitFor(() =>
+      expect(api.listReviewItems).toHaveBeenCalledWith('pending')
+    );
+    rerender({ status: 'approved' });
+    await waitFor(() =>
+      expect(api.listReviewItems).toHaveBeenCalledWith('approved')
+    );
+  });
+
+  it('ignores a slow response for the previous status after a switch', async () => {
+    let releasePending: (value: unknown) => void = () => undefined;
+    api.listReviewItems.mockImplementation((status: string) =>
+      status === 'pending'
+        ? new Promise((resolve) => (releasePending = resolve))
+        : Promise.resolve([sampleReviewView(undefined, { status: 'approved' })])
+    );
+    const { result, rerender } = renderHook(
+      ({ status }) => useReviewItems(status),
+      {
+        initialProps: { status: 'pending' } as {
+          status: 'pending' | 'approved';
+        },
+      }
+    );
+    rerender({ status: 'approved' });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    expect(result.current.data[0].item.status).toBe('approved');
+
+    await act(async () => {
+      releasePending([sampleReviewView()]);
+    });
+    expect(result.current.data[0].item.status).toBe('approved');
+  });
+
+  it('clears the previous status items while the new status loads', async () => {
+    api.listReviewItems.mockResolvedValueOnce([sampleReviewView()]);
+    const { result, rerender } = renderHook(
+      ({ status }) => useReviewItems(status),
+      {
+        initialProps: { status: 'pending' } as {
+          status: 'pending' | 'approved';
+        },
+      }
+    );
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    api.listReviewItems.mockImplementationOnce(() => new Promise(() => {}));
+    rerender({ status: 'approved' });
+    await waitFor(() => expect(result.current.loading).toBe(true));
+    expect(result.current.data).toHaveLength(0);
+  });
+
+  it('does not fetch while disabled, then loads and polls once enabled', async () => {
+    vi.useFakeTimers();
+    api.listReviewItems.mockResolvedValue([]);
+    const { rerender } = renderHook(
+      ({ enabled }) => useReviewItems('pending', enabled),
+      { initialProps: { enabled: false } }
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REVIEW_POLL_INTERVAL_MS * 2);
+    });
+    expect(api.listReviewItems).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REVIEW_POLL_INTERVAL_MS);
+    });
+    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
+  });
+});

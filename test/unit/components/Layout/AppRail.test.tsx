@@ -672,6 +672,8 @@ describe('rail helpers', () => {
     ['/home', 'space', 'home'],
     ['/settings', 'home', 'settings'],
     ['/history', 'space', null],
+    // GTM is opened from Home's sidebar, so Home stays the active place.
+    ['/gtm', 'space', 'home'],
   ] as const)('maps %s with %s to the %s place', (path, shellPlace, place) => {
     expect(getAppRailPlace(path, shellPlace)).toBe(place);
   });

@@ -1,0 +1,180 @@
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { DsIcon } from '@/components/ui/ds-icon';
+import { DsText } from '@/components/ui/ds-text';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Building2, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { deriveAccounts } from '../accounts';
+import type { GtmApiError } from '../api';
+import type { ResearchAccountForm } from '../hooks';
+import type { RunRecord } from '../types';
+import { RunStatusTag, useFormatTime } from './Evidence';
+import ResearchAccountDialog from './ResearchAccountDialog';
+
+interface AccountsViewProps {
+  runs: RunRecord[];
+  loading: boolean;
+  error: GtmApiError | null;
+  onRetry: () => void;
+  onResearch: (form: ResearchAccountForm) => Promise<unknown>;
+  onOpenAccount: (domain: string) => void;
+}
+
+/** One row per company, derived from the runs the Brain has stored. */
+export default function AccountsView({
+  runs,
+  loading,
+  error,
+  onRetry,
+  onResearch,
+  onOpenAccount,
+}: AccountsViewProps) {
+  const { t } = useTranslation();
+  const formatTime = useFormatTime();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const accounts = useMemo(() => deriveAccounts(runs), [runs]);
+  const researchLabel = t('layout.gtm-research-account');
+
+  const action = (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      onClick={() => setDialogOpen(true)}
+    >
+      <DsIcon icon={Plus} aria-hidden />
+      {researchLabel}
+    </Button>
+  );
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-ds-16 p-ds-16">
+      <div className="flex items-start justify-between gap-ds-16">
+        <DsText role="base" className="m-0 text-ds-ink-muted-default">
+          {t('layout.gtm-accounts-description')}
+        </DsText>
+        {action}
+      </div>
+
+      {error ? (
+        <Alert tone="error">
+          <AlertDescription className="flex items-center justify-between gap-ds-12">
+            <span>
+              {t('layout.gtm-accounts-error', { message: error.message })}
+            </span>
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              {t('layout.gtm-retry')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {loading && runs.length === 0 && !error ? (
+        <div
+          role="status"
+          aria-label={t('layout.gtm-accounts-loading')}
+          className="flex flex-col gap-ds-8"
+        >
+          <Skeleton className="h-ds-control-md w-full" />
+          <Skeleton className="h-ds-control-md w-full" />
+          <Skeleton className="h-ds-control-md w-full" />
+        </div>
+      ) : accounts.length === 0 && !error ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-ds-12 text-center">
+          <DsIcon icon={Building2} recipe="illustration" aria-hidden />
+          <DsText as="h2" role="title" weight="semibold" className="m-0">
+            {t('layout.gtm-accounts-empty-title')}
+          </DsText>
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-accounts-empty-body')}
+          </DsText>
+        </div>
+      ) : accounts.length > 0 ? (
+        <div className="scrollbar-always-visible min-h-0 flex-1 overflow-y-auto">
+          <Table aria-label={t('layout.gtm-accounts')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('layout.gtm-col-account')}</TableHead>
+                <TableHead>{t('layout.gtm-col-status')}</TableHead>
+                <TableHead className="text-right">
+                  {t('layout.gtm-col-signals')}
+                </TableHead>
+                <TableHead className="text-right">
+                  {t('layout.gtm-col-claims')}
+                </TableHead>
+                <TableHead className="text-right">
+                  {t('layout.gtm-col-unknowns')}
+                </TableHead>
+                <TableHead>{t('layout.gtm-col-last-run')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {accounts.map((account) => (
+                <TableRow key={account.domain}>
+                  <TableCell>
+                    <Button
+                      type="button"
+                      variant="text"
+                      size="sm"
+                      onClick={() => onOpenAccount(account.domain)}
+                      aria-label={t('layout.gtm-open-account', {
+                        domain: account.domain,
+                      })}
+                    >
+                      {account.domain}
+                    </Button>
+                  </TableCell>
+                  <TableCell>
+                    <RunStatusTag state={account.status} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {account.signals}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {account.claims}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {account.unknowns}
+                  </TableCell>
+                  <TableCell className="text-ds-ink-muted-default">
+                    {formatTime(account.lastRunAt)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : null}
+
+      <ResearchAccountDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSubmit={onResearch}
+      />
+    </div>
+  );
+}

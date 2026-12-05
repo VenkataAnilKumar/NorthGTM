@@ -1,0 +1,163 @@
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FAILING_CHECKS, sampleReviewView } from '../mocks/fixtures';
+import { useReviewerStore } from '../reviewerStore';
+import ReviewView from './ReviewView';
+
+function setup(
+  view = sampleReviewView(),
+  handlers: Partial<{
+    onApprove: () => Promise<unknown>;
+    onReject: () => Promise<unknown>;
+  }> = {}
+) {
+  const onApprove = vi.fn(handlers.onApprove ?? (async () => undefined));
+  const onReject = vi.fn(handlers.onReject ?? (async () => undefined));
+  render(
+    <ReviewView
+      status="pending"
+      onStatusChange={vi.fn()}
+      items={[view]}
+      loading={false}
+      error={null}
+      onRetry={vi.fn()}
+      onApprove={onApprove}
+      onReject={onReject}
+    />
+  );
+  return { onApprove, onReject };
+}
+
+beforeEach(() => {
+  useReviewerStore.setState({ reviewer: '' });
+});
+
+describe('ReviewView', () => {
+  it('says plainly that nothing is sent', () => {
+    setup();
+    expect(screen.getAllByText(/Nothing is sent/).length).toBeGreaterThan(0);
+  });
+
+  it('keeps Approve disabled until a reviewer name is entered', async () => {
+    const user = userEvent.setup();
+    const { onApprove } = setup();
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    expect(approve).toBeDisabled();
+    expect(
+      screen.getByText('Enter your name to approve or reject.')
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Reviewing as'), 'Sam Reviewer');
+    expect(approve).toBeEnabled();
+    await user.click(approve);
+
+    await waitFor(() =>
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer')
+    );
+  });
+
+  it('remembers the reviewer name for the next decision', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup();
+    expect(screen.getByLabelText('Reviewing as')).toHaveValue('Sam Reviewer');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
+  });
+
+  it('has one reviewer field for the whole queue and echoes it on each card', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup();
+    expect(screen.getAllByLabelText('Reviewing as')).toHaveLength(1);
+    expect(
+      screen.getByText('Decision will be recorded as Sam Reviewer')
+    ).toBeInTheDocument();
+  });
+
+  it('disables Approve and names the failed check when checks failed', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(sampleReviewView(FAILING_CHECKS));
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    expect(approve).toBeDisabled();
+    const reason = screen.getByText(
+      'Approval is blocked until these checks pass: Claims cited'
+    );
+    expect(approve).toHaveAccessibleDescription(reason.textContent ?? '');
+    // The reject path stays open: a failed draft can still be turned down.
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
+  });
+
+  it('requires a reason before a rejection can be confirmed', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    const { onReject } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const confirm = screen.getByRole('button', { name: 'Reject draft' });
+    expect(confirm).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/Reason for rejecting/), '   ');
+    expect(confirm).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/Reason for rejecting/), 'Too pushy');
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(onReject).toHaveBeenCalledWith(
+        'item-1',
+        'Sam Reviewer',
+        'Too pushy'
+      )
+    );
+  });
+
+  it('shows the error when a decision cannot be recorded', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(sampleReviewView(), {
+      onApprove: async () => {
+        throw new Error('checks failed');
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(
+      await screen.findByText('Couldn’t record the decision: checks failed')
+    ).toBeInTheDocument();
+  });
+
+  it('shows who decided and why, with no decision controls, once final', () => {
+    setup(
+      sampleReviewView(undefined, {
+        status: 'rejected',
+        decided_by: 'Pat',
+        decided_at: '2026-12-02T10:00:00Z',
+        reason: 'Off brand',
+      })
+    );
+    expect(screen.getByText(/Rejected by Pat/)).toBeInTheDocument();
+    expect(screen.getByText('Reason: Off brand')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+  });
+
+  it('lists every check and cites sources for supported claims', () => {
+    setup(sampleReviewView(FAILING_CHECKS));
+    const checks = screen.getAllByRole('list', { name: 'Checks' })[0];
+    expect(within(checks).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(checks).getByText('Failed')).toBeInTheDocument();
+  });
+});

@@ -77,9 +77,18 @@ export function withoutShellDetailBackState(
   return next;
 }
 
-/** Pages that hide the Workspace while keeping it mounted: Home and Settings. */
+/** Pages that hide the Workspace while keeping it mounted: Home, Settings, GTM. */
 export function isSettingsRoutePath(pathname: string): boolean {
-  return isHomePagePath(pathname) || isSettingsPagePath(pathname);
+  return (
+    isHomePagePath(pathname) ||
+    isSettingsPagePath(pathname) ||
+    isGtmPagePath(pathname)
+  );
+}
+
+/** The GTM page: Accounts and Review. */
+export function isGtmPagePath(pathname: string): boolean {
+  return Boolean(matchPath({ path: '/gtm', end: true }, pathname));
 }
 
 /** The Home page: every Space and each Space's details. */

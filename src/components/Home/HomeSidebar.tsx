@@ -66,7 +66,11 @@ import {
   markSessionOutcomeSeen,
   useSessionOutcomeRuns,
 } from '@/service/orchestration/sessionOutcome';
-import { isHomePagePath } from '@/service/orchestration/shellRoutes';
+import {
+  isHomePagePath,
+  isSettingsRoutePath,
+  shellBackState,
+} from '@/service/orchestration/shellRoutes';
 import {
   getActiveSpaceTriggerLabel,
   getSessionMetaDisplayName,
@@ -87,10 +91,10 @@ import {
 } from '@/store/spaceStore';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { TFunction } from 'i18next';
-import { Cable, ChevronRight, Folder, Plus } from 'lucide-react';
+import { Cable, ChevronRight, Folder, Plus, Target } from 'lucide-react';
 import { memo, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   HOME_SPACE_RECENT_SESSIONS,
@@ -448,6 +452,7 @@ function HomeSidebar() {
   const { t } = useTranslation();
   const appearance = useAuthStore((state) => state.appearance);
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { openAllSpaces, openSpaceWorkspace, openNewSession, openSession } =
     useHomeNavigation();
@@ -704,6 +709,7 @@ function HomeSidebar() {
   const newSessionLabel = t('layout.new-project');
   const allSpacesLabel = t('layout.all-spaces');
   const connectorsLabel = t('layout.connectors');
+  const gtmLabel = t('layout.gtm-title');
   const newSpaceLabel = t('layout.new-space');
   const homeLabel = t('layout.home');
 
@@ -785,6 +791,25 @@ function HomeSidebar() {
                 }
                 label={connectorsLabel}
                 ariaLabel={connectorsLabel}
+              />
+              <NavTab
+                active={false}
+                onClick={() =>
+                  navigate('/gtm?view=accounts', {
+                    // Same as Settings: remember where GTM was opened from,
+                    // keeping Home's own origin when already in the shell.
+                    state: isSettingsRoutePath(location.pathname)
+                      ? location.state
+                      : shellBackState(
+                          `${location.pathname}${location.search}`
+                        ),
+                  })
+                }
+                leading={
+                  <DsIcon icon={Target} className="shrink-0" aria-hidden />
+                }
+                label={gtmLabel}
+                ariaLabel={gtmLabel}
               />
             </SidebarNavGroup>
           </SidebarSection>

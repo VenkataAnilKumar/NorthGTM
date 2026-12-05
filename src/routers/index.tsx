@@ -32,9 +32,11 @@ const Signup = lazy(() => import('@/pages/SignUp'));
 const loadWorkspace = () => import('@/pages/Workspace');
 const loadHome = () => import('@/pages/Home');
 const loadSettings = () => import('@/pages/Settings');
+const loadGtm = () => import('@/pages/Gtm');
 const Workspace = lazy(loadWorkspace);
 const Home = lazy(loadHome);
 const Settings = lazy(loadSettings);
+const Gtm = lazy(loadGtm);
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const RemoteControl = lazy(() => import('@/pages/RemoteControl'));
 const SessionWindow = lazy(() => import('@/pages/SessionWindow'));
@@ -203,6 +205,7 @@ const AppRoutes = () => {
             <Route index element={null} />
             <Route path="/home" element={<Home />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/gtm" element={<Gtm />} />
           </Route>
           <Route
             path="/history"

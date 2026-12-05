@@ -28,6 +28,7 @@ import { useOpenSpaceHomeTab, useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { SESSION_WINDOW_ROUTE } from '@/lib/sessionWindows';
 import { spaceEmoji } from '@/lib/spaceEmoji';
 import {
+  isGtmPagePath,
   isHomePagePath,
   isSettingsPagePath,
 } from '@/service/orchestration/shellRoutes';
@@ -72,7 +73,8 @@ export function getAppRailPlace(
   shellPlace: ShellPlace = 'space'
 ): AppRailPlace | null {
   if (pathname === '/') return shellPlace;
-  if (isHomePagePath(pathname)) return 'home';
+  // GTM is opened from Home's sidebar, so the rail keeps Home active.
+  if (isHomePagePath(pathname) || isGtmPagePath(pathname)) return 'home';
   if (isSettingsPagePath(pathname)) return 'settings';
   return null;
 }
