@@ -13,7 +13,6 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { isWeb } from '@/client/platform';
-import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -28,6 +27,8 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { ConnectionProvider } from './context/ConnectionContext';
 import { createHost, HostProvider } from './host';
 import './i18n';
+// Must come after i18n: it loads the stores, which need i18n initialised first.
+import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
 import {
   getSessionWindowTarget,
   initSessionWindows,

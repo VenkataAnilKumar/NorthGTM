@@ -15,8 +15,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-// Same module order as the app entry: i18n before the stores.
-import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
+// Same module order as the app entry: i18n before the stores. The policy
+// module loads the stores, so it is imported inside the test, after i18n.
 import '../../../src/i18n';
 
 type PersistApi = {
@@ -32,6 +32,8 @@ const storeDir = path.resolve(process.cwd(), 'src/store');
 
 describe('Session window storage policy', () => {
   it('makes every persisted store read-only, including ones added later', async () => {
+    const { applySessionWindowStoragePolicy } =
+      await import('@/service/orchestration/sessionWindowStorage');
     applySessionWindowStoragePolicy({ spaceId: 'space', projectId: 'p' });
 
     // Every store module, loaded the way Vite resolves them in the app.
