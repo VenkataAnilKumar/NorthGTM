@@ -35,6 +35,7 @@ from fastapi_babel import BabelMiddleware
 from app import api, router
 from app.core.babel import babel_configs
 from app.core.environment import auto_include_routers, env
+from app.core.secret_check import weak_secret_reason
 from app.shared.exception.handlers import register_exception_handlers
 from app.shared.middleware import TraceIDMiddleware, get_cors_middleware
 from app.shared.logging import trace_filter
@@ -45,6 +46,15 @@ api.add_middleware(BabelMiddleware, babel_configs=babel_configs)
 api.add_middleware(CORSMiddleware, **get_cors_middleware())
 
 std_logger = logging.getLogger("server_main")
+
+_weak_secret = weak_secret_reason(env("secret_key", ""))
+if _weak_secret:
+    std_logger.error(
+        "Insecure configuration: %s. Anyone who can reach this server could "
+        "forge login tokens. Set secret_key in server/.env to the output of "
+        "`python -c \"import secrets; print(secrets.token_hex(32))\"` and restart.",
+        _weak_secret,
+    )
 
 prefix = env("url_prefix", "")
 

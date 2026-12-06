@@ -67,6 +67,17 @@ if [ -n "$MISSING_ENV_VARS" ]; then
 fi
 echo -e "${GREEN}Server environment is ready${NC}"
 
+# Replace a missing, example or short token-signing secret with a generated one.
+if WEAK_SECRET_REASON="$(uv run python -c 'import os; from dotenv import load_dotenv; load_dotenv(".env"); from app.core.secret_check import weak_secret_reason; print(weak_secret_reason(os.getenv("secret_key")) or "")')" && [ -n "$WEAK_SECRET_REASON" ]; then
+    if [ -f .env ] && grep -q '^secret_key=' .env; then
+        NEW_SECRET="$(uv run python -c 'import secrets; print(secrets.token_hex(32))')"
+        sed -i.bak "s/^secret_key=.*/secret_key=${NEW_SECRET}/" .env && rm -f .env.bak
+        echo -e "${GREEN}Generated a new secret_key in server/.env (${WEAK_SECRET_REASON}). Existing logins must sign in again.${NC}"
+    else
+        echo -e "${RED}Insecure configuration: ${WEAK_SECRET_REASON}. Set secret_key in server/.env or the environment.${NC}"
+    fi
+fi
+
 # Execute babel internationalization
 echo -e "${YELLOW}[4/8] Executing babel internationalization...${NC}"
 if ! uv run pybabel extract -F babel.cfg -o messages.pot .; then

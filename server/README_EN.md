@@ -84,12 +84,29 @@ npm run dev
 
 ### Ports
 
-- API: Host `3001` → Container `5678`
+- API: Host `127.0.0.1:3001` → Container `5678`
 - PostgreSQL: Host `127.0.0.1:5432` → Container `5432`
 - Redis: Host `127.0.0.1:6379` → Container `6379`
 
-PostgreSQL and Redis are published on `127.0.0.1` only, so other machines on
-your network cannot reach them.
+The API, PostgreSQL and Redis are published on `127.0.0.1` only, so other
+machines on your network cannot reach them. The API holds your model provider
+keys and offers a password-free local sign-in (`/api/v1/user/auto-login`), so
+keep it on loopback. To reach it from another machine anyway, set
+`NORTHGTM_API_BIND=0.0.0.0` and put it behind a firewall or VPN.
+
+### Token-signing secret
+
+The server signs login tokens with `secret_key` in `server/.env`. The example
+file ships `change-me`, which is not safe. Set your own before the first start:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+`start_server.sh` replaces a missing, example or short value with a generated
+one. With Docker Compose, set it yourself; the server logs an
+"Insecure configuration" error at startup while the value is weak. Changing
+the secret signs everyone out.
 
 ### Data Persistence
 
@@ -131,7 +148,7 @@ uv run alembic upgrade head
 
 # Run locally (provide DB connection string; use your POSTGRES_PASSWORD if set)
 export database_url=postgresql://postgres:${POSTGRES_PASSWORD:-123456}@localhost:5432/northgtm
-uv run uvicorn main:api --reload --port 3001 --host 0.0.0.0
+uv run uvicorn main:api --reload --port 3001 --host 127.0.0.1
 ```
 
 ---

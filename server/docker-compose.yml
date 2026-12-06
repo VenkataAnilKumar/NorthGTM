@@ -52,7 +52,9 @@ services:
     container_name: northgtm_api
     restart: unless-stopped
     ports:
-      - '3001:5678'
+      # Loopback only by default. To reach the API from another machine, set
+      # NORTHGTM_API_BIND=0.0.0.0, and set a strong secret_key first.
+      - '${NORTHGTM_API_BIND:-127.0.0.1}:3001:5678'
     env_file:
       - .env
     environment:
