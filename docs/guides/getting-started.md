@@ -130,8 +130,8 @@ GTM research uses a model you have set up under **Settings → Models**.
 > valid drafts but cited claims it had no source for. The draft checks catch
 > this and block approval, but you will see more failed checks and failed runs
 > than with a larger model. Use the largest model your machine runs well. See
-> [model capabilities](../model-capabilities.md) for how NorthGTM treats
-> different models.
+> [model capabilities](../model-capabilities.md) for how thinking
+> effort is set for each model.
 
 If you set up more than one model of your own, GTM uses the one marked **Set
 as default** when it is valid. Otherwise it uses the first valid one in the

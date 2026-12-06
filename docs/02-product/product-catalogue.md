@@ -1,5 +1,7 @@
 # NorthGTM: feature catalog and naming
 
+Status: Current · Updated: 2026-12-06
+
 This catalog lists what NorthGTM can do, with its status, and the names the UI
 uses for it. Screens and details are in
 [product features and user interface](../05-design/product-features-and-ui.md).
@@ -63,15 +65,29 @@ These come from the base platform and are available in every Space.
    step is capped at 200 model calls by default.
 2. **Spaces and Sessions:** `Space → Session → Task`, Sessions in their own
    windows, split view, Dev mode and Information density view settings, Git
-   integration, and Workspace Bundles.
+   integration with checkpoints, save points and restore, run fork and resume,
+   and Workspace Bundles.
 3. **Panes:** embedded browser, terminal, code editor, and previews for
    documents, PDFs, CSV and Markdown.
 4. **Extensibility:** local and remote MCP servers, skills, and built-in
    connectors.
-5. **Automation and remote control:** scheduled and webhook triggers, and
-   remote Session control.
-6. **Models and privacy:** 20+ cloud providers and local models (Ollama,
-   vLLM, LM Studio, llama.cpp, SGLang), memory, encrypted per-Space secrets,
-   and tool and file permission policies.
+5. **Automation and remote control:** scheduled, webhook and Slack triggers
+   with an activity log, and remote Session control.
+6. **Models and privacy:** 20+ cloud providers, a Codex subscription sign-in,
+   and local models (Ollama, vLLM, LM Studio, llama.cpp, SGLang); memory with
+   pin and consolidate; encrypted per-Space secrets; and per-Space permission
+   presets (read only, request approval, auto reviewer, full access).
 7. **Desktop and web:** Electron desktop (Windows, macOS, Linux) and a web
-   build, light and dark themes, and 11 UI languages.
+   build, light and dark themes, and 11 UI languages. GTM works only in the
+   desktop app today.
+
+## Platform features not finished
+
+| Feature                         | Status  | Gap                                                                                 |
+| ------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| Settings → Channels             | Planned | Shows "Coming soon".                                                                |
+| Settings → Extension            | Planned | Shows "Coming soon".                                                                |
+| Web search for Session agents   | Partial | Needs Google search keys, a Querit key or the cloud proxy; Exa is disabled in code. |
+| Sign up and one sign-in path    | Partial | Call server endpoints that `server/` does not have.                                 |
+| Dispatch task API (`/v1/tasks`) | Planned | Returns 501.                                                                        |
+| Remote hands                    | Planned | Placeholder only.                                                                   |

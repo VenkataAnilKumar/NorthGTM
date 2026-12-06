@@ -1,5 +1,7 @@
 # UI-to-backend terminology match
 
+Status: Current · Updated: 2026-12-06
+
 This document matches the wording users see in NorthGTM with the backend terms
 engineers must preserve. UI copy and presentation component names use the UI
 wording below. Backend, API, database, route, event, and persisted identifiers
@@ -19,20 +21,20 @@ The hierarchy shown in the product is:
 
 ## UI-to-backend match
 
-| UI wording                                    | Backend term or identifier                                                                                                                                                                                      |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Space                                         | `Space`, `space_id`, `spaceId`, `activeSpaceId`                                                                                                                                                                 |
-| Spaces                                        | Space collections and Space APIs                                                                                                                                                                                |
-| Session                                       | `Project`, `project_id`, `projectId`, `activeProjectId`                                                                                                                                                         |
-| Sessions                                      | Project collections such as `projectsBySpaceId`                                                                                                                                                                 |
-| New session                                   | New Project operation; `new-project` route and command values                                                                                                                                                   |
-| Session name                                  | `Project.name` and Project name fields                                                                                                                                                                          |
-| Rename session                                | Project rename or update operation                                                                                                                                                                              |
-| Delete session                                | Project delete or archive operation                                                                                                                                                                             |
-| End session                                   | Project achieved state and Project update operation                                                                                                                                                             |
-| Session details                               | Project metadata and Project history                                                                                                                                                                            |
-| Task                                          | `Task`, `task_id`, `taskId`                                                                                                                                                                                     |
-| Tasks                                         | Task collections and Task APIs                                                                                                                                                                                  |
+| UI wording                                    | Backend term or identifier                                                                                                                                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Space                                         | `Space`, `space_id`, `spaceId`, `activeSpaceId`                                                                                                                                                                   |
+| Spaces                                        | Space collections and Space APIs                                                                                                                                                                                  |
+| Session                                       | `Project`, `project_id`, `projectId`, `activeProjectId`                                                                                                                                                           |
+| Sessions                                      | Project collections such as `projectsBySpaceId`                                                                                                                                                                   |
+| New session                                   | New Project operation; `new-project` route and command values                                                                                                                                                     |
+| Session name                                  | `Project.name` and Project name fields                                                                                                                                                                            |
+| Rename session                                | Project rename or update operation                                                                                                                                                                                |
+| Delete session                                | Project delete or archive operation                                                                                                                                                                               |
+| End session                                   | Project achieved state and Project update operation                                                                                                                                                               |
+| Session details                               | Project metadata and Project history                                                                                                                                                                              |
+| Task                                          | `Task`, `task_id`, `taskId`                                                                                                                                                                                       |
+| Tasks                                         | Task collections and Task APIs                                                                                                                                                                                    |
 | Dev mode                                      | `chatTimelineDetailLevel` in the `northgtm-page-tab` store: `trajectory` when on, `narrative` when off; `toggle-timeline-view` command; `chat.timeline-dev-mode` and `layout.shortcuts.toggle-timeline-view` keys |
 | Information density (Minimum, Moderate, Full) | `narrativeInformationDensity` in the `northgtm-page-tab` store: `compact`, `balanced`, `expanded`; `chat.timeline-information-density` and `chat.timeline-density-*` keys                                         |
 

@@ -1,5 +1,7 @@
 # NorthGTM: product features and user interface
 
+Status: Current · Updated: 2026-12-06
+
 This document describes what NorthGTM does for a GTM team and what each
 screen looks like. Every feature carries a status so the document never claims
 more than the product does:

@@ -264,7 +264,7 @@ an account plan later.
 | ---------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------- |
 | Choose the model       | DIFF   | Built     | Settings → Models: 23 cloud entries and 5 local servers (Ollama, vLLM, SGLang, LM Studio, llama.cpp). |
 | Bring your own API key | DIFF   | Built     | GTM runs use the user's own key; the key is not stored with the run.                                  |
-| Local models           | Absent | **Built** | GTM runs on a local model; quality limits in [model capabilities](../model-capabilities.md).          |
+| Local models           | Absent | **Built** | GTM runs on a local model; quality limits in [getting started](../guides/getting-started.md).         |
 
 ### 23. Deployment and data residency
 

@@ -1,5 +1,7 @@
 # NorthGTM: GTM agent platform
 
+Status: Current · Updated: 2026-12-06
+
 NorthGTM is a local-first, GTM-first agent platform for revenue, marketing,
 sales and RevOps teams. Agents research accounts and draft outreach with a
 cited source for every claim; a person approves every draft, and nothing is

@@ -1,5 +1,7 @@
 # Model effort capabilities
 
+Status: Current · Updated: 2026-12-06
+
 The backend resolves thinking effort through a versioned capability declaration
 before admitting a Run. The resolved provider value and transport are recorded in
 the environment specification and used when constructing the model. For a model

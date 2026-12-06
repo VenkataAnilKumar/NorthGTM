@@ -1,13 +1,14 @@
 # GTM feature
 
-Home of the GTM screens (Accounts, Account, Review, Context, Plays, Signals),
+Home of the GTM screens (Accounts, Account page and Review; Home, Space GTM
+settings and Playbooks are planned),
 following the feature-folder layout in
 [ADR 0001](../../../docs/architecture/0001-repository-structure.md): each
 feature owns its components, state and API calls.
 
 - Domain rules live in Python (`libs/gtm`); this folder only presents them.
-- Types for GTM data will be generated from `libs/contracts/schemas`, not
-  written by hand.
+- Types for GTM data are written by hand in `types.ts` and checked against
+  `libs/contracts/schemas` by `types.contract.test.ts`.
 - Follow `docs/design-system/design.md` and `docs/product-terminology.md`,
   as `AGENTS.md` requires for all UI work.
 

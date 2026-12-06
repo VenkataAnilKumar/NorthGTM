@@ -1,5 +1,7 @@
 # GTM-first UI build plan
 
+Status: Plan · Updated: 2026-12-06
+
 This plan turns the [GTM-first product model](./product-features-and-ui.md#2-gtm-first-product-model)
 into four buildable parts, in order. Each part can ship on its own and leaves
 the product working.

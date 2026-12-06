@@ -1,11 +1,13 @@
 # NorthGTM: product requirements document (PRD)
 
+Status: Draft · Updated: 2026-12-06
+
 | Field                    | Value                                                        |
 | :----------------------- | :----------------------------------------------------------- |
 | **Product**              | NorthGTM: local-first GTM agent platform                     |
 | **Status**               | Draft v1.1 (GTM-first)                                       |
 | **Target platforms**     | Desktop (Electron: Windows, macOS, Linux) and web            |
-| **License**              | Apache License 2.0                                           |
+| **License**              | Apache License 2.0 today; final licence is open decision 9   |
 | **Design contract**      | [`docs/design-system/design.md`](../design-system/design.md) |
 | **Terminology contract** | [`docs/product-terminology.md`](../product-terminology.md)   |
 

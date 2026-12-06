@@ -69,8 +69,8 @@ local models do this more often.
 - Use a larger or more capable model. Small models (tested with `qwen2.5:3b`)
   can finish runs but are less reliable.
 - Start the research again. Model output varies, so a second run may succeed.
-- See [model capabilities](../model-capabilities.md) for how NorthGTM handles
-  different models.
+- See [model capabilities](../model-capabilities.md) for how thinking
+  effort is set for each model.
 
 ### "Produced no answer (iteration limit … may have been reached)"
 
