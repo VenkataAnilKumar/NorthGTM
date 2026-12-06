@@ -1,65 +1,56 @@
 # Model effort capabilities
 
-Status: Current · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-06
 
-The backend resolves thinking effort through a versioned capability declaration
-before admitting a Run. The resolved provider value and transport are recorded in
-the environment specification and used when constructing the model. For a model
-registered in the catalog or an override, an explicitly requested unsupported
-effort is rejected instead of silently becoming `medium`.
+Each model declares which thinking-effort values it supports. The Brain checks
+the requested effort against that declaration before a Session task starts,
+and rejects an effort a registered model doesn't support instead of silently
+running it at `medium`.
 
-## Capability sources
+> This applies to Sessions only. GTM playbook runs don't send a thinking
+> effort and aren't checked: `build_model()` in `backend/app/gtm/service.py`
+> passes only platform, model, key and URL to CAMEL, so the provider default
+> applies.
 
-Resolution uses the first applicable source:
+## Where a model's capability comes from
 
-1. A provider/model-scoped `extra_params.model_capability` override.
-1. An exact provider/model entry in the catalog, except for Codex subscription
-   authentication, which retains its existing adapter mapping.
-1. The Codex subscription adapter or the legacy OpenAI/Azure adapter rules.
-1. An unknown-model result when no capability has been registered.
+The first source that applies wins:
 
-The built-in catalog is
-`backend/app/workspace_config/model_capabilities.json`. Set
-`NORTHGTM_MODEL_CAPABILITY_CATALOG` to a complete replacement catalog to register
-additional models without changing Python code. A replacement is not merged with
-the built-in catalog. Loading the catalog does not call a provider.
+1. A provider/model-scoped override in `extra_params.model_capability`.
+2. An exact provider/model entry in the catalog. Codex subscription
+   authentication skips this and keeps its adapter mapping.
+3. The Codex subscription adapter, or the legacy OpenAI/Azure prefix rules.
+4. Otherwise the model is unknown.
 
-Catalog entries match `model_platform` and `model_type` after trimming whitespace
-and normalizing case. Azure deployment aliases need their own exact entry or
-scoped override; their capabilities are not inferred from the alias.
+The built-in catalog is `backend/app/workspace_config/model_capabilities.json`
+(loaded by `backend/app/workspace_config/capabilities.py`). Set
+`NORTHGTM_MODEL_CAPABILITY_CATALOG` to the path of a complete replacement
+catalog; it is not merged with the built-in one. Loading a catalog never calls
+a provider.
 
-The built-in `gpt-6-astra` and `gpt-6-luna` entries for OpenAI and Azure preserve
-all five selectable effort values, including `max`. They select Responses when
-tools are present, including when effort is omitted or Cloud metadata still
-selects Chat Completions. Luna's provider default enables reasoning, so omitting
-the effort parameter does not make Chat Completions with tools compatible. See
-the [Luna API contract](https://developers.openai.com/api/docs/models/gpt-6-luna).
-This does not add `none` to the application's persisted effort enum or silently
-disable reasoning. Deployment aliases still need scoped declarations. These are
-application declarations; the mocked tests do not establish support for a
-particular live Azure deployment. Consult the provider's model/deployment contract
-before registering a deployment.
+Entries match `model_platform` and `model_type` after trimming and case
+normalization. An Azure deployment alias needs its own entry or override.
 
-The built-in `gpt-6-sol` entries for OpenAI and Azure declare `low`, `medium`,
-and `high` only, with `medium` as the default and the same Responses selection
-for tools. `xhigh` and `max` stay unsupported until confirmed for this model.
+| Platform          | Model         | Supported efforts                       | Default  | With tools |
+| ----------------- | ------------- | --------------------------------------- | -------- | ---------- |
+| `openai`, `azure` | `gpt-6-astra` | `low`, `medium`, `high`, `xhigh`, `max` | `medium` | Responses  |
+| `openai`, `azure` | `gpt-6-luna`  | `low`, `medium`, `high`, `xhigh`, `max` | `medium` | Responses  |
+| `openai`, `azure` | `gpt-6-sol`   | `low`, `medium`, `high`                 | `medium` | Responses  |
 
-Do not bump the catalog's top-level `revision` when adding an entry. It is part
-of every catalog entry's capability digest, so a bump would block Resume for
-every interrupted attempt on an existing entry (see Revisions and resume).
+Luna enables reasoning by default, so leaving effort out doesn't make Chat
+Completions with tools compatible. See the
+[Luna API contract](https://developers.openai.com/api/docs/models/gpt-6-luna).
 
-Legacy OpenAI/Azure prefix rules remain compatibility fallbacks. New models should
-use a catalog entry or override. Because a prefix match only infers the supported
-efforts, such a model runs a requested effort outside them at the nearest
-supported one (for example `xhigh` at `high`) and records both the requested and
-the effective effort, instead of failing admission. The existing Codex subscription mapping of
-`max` to `xhigh` is unchanged. The historical product alias `ultra` normalizes to
-the product effort `max`; `ultra` is not forwarded as a provider value.
+Legacy prefix rules only infer supported efforts. A requested effort outside
+them runs at the nearest supported one (for example `xhigh` at `high`), and
+both values are recorded. Codex subscriptions map `max` to `xhigh`. The old
+alias `ultra` normalizes to `max` and is never sent to a provider.
 
-## Declaration format
+> Don't bump the catalog's top-level `revision` when you add an entry. It is
+> part of every entry's capability digest, so a bump blocks Resume for every
+> interrupted attempt on existing entries.
 
-The following example registers a fictitious deployment. Its supported values
-must be replaced with the deployment's actual contract.
+## Declare a model
 
 ```json
 {
@@ -91,118 +82,89 @@ must be replaced with the deployment's actual contract.
 }
 ```
 
-For a request-specific override, put the individual object from `models` under
-`extra_params.model_capability`. Do not include the surrounding catalog object.
-This reserved initializer field is consumed locally and never forwarded to CAMEL
-or the provider request body. It must match the selected provider/model. Do not put
-credentials, endpoint URLs, or local paths in capability metadata.
+Replace the supported values with the deployment's real contract. For a
+per-request override, put one object from `models` under
+`extra_params.model_capability`; it must match the selected provider and model
+and is never forwarded to CAMEL or the provider.
 
-Both catalog and entry schemas reject unknown fields. Entries require unique
-supported efforts, a supported default, a complete provider mapping, and a valid
-parameter name for every declared transport. Provider values are restricted to
-`low`, `medium`, `high`, `xhigh`, and `max`. Revisions contain only letters, digits,
-periods, underscores, and hyphens. Invalid metadata produces a configuration error
-without echoing its raw values or local catalog path.
+Validation rules:
 
-## Admission and provider requests
+- Unknown fields are rejected in the catalog and in entries.
+- `supported_efforts` are unique, `default_effort` is one of them, and
+  `provider_mapping` covers all of them.
+- Provider values are `low`, `medium`, `high`, `xhigh` or `max`.
+- Every declared transport has a valid parameter name.
+- Revisions use letters, digits, `.`, `_` and `-` only.
+- Don't put credentials, endpoint URLs or local paths in capability metadata.
+  Errors don't echo raw values or the catalog path.
 
-Task admission assumes agents can use function tools and pins a compatible
-transport. The runtime capability manifest records the capability source,
-revision, supported values, mapping, selected transport, and any unknown-model
-diagnostic. These fields contain no credentials.
+## How effort is checked before a task starts
 
-An unknown model always runs at its provider default, and the snapshot reports
-`unknown_model`. An effort requested by the application (the input box, a
-Session or Space setting, or a Bundle model profile) does not block the Run and
-is not sent: the requested effort is recorded, while the persisted effective
-`medium` enum remains a compatibility sentinel and `provider_default` with the
-diagnostic indicates that no effort was established or sent. This applies to new
-tasks, follow-ups, Resume, and managed Agent configurations. A model registered
-in the catalog or an override still fails admission with a structured HTTP 422
-`unsupported_thinking_effort` response for an effort it does not support.
-Invalid capability metadata returns HTTP 422 `invalid_model_capability`.
+Admission assumes agents use function tools and pins a compatible transport.
+The runtime capability manifest records the source, revision, supported
+values, mapping, selected transport and any unknown-model diagnostic.
 
-At model construction, a registered model's admitted effort takes precedence
-over conflicting effort fields in provider configuration, including
-`extra_body`. The helper normalizes the supported effort locations into the
-selected transport:
+| Model                    | Requested effort not supported                                                      | Invalid metadata                    |
+| ------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------- |
+| Registered or overridden | HTTP 422 `unsupported_thinking_effort`                                              | HTTP 422 `invalid_model_capability` |
+| Unknown                  | Runs at the provider default; effort recorded, not sent; diagnostic `unknown_model` | HTTP 422 `invalid_model_capability` |
 
-| Transport        | Provider request field |
-| ---------------- | ---------------------- |
-| Chat Completions | `reasoning_effort`     |
-| Responses        | `reasoning.effort`     |
+For an unknown model, the stored effective effort stays `medium` as a
+compatibility value, and `provider_default` with the diagnostic shows that no
+effort was sent. This holds for new tasks, follow-ups, Resume and managed
+agent configurations, whether the effort came from the input box, a Session or
+Space setting, or a Bundle model profile. The 422 responses come from
+`backend/app/controller/chat_controller.py`.
 
-Responses-only reasoning options, such as a summary, remain in the Responses
-`reasoning` object. They are rejected for Chat Completions. Responses requests drop
-Chat-specific `stream_options`. An `extra_body.model` override is rejected because
-it would invalidate the capability scope. Conflicting unpinned effort values are
-also rejected, as are raw provider effort values outside a registered model's
-mapping.
+## How effort reaches the provider
 
-For an unknown model, an effort written into the user's own provider
-configuration (`reasoning_effort`, `thinking_effort`, `reasoning.effort`, or the
-same fields in `extra_body`) is sent as written in the selected transport's
-field, because the user owns that endpoint; it is not checked against a mapping.
-The same applies whenever the admitted value is `provider_default`, which is only
-admitted for an unknown model. The structural checks above still apply. NorthGTM
-Cloud requests for an unknown model never carry such an effort and are rejected
-instead.
+At model construction (`backend/app/model/effort.py`,
+`resolve_model_effort_config()`), a registered model's admitted effort
+overrides conflicting effort fields in the provider configuration, including
+`extra_body`, and is written to the selected transport:
 
-A custom agent model resolves its own effort. It does not inherit the task's
-admitted effort; a provider/model/endpoint change also discards an inherited
-capability override unless the custom agent supplied its own initializer settings.
-An explicitly supplied override must still match that agent's provider/model.
-Responses instruction and input/image conversion remain owned by their existing
-adapters, outside the effort helper.
+| Transport        | Request field      |
+| ---------------- | ------------------ |
+| Chat Completions | `reasoning_effort` |
+| Responses        | `reasoning.effort` |
 
-## Revisions and resume
+- Responses-only reasoning options, such as a summary, stay in the `reasoning`
+  object and are rejected for Chat Completions.
+- Responses requests drop `stream_options`.
+- An `extra_body.model` override is rejected, as are conflicting unpinned
+  effort values and raw provider values outside a registered model's mapping.
+- For an unknown model, an effort you wrote into your own provider
+  configuration (`reasoning_effort`, `thinking_effort`, `reasoning.effort`, or
+  the same in `extra_body`) is sent as written, without a mapping check.
+- A custom agent model resolves its own effort and doesn't inherit the task's.
+  Changing its provider, model or endpoint drops an inherited override unless
+  the agent supplies its own.
 
-The capability digest includes the selected source, provider/model, authentication
-source, mappings, transport, metadata, and applicable catalog revision. Changes to
-these inputs can invalidate the existing resume capability check, including for
-attempts created with an older capability digest format. This change does not
-rewrite historical attempts or bypass that check. Start a new Run when an older
-attempt cannot satisfy the current capability contract.
+## Resume after a capability change
 
-One case may resume across a digest change: an attempt admitted for an
-unregistered model, which sent no effort of its own, after that model gains a
-catalog entry. Resume keeps the pinned provider default, including an effort
-from the user's own provider configuration, so its requests do not change.
-It is allowed only when the current capability comes from the catalog, the
-pinned transport equals the current one, and resolving the current inputs with
-no catalog entries reproduces the pinned digest. A change of authentication
-source, override, or transport is still refused.
+The capability digest covers the source, provider/model, authentication
+source, mappings, transport, metadata and catalog revision. If it changes,
+Resume is refused; start a new task.
 
-## Anthropic tool compatibility
+One exception: an attempt admitted for an unknown model, which sent no effort
+of its own, can resume after that model gains a catalog entry. Resume keeps
+the pinned provider default. It is allowed only when the new capability comes
+from the catalog, the transport is unchanged, and resolving with no catalog
+entries reproduces the pinned digest.
 
-CAMEL emits tool-level `strict` flags. The native Anthropic API supports them,
-but some Anthropic Messages-compatible routes reject the field, even when its
-value is `false`. The shared model and validation factories install a narrow
-compatibility adapter for CAMEL's Anthropic backend:
+## Anthropic strict tools
 
-- Send the original request first, preserving strict tools on supporting routes.
-- Only when HTTP 400 explicitly rejects `tools.N.custom.strict` (or
-  `tools.N.strict`) as an extra input, retry that request once with the custom
-  tools' top-level `strict` fields omitted.
-- Preserve tool definitions, argument schemas, messages, thinking parameters,
-  and structured-output configuration. A parameter named `strict` inside a
-  tool's `input_schema` is not removed.
-- Remember the omission only after a successful retry, on that model instance.
-  Do not modify shared SDK clients or maintain a global model-name override.
-- Do not retry unrelated errors, a failed compatibility retry, or errors raised
-  while consuming a response stream. Tools that were already executed are not
-  replayed by this adapter.
+Some Anthropic Messages-compatible routes reject CAMEL's tool-level `strict`
+flag. `backend/app/model/anthropic_tools.py` sends the original request
+first. Only when an HTTP 400 names `tools.N.custom.strict` or `tools.N.strict`
+as an extra input does it retry once without the top-level `strict` fields,
+and it remembers that on the model instance after a successful retry. Tool
+schemas, messages, thinking parameters and output schemas are unchanged. It
+doesn't retry other errors or errors raised while streaming.
 
-The retry logs that strict tool constraints are unavailable. It does not supply
-grammar-constrained tool arguments on the incompatible route. Structured-output
-errors remain errors; this adapter does not disable output schemas. If a gateway
-injects `strict` after the client's request, that gateway must be fixed: the
-adapter only retries when the rejected field was present in the outgoing tool.
-OpenAI-compatible and Bedrock Converse backends retain their existing adapters.
+## Run the mock tests
 
-## Mock verification
-
-Use the backend's installed Python environment and run from `backend`:
+From `backend`, with the backend's Python environment:
 
 ```sh
 python -B tests/run_isolated.py --fast-test-mode \
@@ -223,9 +185,7 @@ python -B tests/run_isolated.py --fast-test-mode \
   tests/app/controller/test_model_controller.py -q -rs
 ```
 
-The runner redirects user-state lookups to a temporary directory, disables dotenv
-loading and model telemetry, and blocks in-process socket connections and DNS. It
-is intended for unit/mock suites and does not sandbox subprocesses. The pipeline
-tests use the real CAMEL adapter and OpenAI SDK with `httpx.MockTransport`; they
-check synchronous and asynchronous request serialization without live provider
-calls. Live deployment behavior and human acceptance require separate validation.
+The runner points user state at a temporary directory, disables dotenv and
+telemetry, and blocks sockets and DNS in-process; it doesn't sandbox
+subprocesses. The pipeline tests use the real CAMEL adapter and OpenAI SDK
+with `httpx.MockTransport`. They don't prove a live deployment works.

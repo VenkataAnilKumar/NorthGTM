@@ -1,249 +1,186 @@
-# Evidence and citation model
+# Sources and citations
 
-Status: Draft · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-06
 
-This document explains how NorthGTM makes sure every claim in a research brief
-traces back to a source the Researcher actually opened, and how drafts must
-cite those claims. It covers the `fetch_url` tool and its safety limits, how
-cited sources are checked against what was opened, supported and unsupported
-claims, unknowns, URL matching, and the current limits. Terms are defined in
-the [glossary](../04-specs/glossary.md); approval rules are in
-[approval and send policy](./approval-and-send-policy.md).
-
-## The rule: no evidence, no claim
-
-| Rule                                                                                   | Status                                            |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Every claim lists the ids of the sources behind it; a cited id must exist in the brief | Built                                             |
-| A web source counts only if the `fetch_url` tool returned its content during the run   | Built                                             |
-| A cited web source that was never opened is removed and recorded as an unknown         | Built                                             |
-| A claim left with no source is shown as **No source**                                  | Built                                             |
-| A draft may only use claims that have a source, or approval is blocked                 | Built                                             |
-| What the research could not establish is recorded as an unknown, not guessed           | Built (depends on the model following the prompt) |
-| CRM, file and person sources are removed, because no tool can verify them yet          | Built                                             |
-| CRM, file and person sources are checked against a connector or file record            | Planned                                           |
-| Search and browser research tools                                                      | Planned                                           |
+A research brief lists claims, the sources behind them, and what the research
+couldn't establish. Before drafting, NorthGTM removes every source the agent
+didn't open during the run, so a claim can only count as **Supported** if it
+cites a web page the `fetch_url` tool actually returned. Terms are defined in
+the [glossary](../04-specs/glossary.md); how drafts use claims is in
+[draft checks and approval](./approval-and-send-policy.md).
 
 ## Data model
 
 The models are in `libs/gtm/src/northgtm_gtm/evidence.py`. Schema:
 [`research-brief.schema.json`](../../libs/contracts/schemas/research-brief.schema.json).
 
-| Model           | Fields                                                       | Notes                                                                                                      |
-| --------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `ResearchBrief` | `account_id`, `claims`, `unknowns`, `sources`, `produced_by` | Validation fails if source ids or claim ids repeat, or a claim cites a source id that is not in `sources`  |
-| `Source`        | `id`, `title`, `origin`, `url`, `retrieved_at`               | `origin` is `web`, `crm`, `file` or `human` (UI: Web, CRM, File, Person)                                   |
-| `Claim`         | `id`, `text`, `source_ids`                                   | `is_supported` is true when `source_ids` is not empty                                                      |
-| `Unknown`       | `topic`, `note`                                              | Something looked for and not found, or a removed source                                                    |
-| `Provenance`    | `agent`, `agent_version`, `context_versions`, `created_at`   | Set by the runner from what actually ran, on the brief and on the draft; the model's own value is replaced |
+| Model           | Fields                                                       | Rules                                                                                   |
+| --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `ResearchBrief` | `account_id`, `claims`, `unknowns`, `sources`, `produced_by` | Source ids and claim ids are unique; every id in a claim's `source_ids` is in `sources` |
+| `Claim`         | `id`, `text`, `source_ids`                                   | `text` is not empty. `is_supported` is true when `source_ids` is not empty              |
+| `Source`        | `id`, `title`, `origin`, `url`, `retrieved_at`               | `origin` is `web`, `crm`, `file` or `human` (UI: Web, CRM, File, Person)                |
+| `Unknown`       | `topic`, `note`                                              | Written by the model, or added when a source is removed                                 |
+| `Provenance`    | `agent`, `agent_version`, `context_versions`, `created_at`   | Set by the runner on the brief and the draft as `produced_by`                           |
 
-A brief that fails validation fails the run at the `research` step with an
-engine error, so it never reaches drafting.
+A brief that fails validation fails the run at the `research` step.
 
-## How a run builds evidence
+## What "Supported" means
 
-```mermaid
-sequenceDiagram
-    participant R as Researcher (scout)
-    participant F as fetch_url tool
-    participant O as Opened URLs
-    participant P as Playbook runner
-    participant W as Writer (outreach)
-    R->>F: fetch_url(url)
-    F->>F: resolve host once, vet IP, GET, cap bytes
-    F->>O: record URL (only if content returned)
-    F-->>R: page text
-    R-->>P: ResearchBrief (JSON)
-    P->>P: restrict_to_opened_sources(brief, opened URLs)
-    P->>W: brief + draft prompt
-    W-->>P: Draft with claim_ids
-    P->>P: check_draft (claims_cited, ...)
-    P-->>P: pending review item
-```
+A claim is **Supported** when, after removal of unopened sources, it still
+cites at least one source. For a web source that means the `fetch_url` tool
+returned that URL's content during this run.
 
-1. The Researcher is the only agent given a tool, `fetch_url`. The Writer
-   gets none.
-2. Each run has its own record of opened URLs (`OpenedUrls`). The tool adds
-   a URL only when it returns that page's content.
-3. The Researcher returns a brief as JSON. The prompt tells it to list only
-   sources it opened, to give every claim `source_ids`, and to put what it
-   could not establish in `unknowns`.
-4. Before drafting, the Brain calls `restrict_to_opened_sources()` with the
-   opened URLs. This is passed to the runner as `verify_brief`.
-5. The Writer receives the checked brief as "the only facts you may use" and
-   must list the claim ids it used in `claim_ids`.
-6. `check_draft()` runs the `claims_cited` check against the checked brief.
+It doesn't mean the page says what the claim says. Nothing compares the claim
+text with the page, and the page isn't saved. The reviewer judges that by
+opening the source.
 
-## The `fetch_url` tool
+| Case                                                   | Brief                            | UI                                                                     |
+| ------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| Claim cites at least one kept source                   | `source_ids` not empty           | **Supported**, with each source's kind, title, link and retrieval time |
+| Claim cites no source, or all its sources were removed | `source_ids` empty               | **No source**                                                          |
+| Research couldn't establish something                  | Unknown written by the model     | **Unknowns**                                                           |
+| A source was removed                                   | Unknown with topic `source <id>` | **Unknowns**                                                           |
 
-Code: `backend/app/gtm/fetch_tool.py`. **Built.**
+Only `http` and `https` source links are clickable.
 
-`fetch_url(url)` opens a public web page with an HTTP GET and returns its
-text. It never sends a body, never posts and never writes.
+## How a run builds a brief
 
-| Behaviour     | Value                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| Schemes       | `http` and `https` only                                                                             |
-| Method        | GET only                                                                                            |
-| Redirects     | Followed by hand, at most 4; each hop is vetted again                                               |
-| Timeout       | 20 seconds                                                                                          |
-| Content types | `text/html`, `text/plain`, `application/json`, `application/xhtml*`; a missing type is read as HTML |
-| Byte cap      | Reading stops at 400,000 bytes (`MAX_BYTES`)                                                        |
-| Text cap      | At most 12,000 characters are returned (`MAX_CHARS`)                                                |
-| HTML handling | Converted to text; `script`, `style`, `noscript`, `svg` and `head` are skipped                      |
-| User agent    | `NorthGTM-research`                                                                                 |
+1. The Researcher (agent `scout`) calls `fetch_url`. Each run keeps its own
+   record of opened URLs (`OpenedUrls`).
+2. The Researcher returns the brief as JSON, told to list only sources it
+   opened and to put what it couldn't establish in `unknowns`.
+3. The runner calls `restrict_to_opened_sources()` (passed to
+   `run_playbook()` as `verify_brief`).
+4. The Writer (`outreach`, no tools) gets the restricted brief as "the only
+   facts you may use" and lists the claims it used in `claim_ids`, which
+   **Claims cited** checks.
 
-### Address checks (SSRF guard)
+## restrict_to_opened_sources
 
-The tool must not reach the user's own machine or local network.
+`restrict_to_opened_sources(brief, opened_urls, *, verified_origins=())`:
 
-1. **Resolve once.** For each hop, the host is resolved once with
-   `getaddrinfo`.
-2. **Vet every address.** If any resolved address is private, loopback,
-   link-local, reserved, multicast or unspecified, the request is refused.
-3. **Connect to the vetted address.** The request goes to that IP address,
-   not to the name. The original `Host` header and the TLS server name (SNI)
-   are kept, so HTTPS certificates still validate. This closes the DNS
-   rebinding window between the check and the connection.
+- A `web` source is kept only if its URL, normalized, is in the normalized
+  opened set. A source with no URL or an unparsable URL is removed.
+- A `crm`, `file` or `human` source is removed, because no GTM tool can open
+  one. `verified_origins` can keep a non-web origin for a host with its own
+  verifier; the Brain passes none. Listing `web` has no effect.
+- Each removed source is deleted from `sources` and from every claim's
+  `source_ids`, and an unknown is added with topic `source <id>` and one of
+  these notes:
+  - `cited <url> but it was not opened during research; claims relying only on it are unsupported`
+  - `cited a <origin> source (<title>) but no tool can verify <origin> sources yet; claims relying only on it are unsupported`
+- A claim that still cites another kept source stays **Supported**.
 
-Refusals return text such as `Refused to open <url>: private and local
-addresses cannot be fetched`. The tool never raises into the agent; every
-error comes back as text.
+`normalize_url()` decides whether two URLs match:
 
-`NORTHGTM_GTM_ALLOW_PRIVATE_FETCH=1` lifts the private-address check. It is
-read from the process environment only, and exists so tests can reach a
-loopback fixture server. Production must leave it unset.
+| Part     | Rule                                                                   |
+| -------- | ---------------------------------------------------------------------- |
+| Scheme   | Lower-cased; `http` and `https` stay different                         |
+| Host     | Lower-cased; `www.` is kept                                            |
+| Port     | Dropped only when it is the default for the URL's own scheme (80, 443) |
+| Path     | Trailing `/` removed; case kept                                        |
+| Query    | Kept                                                                   |
+| Fragment | Dropped                                                                |
+| Invalid  | No scheme, no host or a bad port returns `None`, which never matches   |
 
-### What gets recorded as opened
+So `HTTPS://Acme.example/about/` matches `https://acme.example/about`, but
+`https://www.acme.example/` doesn't match `https://acme.example/`.
 
-| Outcome                                           | Recorded as opened?                                        |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| Content returned (status below 400, allowed type) | Yes: the URL asked for and, after redirects, the final URL |
-| HTTP 400 or above                                 | No                                                         |
-| Unsupported content type                          | No                                                         |
-| Refused address or scheme                         | No                                                         |
-| More than 4 redirects, network error, timeout     | No                                                         |
+## The fetch_url tool
 
-After a redirect, both the URL the agent asked for and the final URL are
-recorded, so a claim citing either one counts as opened. Intermediate hops are
-not recorded. Every hop, including the first, passes the address checks
-before it is requested; if any hop is refused, nothing is recorded.
+Code: `backend/app/gtm/fetch_tool.py`. `fetch_url(url)` opens a public page
+and returns its text, prefixed with `URL: <final url>`.
 
-## `restrict_to_opened_sources`
+| Setting       | Value                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| Method        | `GET` only, no body                                                                       |
+| Schemes       | `http`, `https`                                                                           |
+| Redirects     | Followed by the tool, at most 4 (`MAX_REDIRECTS`)                                         |
+| Timeout       | 20 seconds per connect, read and write; no total cap                                      |
+| Content types | `text/html`, `text/plain`, `application/json`, `application/xhtml*`; none is read as HTML |
+| Bytes read    | 400,000 (`MAX_BYTES`)                                                                     |
+| Text returned | 12,000 characters (`MAX_CHARS`)                                                           |
+| HTML          | Converted to text; `script`, `style`, `noscript`, `svg` and `head` skipped                |
+| User agent    | `NorthGTM-research`                                                                       |
 
-Code: `libs/gtm/src/northgtm_gtm/evidence.py`. **Built.**
+**Address guard.** On every hop, including the first, the tool resolves the
+host once, refuses the request if any resolved address is private, loopback,
+link-local, reserved, multicast or unspecified, and connects to the vetted
+address with the original `Host` header and TLS server name. This closes the
+DNS rebinding window between check and connect. `NORTHGTM_GTM_ALLOW_PRIVATE_FETCH=1`
+in the process environment lifts the check for test fixtures; leave it unset.
 
-Models can cite a URL they never read. This function compares the brief with
-what the tool really fetched:
+**What is recorded.** When content comes back (status below 400, allowed type),
+the tool records both the requested URL and the final URL after redirects, so a
+claim citing either counts as opened. Hops in between aren't recorded. Nothing
+is recorded for a 4xx or 5xx status, an unsupported type, a refused address or
+scheme, more than 4 redirects, a timeout or a network error.
 
-1. It normalizes every opened URL with `normalize_url()`.
-2. A **web** source is unopened if it has no URL, its URL cannot be parsed,
-   or its normalized URL is not in the opened set.
-3. Each unopened web source is removed from `sources` and from every claim's
-   `source_ids`.
-4. For each removed source it adds an unknown:
-   - `topic`: `source <id>`
-   - `note`: `cited <url> but it was not opened during research; claims
-relying only on it are unsupported`
-5. Claims and unknowns are otherwise kept. A claim that also cites an opened
-   source stays supported.
+Errors come back to the agent as text (`Refused to open <url>: ...`,
+`Could not open <url>: ...`); the tool never raises into the agent.
 
-Sources with origin `crm`, `file` or `human` cannot be verified: no connector
-or file tool exists for GTM runs yet, so no tool can have opened them. They are
-removed the same way as an unopened web source, and claims relying only on
-them become **No source**. The added unknown reads `cited a <origin> source
-(<title>) but no tool can verify <origin> sources yet; claims relying only on
-it are unsupported`.
+## Provenance
 
-The function takes an optional `verified_origins` list. A non-web origin in it
-is kept, for a host that has its own verifier for that kind of source. The
-Brain passes none today. `web` in the list has no effect: web sources are
-always checked against the opened URLs. See [limits](#limits).
+The runner sets `produced_by` on the brief and on the draft from what ran; any
+value the model returns is replaced.
 
-## `normalize_url`
+| Field              | Value                                      |
+| ------------------ | ------------------------------------------ |
+| `agent`            | The step's agent id: `scout` or `outreach` |
+| `agent_version`    | The playbook version, as a string          |
+| `context_versions` | `{"playbook": "<playbook id>@<version>"}`  |
+| `created_at`       | The time the run started                   |
 
-Two URLs match when their normalized forms are equal.
-
-| Part                                         | Rule                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Whitespace                                   | Trimmed                                                                                     |
-| Scheme                                       | Lower-cased; `http` and `https` stay different                                              |
-| Host                                         | Lower-cased; `www.` is not removed                                                          |
-| Port                                         | Dropped only if it is the default for the URL's own scheme (80 for `http`, 443 for `https`) |
-| Path                                         | Trailing `/` removed; case kept                                                             |
-| Query                                        | Kept as is                                                                                  |
-| Fragment                                     | Dropped                                                                                     |
-| Unparsable URL (bad port, no scheme or host) | Returns `None`; it never matches                                                            |
-
-Examples:
-
-| Cited URL                     | Opened URL                   | Match |
-| ----------------------------- | ---------------------------- | ----- |
-| `HTTPS://Acme.example/about/` | `https://acme.example/about` | Yes   |
-| `https://acme.example:443/`   | `https://acme.example`       | Yes   |
-| `https://acme.example/#team`  | `https://acme.example/`      | Yes   |
-| `http://acme.example:443/`    | `https://acme.example/`      | No    |
-| `https://www.acme.example/`   | `https://acme.example/`      | No    |
-| `https://acme.example/?a=1`   | `https://acme.example/`      | No    |
-
-## Supported claims, unsupported claims and unknowns
-
-| Case                                                               | What the brief shows                        | UI                                                                     |
-| ------------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------- |
-| Claim cites at least one kept source                               | Supported claim                             | **Supported**, with each source's kind, title, link and retrieval time |
-| Claim cites no source, or all its sources were removed             | Unsupported claim (`source_ids` empty)      | **No source**                                                          |
-| Research could not establish something                             | Unknown written by the model                | **Unknowns** list                                                      |
-| A cited web source was never opened, or a non-web source was cited | Unknown added by the system (`source <id>`) | **Unknowns** list                                                      |
-
-Only `http` and `https` source links are clickable in the UI.
-
-## How drafts must cite claims
-
-- A draft lists the claims it relies on in `claim_ids`.
-- The Writer is told to use only claims from the brief, and only claims with
-  sources.
-- The `claims_cited` check enforces this. It fails when `claim_ids` is empty,
-  when an id is not in the brief, or when a listed claim has no source.
-- A failing check blocks approval (HTTP 409). See
-  [approval and send policy](./approval-and-send-policy.md).
-
-The check does not read the draft text. A draft can state a fact that is not
-in any listed claim, and the checks will not catch it. The reviewer is
-expected to compare the draft with the **Evidence** section in Review.
+The model identity and Space settings aren't recorded. Drafts stored before
+provenance was added have no `produced_by`.
 
 ## Limits
 
-- **No search or browser tool.** Research can only fetch pages by URL. The
-  `account-outreach` playbook declares `requires: [web_fetch]`. The runner
-  checks `requires` against what the host provides (the Brain provides only
-  `web_fetch`) and refuses a playbook that needs more. Search and browser
-  tools are **Planned**.
-- **Non-web sources cannot be used yet.** `crm`, `file` and `human` sources
-  are removed, because nothing can verify them.
-- **Text, not quotes.** A source proves the page was opened. Nothing checks
-  that the page supports the claim text; the reviewer must judge that.
-- **Partial pages.** Only the first 400,000 bytes are read, and only 12,000
-  characters of text reach the model.
-- **Redirects.** Only the requested and the final URL are recorded, not the
-  hops in between.
-- **Iteration cap.** Each GTM agent turn is capped at 20 model iterations
-  by default; set `NORTHGTM_GTM_MAX_ITERATIONS` to change it.
-- **Provenance is coarse.** The brief and the draft record the agent, the
-  playbook version as `agent_version`, and `context_versions` with one entry,
-  `playbook: <id>@<version>`. No Space context is versioned yet. Drafts stored
-  before this was added have no `produced_by`.
-- **Unknowns depend on the model.** Apart from removed sources, unknowns are
-  only as complete as the model makes them.
+- **Fetch by URL only.** The Brain provides one capability, `web_fetch`. There
+  is no search or browser tool, so research reaches only pages whose URLs the
+  model already knows or sees in page text. HTML conversion drops link
+  targets. A playbook that requires more is refused with 422.
+- **No snapshots.** Fetched pages aren't saved. A source shows a link and a
+  time; the page may have changed since.
+- **Model-written metadata.** `title` and `retrieved_at` on a source are
+  written by the model (the prompt gives it the current time). Only the URL
+  is checked.
+- **Partial pages.** Only the first 400,000 bytes are read and 12,000
+  characters reach the model.
+- **No robots.txt or rate limits.** The tool doesn't read robots.txt and has
+  no per-site rate limit.
+- **Non-web sources can't be used.** `crm`, `file` and `human` sources are
+  always removed.
+- **Unknowns depend on the model**, apart from those added for removed
+  sources.
+- **Turn cap.** Each GTM agent turn is capped at 20 model calls;
+  `NORTHGTM_GTM_MAX_ITERATIONS` changes it.
+
+## Prompt injection
+
+Fetched page text goes straight into the Researcher's context, so a page can
+carry instructions to the model. The Researcher's prompt holds the playbook
+inputs (company domain, persona, offer) and the account id, not the contact.
+
+What limits the damage today:
+
+- The Researcher can only make `GET` requests to public addresses. A page
+  could still tell it to fetch an attacker's URL with the prompt's contents in
+  the query string.
+- The Writer has no tools.
+- A page can't make an unopened source count: only URLs the tool returned
+  survive `restrict_to_opened_sources()`.
+- The brief and draft must validate against their schemas, the draft goes
+  through the five checks, and nothing leaves the machine until a person
+  approves and sends it by hand.
+
+A page can still plant false claims that cite itself. The reviewer must read
+the cited source.
 
 ## Tests
 
-| Behaviour                                                                                         | Test                                            |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Brief validation, unsupported claims, `restrict_to_opened_sources`, `normalize_url`               | `libs/gtm/tests/test_evidence.py`               |
-| `claims_cited` pass and fail cases                                                                | `libs/gtm/tests/test_outreach.py`               |
-| `verify_brief` hook in the runner                                                                 | `libs/gtm/tests/test_playbook_runner.py`        |
-| Fetch recording, redirects (both URLs, private hop refused), byte cap, pinned address             | `backend/tests/app/gtm/test_fetch_tool.py`      |
-| Unopened source makes the item unapprovable, through the GTM service                              | `backend/tests/app/gtm/test_service.py`         |
-| A cited page that was never opened becomes an unknown and blocks approval, through the real Brain | `backend/tests/e2e_scripted/test_gtm_review.py` |
-| A claim citing a URL that redirected stays supported, through the real Brain                      | `backend/tests/e2e_scripted/test_gtm_review.py` |
-| Non-web sources are removed through the GTM service                                               | `backend/tests/app/gtm/test_service.py`         |
+`libs/gtm/tests/test_evidence.py`, `libs/gtm/tests/test_playbook_runner.py`,
+`backend/tests/app/gtm/test_fetch_tool.py`,
+`backend/tests/app/gtm/test_service.py` and
+`backend/tests/e2e_scripted/test_gtm_review.py` (unopened source blocks
+approval; a redirected source stays supported).

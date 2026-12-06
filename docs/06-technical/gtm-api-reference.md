@@ -1,108 +1,59 @@
 # GTM API reference
 
-Status: Draft · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-06
 
-This is the reference for the Brain's `/gtm` HTTP API: list playbooks, start
-and read playbook runs, and read and decide review items. It gives each
-endpoint's method, path, request, response and status codes, with examples,
-and describes where the data is stored. All of it is **Built**. The code is
-`backend/app/controller/gtm_controller.py`, `backend/app/gtm/` and
-`libs/gtm`. Terms are defined in the [glossary](../04-specs/glossary.md).
+The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
+runs, and records review decisions. It has no send endpoint. Desktop app only.
 
-## Overview
+Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
+`libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
+models with `uv run northgtm-contracts` (run in `libs/`). The Brain also
+serves its OpenAPI document at `/docs`.
 
-| Method | Path                                  | Purpose                                      |
-| ------ | ------------------------------------- | -------------------------------------------- |
-| `GET`  | `/gtm/playbooks`                      | List the playbooks the Brain can run         |
-| `POST` | `/gtm/playbook-runs`                  | Start a playbook run in the background       |
-| `GET`  | `/gtm/playbook-runs`                  | List runs, newest first                      |
-| `GET`  | `/gtm/playbook-runs/{run_id}`         | Read one run                                 |
-| `GET`  | `/gtm/review-items`                   | List review items with their draft and brief |
-| `POST` | `/gtm/review-items/{item_id}/approve` | Approve a review item                        |
-| `POST` | `/gtm/review-items/{item_id}/reject`  | Reject a review item with a reason           |
+| Method | Path                                                            |
+| ------ | --------------------------------------------------------------- |
+| `GET`  | [`/gtm/playbooks`](#list-playbooks)                             |
+| `POST` | [`/gtm/playbook-runs`](#start-a-playbook-run)                   |
+| `GET`  | [`/gtm/playbook-runs`](#list-playbook-runs)                     |
+| `GET`  | [`/gtm/playbook-runs/{run_id}`](#get-a-playbook-run)            |
+| `GET`  | [`/gtm/review-items`](#list-review-items)                       |
+| `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
+| `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
 
-Nothing in this API sends anything. Approving records a decision only. See
-[approval and send policy](./approval-and-send-policy.md).
+## Base URL
 
-Not available: a single review item by id, cancelling a run, editing a draft,
-deleting runs or items, and scoping by Space (no `space_id` field). These are
-**Planned** or not designed yet.
+`http://127.0.0.1:5001`. `NORTHGTM_BRAIN_HOST` and `NORTHGTM_BRAIN_PORT`
+change it; a `url_prefix` setting is put in front of every path.
 
-## Base URL and authentication
+## Authentication
 
-- The Brain listens on `http://127.0.0.1:5001` by default
-  (`NORTHGTM_BRAIN_HOST`, `NORTHGTM_BRAIN_PORT`). An optional `url_prefix`
-  setting is put in front of every path.
-- Every `/gtm` route requires the local control principal:
-  - from the desktop app, the `X-NorthGTM-Local-Capability` header with the
-    capability the app gave the Brain at start-up;
-  - otherwise, Brain authentication from a configured auth provider.
-- Missing or wrong credentials return HTTP 401. A Brain with no auth
-  configured returns HTTP 503 for these routes.
-- If the GTM libraries (`northgtm_gtm`, `northgtm_engine`) are not installed,
-  the Brain starts without the `/gtm` routes and logs a warning; every path
-  then returns HTTP 404.
+Send the desktop control capability in `X-NorthGTM-Local-Capability`. The
+desktop app generates it at start-up, passes it to the Brain, and gives it
+only to its own renderer, so the API is usable only from inside the desktop
+app.
 
-## Storage
-
-| Item      | Value                                                                                                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Database  | SQLite, `~/.northgtm/gtm.sqlite3`                                                                                                                                                                      |
-| Override  | `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                                 |
-| Tables    | `playbook_runs` (`id`, `playbook_id`, `state`, `request_json`, `result_json`, `error`, `created_at`, `updated_at`); `review_items` (`id`, `run_id`, `status`, `item_json`, `created_at`, `decided_at`) |
-| Mode      | WAL journal; decisions use `BEGIN IMMEDIATE` so only one decision per item can win                                                                                                                     |
-| Playbooks | Read from `content/playbooks/` on each request; override with `NORTHGTM_PLAYBOOKS_DIR`                                                                                                                 |
-| API keys  | The model `api_key` is never stored; it is removed before the request is saved                                                                                                                         |
-| Restart   | Runs still `running` when the Brain starts are marked `failed` with `interrupted by a Brain restart`                                                                                                   |
-
-The data stays on the user's machine. It is separate from the Brain's run
-journal and is not tied to a Space.
-
-## Contracts
-
-The JSON Schemas in `libs/contracts/schemas/` are generated from the
-`libs/gtm` models with `uv run northgtm-contracts` (run in `libs/`). The UI's
-wire types are checked against them.
-
-| Schema                                                                                  | Model                            |
-| --------------------------------------------------------------------------------------- | -------------------------------- |
-| [`playbook.schema.json`](../../libs/contracts/schemas/playbook.schema.json)             | `Playbook`                       |
-| [`playbook-run.schema.json`](../../libs/contracts/schemas/playbook-run.schema.json)     | `PlaybookRun` (the run `result`) |
-| [`research-brief.schema.json`](../../libs/contracts/schemas/research-brief.schema.json) | `ResearchBrief`                  |
-| [`draft.schema.json`](../../libs/contracts/schemas/draft.schema.json)                   | `Draft`                          |
-| [`review-item.schema.json`](../../libs/contracts/schemas/review-item.schema.json)       | `ReviewItem`                     |
-| [`send-policy.schema.json`](../../libs/contracts/schemas/send-policy.schema.json)       | `SendPolicy`                     |
-| [`contact.schema.json`](../../libs/contracts/schemas/contact.schema.json)               | `Contact`                        |
-| [`account.schema.json`](../../libs/contracts/schemas/account.schema.json)               | `Account` (not used by this API) |
-| [`signal.schema.json`](../../libs/contracts/schemas/signal.schema.json)                 | `Signal` (not used by this API)  |
-
-The API wrappers `RunRecord`, `ReviewItemView`, `StartRunRequest`,
-`ApproveBody` and `RejectBody` are defined in the Brain and have no exported
-schema. They are described below. The Brain also serves its OpenAPI document
-at `/docs`.
+| Status | `detail.code`                           | When                                                            |
+| ------ | --------------------------------------- | --------------------------------------------------------------- |
+| 401    | `local_control_capability_required`     | Header missing or wrong                                         |
+| 403    | `local_control_loopback_required`       | Request not from a loopback address                             |
+| 503    | `local_control_capability_unconfigured` | Desktop Brain started without a capability                      |
+| 503    | `local_control_auth_unconfigured`       | Brain not started by the desktop app, for example the web build |
 
 ## Errors
 
-| Status               | When                                                                                                                                                            | Body                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 200 with `code: 100` | The request body or query fails validation (missing field, wrong type, empty or whitespace-only `reviewer` or `reason`, `limit` out of range, unknown `status`) | `{"code": 100, "error": [...]}`                                |
-| 401                  | Missing or invalid capability or Brain auth                                                                                                                     | `{"detail": {"code": "...", "message": "..."}}`                |
-| 404                  | Unknown playbook, run or review item                                                                                                                            | `{"detail": "..."}`                                            |
-| 409                  | A review decision is not allowed                                                                                                                                | `{"detail": {"message": "...", "failed_checks": [...]}}`       |
-| 422                  | The playbook file is invalid, needs a capability the Brain lacks, its inputs do not match, or the model platform is unknown (start run only)                    | `{"detail": "..."}`                                            |
-| 500                  | Unexpected server error                                                                                                                                         | `{"code": 500, "message": "..."}`                              |
-| 503                  | Control API authentication is not configured                                                                                                                    | `{"detail": {"code": "local_control_auth_unconfigured", ...}}` |
+| Status               | Body                                                     | When                                                       |
+| -------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| 200 with `code: 100` | `{"code": 100, "error": [...]}`                          | Request body or query fails validation                     |
+| 404                  | `{"detail": "..."}`                                      | Unknown playbook, run or review item                       |
+| 404                  | FastAPI default                                          | Any `/gtm` path when the GTM libraries aren't installed    |
+| 409                  | `{"detail": {"message": "...", "failed_checks": [...]}}` | Review decision not allowed                                |
+| 422                  | `{"detail": "..."}`                                      | Start run only: invalid playbook, inputs or model platform |
+| 500                  | `{"code": 500, "message": "..."}`                        | Unexpected error                                           |
 
-**Request validation answers HTTP 200.** The Brain registers an app-wide
-handler that turns FastAPI request validation errors into HTTP 200 with
-`code` `100` (`form_error`), not HTTP 422. This is still true for `/gtm`.
-Clients must check for a numeric `code` in a 200 response. The UI client
-(`src/features/gtm/api.ts`) treats any object with a non-zero numeric `code`
-as an error. The 422 responses in the table come from the controller itself,
-not from validation.
-
-Example validation error (the `error` list is FastAPI's error list, possibly
-translated to the request's `Accept-Language`):
+> Validation errors return HTTP 200, not 422. An app-wide handler turns every
+> FastAPI validation error into `{"code": 100, "error": [...]}`, with the
+> error list translated to the request's `Accept-Language`. Check for a
+> non-zero numeric `code` in every 200 response.
 
 ```json
 {
@@ -118,13 +69,17 @@ translated to the request's `Accept-Language`):
 }
 ```
 
-## `GET /gtm/playbooks`
+## List playbooks
 
-Lists every valid playbook in the playbooks folder, sorted by file name.
+`GET /gtm/playbooks`
 
-**Request:** no parameters.
+Returns every valid playbook in `content/playbooks/` (override with
+`NORTHGTM_PLAYBOOKS_DIR`), sorted by file name, read on each request. Files
+that can't be parsed, fail validation or repeat an id are skipped and logged.
+Returns `[]` if the folder is missing.
 
-**Response 200:** an array of `Playbook`.
+**Response 200:** array of
+[`Playbook`](../../libs/contracts/schemas/playbook.schema.json).
 
 ```json
 [
@@ -180,28 +135,30 @@ Lists every valid playbook in the playbooks folder, sorted by file name.
 ]
 ```
 
-An empty array means the folder does not exist or holds no valid playbook.
-A playbook file that cannot be read or parsed, fails validation, or repeats an
-id already listed is left out; the Brain logs a warning
-(`skipping invalid GTM playbook <file>: <reason>`) and returns the valid ones.
+## Start a playbook run
 
-## `POST /gtm/playbook-runs`
+`POST /gtm/playbook-runs`
 
-Validates the request, stores a run in state `running`, and starts it in the
-background. It returns at once with HTTP 202. Poll
-`GET /gtm/playbook-runs/{run_id}` until `state` is no longer `running`.
+Validates the request, stores a run in state `running`, starts it in the
+background and returns at once. Poll [get a playbook run](#get-a-playbook-run)
+until `state` isn't `running`. Nothing is stored when the call fails.
+
+The runner supports one playbook shape: a `research_brief` step followed by a
+`draft` step. Each agent turn is capped at 20 model calls
+(`NORTHGTM_GTM_MAX_ITERATIONS`).
 
 **Request body** (`StartRunRequest`):
 
-| Field         | Type                       | Required          | Notes                                                                                                                                              |
-| ------------- | -------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `playbook_id` | string                     | Yes               | A playbook id from `GET /gtm/playbooks`                                                                                                            |
-| `inputs`      | object of string to string | No (default `{}`) | Must match the playbook's inputs. Unknown names, missing required inputs and invalid choices return 422                                            |
-| `contact`     | `Contact`                  | Yes               | `id`, `account_id`, `name` and `seniority` are required; `title` and `email` are optional. `account_id` must be the id the brief and draft use     |
-| `send_policy` | `SendPolicy`               | No                | Defaults: `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                                                           |
-| `model`       | `ModelSettings`            | Yes               | `model_platform` (a CAMEL model platform, for example `ollama` or `openai-compatible-model`), `model_type`, optional `api_key`, optional `api_url` |
+| Field         | Type                                                                 | Required | Notes                                                                                                                                |
+| ------------- | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `playbook_id` | string                                                               | Yes      | An id from `GET /gtm/playbooks`                                                                                                      |
+| `inputs`      | object, string to string                                             | No       | Default `{}`. Must match the playbook's inputs                                                                                       |
+| `contact`     | [`Contact`](../../libs/contracts/schemas/contact.schema.json)        | Yes      | `id`, `account_id`, `name`, `seniority` required; `title`, `email` optional. `account_id` becomes the brief's and draft's account id |
+| `send_policy` | [`SendPolicy`](../../libs/contracts/schemas/send-policy.schema.json) | No       | Defaults `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                                              |
+| `model`       | `ModelSettings`                                                      | Yes      | `model_platform` (a CAMEL platform, for example `ollama`), `model_type`, optional `api_key`, optional `api_url`                      |
 
-Example:
+`seniority` is one of `individual`, `manager`, `director`, `vp`, `c_level`.
+`model.api_key` is never stored.
 
 ```json
 {
@@ -224,87 +181,63 @@ Example:
 }
 ```
 
-**Response 202:** a `RunRecord` in state `running` (see the next section for
-the shape). `request` holds the saved request without `model.api_key`.
+**Response 202:** a [`RunRecord`](#get-a-playbook-run) with `state`
+`running`, `result` `null`, and `request` holding the saved request.
 
-| Status               | When                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| 202                  | Run stored and started                                                                |
-| 200 with `code: 100` | Body fails validation (for example a missing `contact` or an unknown `seniority`)     |
-| 404                  | `unknown playbook '<id>'`: no playbook file has this id                               |
-| 422                  | `playbook '<id>' is invalid: <file>: <reason>`: the file exists but does not validate |
-| 422                  | The playbook requires a capability the Brain does not provide (see below)             |
-| 422                  | Inputs do not match the playbook, or `unknown model_platform '<value>'`               |
+| Status               | `detail`                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| 200 with `code: 100` | Body fails validation, for example a missing `contact` or unknown `seniority`                     |
+| 404                  | `unknown playbook '<id>'`                                                                         |
+| 422                  | `playbook '<id>' is invalid: <file>: <reason>`                                                    |
+| 422                  | `playbook '<id>' requires capabilities this host does not provide: <names> (provided: web_fetch)` |
+| 422                  | `unknown inputs: <names>`, `missing required input: <name>`, `input '<name>' must be one of: ...` |
+| 422                  | `unknown model_platform '<value>'`                                                                |
 
-Nothing is stored when the call returns 404, 422 or a validation error.
+## List playbook runs
 
-### What a run does
+`GET /gtm/playbook-runs`
 
-1. The Researcher (`scout`) runs with the read-only `fetch_url` tool and
-   returns a research brief.
-2. Cited web sources that were never opened are removed. See the
-   [evidence and citation model](./evidence-and-citation-model.md).
-3. The Writer (`outreach`) writes a draft from the brief, with no tools.
-4. The draft checks run.
-5. On success the run is `completed` and one pending review item is stored in
-   the same transaction.
+Returns stored runs, newest first.
 
-Each agent turn is capped at 20 model iterations by default. Set
-`NORTHGTM_GTM_MAX_ITERATIONS` (a positive integer) in the Brain's environment
-to change it; an invalid value is ignored with a warning. The runner supports
-only a research-brief step followed by a draft step; any other playbook shape
-fails the run.
+| Query   | Type           | Default |
+| ------- | -------------- | ------- |
+| `limit` | integer, 1–500 | 100     |
 
-Before anything is stored, the playbook's `requires` is checked against the
-capabilities the Brain provides. Today that is only `web_fetch` (the
-`fetch_url` tool). A playbook that requires anything else returns 422 with
-`playbook '<id>' requires capabilities this host does not provide: <names>
-(provided: web_fetch)`.
+**Response 200:** array of [`RunRecord`](#get-a-playbook-run). Out-of-range
+`limit` returns 200 with `code: 100`.
 
-## `GET /gtm/playbook-runs`
+> The desktop app requests `limit=200` and builds **Accounts** from that
+> window. Older runs don't show.
 
-Lists stored runs, newest first.
+## Get a playbook run
 
-| Query   | Type              | Default | Notes                                   |
-| ------- | ----------------- | ------- | --------------------------------------- |
-| `limit` | integer, 1 to 500 | 100     | Out of range returns a validation error |
-
-**Response 200:** an array of `RunRecord`.
-
-## `GET /gtm/playbook-runs/{run_id}`
-
-Reads one run.
+`GET /gtm/playbook-runs/{run_id}`
 
 **Response 200:** a `RunRecord`.
 
-| Field                      | Type                             | Notes                                                                                                                                                                         |
-| -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                       | string                           | 12 hex characters                                                                                                                                                             |
-| `playbook_id`              | string                           |                                                                                                                                                                               |
-| `state`                    | `running`, `completed`, `failed` |                                                                                                                                                                               |
-| `request`                  | object                           | The start request, without `model.api_key`                                                                                                                                    |
-| `result`                   | `PlaybookRun` or `null`          | Set when the playbook finished, completed or failed                                                                                                                           |
-| `error`                    | string or `null`                 | Why the run failed outside the playbook, for example an unsupported playbook shape, a crash or a Brain restart. Step failures are in `result.failed_step` and `result.reason` |
-| `created_at`, `updated_at` | ISO 8601 date-time               | UTC                                                                                                                                                                           |
+| Field                      | Type                                                                             | Notes                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `id`                       | string                                                                           | 12 hex characters                                                                           |
+| `playbook_id`              | string                                                                           |                                                                                             |
+| `state`                    | `running`, `completed`, `failed`                                                 |                                                                                             |
+| `request`                  | object                                                                           | The start request without `model.api_key`                                                   |
+| `result`                   | [`PlaybookRun`](../../libs/contracts/schemas/playbook-run.schema.json) or `null` | Set when the playbook finished                                                              |
+| `error`                    | string or `null`                                                                 | Failure outside the playbook: crash, unsupported shape, or `interrupted by a Brain restart` |
+| `created_at`, `updated_at` | date-time, UTC                                                                   |                                                                                             |
 
 `PlaybookRun` fields: `run_id`, `playbook_id`, `playbook_version`, `status`
 (`completed` or `failed`), `failed_step`, `reason`, `brief`, `draft`,
-`checks`, `review_item`. A failed run has `failed_step` and `reason` and no
-`review_item`; it may still carry the `brief` and `draft` produced before the
-failure.
-
-Example of a completed run (shortened):
+`checks`, `review_item`. A failed run has `failed_step` and `reason`, no
+`review_item`, and may carry the `brief` and `draft` produced before it
+failed. `result.review_item` is the item as created; read decisions from
+[list review items](#list-review-items).
 
 ```json
 {
   "id": "3f9c2a1b7d4e",
   "playbook_id": "account-outreach",
   "state": "completed",
-  "request": {
-    "playbook_id": "account-outreach",
-    "inputs": { "company_domain": "acme.example", "persona": "Head of RevOps" },
-    "...": "..."
-  },
+  "request": { "playbook_id": "account-outreach", "...": "..." },
   "result": {
     "run_id": "3f9c2a1b7d4e",
     "playbook_id": "account-outreach",
@@ -340,7 +273,7 @@ Example of a completed run (shortened):
         "agent": "scout",
         "agent_version": "1",
         "context_versions": { "playbook": "account-outreach@1" },
-        "created_at": "2026-12-04T09:30:00Z"
+        "created_at": "2026-12-04T09:29:41Z"
       }
     },
     "draft": {
@@ -351,12 +284,7 @@ Example of a completed run (shortened):
       "subject": "Hiring SDRs",
       "body": "Hi Dana, saw you are hiring six SDRs. ...",
       "claim_ids": ["c1"],
-      "produced_by": {
-        "agent": "outreach",
-        "agent_version": "1",
-        "context_versions": { "playbook": "account-outreach@1" },
-        "created_at": "2026-12-04T09:30:00Z"
-      }
+      "produced_by": { "agent": "outreach", "...": "..." }
     },
     "checks": [
       { "name": "claims_cited", "passed": true, "detail": "1 of 1 cited" },
@@ -381,34 +309,31 @@ Example of a completed run (shortened):
 }
 ```
 
-`result.review_item` is the item as created. Its decision is not updated
-here; read decisions from `GET /gtm/review-items`.
-
-| Status | When            |
+| Status | `detail`        |
 | ------ | --------------- |
-| 200    | Found           |
 | 404    | `run not found` |
 
-## `GET /gtm/review-items`
+## List review items
 
-Lists review items, newest first, each with the draft and brief from its run.
-At most 200 items are returned; there is no paging.
+`GET /gtm/review-items`
 
-| Query    | Type                              | Default | Notes                                      |
-| -------- | --------------------------------- | ------- | ------------------------------------------ |
-| `status` | `pending`, `approved`, `rejected` | all     | Any other value returns a validation error |
+Returns review items, newest first, each with the draft and brief from its
+run. Returns at most 200 items, with no paging; older items don't show.
 
-**Response 200:** an array of `ReviewItemView`.
+| Query    | Type                              | Default |
+| -------- | --------------------------------- | ------- |
+| `status` | `pending`, `approved`, `rejected` | All     |
 
-| Field        | Type                      | Notes                                                                                  |
-| ------------ | ------------------------- | -------------------------------------------------------------------------------------- |
-| `run_id`     | string                    |                                                                                        |
-| `item`       | `ReviewItem`              | `id`, `action`, `subject_id`, `checks`, `status`, `decided_by`, `decided_at`, `reason` |
-| `draft`      | `Draft` or `null`         | From the run result                                                                    |
-| `brief`      | `ResearchBrief` or `null` | The checked brief the draft relied on                                                  |
-| `created_at` | ISO 8601 date-time        | When the item was queued                                                               |
+**Response 200:** array of `ReviewItemView`. Another `status` value returns
+200 with `code: 100`.
 
-Example:
+| Field        | Type                                                                                 | Notes                               |
+| ------------ | ------------------------------------------------------------------------------------ | ----------------------------------- |
+| `run_id`     | string                                                                               |                                     |
+| `item`       | [`ReviewItem`](../../libs/contracts/schemas/review-item.schema.json)                 | Current decision state              |
+| `draft`      | [`Draft`](../../libs/contracts/schemas/draft.schema.json) or `null`                  | From the run result                 |
+| `brief`      | [`ResearchBrief`](../../libs/contracts/schemas/research-brief.schema.json) or `null` | The restricted brief the draft used |
+| `created_at` | date-time, UTC                                                                       | When the item was queued            |
 
 ```json
 [
@@ -433,15 +358,18 @@ Example:
 ]
 ```
 
-## `POST /gtm/review-items/{item_id}/approve`
+## Approve a review item
 
-Approves a pending review item for a named reviewer. Nothing is sent.
+`POST /gtm/review-items/{item_id}/approve`
 
-**Request body** (`ApproveBody`):
+Records that a named reviewer approves a pending item. Allowed only when every
+check passed. Nothing is sent. Rules: [draft checks and approval](./approval-and-send-policy.md#approve).
 
-| Field      | Type                        | Required | Notes                                                                                                     |
-| ---------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `reviewer` | string, 1 to 200 characters | Yes      | Stored as `decided_by`, with surrounding whitespace removed. Whitespace-only names are a validation error |
+**Request body:**
+
+| Field      | Type                | Required | Notes                                                                                   |
+| ---------- | ------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `reviewer` | string, 1–200 chars | Yes      | Surrounding whitespace stripped. Stored as `decided_by`; not checked against the caller |
 
 ```json
 { "reviewer": "Ana Reviewer" }
@@ -464,14 +392,14 @@ Approves a pending review item for a named reviewer. Nothing is sent.
 }
 ```
 
-| Status               | When                                                   |
-| -------------------- | ------------------------------------------------------ |
-| 200                  | Approved                                               |
-| 200 with `code: 100` | `reviewer` missing, empty, only whitespace or too long |
-| 404                  | `review item not found`                                |
-| 409                  | Already decided, or any check failed                   |
+| Status               | `detail`                                                            |
+| -------------------- | ------------------------------------------------------------------- |
+| 200 with `code: 100` | `reviewer` missing, blank or too long                               |
+| 404                  | `review item not found`                                             |
+| 409                  | `message`: `review item '<id>' is already approved` (or `rejected`) |
+| 409                  | `message`: `checks failing: <names>`                                |
 
-Example 409 when a check failed:
+Every 409 carries `failed_checks`, the item's failing checks:
 
 ```json
 {
@@ -484,61 +412,39 @@ Example 409 when a check failed:
 }
 ```
 
-Example 409 for a second decision: `"message": "review item '3f9c2a1b7d4e:review' is already approved"`.
+## Reject a review item
 
-## `POST /gtm/review-items/{item_id}/reject`
+`POST /gtm/review-items/{item_id}/reject`
 
-Rejects a pending review item. A reason is required. Items with failing checks
-can be rejected.
+Records that a named reviewer rejects a pending item, with a reason. Items
+with failing checks can be rejected.
 
-**Request body** (`RejectBody`):
+**Request body:**
 
-| Field      | Type                          | Required | Notes                                                   |
-| ---------- | ----------------------------- | -------- | ------------------------------------------------------- |
-| `reviewer` | string, 1 to 200 characters   | Yes      | Trimmed; whitespace-only names are a validation error   |
-| `reason`   | string, 1 to 2,000 characters | Yes      | Trimmed; whitespace-only reasons are a validation error |
+| Field      | Type                  | Required | Notes                           |
+| ---------- | --------------------- | -------- | ------------------------------- |
+| `reviewer` | string, 1–200 chars   | Yes      | Surrounding whitespace stripped |
+| `reason`   | string, 1–2,000 chars | Yes      | Surrounding whitespace stripped |
 
 ```json
 { "reviewer": "Ana Reviewer", "reason": "Claim c1 has no source." }
 ```
 
-**Response 200:** the updated `ReviewItem` with `status` `rejected`,
+**Response 200:** the updated `ReviewItem` with `status` `rejected` and
 `decided_by`, `decided_at` and `reason` set.
 
-| Status               | When                                                               |
-| -------------------- | ------------------------------------------------------------------ |
-| 200                  | Rejected                                                           |
-| 200 with `code: 100` | `reviewer` or `reason` missing, empty, only whitespace or too long |
-| 404                  | `review item not found`                                            |
-| 409                  | Already decided                                                    |
+| Status               | `detail`                                                            |
+| -------------------- | ------------------------------------------------------------------- |
+| 200 with `code: 100` | `reviewer` or `reason` missing, blank or too long                   |
+| 404                  | `review item not found`                                             |
+| 409                  | `message`: `review item '<id>' is already rejected` (or `approved`) |
 
-## Example session with curl
+## Storage
 
-```bash
-BRAIN=http://127.0.0.1:5001
-AUTH="X-NorthGTM-Local-Capability: $CAPABILITY"
-
-# Start a run
-RUN=$(curl -s -H "$AUTH" -H 'Content-Type: application/json' \
-  -d @start-run.json "$BRAIN/gtm/playbook-runs" | jq -r .id)
-
-# Poll until it finishes
-curl -s -H "$AUTH" "$BRAIN/gtm/playbook-runs/$RUN" | jq .state
-
-# Read the pending queue and approve
-curl -s -H "$AUTH" "$BRAIN/gtm/review-items?status=pending" | jq '.[0].item.id'
-curl -s -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"reviewer":"Ana Reviewer"}' \
-  "$BRAIN/gtm/review-items/$RUN:review/approve"
-```
-
-## Tests
-
-| Area                                                                            | Test                                            |
-| ------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Full API through a real Brain with a scripted model                             | `backend/tests/e2e_scripted/test_gtm_review.py` |
-| Service: runs, unopened sources, API key not stored, bad requests store nothing | `backend/tests/app/gtm/test_service.py`         |
-| HTTP layer: invalid playbook files, start-run errors, review body validation    | `backend/tests/app/gtm/test_controller.py`      |
-| Store: queueing, final decisions, restart, persistence                          | `backend/tests/app/gtm/test_store.py`           |
-| Brain starts without the GTM libraries                                          | `backend/tests/app/gtm/test_router_optional.py` |
-| Contract schemas are up to date                                                 | `libs/contracts/tests/test_export.py`           |
+| Item      | Value                                                                              |
+| --------- | ---------------------------------------------------------------------------------- |
+| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`          |
+| Tables    | `playbook_runs`, `review_items`; WAL journal                                       |
+| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins |
+| Restart   | Runs still `running` when the Brain starts are marked `failed`                     |
+| Scope     | Not tied to a Space or Session: no `space_id` or `project_id` column               |
