@@ -97,6 +97,18 @@
           "title": "Id",
           "type": "string"
         },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by the playbook runner from what actually ran. Drafts stored before provenance was recorded have none."
+        },
         "subject": {
           "anyOf": [
             {

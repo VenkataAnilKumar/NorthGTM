@@ -71,6 +71,13 @@ describe('AccountsView', () => {
       onOpenAccount,
     });
     const table = screen.getByRole('table', { name: 'Accounts' });
+    // The column counts the brief's sources; nothing produces signals yet.
+    expect(
+      within(table).getByRole('columnheader', { name: 'Sources' })
+    ).toBeInTheDocument();
+    expect(
+      within(table).queryByRole('columnheader', { name: 'Signals' })
+    ).toBeNull();
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect(within(table).getByText('Researching')).toBeInTheDocument();
@@ -133,7 +140,14 @@ describe('AccountsView', () => {
 });
 
 describe('AccountDetail', () => {
-  const props = { domain: 'acme.example', onBack: noop, onOpenReview: noop };
+  const props = {
+    domain: 'acme.example',
+    loading: false,
+    error: null,
+    onRetry: noop,
+    onBack: noop,
+    onOpenReview: noop,
+  };
 
   it('shows claims with cited sources, unsupported claims and unknowns', () => {
     render(<AccountDetail {...props} runs={[sampleRun()]} />);

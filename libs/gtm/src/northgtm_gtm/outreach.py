@@ -13,7 +13,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from .accounts import Contact, Seniority
-from .evidence import ResearchBrief
+from .evidence import Provenance, ResearchBrief
 
 
 class Channel(StrEnum):
@@ -31,6 +31,11 @@ class Draft(BaseModel):
     claim_ids: list[str] = Field(
         default_factory=list,
         description="Claims from the research brief this draft relies on.",
+    )
+    produced_by: Provenance | None = Field(
+        default=None,
+        description="Set by the playbook runner from what actually ran. "
+        "Drafts stored before provenance was recorded have none.",
     )
 
 

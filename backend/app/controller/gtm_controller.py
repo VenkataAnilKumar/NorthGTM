@@ -20,7 +20,7 @@ named reviewer; items whose checks fail cannot be approved.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
@@ -34,11 +34,11 @@ from northgtm_gtm import (
     ReviewItem,
     ReviewStatus,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
 from app.auth import require_local_control_principal
 from app.gtm import StartRunRequest, get_gtm_service
-from app.gtm.service import UnknownPlaybookError
+from app.gtm.service import InvalidPlaybookError, UnknownPlaybookError
 from app.gtm.store import ReviewItemNotFoundError, RunNotFoundError, RunRecord
 
 router = APIRouter(
@@ -56,12 +56,23 @@ class ReviewItemView(BaseModel):
     created_at: datetime
 
 
+# Surrounding whitespace is stripped before the length check, so a name or
+# reason of only spaces is a request validation error, not a review conflict.
+ReviewerName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+RejectReason = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+]
+
+
 class ApproveBody(BaseModel):
-    reviewer: str = Field(min_length=1, max_length=200)
+    reviewer: ReviewerName
 
 
 class RejectBody(ApproveBody):
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: RejectReason
 
 
 @router.get("/playbooks", response_model=list[Playbook])
@@ -77,6 +88,8 @@ async def start_playbook_run(body: StartRunRequest):
         raise HTTPException(
             404, f"unknown playbook {error.args[0]!r}"
         ) from error
+    except InvalidPlaybookError as error:
+        raise HTTPException(422, str(error)) from error
     except (PlaybookInputError, ValueError) as error:
         raise HTTPException(422, str(error)) from error
 

@@ -15,7 +15,7 @@ inputs:
     label: Who to write to
     type: text
   - name: angle
-    label: What we offer them
+    label: Offer
     type: text
     required: false
 steps:
@@ -39,5 +39,5 @@ outputs:
     kind: research_brief
   - name: draft
     kind: draft
-requires: [browser, search]
+requires: [web_fetch]
 send_policy: human_approval

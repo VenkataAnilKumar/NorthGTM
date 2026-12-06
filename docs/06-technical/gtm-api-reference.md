@@ -83,15 +83,15 @@ at `/docs`.
 
 ## Errors
 
-| Status               | When                                                                                                                             | Body                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 200 with `code: 100` | The request body or query fails validation (missing field, wrong type, empty `reviewer`, `limit` out of range, unknown `status`) | `{"code": 100, "error": [...]}`                                |
-| 401                  | Missing or invalid capability or Brain auth                                                                                      | `{"detail": {"code": "...", "message": "..."}}`                |
-| 404                  | Unknown playbook, run or review item                                                                                             | `{"detail": "..."}`                                            |
-| 409                  | A review decision is not allowed                                                                                                 | `{"detail": {"message": "...", "failed_checks": [...]}}`       |
-| 422                  | Playbook inputs do not match the playbook, or the model platform is unknown (start run only)                                     | `{"detail": "..."}`                                            |
-| 500                  | Unexpected server error                                                                                                          | `{"code": 500, "message": "..."}`                              |
-| 503                  | Control API authentication is not configured                                                                                     | `{"detail": {"code": "local_control_auth_unconfigured", ...}}` |
+| Status               | When                                                                                                                                                            | Body                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 200 with `code: 100` | The request body or query fails validation (missing field, wrong type, empty or whitespace-only `reviewer` or `reason`, `limit` out of range, unknown `status`) | `{"code": 100, "error": [...]}`                                |
+| 401                  | Missing or invalid capability or Brain auth                                                                                                                     | `{"detail": {"code": "...", "message": "..."}}`                |
+| 404                  | Unknown playbook, run or review item                                                                                                                            | `{"detail": "..."}`                                            |
+| 409                  | A review decision is not allowed                                                                                                                                | `{"detail": {"message": "...", "failed_checks": [...]}}`       |
+| 422                  | The playbook file is invalid, needs a capability the Brain lacks, its inputs do not match, or the model platform is unknown (start run only)                    | `{"detail": "..."}`                                            |
+| 500                  | Unexpected server error                                                                                                                                         | `{"code": 500, "message": "..."}`                              |
+| 503                  | Control API authentication is not configured                                                                                                                    | `{"detail": {"code": "local_control_auth_unconfigured", ...}}` |
 
 **Request validation answers HTTP 200.** The Brain registers an app-wide
 handler that turns FastAPI request validation errors into HTTP 200 with
@@ -150,7 +150,7 @@ Lists every valid playbook in the playbooks folder, sorted by file name.
       },
       {
         "name": "angle",
-        "label": "What we offer them",
+        "label": "Offer",
         "type": "text",
         "required": false,
         "options": []
@@ -174,14 +174,16 @@ Lists every valid playbook in the playbooks folder, sorted by file name.
       { "name": "research_brief", "kind": "research_brief" },
       { "name": "draft", "kind": "draft" }
     ],
-    "requires": ["browser", "search"],
+    "requires": ["web_fetch"],
     "send_policy": "human_approval"
   }
 ]
 ```
 
-An empty array means the folder does not exist. If any playbook file is
-invalid, the whole call fails with HTTP 500.
+An empty array means the folder does not exist or holds no valid playbook.
+A playbook file that cannot be read or parsed, fails validation, or repeats an
+id already listed is left out; the Brain logs a warning
+(`skipping invalid GTM playbook <file>: <reason>`) and returns the valid ones.
 
 ## `POST /gtm/playbook-runs`
 
@@ -225,12 +227,14 @@ Example:
 **Response 202:** a `RunRecord` in state `running` (see the next section for
 the shape). `request` holds the saved request without `model.api_key`.
 
-| Status               | When                                                                              |
-| -------------------- | --------------------------------------------------------------------------------- |
-| 202                  | Run stored and started                                                            |
-| 200 with `code: 100` | Body fails validation (for example a missing `contact` or an unknown `seniority`) |
-| 404                  | `unknown playbook '<id>'`                                                         |
-| 422                  | Inputs do not match the playbook, or `unknown model_platform '<value>'`           |
+| Status               | When                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| 202                  | Run stored and started                                                                |
+| 200 with `code: 100` | Body fails validation (for example a missing `contact` or an unknown `seniority`)     |
+| 404                  | `unknown playbook '<id>'`: no playbook file has this id                               |
+| 422                  | `playbook '<id>' is invalid: <file>: <reason>`: the file exists but does not validate |
+| 422                  | The playbook requires a capability the Brain does not provide (see below)             |
+| 422                  | Inputs do not match the playbook, or `unknown model_platform '<value>'`               |
 
 Nothing is stored when the call returns 404, 422 or a validation error.
 
@@ -245,9 +249,17 @@ Nothing is stored when the call returns 404, 422 or a validation error.
 5. On success the run is `completed` and one pending review item is stored in
    the same transaction.
 
-Each agent turn is capped at 20 model iterations. The runner supports only a
-research-brief step followed by a draft step; any other playbook shape fails
-the run.
+Each agent turn is capped at 20 model iterations by default. Set
+`NORTHGTM_GTM_MAX_ITERATIONS` (a positive integer) in the Brain's environment
+to change it; an invalid value is ignored with a warning. The runner supports
+only a research-brief step followed by a draft step; any other playbook shape
+fails the run.
+
+Before anything is stored, the playbook's `requires` is checked against the
+capabilities the Brain provides. Today that is only `web_fetch` (the
+`fetch_url` tool). A playbook that requires anything else returns 422 with
+`playbook '<id>' requires capabilities this host does not provide: <names>
+(provided: web_fetch)`.
 
 ## `GET /gtm/playbook-runs`
 
@@ -327,7 +339,7 @@ Example of a completed run (shortened):
       "produced_by": {
         "agent": "scout",
         "agent_version": "1",
-        "context_versions": {},
+        "context_versions": { "playbook": "account-outreach@1" },
         "created_at": "2026-12-04T09:30:00Z"
       }
     },
@@ -338,7 +350,13 @@ Example of a completed run (shortened):
       "channel": "email",
       "subject": "Hiring SDRs",
       "body": "Hi Dana, saw you are hiring six SDRs. ...",
-      "claim_ids": ["c1"]
+      "claim_ids": ["c1"],
+      "produced_by": {
+        "agent": "outreach",
+        "agent_version": "1",
+        "context_versions": { "playbook": "account-outreach@1" },
+        "created_at": "2026-12-04T09:30:00Z"
+      }
     },
     "checks": [
       { "name": "claims_cited", "passed": true, "detail": "1 of 1 cited" },
@@ -421,9 +439,9 @@ Approves a pending review item for a named reviewer. Nothing is sent.
 
 **Request body** (`ApproveBody`):
 
-| Field      | Type                        | Required | Notes                                                    |
-| ---------- | --------------------------- | -------- | -------------------------------------------------------- |
-| `reviewer` | string, 1 to 200 characters | Yes      | Stored as `decided_by`. Whitespace-only names return 409 |
+| Field      | Type                        | Required | Notes                                                                                                     |
+| ---------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `reviewer` | string, 1 to 200 characters | Yes      | Stored as `decided_by`, with surrounding whitespace removed. Whitespace-only names are a validation error |
 
 ```json
 { "reviewer": "Ana Reviewer" }
@@ -446,12 +464,12 @@ Approves a pending review item for a named reviewer. Nothing is sent.
 }
 ```
 
-| Status               | When                                                                   |
-| -------------------- | ---------------------------------------------------------------------- |
-| 200                  | Approved                                                               |
-| 200 with `code: 100` | `reviewer` missing, empty or too long                                  |
-| 404                  | `review item not found`                                                |
-| 409                  | Already decided; reviewer name is only whitespace; or any check failed |
+| Status               | When                                                   |
+| -------------------- | ------------------------------------------------------ |
+| 200                  | Approved                                               |
+| 200 with `code: 100` | `reviewer` missing, empty, only whitespace or too long |
+| 404                  | `review item not found`                                |
+| 409                  | Already decided, or any check failed                   |
 
 Example 409 when a check failed:
 
@@ -475,10 +493,10 @@ can be rejected.
 
 **Request body** (`RejectBody`):
 
-| Field      | Type                          | Required | Notes                              |
-| ---------- | ----------------------------- | -------- | ---------------------------------- |
-| `reviewer` | string, 1 to 200 characters   | Yes      | Whitespace-only names return 409   |
-| `reason`   | string, 1 to 2,000 characters | Yes      | Whitespace-only reasons return 409 |
+| Field      | Type                          | Required | Notes                                                   |
+| ---------- | ----------------------------- | -------- | ------------------------------------------------------- |
+| `reviewer` | string, 1 to 200 characters   | Yes      | Trimmed; whitespace-only names are a validation error   |
+| `reason`   | string, 1 to 2,000 characters | Yes      | Trimmed; whitespace-only reasons are a validation error |
 
 ```json
 { "reviewer": "Ana Reviewer", "reason": "Claim c1 has no source." }
@@ -487,12 +505,12 @@ can be rejected.
 **Response 200:** the updated `ReviewItem` with `status` `rejected`,
 `decided_by`, `decided_at` and `reason` set.
 
-| Status               | When                                                      |
-| -------------------- | --------------------------------------------------------- |
-| 200                  | Rejected                                                  |
-| 200 with `code: 100` | `reviewer` or `reason` missing, empty or too long         |
-| 404                  | `review item not found`                                   |
-| 409                  | Already decided, or reviewer or reason is only whitespace |
+| Status               | When                                                               |
+| -------------------- | ------------------------------------------------------------------ |
+| 200                  | Rejected                                                           |
+| 200 with `code: 100` | `reviewer` or `reason` missing, empty, only whitespace or too long |
+| 404                  | `review item not found`                                            |
+| 409                  | Already decided                                                    |
 
 ## Example session with curl
 
@@ -520,6 +538,7 @@ curl -s -H "$AUTH" -H 'Content-Type: application/json' \
 | ------------------------------------------------------------------------------- | ----------------------------------------------- |
 | Full API through a real Brain with a scripted model                             | `backend/tests/e2e_scripted/test_gtm_review.py` |
 | Service: runs, unopened sources, API key not stored, bad requests store nothing | `backend/tests/app/gtm/test_service.py`         |
+| HTTP layer: invalid playbook files, start-run errors, review body validation    | `backend/tests/app/gtm/test_controller.py`      |
 | Store: queueing, final decisions, restart, persistence                          | `backend/tests/app/gtm/test_store.py`           |
 | Brain starts without the GTM libraries                                          | `backend/tests/app/gtm/test_router_optional.py` |
 | Contract schemas are up to date                                                 | `libs/contracts/tests/test_export.py`           |

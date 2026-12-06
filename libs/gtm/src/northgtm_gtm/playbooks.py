@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 
@@ -56,6 +56,14 @@ class PlaybookOutput(BaseModel):
 
 
 class Capability(StrEnum):
+    """What a host must provide for a playbook to run.
+
+    ``web_fetch`` is reading a public web page by URL with a GET request (the
+    ``fetch_url`` tool). ``browser`` is an interactive browser and ``search`` a
+    web search tool; neither is provided to GTM runs today.
+    """
+
+    WEB_FETCH = "web_fetch"
     BROWSER = "browser"
     SEARCH = "search"
     TERMINAL = "terminal"
@@ -125,8 +133,52 @@ def load_playbook(path: Path) -> Playbook:
 
 
 def load_playbooks(directory: Path) -> list[Playbook]:
+    """Load every playbook in ``directory``. Any invalid file is an error."""
     playbooks = [load_playbook(path) for path in sorted(directory.glob("*.yaml"))]
     ids = [playbook.id for playbook in playbooks]
     if len(set(ids)) != len(ids):
         raise ValueError("playbook ids must be unique")
     return playbooks
+
+
+class PlaybookScan(BaseModel):
+    """The valid playbooks in a folder, and why each other file was skipped."""
+
+    playbooks: list[Playbook] = Field(default_factory=list)
+    invalid: dict[str, str] = Field(
+        default_factory=dict,
+        description="File stem to the reason the file was skipped.",
+    )
+
+
+def scan_playbooks(directory: Path) -> PlaybookScan:
+    """Load the valid playbooks in ``directory`` and skip the rest.
+
+    Unlike ``load_playbooks``, one bad file does not hide the others. A file
+    that cannot be read or parsed, fails validation, or repeats an id already
+    loaded is listed in ``invalid`` with the reason, keyed by its file stem.
+    """
+    scan = PlaybookScan()
+    seen: set[str] = set()
+    for path in sorted(directory.glob("*.yaml")):
+        try:
+            playbook = load_playbook(path)
+        except (OSError, UnicodeDecodeError, yaml.YAMLError, ValueError) as error:
+            scan.invalid[path.stem] = f"{path.name}: {_reason(error)}"
+            continue
+        if playbook.id in seen:
+            scan.invalid[path.stem] = f"{path.name}: duplicate playbook id"
+            continue
+        seen.add(playbook.id)
+        scan.playbooks.append(playbook)
+    return scan
+
+
+def _reason(error: Exception) -> str:
+    if isinstance(error, ValidationError):
+        return f"{error.error_count()} validation error(s): " + "; ".join(
+            f"{'.'.join(str(part) for part in item['loc']) or 'playbook'}: "
+            f"{item['msg']}"
+            for item in error.errors()[:3]
+        )
+    return str(error) or type(error).__name__

@@ -24,14 +24,14 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Inbox } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GtmApiError } from '../api';
+import { GtmApiError, gtmErrorMessage } from '../api';
 import { useReviewerStore } from '../reviewerStore';
 import type { ReviewItemView, ReviewStatus } from '../types';
 import {
   BriefView,
   CheckList,
   DraftView,
-  humanizeCheckName,
+  useCheckLabel,
   useFormatTime,
 } from './Evidence';
 
@@ -175,6 +175,7 @@ function ReviewCard({
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
+  const checkLabel = useCheckLabel();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -186,9 +187,7 @@ function ReviewCard({
   const approveBlockedReason =
     failed.length > 0
       ? t('layout.gtm-approve-blocked', {
-          checks: failed
-            .map((check) => humanizeCheckName(check.name))
-            .join(', '),
+          checks: failed.map((check) => checkLabel(check.name)).join(', '),
         })
       : !name
         ? t('layout.gtm-approve-needs-reviewer')
@@ -203,7 +202,7 @@ function ReviewCard({
     } catch (caught) {
       setError(
         t('layout.gtm-decision-failed', {
-          message: caught instanceof Error ? caught.message : '',
+          message: gtmErrorMessage(caught),
         })
       );
     } finally {

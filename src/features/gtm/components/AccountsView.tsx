@@ -121,6 +121,7 @@ export default function AccountsView({
                 <TableHead>{t('layout.gtm-col-account')}</TableHead>
                 <TableHead>{t('layout.gtm-col-status')}</TableHead>
                 <TableHead className="text-right">
+                  {/* The key predates the rename; it now reads "Sources". */}
                   {t('layout.gtm-col-signals')}
                 </TableHead>
                 <TableHead className="text-right">
@@ -152,7 +153,7 @@ export default function AccountsView({
                     <RunStatusTag state={account.status} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {account.signals}
+                    {account.sources}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {account.claims}

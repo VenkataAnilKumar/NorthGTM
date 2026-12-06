@@ -160,4 +160,51 @@ describe('ReviewView', () => {
     expect(within(checks).getAllByRole('listitem')).toHaveLength(2);
     expect(within(checks).getByText('Failed')).toBeInTheDocument();
   });
+
+  it('labels every check the Brain runs in words, with the hyphen', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(
+      sampleReviewView([
+        { name: 'claims_cited', passed: true, detail: '' },
+        { name: 'no_banned_phrases', passed: true, detail: '' },
+        { name: 'merge_fields_filled', passed: true, detail: '' },
+        { name: 'recipient_not_human_owned', passed: false, detail: '' },
+        { name: 'length', passed: true, detail: '' },
+        { name: 'some_new_check', passed: true, detail: '' },
+      ])
+    );
+    const checks = screen.getAllByRole('list', { name: 'Checks' })[0];
+    for (const label of [
+      'Claims cited',
+      'No banned phrases',
+      'Merge fields filled',
+      'Recipient not human-owned',
+      'Length',
+      // A check the UI does not know yet still reads as words.
+      'Some new check',
+    ]) {
+      expect(within(checks).getByText(label)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText(
+        'Approval is blocked until these checks pass: Recipient not human-owned'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('never shows a raw JSON error when a decision fails', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(sampleReviewView(), {
+      onApprove: async () => {
+        throw new Error('{"detail": "review item not found"}');
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(
+      await screen.findByText(
+        'Couldn’t record the decision: review item not found'
+      )
+    ).toBeInTheDocument();
+  });
 });

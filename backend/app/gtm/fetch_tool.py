@@ -168,11 +168,15 @@ def fetch_page(
     """Fetch ``url`` with GET, following a few redirects, and return its text.
 
     Each hop resolves the host once, vets the address, and connects to that
-    address. Only a URL whose content was actually returned is recorded.
+    address. Only when content is actually returned are URLs recorded: the
+    URL that was asked for and, after redirects, the final URL. Both lead to
+    the same content, and every hop between them passed the address checks,
+    so a claim citing either one counts as opened.
     """
     if allow_private is None:
         allow_private = allow_private_hosts()
-    current = url
+    requested = url.strip()
+    current = requested
     with httpx.Client(timeout=20, follow_redirects=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
             address = resolve_and_vet(current, allow_private=allow_private)
@@ -209,6 +213,7 @@ def fetch_page(
                         "utf-8", errors="replace"
                     )
             text = html_to_text(body) if "html" in kind or not kind else body
+            opened.add(requested)
             opened.add(current)
             return f"URL: {current}\n\n{text[:MAX_CHARS]}"
     return f"Could not open {url}: too many redirects"

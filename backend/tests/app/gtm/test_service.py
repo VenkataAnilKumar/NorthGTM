@@ -26,11 +26,14 @@ from northgtm_gtm import (
 
 from app.gtm import service as service_module
 from app.gtm.service import (
+    DEFAULT_MAX_ITERATIONS,
     GtmService,
+    InvalidPlaybookError,
     ModelSettings,
     StartRunRequest,
     UnknownPlaybookError,
     default_playbooks_dir,
+    gtm_max_iterations,
 )
 from app.gtm.store import GtmStore, RunState
 
@@ -93,10 +96,12 @@ class FakeCamelRunner(ScriptedRunner):
 
     script: dict = {}
     fetch: str | None = None
+    max_iterations: list[int] = []
 
-    def __init__(self, model_factory, tools=None):
+    def __init__(self, model_factory, tools=None, *, max_iteration=20):
         super().__init__({k: list(v) for k, v in self.script.items()})
         self._tools = tools or {}
+        FakeCamelRunner.max_iterations.append(max_iteration)
 
     async def run(self, agent, prompt, output_type):
         if agent.tools and self.fetch:
@@ -113,6 +118,7 @@ def make(monkeypatch, tmp_path):
     def build(brief, draft, fetch=None):
         FakeCamelRunner.script = {"scout": [brief], "outreach": [draft]}
         FakeCamelRunner.fetch = fetch
+        FakeCamelRunner.max_iterations = []
         return GtmService(
             GtmStore(tmp_path / "gtm.sqlite3"),
             default_playbooks_dir(),
@@ -228,3 +234,104 @@ async def test_start_run_async_launches_on_the_loop(make):
         RunState.COMPLETED,
         RunState.FAILED,
     }
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected", "warns"),
+    [
+        (None, 20, False),
+        ("", 20, False),
+        ("35", 35, False),
+        (" 7 ", 7, False),
+        ("0", 20, True),
+        ("-3", 20, True),
+        ("lots", 20, True),
+        ("2.5", 20, True),
+    ],
+)
+def test_gtm_max_iterations_from_env(
+    monkeypatch, caplog, raw, expected, warns
+):
+    assert DEFAULT_MAX_ITERATIONS == 20
+    if raw is None:
+        monkeypatch.delenv("NORTHGTM_GTM_MAX_ITERATIONS", raising=False)
+    else:
+        monkeypatch.setenv("NORTHGTM_GTM_MAX_ITERATIONS", raw)
+    with caplog.at_level("WARNING", logger="gtm"):
+        assert gtm_max_iterations() == expected
+    warned = any(
+        "NORTHGTM_GTM_MAX_ITERATIONS" in r.getMessage() for r in caplog.records
+    )
+    assert warned is warns
+
+
+def test_session_agent_setting_does_not_change_gtm_cap(monkeypatch):
+    monkeypatch.delenv("NORTHGTM_GTM_MAX_ITERATIONS", raising=False)
+    monkeypatch.setenv("NORTHGTM_AGENT_MAX_ITERATIONS", "99")
+    assert gtm_max_iterations() == DEFAULT_MAX_ITERATIONS
+
+
+@pytest.mark.asyncio
+async def test_run_uses_the_configured_iteration_cap(make, monkeypatch):
+    monkeypatch.setenv("NORTHGTM_GTM_MAX_ITERATIONS", "33")
+    svc = make(brief_json(), draft_json())
+    svc.start_run(request())
+    await svc.wait_idle()
+    assert FakeCamelRunner.max_iterations == [33]
+
+
+@pytest.mark.asyncio
+async def test_stored_draft_records_provenance(make):
+    svc = make(brief_json(), draft_json())
+    record = svc.start_run(request())
+    await svc.wait_idle()
+    result = svc.store.get_run(record.id).result
+    made = result.draft.produced_by
+    assert made is not None and made.agent == "outreach"
+    assert made.agent_version == str(result.playbook_version)
+    assert made.context_versions == {
+        "playbook": f"account-outreach@{result.playbook_version}"
+    }
+    assert result.brief.produced_by.context_versions == made.context_versions
+
+
+@pytest.mark.asyncio
+async def test_non_web_sources_are_dropped_by_the_service(make):
+    brief = brief_json()
+    brief["sources"][0] = {
+        "id": "s1",
+        "title": "CRM note",
+        "origin": "crm",
+        "retrieved_at": NOW,
+    }
+    svc = make(brief, draft_json())
+    record = svc.start_run(request())
+    await svc.wait_idle()
+
+    run = svc.store.get_run(record.id).result
+    assert run.brief.sources == []
+    assert any(
+        "no tool can verify crm sources" in u.note for u in run.brief.unknowns
+    )
+    [queued] = svc.review_items(ReviewStatus.PENDING)
+    assert not queued.item.checks_passed
+
+
+def test_invalid_playbook_files_are_skipped(make, tmp_path, caplog):
+    import shutil
+
+    folder = tmp_path / "playbooks"
+    folder.mkdir()
+    shutil.copy(default_playbooks_dir() / "account-outreach.yaml", folder)
+    (folder / "broken.yaml").write_text("steps: {", encoding="utf-8")
+    svc = make(brief_json(), draft_json())
+    svc._playbooks_dir = folder
+
+    with caplog.at_level("WARNING", logger="gtm"):
+        assert [p.id for p in svc.playbooks()] == ["account-outreach"]
+    assert any("broken.yaml" in r.getMessage() for r in caplog.records)
+    with pytest.raises(InvalidPlaybookError, match="'broken' is invalid"):
+        svc.start_run(request(playbook_id="broken"))
+    with pytest.raises(UnknownPlaybookError):
+        svc.start_run(request(playbook_id="missing"))
+    assert svc.store.list_runs() == []

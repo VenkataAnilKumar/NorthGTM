@@ -45,6 +45,10 @@ the model doesn't support tool calls.
 **Cause:** the Brain refused the request. Common reasons are a missing required
 input, an unknown model platform, or the playbook not being found.
 
+The reason is the Brain's own message, shortened, for example
+"inputs.company_domain: Field required". If the Brain sent no readable message,
+you see the HTTP status, for example "HTTP 503 Service Unavailable".
+
 **Fix:** read the reason. For "unknown playbook", see
 [Playbooks folder not found](#playbooks-folder-not-found). For a model
 platform error, edit the model under **Settings → Models** and save it again.
@@ -71,11 +75,20 @@ local models do this more often.
 ### "Produced no answer (iteration limit … may have been reached)"
 
 **Cause:** the agent made its maximum number of model calls in one step without
-returning an answer. For GTM research and draft steps the limit is 20 and
-can't be changed by a setting.
+returning an answer. For GTM research and draft steps the limit is 20 by
+default.
 
 **Fix:** start the research again, or use a more capable model. A model that
-keeps fetching pages without concluding often hits this limit.
+keeps fetching pages without concluding often hits this limit. To allow more
+model calls per GTM step, set `NORTHGTM_GTM_MAX_ITERATIONS` to a positive
+whole number in the Brain's environment and restart the Brain:
+
+```bash
+export NORTHGTM_GTM_MAX_ITERATIONS=40
+```
+
+A value that is not a positive whole number is ignored: the Brain logs a
+warning and uses 20.
 
 `NORTHGTM_AGENT_MAX_ITERATIONS` doesn't change this limit. It sets the cap for
 agents in Sessions (200 model calls per step by default).
@@ -202,8 +215,10 @@ restart the Brain:
 export NORTHGTM_PLAYBOOKS_DIR=/path/to/NorthGTM/content/playbooks
 ```
 
-If you edited `account-outreach.yaml`, check it is still valid. From `libs/`,
-run:
+If you edited `account-outreach.yaml`, check it is still valid. An invalid
+playbook file is left out of the list (the Brain log shows
+`skipping invalid GTM playbook` with the reason), and starting it returns
+`playbook '<id>' is invalid: …`. From `libs/`, run:
 
 ```bash
 uv run pytest gtm/tests/test_playbooks.py
@@ -249,5 +264,6 @@ GTM runs and decisions are in `~/.northgtm/gtm.sqlite3`. See
 ### Which model should I use?
 
 Any model you can set up under **Settings → Models** with your own key, or a
-local model, that supports tool calls. Larger models produce fewer failed runs
+local model, that supports tool calls. GTM uses the model marked **Set as
+default** when it is valid, otherwise the first valid model in the list. Larger models produce fewer failed runs
 and fewer unsourced claims.

@@ -101,7 +101,6 @@ platform will notice data, signals, sending and CRM first.
 | Third-party intent, technographics           | TS     | Not planned | Would need a data provider.                                                                              |
 | Website visit intent                         | TS     | Not planned | Local-first app has no site tag.                                                                         |
 | Signal starts a play                         | TS     | Platform    | Schedule, webhook and Slack triggers exist (`server/` triggers, Celery) but cannot start a GTM playbook. |
-| Accounts "Signals" column                    | —      | Partial     | Shows the number of sources, not signals (`src/features/gtm/accounts.ts`).                               |
 
 ### 4. Account research and meeting prep
 
@@ -181,12 +180,12 @@ Inbound qualification could reuse the research and review flow later.
 
 ### 12. Evidence, citations and explainability
 
-| Capability                             | Market | NorthGTM  | Evidence or plan                                                                                                    |
-| -------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------- |
-| Per-claim citations in drafts          | EMERG  | **Built** | [Evidence and citation model](../06-technical/evidence-and-citation-model.md).                                      |
-| Cited sources must have been opened    | EMERG  | **Built** | `restrict_to_opened_sources` drops sources the tool never opened.                                                   |
-| Provenance of who produced each output | DIFF   | Partial   | Brief records agent and playbook version; drafts do not yet ([review log](../07-implementation/review-log.md) #11). |
-| Audit trail of agent actions           | DIFF   | Platform  | Run journal records every Session event; GTM runs store their own record in SQLite.                                 |
+| Capability                             | Market | NorthGTM  | Evidence or plan                                                                    |
+| -------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------- |
+| Per-claim citations in drafts          | EMERG  | **Built** | [Evidence and citation model](../06-technical/evidence-and-citation-model.md).      |
+| Cited sources must have been opened    | EMERG  | **Built** | `restrict_to_opened_sources` drops sources the tool never opened.                   |
+| Provenance of who produced each output | DIFF   | Built     | Brief and draft both record the agent and playbook version (`produced_by`).         |
+| Audit trail of agent actions           | DIFF   | Platform  | Run journal records every Session event; GTM runs store their own record in SQLite. |
 
 ### 13. CRM sync and hygiene
 
@@ -299,9 +298,9 @@ faster than building new features.
 
 ## Recommended order
 
-1. **Keep the lead.** Finish review log fixes so the evidence and approval
-   claims hold everywhere: provenance on drafts, every cited source checked,
-   redirects handled.
+1. **Keep the lead.** The evidence fixes are in (provenance on drafts, every
+   cited source checked, redirects handled). Next, apply the Space send policy
+   so drafts to senior contacts can be approved when the Space allows it.
 2. **Research depth (P3).** Wire search and browser into GTM runs, add CSV
    import and the first signals. This is the cheapest table-stakes gap.
 3. **Space settings and Home (P2).** ICP, offer and brand voice make drafts

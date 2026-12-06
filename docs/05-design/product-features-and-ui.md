@@ -201,7 +201,7 @@ Accounts
 Companies you have researched. Each account keeps its       [+ Research account]
 latest research brief and draft.
 
-Account          Status        Signals   Claims   Unknowns   Last run
+Account          Status        Sources   Claims   Unknowns   Last run
 beta.example     Researching       0        0         0      Dec 3, 8:00 AM
 acme.example     Completed         1        2         1      Dec 2, 9:30 AM
 gamma.example    Failed            0        0         0      Nov 28, 2:10 PM
@@ -210,11 +210,16 @@ gamma.example    Failed            0        0         0      Nov 28, 2:10 PM
 - One row per company domain, from the newest run for that domain. Selecting
   a row opens the account page. **Built.**
 - **Status** tags: Researching, Completed, Failed. **Built.**
-- **Signals** currently counts the brief's sources, because runs do not yet
-  carry a separate signal list. **Partial.**
+- **Sources** counts the sources the newest brief rests on. **Built.**
+  Buying signals are a separate, **Planned** feature (see the feature
+  overview).
 - States: loading skeleton, empty state ("No accounts yet"), error with
-  **Try again**, and automatic refresh every 3 seconds while a run is
-  researching. **Built.**
+  **Try again** and a short, readable reason (never a raw response body).
+  **Built.**
+- Refresh: every 3 seconds while a run is researching, otherwise every
+  15 seconds while GTM is open; paused while the window is hidden, and
+  immediately on returning to the window. A refresh never starts while the
+  previous one is still loading. **Built.**
 - Accounts are global, not per Space. **Planned:** scope to the active Space.
 - Planned: search and filter, sort by column, import from CSV or CRM, bulk
   research of a list.
@@ -229,15 +234,16 @@ gamma.example    Failed            0        0         0      Nov 28, 2:10 PM
 | Who to write to | Yes      | The persona, for example "Head of Revenue Operations"  |
 | Offer           | No       | What you want to say                                   |
 | Contact name    | Yes      |                                                        |
-| Contact title   | Yes      |                                                        |
-| Contact email   | Yes      |                                                        |
+| Contact title   | No       |                                                        |
+| Contact email   | No       |                                                        |
 | Seniority       | Yes      | Individual contributor, Manager, Director, VP, C-level |
 
 - The dialog states that the agent reads the company's public website, writes
   a cited brief and a draft, that the draft goes to Review, and that nothing is
   sent. **Built.**
-- The run uses the model already set up under **Settings → Models**. If there
-  is none, the dialog says to set one up there first. Cloud and subscription
+- The run uses the model already set up under **Settings → Models**: the one
+  marked **Set as default** when it is valid, otherwise the first valid one.
+  If there is none, the dialog says to set one up there first. Cloud and subscription
   models are not supported for GTM runs yet. **Partial.**
 - **Start research** returns immediately; the account appears as
   **Researching** and updates on its own. **Built.**

@@ -133,8 +133,9 @@ GTM research uses a model you have set up under **Settings → Models**.
 > [model capabilities](../model-capabilities.md) for how NorthGTM treats
 > different models.
 
-If you set up more than one model, GTM uses the first valid model in your list,
-which may not be the one marked **Set as default**.
+If you set up more than one model of your own, GTM uses the one marked **Set
+as default** when it is valid. Otherwise it uses the first valid one in the
+list.
 
 ## 6. Open GTM
 
@@ -157,7 +158,8 @@ If you have not researched anything yet, you see "No accounts yet".
 5. Select **Start research**.
 
 The dialog closes and the account appears with the status **Researching**. The
-list updates on its own every few seconds. A run usually takes one to a few
+list updates on its own every few seconds while the run is researching, and
+every 15 seconds otherwise. A run usually takes one to a few
 minutes, depending on your model.
 
 For details on every field, see

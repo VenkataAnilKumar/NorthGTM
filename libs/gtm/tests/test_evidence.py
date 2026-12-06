@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from northgtm_gtm import Claim, ResearchBrief
+from northgtm_gtm import Claim, ResearchBrief, SourceOrigin
 
 
 def test_unsupported_claims_are_reported(brief: ResearchBrief) -> None:
@@ -33,8 +33,8 @@ def test_brief_round_trips_through_json(brief: ResearchBrief) -> None:
 def test_restrict_to_opened_sources_drops_unopened_web_sources(brief) -> None:
     from northgtm_gtm import restrict_to_opened_sources
 
-    result = restrict_to_opened_sources(brief, [])
-    assert [s.id for s in result.sources] == ["s2"]  # CRM source is not web
+    result = restrict_to_opened_sources(brief, [], verified_origins=[SourceOrigin.CRM])
+    assert [s.id for s in result.sources] == ["s2"]  # the verified CRM source
     assert result.claim("c1").source_ids == []  # relied only on the unopened page
     assert result.claim("c2").source_ids == ["s2"]
     assert [c.id for c in result.unsupported_claims()] == ["c1", "c3"]
@@ -45,9 +45,63 @@ def test_restrict_keeps_opened_sources_with_url_normalization(brief) -> None:
     from northgtm_gtm import restrict_to_opened_sources
 
     result = restrict_to_opened_sources(
-        brief, ["HTTPS://Ledgerline.example/careers/#jobs"]
+        brief,
+        ["HTTPS://Ledgerline.example/careers/#jobs"],
+        verified_origins=[SourceOrigin.CRM],
     )
     assert result == brief
+
+
+@pytest.mark.parametrize(
+    "origin", [SourceOrigin.CRM, SourceOrigin.FILE, SourceOrigin.HUMAN]
+)
+def test_restrict_drops_non_web_sources_no_tool_can_verify(
+    brief: ResearchBrief, origin: SourceOrigin
+) -> None:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    only = brief.model_copy(
+        update={
+            "sources": [
+                s.model_copy(update={"origin": origin}) if s.id == "s2" else s
+                for s in brief.sources
+            ]
+        }
+    )
+    result = restrict_to_opened_sources(only, ["https://ledgerline.example/careers"])
+    assert [s.id for s in result.sources] == ["s1"]  # the opened web page stays
+    assert result.claim("c2").source_ids == ["s1"]  # still supported by s1
+    note = next(u for u in result.unknowns if u.topic == "source s2")
+    assert f"no tool can verify {origin.value} sources" in note.note
+    assert "claims relying only on it are unsupported" in note.note
+
+
+def test_claim_citing_only_a_non_web_source_becomes_unsupported(
+    brief: ResearchBrief,
+) -> None:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    crm_only = brief.model_copy(
+        update={
+            "claims": [
+                *brief.claims,
+                Claim(id="c4", text="Renewal is in March", source_ids=["s2"]),
+            ]
+        }
+    )
+    result = restrict_to_opened_sources(
+        crm_only, ["https://ledgerline.example/careers"]
+    )
+    assert "c4" in [c.id for c in result.unsupported_claims()]
+
+
+def test_verified_origins_never_trusts_web_sources(brief: ResearchBrief) -> None:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    result = restrict_to_opened_sources(
+        brief, [], verified_origins=[SourceOrigin.WEB, SourceOrigin.CRM]
+    )
+    assert "s1" not in [s.id for s in result.sources]
 
 
 def test_normalize_url() -> None:

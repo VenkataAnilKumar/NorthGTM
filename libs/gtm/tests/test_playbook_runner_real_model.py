@@ -70,6 +70,8 @@ async def test_real_model_draft_is_validated_or_fails_cleanly(
         contact=contact,
         now=NOW,
         run_id="real",
+        # The scripted research stands in for the fetch-backed research step.
+        capabilities=["web_fetch"],
     )
     print("REAL-MODEL RESULT:", result.model_dump_json(indent=1))
 

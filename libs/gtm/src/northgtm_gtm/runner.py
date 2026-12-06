@@ -11,18 +11,18 @@ step that failed; a failed run has no review item.
 import json
 import re
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from northgtm_engine import AgentRunner, AgentSpec, EngineError
+from northgtm_engine import AgentRunner, AgentSpec, EngineError, RunResult
 
 from .accounts import Contact
 from .evidence import Provenance, ResearchBrief
 from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
-from .playbooks import InputType, OutputKind, Playbook, PlaybookStep
+from .playbooks import Capability, InputType, OutputKind, Playbook, PlaybookStep
 from .review import ActionKind, ReviewItem
 
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -44,6 +44,10 @@ class PlaybookInputError(ValueError):
 
 class PlaybookConfigError(ValueError):
     """The playbook uses a step shape this runner does not support."""
+
+
+class MissingCapabilityError(PlaybookConfigError):
+    """The playbook requires capabilities the host does not provide."""
 
 
 class RunStatus(StrEnum):
@@ -87,6 +91,21 @@ def validate_inputs(playbook: Playbook, inputs: Mapping[str, str]) -> dict[str, 
     return clean
 
 
+def check_capabilities(
+    playbook: Playbook, provided: Collection[Capability | str]
+) -> None:
+    """Raise MissingCapabilityError unless the host provides every capability
+    the playbook declares in ``requires``."""
+    available = {Capability(item) for item in provided}
+    missing = [item.value for item in playbook.requires if item not in available]
+    if missing:
+        offered = ", ".join(sorted(item.value for item in available)) or "none"
+        raise MissingCapabilityError(
+            f"playbook {playbook.id!r} requires capabilities this host does not "
+            f"provide: {', '.join(missing)} (provided: {offered})"
+        )
+
+
 def render_instructions(step: PlaybookStep, inputs: Mapping[str, str]) -> str:
     return _PLACEHOLDER.sub(
         lambda match: inputs.get(match.group(1), _NOT_PROVIDED), step.instructions
@@ -106,8 +125,21 @@ def _step_kind(playbook: Playbook, step: PlaybookStep) -> OutputKind:
     return kind
 
 
-def _schema(model: type[BaseModel]) -> str:
-    return json.dumps(model.model_json_schema())
+def _schema(model: type[BaseModel], *, omit: tuple[str, ...] = ()) -> str:
+    """The JSON Schema the model must answer with, without system-owned
+    fields in ``omit`` (the runner sets those itself)."""
+    schema = model.model_json_schema()
+    for name in omit:
+        schema.get("properties", {}).pop(name, None)
+    defs = schema.get("$defs", {})
+    if omit and defs:
+        used = json.dumps(schema.get("properties", {}))
+        for key in list(defs):
+            if f'"#/$defs/{key}"' not in used:
+                del defs[key]
+        if not defs:
+            schema.pop("$defs")
+    return json.dumps(schema)
 
 
 def _research_prompt(inputs: Mapping[str, str], contact: Contact, now: datetime) -> str:
@@ -142,7 +174,7 @@ def _draft_prompt(
         "List the ids of the claims you used in claim_ids; use only claims "
         "that have sources.\n"
         "Return one JSON object matching this schema:\n"
-        f"{_schema(Draft)}"
+        f"{_schema(Draft, omit=('produced_by',))}"
     )
 
 
@@ -167,16 +199,22 @@ async def run_playbook(
     now: datetime,
     run_id: str | None = None,
     verify_brief: Callable[[ResearchBrief], ResearchBrief] | None = None,
+    capabilities: Collection[Capability | str] = (),
 ) -> PlaybookRun:
     """Run the playbook's research and draft steps and queue the result.
 
     ``verify_brief`` lets the host check the research against what its tools
     really did (for example ``restrict_to_opened_sources``) before drafting.
+    ``capabilities`` are what the host's runner really provides (for example
+    ``web_fetch`` when it registers the fetch tool); every capability in the
+    playbook's ``requires`` must be among them.
 
-    Raises PlaybookInputError / PlaybookConfigError before running anything
-    when the call itself is wrong. Engine failures return a failed run.
+    Raises PlaybookInputError / PlaybookConfigError (including
+    MissingCapabilityError) before running anything when the call itself is
+    wrong. Engine failures return a failed run.
     """
     clean = validate_inputs(playbook, inputs)
+    check_capabilities(playbook, capabilities)
     kinds = [_step_kind(playbook, step) for step in playbook.steps]
     if kinds != [OutputKind.RESEARCH_BRIEF, OutputKind.DRAFT]:
         raise PlaybookConfigError(
@@ -191,6 +229,17 @@ async def run_playbook(
         status=RunStatus.COMPLETED,
     )
     research_step, draft_step = playbook.steps
+
+    def provenance(result: RunResult) -> Provenance:
+        # Provenance is system-owned: record what actually ran, not what the
+        # model claimed. The agent's instructions come from this playbook
+        # version, so the playbook is the prompt's version.
+        return Provenance(
+            agent=result.agent,
+            agent_version=result.agent_version,
+            context_versions={"playbook": f"{playbook.id}@{playbook.version}"},
+            created_at=now,
+        )
 
     def spec(step: PlaybookStep) -> AgentSpec:
         return AgentSpec(
@@ -207,17 +256,7 @@ async def run_playbook(
         )
     except EngineError as error:
         return _failed(run, research_step.id, str(error))
-    # Provenance is system-owned: record what actually ran, not what the
-    # model claimed.
-    brief = research.output.model_copy(
-        update={
-            "produced_by": Provenance(
-                agent=research.agent,
-                agent_version=research.agent_version,
-                created_at=now,
-            )
-        }
-    )
+    brief = research.output.model_copy(update={"produced_by": provenance(research)})
     if brief.account_id != contact.account_id:
         return _failed(
             run,
@@ -252,8 +291,11 @@ async def run_playbook(
         )
     except EngineError as error:
         return _failed(run, draft_step.id, str(error))
-    # The draft id is system-owned so review items never collide.
-    draft = written.output.model_copy(update={"id": draft_id})
+    # The draft id and provenance are system-owned, so review items never
+    # collide and the model cannot claim another origin.
+    draft = written.output.model_copy(
+        update={"id": draft_id, "produced_by": provenance(written)}
+    )
     try:
         checks = check_draft(draft, brief, contact, policy)
     except ValueError as error:  # draft is about another account or contact

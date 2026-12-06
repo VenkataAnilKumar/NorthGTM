@@ -21,7 +21,8 @@ export interface AccountRow {
   latest: RunRecord;
   runCount: number;
   status: RunState;
-  signals: number;
+  /** Sources the newest brief rests on. */
+  sources: number;
   claims: number;
   unknowns: number;
   lastRunAt: string;
@@ -65,9 +66,7 @@ export function deriveAccounts(runs: RunRecord[]): AccountRow[] {
       latest,
       runCount: sorted.length,
       status: latest.state,
-      // The pipeline stores no separate signal list yet: each sourced fact
-      // the brief rests on counts as one signal.
-      signals: brief?.sources.length ?? 0,
+      sources: brief?.sources.length ?? 0,
       claims: brief?.claims.length ?? 0,
       unknowns: brief?.unknowns.length ?? 0,
       lastRunAt: latest.created_at,

@@ -32,6 +32,29 @@ export function humanizeCheckName(name: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+/** Translation keys for the checks the Brain runs, by check name. */
+const CHECK_LABEL_KEYS: Record<string, string> = {
+  claims_cited: 'layout.gtm-check-claims-cited',
+  no_banned_phrases: 'layout.gtm-check-no-banned-phrases',
+  merge_fields_filled: 'layout.gtm-check-merge-fields-filled',
+  recipient_not_human_owned: 'layout.gtm-check-recipient-not-human-owned',
+  length: 'layout.gtm-check-length',
+};
+
+/**
+ * The visible label of a check. Known checks are translated; a check the UI
+ * does not know yet falls back to its name in words.
+ */
+export function useCheckLabel() {
+  const { t } = useTranslation();
+  return (name: string): string => {
+    const key = Object.hasOwn(CHECK_LABEL_KEYS, name)
+      ? CHECK_LABEL_KEYS[name]
+      : null;
+    return key ? t(key) : humanizeCheckName(name);
+  };
+}
+
 export function useFormatTime() {
   const { i18n } = useTranslation();
   return (iso: string | null | undefined): string => {
@@ -67,6 +90,7 @@ export function RunStatusTag({ state }: { state: RunState }) {
 /** One row per check, passed or failed, so a reviewer sees the whole result. */
 export function CheckList({ checks }: { checks: CheckResult[] }) {
   const { t } = useTranslation();
+  const checkLabel = useCheckLabel();
   return (
     <ul
       aria-label={t('layout.gtm-checks-title')}
@@ -82,7 +106,7 @@ export function CheckList({ checks }: { checks: CheckResult[] }) {
           <div className="flex min-w-0 flex-1 flex-col gap-ds-4">
             <div className="flex flex-wrap items-center gap-ds-8">
               <DsText role="base" weight="medium" className="m-0">
-                {humanizeCheckName(check.name)}
+                {checkLabel(check.name)}
               </DsText>
               <Tag
                 size="xs"

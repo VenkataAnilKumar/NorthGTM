@@ -146,8 +146,9 @@ E for now.
 
 ## 6. Research tools: search API or browser
 
-**Context.** The playbook requires `browser` and `search`, but GTM runs can
-only fetch pages by URL. The platform already has an embedded browser for
+**Context.** GTM runs can only fetch pages by URL (capability `web_fetch`),
+and the playbook declares only that. A playbook that requires `browser` or
+`search` is refused until a tool provides them. The platform already has an embedded browser for
 Sessions. The principle is free and open-source frameworks only.
 
 **Options.**

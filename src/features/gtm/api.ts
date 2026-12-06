@@ -48,12 +48,133 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function messageOf(value: Record<string, unknown>): string {
-  for (const key of ['text', 'message', 'detail']) {
-    const candidate = value[key];
-    if (typeof candidate === 'string' && candidate) return candidate;
+const FALLBACK_MESSAGE = 'The request failed.';
+const MAX_MESSAGE_LENGTH = 300;
+const MAX_ISSUES_SHOWN = 3;
+
+/** Reason phrases for when a reply carries neither a message nor one. */
+const STATUS_TEXT: Record<number, string> = {
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  408: 'Request Timeout',
+  409: 'Conflict',
+  413: 'Content Too Large',
+  422: 'Unprocessable Content',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+  504: 'Gateway Timeout',
+};
+
+function shorten(text: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > MAX_MESSAGE_LENGTH
+    ? `${flat.slice(0, MAX_MESSAGE_LENGTH - 1).trimEnd()}…`
+    : flat;
+}
+
+/** One FastAPI / pydantic validation issue: `inputs.company_domain: Field required`. */
+function describeIssue(issue: unknown): string | null {
+  if (typeof issue === 'string') return textMessage(issue, 0);
+  if (!isRecord(issue)) return null;
+  const msg =
+    typeof issue.msg === 'string'
+      ? issue.msg
+      : typeof issue.message === 'string'
+        ? issue.message
+        : null;
+  if (!msg) return null;
+  const loc = Array.isArray(issue.loc)
+    ? issue.loc
+        // `body`, `query` and `path` say where FastAPI looked, not what is wrong.
+        .filter(
+          (part, index) =>
+            !(index === 0 && ['body', 'query', 'path'].includes(String(part)))
+        )
+        .map(String)
+        .join('.')
+    : '';
+  return loc ? `${loc}: ${msg}` : msg;
+}
+
+/** Text that is itself a JSON body is read as one; markup is never shown. */
+function textMessage(text: string, depth: number): string | null {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed === '[object Object]') return null;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      return bodyMessage(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return null;
+    }
   }
-  return 'The request was rejected.';
+  if (/<\/?[a-z][^>]*>/i.test(trimmed)) return null;
+  return trimmed;
+}
+
+/**
+ * A readable message from a Brain error body: `detail`, `message`, `text` or
+ * `error`, including FastAPI validation lists and the HTTP 200
+ * `{ code: 100, error: [...] }` envelope. Null when the body carries none.
+ */
+function bodyMessage(body: unknown, depth = 0): string | null {
+  if (depth > 4) return null;
+  if (typeof body === 'string') return textMessage(body, depth);
+  if (Array.isArray(body)) {
+    const issues = body
+      .map(describeIssue)
+      .filter((issue): issue is string => Boolean(issue));
+    return issues.length ? issues.slice(0, MAX_ISSUES_SHOWN).join('; ') : null;
+  }
+  if (!isRecord(body)) return null;
+  for (const key of ['detail', 'message', 'text', 'error', 'msg']) {
+    const found = bodyMessage(body[key], depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+function statusOf(error: unknown): number | null {
+  if (!isRecord(error)) return null;
+  if (typeof error.status === 'number') return error.status;
+  const response = error.response;
+  return isRecord(response) && typeof response.status === 'number'
+    ? response.status
+    : null;
+}
+
+/**
+ * A short, readable message for any failed GTM call. Never raw JSON or
+ * markup: falls back to the HTTP status and its reason phrase.
+ */
+export function gtmErrorMessage(error: unknown): string {
+  const response = isRecord(error) ? error.response : null;
+  const fromBody = isRecord(response) ? bodyMessage(response.data) : null;
+  if (fromBody) return shorten(fromBody);
+
+  // The HTTP client puts a non-JSON body, or its own summary, in the message.
+  const message =
+    error instanceof Error
+      ? textMessage(error.message, 0)
+      : typeof error === 'string'
+        ? textMessage(error, 0)
+        : null;
+  if (message && !/^HTTP \d{3}$/.test(message)) return shorten(message);
+
+  const status = statusOf(error);
+  if (status !== null) {
+    const statusText =
+      isRecord(response) &&
+      typeof response.statusText === 'string' &&
+      response.statusText
+        ? response.statusText
+        : (STATUS_TEXT[status] ?? '');
+    return `HTTP ${status} ${statusText}`.trim();
+  }
+  return FALLBACK_MESSAGE;
 }
 
 /**
@@ -65,31 +186,26 @@ function rejectEnvelope(data: unknown): void {
   if (isRecord(data) && typeof data.code === 'number' && data.code !== 0) {
     throw new GtmApiError(
       data.code === 100 ? 'validation' : 'request',
-      messageOf(data)
+      shorten(bodyMessage(data) ?? 'The request was rejected.')
     );
   }
 }
 
 function toApiError(error: unknown): GtmApiError {
   if (error instanceof GtmApiError) return error;
-  const status =
-    isRecord(error) && typeof error.status === 'number' ? error.status : null;
+  const status = statusOf(error);
   const response = isRecord(error) ? error.response : null;
   const data = isRecord(response) ? response.data : null;
   const detail = isRecord(data) ? data.detail : null;
   if (status === 409 && isRecord(detail)) {
-    return new GtmApiError('conflict', messageOf(detail), {
+    return new GtmApiError('conflict', gtmErrorMessage(error), {
       status,
       failedChecks: Array.isArray(detail.failed_checks)
         ? (detail.failed_checks as CheckResult[])
         : [],
     });
   }
-  const message =
-    error instanceof Error && error.message
-      ? error.message
-      : 'The request failed.';
-  return new GtmApiError('request', message, { status });
+  return new GtmApiError('request', gtmErrorMessage(error), { status });
 }
 
 async function call<T>(

@@ -7,6 +7,8 @@ import pytest
 
 from northgtm_engine import ScriptedRunner
 from northgtm_gtm import (
+    Capability,
+    MissingCapabilityError,
     PlaybookConfigError,
     PlaybookInputError,
     ReviewError,
@@ -27,6 +29,8 @@ PLAYBOOK = load_playbook(
     / "account-outreach.yaml"
 )
 INPUTS = {"company_domain": "ledgerline.example", "persona": "Head of RevOps"}
+# What a host that registers the fetch tool provides.
+PROVIDED = [Capability.WEB_FETCH]
 
 
 def scripted(brief, draft) -> ScriptedRunner:
@@ -37,6 +41,7 @@ def scripted(brief, draft) -> ScriptedRunner:
 
 
 async def run(runner, contact, policy, inputs=None, **kwargs):
+    kwargs.setdefault("capabilities", PROVIDED)
     return await run_playbook(
         PLAYBOOK,
         INPUTS if inputs is None else inputs,
@@ -66,6 +71,9 @@ async def test_happy_path_queues_a_pending_item_with_passing_checks(
     # Provenance records what actually ran.
     assert result.brief.produced_by.agent == "scout"
     assert result.brief.produced_by.created_at == NOW
+    assert result.brief.produced_by.context_versions == {
+        "playbook": "account-outreach@1"
+    }
     # The draft prompt carries the brief, but not model-claimed provenance.
     draft_prompt = runner.calls[1][1]
     assert "Six SDR roles opened this quarter" in draft_prompt
@@ -199,6 +207,7 @@ async def test_unsupported_playbook_shape_is_a_config_error(
             policy=policy,
             contact=contact,
             now=NOW,
+            capabilities=PROVIDED,
         )
 
 
@@ -245,3 +254,72 @@ async def test_verify_brief_hook_cannot_swap_the_account(
     assert result.failed_step == "research"
     assert "other" in (result.reason or "")
     assert result.review_item is None
+
+
+async def test_draft_records_provenance_like_the_brief(
+    brief, draft, contact, policy
+) -> None:
+    claimed = draft.model_copy(
+        update={
+            "produced_by": {
+                "agent": "someone-else",
+                "agent_version": "99",
+                "created_at": "2020-01-01T00:00:00Z",
+            }
+        }
+    )
+    result = await run(scripted(brief, claimed), contact, policy)
+
+    made = result.draft.produced_by
+    assert made is not None
+    assert made.agent == "outreach"  # the agent that really ran, not the claim
+    assert made.agent_version == str(PLAYBOOK.version)
+    assert made.context_versions == {"playbook": f"account-outreach@{PLAYBOOK.version}"}
+    assert made.created_at == NOW
+
+
+def test_draft_without_provenance_still_loads() -> None:
+    from northgtm_gtm import Draft
+
+    stored = {
+        "id": "r0:draft",
+        "account_id": "a",
+        "contact_id": "c",
+        "channel": "email",
+        "body": "Hello",
+        "claim_ids": ["c1"],
+    }
+    assert Draft.model_validate(stored).produced_by is None
+
+
+async def test_missing_capability_fails_fast_and_runs_nothing(
+    brief, draft, contact, policy
+) -> None:
+    assert PLAYBOOK.requires == [Capability.WEB_FETCH]
+    runner = scripted(brief, draft)
+    with pytest.raises(MissingCapabilityError, match="web_fetch") as caught:
+        await run(runner, contact, policy, capabilities=[])
+    assert "provided: none" in str(caught.value)
+    assert isinstance(caught.value, PlaybookConfigError)
+    assert runner.calls == []
+
+
+async def test_every_required_capability_must_be_provided(
+    brief, draft, contact, policy
+) -> None:
+    needs_more = PLAYBOOK.model_copy(
+        update={"requires": [Capability.WEB_FETCH, Capability.SEARCH]}
+    )
+    runner = scripted(brief, draft)
+    with pytest.raises(MissingCapabilityError, match="search") as caught:
+        await run_playbook(
+            needs_more,
+            INPUTS,
+            runner,
+            policy=policy,
+            contact=contact,
+            now=NOW,
+            capabilities=["web_fetch"],
+        )
+    assert "web_fetch" not in str(caught.value).split("(provided")[0]
+    assert runner.calls == []

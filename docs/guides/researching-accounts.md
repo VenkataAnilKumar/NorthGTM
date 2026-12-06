@@ -83,8 +83,8 @@ The **Accounts** table shows one row per company domain, from its newest run.
 
 The other columns:
 
-- **Signals:** the number of sources in the brief. A separate signals list is
-  **Planned**, so this is a source count for now (**Partial**).
+- **Sources:** the number of sources the newest brief rests on. Buying
+  signals (hiring, funding, launches) are **Planned**.
 - **Claims:** how many claims the brief makes.
 - **Unknowns:** how many things the agent could not establish.
 - **Last run:** when the newest run started.
@@ -96,8 +96,9 @@ Accounts are shared across the whole app, not tied to a Space yet
 
 - While any run is **Researching**, the Accounts table and Account page refresh
   every 3 seconds on their own. You don't need to reload.
-- When nothing is running, they stop refreshing. To load the latest data,
-  select **Back**, then open **GTM** again.
+- When nothing is running, they still refresh every 15 seconds while GTM is
+  open, and again as soon as you return to the NorthGTM window. Refreshing
+  pauses while the window is hidden or minimised.
 - If loading fails, you see "Couldn’t load accounts" with the reason. Select
   **Try again**.
 
@@ -169,4 +170,7 @@ If the run never starts, the dialog shows an error instead:
   aren’t available for GTM yet." Set up a model as described in
   [Getting started](./getting-started.md#5-set-up-a-model).
 - "Research didn’t start" with a reason, for example a missing required input
-  or an unknown model platform.
+  or an unknown model platform. The reason is a short message from the Brain,
+  such as "inputs.company_domain: Field required". When the Brain gives no
+  reason, you see the HTTP status instead, for example "HTTP 503 Service
+  Unavailable".

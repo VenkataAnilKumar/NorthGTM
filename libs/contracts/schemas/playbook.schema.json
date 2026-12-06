@@ -1,7 +1,9 @@
 {
   "$defs": {
     "Capability": {
+      "description": "What a host must provide for a playbook to run.\n\n``web_fetch`` is reading a public web page by URL with a GET request (the\n``fetch_url`` tool). ``browser`` is an interactive browser and ``search`` a\nweb search tool; neither is provided to GTM runs today.",
       "enum": [
+        "web_fetch",
         "browser",
         "search",
         "terminal",

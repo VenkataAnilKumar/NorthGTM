@@ -38,6 +38,11 @@ NOW = datetime(2026, 12, 4, tzinfo=UTC).isoformat()
 def page() -> Iterator[str]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
+            if self.path == "/jobs":  # an old link that now redirects
+                self.send_response(301)
+                self.send_header("Location", "/careers")
+                self.end_headers()
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
@@ -172,14 +177,21 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     [view] = [v for v in pending(brain) if v["run_id"] == run_id]
     assert all(c["passed"] for c in view["item"]["checks"])
     assert view["draft"]["body"].startswith("Saw you")
+    # The draft records which agent and playbook version wrote it.
+    assert view["draft"]["produced_by"]["agent"] == "outreach"
+    assert view["draft"]["produced_by"]["context_versions"] == {
+        "playbook": "account-outreach@1"
+    }
     item_id = view["item"]["id"]
 
-    # An approval needs a named reviewer.
-    blank = brain.client.post(
-        f"/gtm/review-items/{item_id}/approve", json={"reviewer": ""}
-    )
-    assert is_validation_error(blank), blank.text
-    assert blank.json().get("status") != "approved"
+    # An approval needs a named reviewer; only spaces is not a name.
+    for name in ("", "   "):
+        blank = brain.client.post(
+            f"/gtm/review-items/{item_id}/approve", json={"reviewer": name}
+        )
+        assert is_validation_error(blank), blank.text
+        assert blank.status_code != 409
+        assert blank.json().get("status") != "approved"
 
     approved = brain.client.post(
         f"/gtm/review-items/{item_id}/approve",
@@ -225,6 +237,12 @@ def test_source_that_was_never_opened_cannot_be_approved(
         f"/gtm/review-items/{item_id}/reject", json={"reviewer": "Ana"}
     )
     assert is_validation_error(no_reason), no_reason.text
+    blank_reason = brain.client.post(
+        f"/gtm/review-items/{item_id}/reject",
+        json={"reviewer": "Ana", "reason": "   "},
+    )
+    assert is_validation_error(blank_reason), blank_reason.text
+    assert blank_reason.status_code != 409
     rejected = brain.client.post(
         f"/gtm/review-items/{item_id}/reject",
         json={"reviewer": "Ana", "reason": "claim has no source"},
@@ -235,6 +253,27 @@ def test_source_that_was_never_opened_cannot_be_approved(
         f"/gtm/review-items/{item_id}/approve", json={"reviewer": "Ana"}
     )
     assert still.status_code == 409
+
+
+def test_claim_citing_a_url_that_redirected_is_kept(
+    brain: Brain, fake_model: FakeOpenAI, page: str
+):
+    # The model opens an old link that redirects, and cites the link it
+    # asked for, not the final page.
+    old_link = page.replace("/careers", "/jobs")
+    script(fake_model, old_link, open_page=old_link)
+    run_id = start_run(brain, fake_model)
+    run = wait_done(brain, run_id)
+
+    assert run["state"] == "completed", run
+    [view] = [v for v in pending(brain) if v["run_id"] == run_id]
+    assert [s["url"] for s in view["brief"]["sources"]] == [old_link]
+    assert all(c["passed"] for c in view["item"]["checks"]), view["item"]
+    approved = brain.client.post(
+        f"/gtm/review-items/{view['item']['id']}/approve",
+        json={"reviewer": "Ana"},
+    )
+    assert approved.status_code == 200, approved.text
 
 
 def test_unknown_playbook_and_bad_input_are_rejected_up_front(

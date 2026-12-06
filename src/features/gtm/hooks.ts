@@ -17,6 +17,7 @@ import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
   GtmApiError,
+  gtmErrorMessage,
   listReviewItems,
   listRuns,
   rejectReviewItem,
@@ -31,7 +32,10 @@ import {
   type RunRecord,
 } from './types';
 
+/** Accounts refresh this often while a run is researching. */
 export const RUN_POLL_INTERVAL_MS = 3000;
+/** And this often otherwise, so runs started elsewhere show up. */
+export const IDLE_POLL_INTERVAL_MS = 15000;
 export const REVIEW_POLL_INTERVAL_MS = 10000;
 
 interface Loadable<T> {
@@ -43,13 +47,18 @@ interface Loadable<T> {
 function asApiError(error: unknown): GtmApiError {
   return error instanceof GtmApiError
     ? error
-    : new GtmApiError(
-        'request',
-        error instanceof Error ? error.message : 'The request failed.'
-      );
+    : new GtmApiError('request', gtmErrorMessage(error));
 }
 
-/** Runs from the Brain, polled while any run is still working. */
+const pageVisible = () =>
+  typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+/**
+ * Runs from the Brain, polled while mounted: every few seconds while a run is
+ * working, more slowly otherwise. Polling pauses while the window is hidden
+ * and catches up when the window is shown or focused again. A poll never
+ * starts while the previous request is still open.
+ */
 export function useGtmRuns() {
   const [state, setState] = useState<Loadable<RunRecord[]>>({
     data: [],
@@ -60,10 +69,13 @@ export function useGtmRuns() {
   // Only the newest request may update the state: a slow, older response
   // arriving late must not overwrite a newer one.
   const latest = useRef(0);
+  // Requests still open; polls wait for them instead of piling up.
+  const inFlight = useRef(0);
 
   const refresh = useCallback(async () => {
     const request = ++latest.current;
     const current = () => alive.current && request === latest.current;
+    inFlight.current += 1;
     try {
       const data = await listRuns();
       if (current()) setState({ data, loading: false, error: null });
@@ -75,8 +87,15 @@ export function useGtmRuns() {
           error: asApiError(error),
         }));
       }
+    } finally {
+      inFlight.current -= 1;
     }
   }, []);
+
+  const poll = useCallback(() => {
+    if (!alive.current || inFlight.current > 0 || !pageVisible()) return;
+    void refresh();
+  }, [refresh]);
 
   useEffect(() => {
     alive.current = true;
@@ -87,11 +106,20 @@ export function useGtmRuns() {
   }, [refresh]);
 
   const anyRunning = state.data.some((run) => run.state === 'running');
+  const interval = anyRunning ? RUN_POLL_INTERVAL_MS : IDLE_POLL_INTERVAL_MS;
   useEffect(() => {
-    if (!anyRunning) return;
-    const timer = setInterval(() => void refresh(), RUN_POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [anyRunning, refresh]);
+    const timer = setInterval(poll, interval);
+    const onVisibilityChange = () => {
+      if (pageVisible()) poll();
+    };
+    window.addEventListener('focus', poll);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', poll);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [interval, poll]);
 
   const research = useCallback(
     async (form: ResearchAccountForm) => {

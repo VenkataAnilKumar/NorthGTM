@@ -51,7 +51,7 @@ describe('accounts', () => {
     expect(acme).toMatchObject({
       status: 'completed',
       runCount: 2,
-      signals: 1,
+      sources: 1,
       claims: 2,
       unknowns: 1,
       lastRunAt: '2026-12-02T00:00:00Z',

@@ -117,45 +117,60 @@ def normalize_url(url: str) -> str | None:
 
 
 def restrict_to_opened_sources(
-    brief: ResearchBrief, opened_urls: Collection[str]
+    brief: ResearchBrief,
+    opened_urls: Collection[str],
+    *,
+    verified_origins: Collection[SourceOrigin] = (),
 ) -> ResearchBrief:
-    """Drop web sources the research never opened, and the claims' reliance on them.
+    """Drop sources the research cannot show it read, and claims' reliance on them.
 
-    A model can cite a URL it never read. Given the URLs the tools really
-    fetched, remove every other web source from the brief and from claim
-    citations. A claim left with no source becomes unsupported, so a draft
-    that relies on it fails the ``claims_cited`` check. The removal is
-    recorded as an unknown, so the reviewer can see it happened.
+    A model can cite a URL it never read, or name a CRM record, file or person
+    no tool gave it. Given the URLs the tools really fetched:
+
+    - a ``web`` source is kept only if its URL is among ``opened_urls``;
+    - a source of any other origin is kept only if its origin is listed in
+      ``verified_origins``, meaning the host has its own verifier for it. No
+      such verifier exists for GTM runs yet, so by default every ``crm``,
+      ``file`` and ``human`` source is dropped.
+
+    Each dropped source is removed from the brief and from claim citations. A
+    claim left with no source becomes unsupported, so a draft that relies on
+    it fails the ``claims_cited`` check. Each removal is recorded as an
+    unknown, so the reviewer can see it happened.
     """
     opened = {n for n in (normalize_url(url) for url in opened_urls) if n}
-    unopened = {
-        source.id
-        for source in brief.sources
-        if source.origin is SourceOrigin.WEB
-        and (source.url is None or (normalize_url(source.url) or "") not in opened)
-    }
-    if not unopened:
+    trusted = set(verified_origins) - {SourceOrigin.WEB}
+    notes: dict[str, Unknown] = {}
+    for source in brief.sources:
+        if source.origin is SourceOrigin.WEB:
+            if source.url is not None and normalize_url(source.url) in opened:
+                continue
+            note = (
+                f"cited {source.url or 'a web source with no url'} but it was "
+                "not opened during research; claims relying only on it are "
+                "unsupported"
+            )
+        elif source.origin in trusted:
+            continue
+        else:
+            note = (
+                f"cited a {source.origin.value} source ({source.title}) but no "
+                f"tool can verify {source.origin.value} sources yet; claims "
+                "relying only on it are unsupported"
+            )
+        notes[source.id] = Unknown(topic=f"source {source.id}", note=note)
+    if not notes:
         return brief
-    kept_sources = [s for s in brief.sources if s.id not in unopened]
     claims = [
         claim.model_copy(
-            update={"source_ids": [i for i in claim.source_ids if i not in unopened]}
+            update={"source_ids": [i for i in claim.source_ids if i not in notes]}
         )
         for claim in brief.claims
     ]
-    notes = [
-        Unknown(
-            topic=f"source {source.id}",
-            note=f"cited {source.url or 'a web source with no url'} but it was "
-            "not opened during research; claims relying only on it are unsupported",
-        )
-        for source in brief.sources
-        if source.id in unopened
-    ]
     return brief.model_copy(
         update={
-            "sources": kept_sources,
+            "sources": [s for s in brief.sources if s.id not in notes],
             "claims": claims,
-            "unknowns": [*brief.unknowns, *notes],
+            "unknowns": [*brief.unknowns, *notes.values()],
         }
     )

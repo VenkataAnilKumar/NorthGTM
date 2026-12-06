@@ -20,6 +20,7 @@ vi.mock('@/api/http', () => http);
 import {
   approveReviewItem,
   GtmApiError,
+  gtmErrorMessage,
   listReviewItems,
   listRuns,
   rejectReviewItem,
@@ -111,5 +112,110 @@ describe('gtm api', () => {
       '/gtm/review-items/item-1/reject',
       { reviewer: 'Sam', reason: 'Too long' }
     );
+  });
+
+  it('reads the {code: 100, error: [...]} validation shape', async () => {
+    http.fetchPost.mockResolvedValue({
+      code: 100,
+      error: [
+        {
+          type: 'missing',
+          loc: ['body', 'inputs', 'company_domain'],
+          msg: 'Field required',
+          input: {},
+        },
+        {
+          type: 'string_too_short',
+          loc: ['body', 'contact', 'name'],
+          msg: 'String should have at least 1 character',
+        },
+      ],
+    });
+    const failure = await startRun(sampleRun().request).catch((e) => e);
+    expect(failure.kind).toBe('validation');
+    expect(failure.message).toBe(
+      'inputs.company_domain: Field required; contact.name: String should have at least 1 character'
+    );
+  });
+
+  it('reads the detail of an HTTP error with a JSON body', async () => {
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('{"detail":"unknown playbook \'x\'"}'), {
+        status: 404,
+        response: { status: 404, data: { detail: "unknown playbook 'x'" } },
+      })
+    );
+    await expect(startRun(sampleRun().request)).rejects.toMatchObject({
+      kind: 'request',
+      status: 404,
+      message: "unknown playbook 'x'",
+    });
+  });
+
+  it('reads a FastAPI 422 detail list', async () => {
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('[object Object]'), {
+        status: 422,
+        response: {
+          status: 422,
+          data: {
+            detail: [{ loc: ['body', 'reviewer'], msg: 'Field required' }],
+          },
+        },
+      })
+    );
+    await expect(approveReviewItem('i', '')).rejects.toMatchObject({
+      message: 'reviewer: Field required',
+    });
+  });
+
+  it('parses a JSON error body that arrived as the error message', async () => {
+    http.fetchGet.mockRejectedValue(
+      Object.assign(
+        new Error('{"code": 500, "message": "database is locked"}'),
+        {
+          status: 500,
+          response: { status: 500, statusText: 'Internal Server Error' },
+        }
+      )
+    );
+    await expect(listRuns()).rejects.toMatchObject({
+      message: 'database is locked',
+    });
+  });
+
+  it('falls back to the HTTP status text, never raw JSON or HTML', async () => {
+    http.fetchGet.mockRejectedValue(
+      Object.assign(new Error('<html><body>Bad gateway</body></html>'), {
+        status: 502,
+        response: { status: 502, statusText: 'Bad Gateway' },
+      })
+    );
+    await expect(listRuns()).rejects.toMatchObject({
+      message: 'HTTP 502 Bad Gateway',
+    });
+
+    http.fetchGet.mockRejectedValue(
+      Object.assign(new Error('{"unexpected": {"nested": true}}'), {
+        status: 503,
+        response: { status: 503, data: { unexpected: { nested: true } } },
+      })
+    );
+    await expect(listRuns()).rejects.toMatchObject({
+      message: 'HTTP 503 Service Unavailable',
+    });
+  });
+
+  it('shortens very long messages', () => {
+    const message = gtmErrorMessage(new Error('x'.repeat(1000)));
+    expect(message.length).toBeLessThanOrEqual(300);
+    expect(message.endsWith('…')).toBe(true);
+  });
+
+  it('keeps a plain error message as it is', () => {
+    expect(gtmErrorMessage(new Error('Brain is unreachable'))).toBe(
+      'Brain is unreachable'
+    );
+    expect(gtmErrorMessage(undefined)).toBe('The request failed.');
   });
 });

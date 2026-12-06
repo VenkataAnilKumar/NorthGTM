@@ -69,6 +69,8 @@ export interface Draft {
   subject: string | null;
   body: string;
   claim_ids: string[];
+  /** Set by the system for drafts written since provenance was added. */
+  produced_by?: Provenance | null;
 }
 
 export interface CheckResult {
@@ -186,6 +188,7 @@ export const WIRE_KEYS = {
     subject: true,
     body: true,
     claim_ids: true,
+    produced_by: true,
   }),
   CheckResult: keysOf<CheckResult>({ name: true, passed: true, detail: true }),
   ReviewItem: keysOf<ReviewItem>({

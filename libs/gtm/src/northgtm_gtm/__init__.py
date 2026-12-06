@@ -32,9 +32,11 @@ from .playbooks import (
     Playbook,
     PlaybookInput,
     PlaybookOutput,
+    PlaybookScan,
     PlaybookStep,
     load_playbook,
     load_playbooks,
+    scan_playbooks,
 )
 from .review import (
     ActionKind,
@@ -45,10 +47,12 @@ from .review import (
     reject,
 )
 from .runner import (
+    MissingCapabilityError,
     PlaybookConfigError,
     PlaybookInputError,
     PlaybookRun,
     RunStatus,
+    check_capabilities,
     run_playbook,
 )
 
@@ -63,6 +67,7 @@ __all__ = [
     "Draft",
     "FitScore",
     "InputType",
+    "MissingCapabilityError",
     "OutputKind",
     "Playbook",
     "PlaybookConfigError",
@@ -70,6 +75,7 @@ __all__ = [
     "PlaybookInputError",
     "PlaybookOutput",
     "PlaybookRun",
+    "PlaybookScan",
     "PlaybookStep",
     "Provenance",
     "normalize_url",
@@ -88,9 +94,11 @@ __all__ = [
     "Unknown",
     "all_passed",
     "approve",
+    "check_capabilities",
     "check_draft",
     "load_playbook",
     "load_playbooks",
     "reject",
     "run_playbook",
+    "scan_playbooks",
 ]

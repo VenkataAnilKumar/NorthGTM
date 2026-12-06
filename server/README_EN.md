@@ -53,6 +53,13 @@ docker-compose up --build -d
 
 - Database migrations are automatically run by Alembic on container startup
 - All environment variables defined in `.env` are passed to the Docker images
+- The PostgreSQL password defaults to `123456`. Set `POSTGRES_PASSWORD` in
+  `server/.env` or in your shell before the first `docker compose up` to use
+  your own; Compose passes it to the database and to the API and Celery
+  containers. URL-encode special characters. PostgreSQL applies it only when
+  the `server_postgres_data` volume is first created, so to change it later
+  run `ALTER USER postgres PASSWORD '...'` in the database (or recreate the
+  volume, which deletes the data)
 
 2. Start Frontend (Local Mode)
 
@@ -78,7 +85,11 @@ npm run dev
 ### Ports
 
 - API: Host `3001` → Container `5678`
-- PostgreSQL: Host `5432` → Container `5432`
+- PostgreSQL: Host `127.0.0.1:5432` → Container `5432`
+- Redis: Host `127.0.0.1:6379` → Container `6379`
+
+PostgreSQL and Redis are published on `127.0.0.1` only, so other machines on
+your network cannot reach them.
 
 ### Data Persistence
 
@@ -118,8 +129,8 @@ docker stop northgtm_api
 cd server
 uv run alembic upgrade head
 
-# Run locally (provide DB connection string)
-export database_url=postgresql://postgres:123456@localhost:5432/northgtm
+# Run locally (provide DB connection string; use your POSTGRES_PASSWORD if set)
+export database_url=postgresql://postgres:${POSTGRES_PASSWORD:-123456}@localhost:5432/northgtm
 uv run uvicorn main:api --reload --port 3001 --host 0.0.0.0
 ```
 

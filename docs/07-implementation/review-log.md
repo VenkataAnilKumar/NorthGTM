@@ -94,3 +94,45 @@ extracts and the existing market documents. Nothing was tested hands-on.
 - `libs/README.md` and `src/features/gtm/README.md` say TypeScript types are
   generated from contracts; they are hand-written and checked by a test.
 - `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.
+
+## 2026-12-06: GTM fixes from the review
+
+**Built.** Fixed findings 2, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15 and 16 from
+the [documentation pass](#2026-12-06-product-documentation-set), plus two
+label fixes:
+
+- **2:** `NORTHGTM_GTM_MAX_ITERATIONS` sets the GTM agent turn cap (default 20).
+- **5:** GTM uses the model marked as default in Settings → Models, or the
+  first valid one.
+- **6:** Accounts refresh every 15 seconds when idle, on window focus, and
+  every 3 seconds while a run is researching; no overlapping requests.
+- **7:** Brain errors are shown as short readable messages, never raw JSON.
+- **9:** `crm`, `file` and `human` sources are dropped and recorded as
+  unknowns until a tool can verify them.
+- **10:** The fetch tool records both the requested and the final URL after a
+  redirect; every hop still passes the address guard.
+- **11:** Drafts record `produced_by` provenance; the brief and draft both
+  record the playbook id and version.
+- **12:** Playbooks declare real capabilities (`web_fetch`); a run that needs a
+  missing capability is refused with 422 before anything is stored.
+- **13:** An invalid playbook file is skipped with a warning; starting it
+  returns 422.
+- **14:** The Accounts column is labelled "Sources" in all 11 languages.
+- **15:** A reviewer name or reason of only spaces is a validation error.
+- **16:** Postgres and Redis publish on `127.0.0.1` only; the Postgres password
+  comes from `POSTGRES_PASSWORD`.
+- **Labels:** draft checks have translated labels ("Recipient not
+  human-owned"); the playbook input `angle` is labelled "Offer"; the design doc
+  no longer marks contact title and email as required.
+
+**Checked.** Libs: 82 passed, 1 skipped; contract schemas up to date. Backend
+GTM unit and scripted end-to-end tests: 65 passed. Frontend GTM tests: 80
+passed. Type check, ESLint, import boundaries (backend, libs and frontend, no
+baseline growth), i18n parity, ruff, Prettier and `git diff --check` pass.
+
+**Not checked.** No run in the desktop app; light, dark and right-to-left
+layouts were not looked at (only text changed).
+
+**Still open.** Findings 1 (GTM in the web build), 3 and 4 (send policy from
+the Space; needs [open decision 1](open-decisions.md)) and 8 (app-wide
+validation responses) wait for a decision.

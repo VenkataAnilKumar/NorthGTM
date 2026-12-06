@@ -46,6 +46,14 @@ def site():
                 self.send_header("Location", "/careers")
                 self.end_headers()
                 return
+            if self.path == "/to-private":
+                self.send_response(302)
+                self.send_header(
+                    "Location",
+                    f"http://127.0.0.1:{self.server.server_port}/careers",
+                )
+                self.end_headers()
+                return
             if self.path == "/big":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/plain")
@@ -88,11 +96,86 @@ def test_fetch_returns_text_and_records_the_url(site):
     assert opened.urls == [f"{base}/careers"]
 
 
-def test_redirect_records_only_the_page_that_returned_content(site):
+def test_redirect_records_the_requested_and_the_final_url(site):
     base, _ = site
     opened = OpenedUrls()
     fetch(f"{base}/jump", opened)
-    assert opened.urls == [f"{base}/careers"]
+    assert opened.urls == [f"{base}/jump", f"{base}/careers"]
+
+
+def test_claim_citing_the_pre_redirect_url_is_kept(site):
+    from datetime import UTC, datetime
+
+    from northgtm_gtm import (
+        Claim,
+        Provenance,
+        ResearchBrief,
+        Source,
+        SourceOrigin,
+        restrict_to_opened_sources,
+    )
+
+    base, _ = site
+    opened = OpenedUrls()
+    fetch(f"{base}/jump", opened)
+    now = datetime(2026, 12, 4, tzinfo=UTC)
+    brief = ResearchBrief(
+        account_id="a",
+        sources=[
+            Source(
+                id="s1",
+                title="Jump",
+                origin=SourceOrigin.WEB,
+                url=f"{base}/jump/",  # normalized match
+                retrieved_at=now,
+            )
+        ],
+        claims=[Claim(id="c1", text="6 SDR roles", source_ids=["s1"])],
+        produced_by=Provenance(
+            agent="scout", agent_version="1", created_at=now
+        ),
+    )
+    assert restrict_to_opened_sources(brief, opened.urls) == brief
+
+
+def test_redirect_to_a_private_address_is_refused_and_records_nothing(
+    site, monkeypatch
+):
+    """Every hop is vetted: a public page redirecting to a private address
+    is refused, and neither URL counts as opened."""
+    base, _ = site
+    port = int(base.rsplit(":", 1)[1])
+    real = fetch_tool.socket.getaddrinfo
+
+    def fake_getaddrinfo(host, port_, *args, **kwargs):
+        # "public.example" stands in for a public host; it is served by the
+        # loopback fixture.
+        if host == "public.example":
+            return [(2, 1, 6, "", ("127.0.0.1", int(port_)))]
+        return real(host, port_, *args, **kwargs)
+
+    monkeypatch.setattr(fetch_tool.socket, "getaddrinfo", fake_getaddrinfo)
+    vetted = []
+    real_vet = fetch_tool.resolve_and_vet
+
+    def vet(url, *, allow_private=False):
+        vetted.append(url)
+        # The first hop (the public name) is allowed; the redirect target,
+        # a loopback literal, goes through the real check without the
+        # test-only private escape hatch.
+        if url.startswith("http://public.example"):
+            return real_vet(url, allow_private=True)
+        return real_vet(url, allow_private=False)
+
+    monkeypatch.setattr(fetch_tool, "resolve_and_vet", vet)
+
+    opened = OpenedUrls()
+    tool = build_fetch_tool(opened, allow_private=False)
+    result = tool.func(f"http://public.example:{port}/to-private")
+    assert "Refused" in result
+    assert opened.urls == []
+    assert vetted[0].startswith("http://public.example")
+    assert vetted[-1].startswith("http://127.0.0.1")
 
 
 def test_failures_do_not_record_anything(site):

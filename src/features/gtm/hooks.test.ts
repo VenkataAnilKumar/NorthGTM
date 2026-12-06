@@ -30,6 +30,7 @@ const model = vi.hoisted(() => ({ resolveModelSettings: vi.fn() }));
 vi.mock('./modelSettings', () => model);
 
 import {
+  IDLE_POLL_INTERVAL_MS,
   REVIEW_POLL_INTERVAL_MS,
   RUN_POLL_INTERVAL_MS,
   useGtmRuns,
@@ -41,7 +42,23 @@ beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   model.resolveModelSettings.mockReset();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  setVisibility('visible');
+});
+
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  });
+}
+
+async function flush(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
 
 describe('useGtmRuns', () => {
   it('loads runs and reports a load failure', async () => {
@@ -56,7 +73,7 @@ describe('useGtmRuns', () => {
     expect(result.current.data).toHaveLength(1);
   });
 
-  it('polls while a run is working and stops when it finishes', async () => {
+  it('polls fast while a run is working and slows down when it finishes', async () => {
     vi.useFakeTimers();
     api.listRuns
       .mockResolvedValueOnce([sampleRun({ state: 'running', result: null })])
@@ -77,6 +94,101 @@ describe('useGtmRuns', () => {
       await vi.advanceTimersByTimeAsync(RUN_POLL_INTERVAL_MS * 3);
     });
     expect(api.listRuns).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps refreshing accounts slowly when no run is working', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    renderHook(() => useGtmRuns());
+    await flush();
+    expect(api.listRuns).toHaveBeenCalledTimes(1);
+
+    await flush(IDLE_POLL_INTERVAL_MS - 1);
+    expect(api.listRuns).toHaveBeenCalledTimes(1);
+    await flush(1);
+    expect(api.listRuns).toHaveBeenCalledTimes(2);
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not poll while the window is hidden, and refreshes when shown', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    renderHook(() => useGtmRuns());
+    await flush();
+    setVisibility('hidden');
+    await flush(IDLE_POLL_INTERVAL_MS * 3);
+    expect(api.listRuns).toHaveBeenCalledTimes(1);
+
+    setVisibility('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await flush();
+    expect(api.listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes when the window regains focus', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    renderHook(() => useGtmRuns());
+    await flush();
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    await flush();
+    expect(api.listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it('never starts a poll while the previous request is still open', async () => {
+    vi.useFakeTimers();
+    let release: (value: unknown) => void = () => undefined;
+    api.listRuns
+      .mockResolvedValueOnce([sampleRun({ state: 'running', result: null })])
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (release = resolve))
+      )
+      .mockResolvedValue([sampleRun()]);
+    renderHook(() => useGtmRuns());
+    await flush();
+    await flush(RUN_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(2);
+
+    // The second request is still open: neither ticks nor focus add one.
+    await flush(RUN_POLL_INTERVAL_MS * 3);
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(api.listRuns).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      release([sampleRun({ state: 'running', result: null })]);
+    });
+    await flush(RUN_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops polling once unmounted', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    const { unmount } = renderHook(() => useGtmRuns());
+    await flush();
+    unmount();
+    await flush(IDLE_POLL_INTERVAL_MS * 2);
+    window.dispatchEvent(new Event('focus'));
+    expect(api.listRuns).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a readable message for a raw error body', async () => {
+    api.listRuns.mockRejectedValueOnce(
+      Object.assign(new Error('{"detail": "run store is locked"}'), {
+        status: 500,
+      })
+    );
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() =>
+      expect(result.current.error?.message).toBe('run store is locked')
+    );
   });
 
   it('starts a run with the configured model and the form inputs', async () => {

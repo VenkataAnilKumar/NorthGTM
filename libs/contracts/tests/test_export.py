@@ -33,3 +33,31 @@ def test_check_detects_drift_and_leftovers(tmp_path: Path) -> None:
 def test_check_mode_exit_code(capsys) -> None:
     assert main(["--check"]) == 0
     assert "up to date" in capsys.readouterr().out
+
+
+def test_draft_provenance_is_an_optional_additive_field() -> None:
+    """Drafts stored before provenance was recorded must still load."""
+    from northgtm_gtm import Draft
+
+    schema = json.loads(render(CONTRACTS["draft"]))
+    assert "produced_by" in schema["properties"]
+    assert "produced_by" not in schema["required"]
+    assert schema["$defs"]["Provenance"]["required"] == [
+        "agent",
+        "agent_version",
+        "created_at",
+    ]
+    old_row = {
+        "id": "r1:draft",
+        "account_id": "a",
+        "contact_id": "c",
+        "channel": "email",
+        "body": "Hi",
+        "claim_ids": ["c1"],
+    }
+    assert Draft.model_validate(old_row).produced_by is None
+
+
+def test_playbook_capabilities_include_web_fetch() -> None:
+    schema = json.loads(render(CONTRACTS["playbook"]))
+    assert "web_fetch" in schema["$defs"]["Capability"]["enum"]

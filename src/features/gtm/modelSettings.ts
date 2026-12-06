@@ -12,7 +12,10 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { proxyFetchGet } from '@/api/http';
+import {
+  fetchConfiguredProviders,
+  type ConfiguredProvider,
+} from '@/lib/configuredModels';
 import { buildAgentModelConfigFromProvider } from '@/lib/modelConfig';
 import { getProviderValid } from '@/lib/providerStatus';
 import type { ModelSettings } from './types';
@@ -26,20 +29,25 @@ export class NoModelConfiguredError extends Error {
 }
 
 /**
+ * The provider a GTM run uses: the one set as default under Settings → Models
+ * (`prefer`) when it is valid, otherwise the first valid one.
+ */
+export function pickProvider(
+  providers: ConfiguredProvider[]
+): ConfiguredProvider | undefined {
+  const valid = providers.filter((provider) => getProviderValid(provider));
+  return valid.find((provider) => provider.prefer === true) ?? valid[0];
+}
+
+/**
  * The model for a GTM run is the one the user already set up under Settings →
  * Models (own key or local). Cloud and subscription models are not offered to
  * the Brain's GTM endpoints yet.
  */
 export async function resolveModelSettings(): Promise<ModelSettings> {
-  const response = await proxyFetchGet('/api/v1/providers', { prefer: true });
-  const providers: unknown[] = Array.isArray(response)
-    ? response
-    : Array.isArray(response?.items)
-      ? response.items
-      : [];
-  const provider = providers.find((candidate) =>
-    getProviderValid(candidate as Parameters<typeof getProviderValid>[0])
-  );
+  // Every record, not only the default: a default that is not valid falls
+  // back to another configured provider.
+  const provider = pickProvider(await fetchConfiguredProviders());
   if (!provider) throw new NoModelConfiguredError();
   const config = buildAgentModelConfigFromProvider(
     provider as Parameters<typeof buildAgentModelConfigFromProvider>[0]

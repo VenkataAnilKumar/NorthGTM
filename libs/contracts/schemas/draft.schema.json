@@ -7,6 +7,38 @@
       ],
       "title": "Channel",
       "type": "string"
+    },
+    "Provenance": {
+      "description": "Which agent, at which version, with which context produced an output.",
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "context_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Context Versions",
+          "type": "object"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "created_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
     }
   },
   "properties": {
@@ -37,6 +69,18 @@
     "id": {
       "title": "Id",
       "type": "string"
+    },
+    "produced_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provenance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set by the playbook runner from what actually ran. Drafts stored before provenance was recorded have none."
     },
     "subject": {
       "anyOf": [

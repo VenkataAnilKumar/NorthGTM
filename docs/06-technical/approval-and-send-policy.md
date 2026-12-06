@@ -151,17 +151,20 @@ is written.
 
 `POST /gtm/review-items/{item_id}/approve` with `{"reviewer": "<name>"}`.
 
-| Condition                                        | Result                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Item not found                                   | HTTP 404, `{"detail": "review item not found"}`                                |
-| Item already approved or rejected                | HTTP 409, message `review item '<id>' is already approved` (or `rejected`)     |
-| `reviewer` missing, empty or over 200 characters | Request validation error (see [errors](./gtm-api-reference.md#errors))         |
-| `reviewer` is only whitespace                    | HTTP 409, message `an approval needs a named reviewer`                         |
-| Any check failed                                 | HTTP 409, message `checks failing: <names>`, with `failed_checks`              |
-| Otherwise                                        | HTTP 200, the item with `status` `approved`, `decided_by` and `decided_at` set |
+| Condition                                                         | Result                                                                         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Item not found                                                    | HTTP 404, `{"detail": "review item not found"}`                                |
+| Item already approved or rejected                                 | HTTP 409, message `review item '<id>' is already approved` (or `rejected`)     |
+| `reviewer` missing, empty, only whitespace or over 200 characters | Request validation error (see [errors](./gtm-api-reference.md#errors))         |
+| Any check failed                                                  | HTTP 409, message `checks failing: <names>`, with `failed_checks`              |
+| Otherwise                                                         | HTTP 200, the item with `status` `approved`, `decided_by` and `decided_at` set |
 
-The checks are tested in this order: already decided, reviewer name, failing
-checks. Every 409 body has this shape:
+The request body strips surrounding whitespace from `reviewer` (and
+`reason`) and then requires at least one character, so a name of only spaces
+never reaches the review rules. `approve()` and `reject()` in `libs/gtm` still
+refuse a blank name or reason (as a 409) for callers that skip the request
+model. The checks are tested in this order: already decided, reviewer name,
+failing checks. Every 409 body has this shape:
 
 ```json
 {
@@ -182,14 +185,12 @@ checks. Every 409 body has this shape:
 `POST /gtm/review-items/{item_id}/reject` with
 `{"reviewer": "<name>", "reason": "<why>"}`.
 
-| Condition                                                                                      | Result                                                                                   |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Item not found                                                                                 | HTTP 404                                                                                 |
-| Item already approved or rejected                                                              | HTTP 409                                                                                 |
-| `reviewer` or `reason` missing or empty; `reviewer` over 200 or `reason` over 2,000 characters | Request validation error                                                                 |
-| `reviewer` only whitespace                                                                     | HTTP 409, `a rejection needs a named reviewer`                                           |
-| `reason` only whitespace                                                                       | HTTP 409, `a rejection needs a reason, so the play can learn`                            |
-| Otherwise                                                                                      | HTTP 200, the item with `status` `rejected`, `decided_by`, `decided_at` and `reason` set |
+| Condition                                                                                                       | Result                                                                                   |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Item not found                                                                                                  | HTTP 404                                                                                 |
+| Item already approved or rejected                                                                               | HTTP 409                                                                                 |
+| `reviewer` or `reason` missing, empty or only whitespace; `reviewer` over 200 or `reason` over 2,000 characters | Request validation error                                                                 |
+| Otherwise                                                                                                       | HTTP 200, the item with `status` `rejected`, `decided_by`, `decided_at` and `reason` set |
 
 A draft with failing checks can be rejected. That is the only way to close
 it, because it cannot be approved and cannot be edited.
@@ -213,12 +214,12 @@ The reviewer is a typed name, not an authenticated identity.
 
 ## What "approved" means today
 
-| Approved means                                                           | Approved does not mean                                                                    |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| A named person accepted this draft at a recorded time                    | The draft was sent. Sending is not built                                                  |
-| Every draft check passed when the run finished                           | The checks were re-run at approval time. They are stored with the item and not recomputed |
-| Each cited claim had at least one opened web source, or a non-web source | A person verified the facts. The reviewer is expected to read the evidence                |
-| The decision is final and stored in `~/.northgtm/gtm.sqlite3`            | The draft was written to a CRM or a mailbox                                               |
+| Approved means                                                | Approved does not mean                                                                    |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A named person accepted this draft at a recorded time         | The draft was sent. Sending is not built                                                  |
+| Every draft check passed when the run finished                | The checks were re-run at approval time. They are stored with the item and not recomputed |
+| Each cited claim had at least one opened web source           | A person verified the facts. The reviewer is expected to read the evidence                |
+| The decision is final and stored in `~/.northgtm/gtm.sqlite3` | The draft was written to a CRM or a mailbox                                               |
 
 The UI states this on the account page and in Review: "Nothing is sent.
 Approving records your decision only; sending isn't connected yet."
@@ -233,6 +234,7 @@ whose checks failed.
 | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Each check passes and fails as described                                                                                  | `libs/gtm/tests/test_outreach.py`                                            |
 | Approve and reject rules, finality, named reviewer                                                                        | `libs/gtm/tests/test_review.py`                                              |
+| Whitespace-only reviewer or reason is a request validation error                                                          | `backend/tests/app/gtm/test_controller.py`                                   |
 | Only `human_approval` validates; failed runs create no item                                                               | `libs/gtm/tests/test_playbooks.py`, `libs/gtm/tests/test_playbook_runner.py` |
 | Atomic, final decisions in SQLite; failing items can be rejected but not approved                                         | `backend/tests/app/gtm/test_store.py`                                        |
 | End-to-end through the Brain: 409 on failing checks and second decisions, reject needs a reason, queue survives a restart | `backend/tests/e2e_scripted/test_gtm_review.py`                              |

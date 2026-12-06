@@ -28,6 +28,7 @@ from camel.types import ModelPlatformType
 from northgtm_engine import AgentSpec, EngineError, RunResult
 from northgtm_engine.camel_adapter import CamelRunner
 from northgtm_gtm import (
+    Capability,
     Contact,
     Playbook,
     PlaybookInputError,
@@ -37,10 +38,11 @@ from northgtm_gtm import (
     ReviewStatus,
     SendPolicy,
     approve,
-    load_playbooks,
+    check_capabilities,
     reject,
     restrict_to_opened_sources,
     run_playbook,
+    scan_playbooks,
 )
 from pydantic import BaseModel, Field
 
@@ -51,6 +53,39 @@ from app.gtm.store import GtmStore, ReviewItemRecord, RunRecord
 logger = logging.getLogger("gtm")
 
 FETCH_TOOL = "fetch_url"
+
+# What GTM runs in this Brain really provide: the read-only fetch tool. A
+# playbook that requires anything else is refused before it is stored.
+PROVIDED_CAPABILITIES: frozenset[Capability] = frozenset(
+    {Capability.WEB_FETCH}
+)
+
+MAX_ITERATIONS_ENV = "NORTHGTM_GTM_MAX_ITERATIONS"
+DEFAULT_MAX_ITERATIONS = 20
+
+
+def gtm_max_iterations() -> int:
+    """Cap on model calls per GTM agent turn.
+
+    Override with NORTHGTM_GTM_MAX_ITERATIONS (a positive integer). A missing
+    value uses the default; an invalid one uses it too, with a warning.
+    """
+    raw = str(env(MAX_ITERATIONS_ENV, "") or "").strip()
+    if not raw:
+        return DEFAULT_MAX_ITERATIONS
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 0
+    if value > 0:
+        return value
+    logger.warning(
+        "%s=%r is not a positive integer; using %d",
+        MAX_ITERATIONS_ENV,
+        raw,
+        DEFAULT_MAX_ITERATIONS,
+    )
+    return DEFAULT_MAX_ITERATIONS
 
 
 class ModelSettings(BaseModel):
@@ -72,6 +107,10 @@ class StartRunRequest(BaseModel):
 
 class UnknownPlaybookError(KeyError):
     pass
+
+
+class InvalidPlaybookError(ValueError):
+    """The playbook file exists but does not validate, so it cannot run."""
 
 
 def default_playbooks_dir() -> Path:
@@ -136,15 +175,28 @@ class GtmService:
             )
 
     # -- playbooks -----------------------------------------------------
-    def playbooks(self) -> list[Playbook]:
+    def _scan(self) -> tuple[list[Playbook], dict[str, str]]:
+        """Valid playbooks, and the reason each invalid file was skipped.
+        One bad file must not hide the others."""
         if not self._playbooks_dir.is_dir():
-            return []
-        return load_playbooks(self._playbooks_dir)
+            return [], {}
+        scan = scan_playbooks(self._playbooks_dir)
+        for reason in scan.invalid.values():
+            logger.warning("skipping invalid GTM playbook %s", reason)
+        return scan.playbooks, scan.invalid
+
+    def playbooks(self) -> list[Playbook]:
+        return self._scan()[0]
 
     def playbook(self, playbook_id: str) -> Playbook:
-        for item in self.playbooks():
+        playbooks, invalid = self._scan()
+        for item in playbooks:
             if item.id == playbook_id:
                 return item
+        if playbook_id in invalid:
+            raise InvalidPlaybookError(
+                f"playbook {playbook_id!r} is invalid: {invalid[playbook_id]}"
+            )
         raise UnknownPlaybookError(playbook_id)
 
     # -- runs ----------------------------------------------------------
@@ -170,6 +222,8 @@ class GtmService:
 
         playbook = self.playbook(request.playbook_id)
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
+        # MissingCapabilityError, before storing
+        check_capabilities(playbook, PROVIDED_CAPABILITIES)
         model = self._model_builder(
             request.model
         )  # ValueError, before storing
@@ -204,6 +258,7 @@ class GtmService:
             CamelRunner(
                 lambda _spec: model,
                 tools={FETCH_TOOL: build_fetch_tool(opened)},
+                max_iteration=gtm_max_iterations(),
             )
         )
         try:
@@ -218,6 +273,7 @@ class GtmService:
                 verify_brief=lambda brief: restrict_to_opened_sources(
                     brief, opened.urls
                 ),
+                capabilities=PROVIDED_CAPABILITIES,
             )
             await asyncio.to_thread(self.store.finish_run, run_id, result)
         except (PlaybookInputError, EngineError) as error:

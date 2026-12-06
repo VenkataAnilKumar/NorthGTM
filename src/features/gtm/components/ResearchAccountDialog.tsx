@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GtmApiError } from '../api';
+import { gtmErrorMessage } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import { NoModelConfiguredError } from '../modelSettings';
 import type { Seniority } from '../types';
@@ -104,10 +104,7 @@ export default function ResearchAccountDialog({
         caught instanceof NoModelConfiguredError
           ? t('layout.gtm-research-no-model')
           : t('layout.gtm-research-start-failed', {
-              message:
-                caught instanceof GtmApiError || caught instanceof Error
-                  ? caught.message
-                  : '',
+              message: gtmErrorMessage(caught),
             })
       );
     } finally {
