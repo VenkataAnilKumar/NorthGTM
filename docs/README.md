@@ -23,7 +23,7 @@ Product owner.
 | Need                         | Read                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Install and run a first task | [Getting started](guides/getting-started.md)                                                                  |
-| See what works today         | [Product catalogue](02-product/product-catalogue.md)                                                          |
+| See what works today         | [Product catalogue](02-product/product-catalogue.md), [feature map](02-product/feature-map.md)                |
 | Understand the product       | [Product overview](02-product/product-overview.md), [product definition](02-product/product-definition.md)    |
 | Learn the words              | [Glossary](04-specs/glossary.md), [terminology contract](product-terminology.md)                              |
 | See what's next              | [Roadmap](07-implementation/roadmap.md), [open decisions](07-implementation/open-decisions.md)                |
@@ -38,8 +38,10 @@ Product owner.
 | 02 Product        | [Product overview](02-product/product-overview.md)                          | Current      | What NorthGTM is, the GTM-first model and the roadmap at a glance.                              |
 | 02 Product        | [Product definition](02-product/product-definition.md)                      | Draft        | Vision, problem, personas, principles, first-release scope, metrics and risks.                  |
 | 02 Product        | [Product catalogue](02-product/product-catalogue.md)                        | Current      | Features by Built, Partial and Planned, and agent roles.                                        |
+| 02 Product        | [Feature map](02-product/feature-map.md)                                    | Current      | Every market GTM capability mapped to NorthGTM's status, code and plan.                         |
 | 03 Market         | [Competitive landscape](03-market/competitive-landscape.md)                 | Draft        | Sourced competitor profiles, comparison, where we win and lose, positioning to test.            |
 | 03 Market         | [Market assessment](03-market/market-assessment.md)                         | Draft        | Segment hypotheses, alternatives, risks and the discovery evidence plan.                        |
+| 03 Market         | [GTM capability taxonomy](03-market/gtm-capability-taxonomy.md)             | Reference    | 25 capability areas buyers expect, with vendor sources.                                         |
 | 04 Specs          | [PRD](04-specs/prd.md)                                                      | Draft        | Requirements (FR-n) with status and milestones.                                                 |
 | 04 Specs          | [User stories](04-specs/user-stories.md)                                    | Draft        | US-01 to US-38 with acceptance criteria, priority and status.                                   |
 | 04 Specs          | [User journeys](04-specs/user-journeys.md)                                  | Draft        | Four end-to-end journeys and their current gaps.                                                |

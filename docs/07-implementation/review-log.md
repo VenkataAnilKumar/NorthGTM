@@ -66,3 +66,31 @@ documentation pass.
   says "Offer"; the check label "Recipient not human owned" lacks the hyphen.
 - **Source headers:** read "@ NorthGTM.ai", which looks like a hosted domain.
   The license itself is [open decision 9](open-decisions.md).
+
+## 2026-12-06: feature map
+
+**Built.** Added the [feature map](../02-product/feature-map.md) and the
+[GTM capability taxonomy](../03-market/gtm-capability-taxonomy.md). The map
+covers 24 capability areas from vendor research against an inventory of the
+code (GTM layer, agent platform, desktop app, Brain and platform server).
+
+**Checked.** Code evidence was read from the repository. Market evidence is
+vendor claims: 11 vendor pages were read directly, the rest come from search
+extracts and the existing market documents. Nothing was tested hands-on.
+
+**New mismatches found.**
+
+- Search toolkit needs Google search keys, a Querit key or a cloud proxy; Exa
+  is listed in server settings but disabled in code.
+- GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name
+  `GITHUB_TOKEN`.
+- Sign-up (`/api/v1/register`) and one sign-in path (`/api/v1/login-by_stack`)
+  call endpoints that `server/` does not have.
+- Dispatch task API `/v1/tasks` returns 501.
+- Slack triggers, permission presets, Git checkpoints, run fork, memory pin and
+  consolidate, and Codex subscription sign-in exist but are not in the product
+  catalogue.
+- Settings → Channels and Settings → Extension are "Coming soon" placeholders.
+- `libs/README.md` and `src/features/gtm/README.md` say TypeScript types are
+  generated from contracts; they are hand-written and checked by a test.
+- `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.
