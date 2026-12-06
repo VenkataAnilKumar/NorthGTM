@@ -1,6 +1,6 @@
 # ADR 0001: Repository structure for scaling the repo and the product
 
-- **Status:** Accepted (phases 0 and 1 done; phase A next)
+- **Status:** Accepted (phases 0, 1 and A done; phase B next)
 - **Date:** 2026-12-02
 - **Deciders:** project owner
 - **Scope:** folder layout, package boundaries, tooling, and the migration order
@@ -171,15 +171,15 @@ the file-level numbers above are the ones the checks enforce.
 Each phase is shippable on its own; feature work continues throughout. No
 folder moves until the cycles are broken.
 
-| Phase    | Change                                                                                                                                                | Risk   |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0        | Committed lockfile; CI runs every suite (done)                                                                                                        | Low    |
-| 1        | New code in new places: `libs/gtm`, `libs/engine`, `libs/contracts`, `content/playbooks`, `src/features/gtm` (done; CAMEL adapter and wiring pending) | Low    |
-| A        | Boundary checks with a shrinking baseline; move the few misplaced files (no folder moves)                                                             | Low    |
-| B        | npm and uv workspaces; extract `shared`, `ui`, `i18n` once verified to sit outside the cycles; generate `api-client` and run-event types              | Medium |
-| C        | Break remaining cycles as features touch them; extract `libs/toolkits` once decoupled                                                                 | Medium |
-| D        | `git mv` `electron/`, `backend/`, `server/` into `apps/` and `services/` in one pull request; test desktop builds on all platforms                    | High   |
-| Separate | Split `run_journal/store.py`, `chatStore.ts`, `electron/main/index.ts`; consolidate release workflows; optional Python 3.12 move                      | Medium |
+| Phase    | Change                                                                                                                                                            | Risk   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0        | Committed lockfile; CI runs every suite (done)                                                                                                                    | Low    |
+| 1        | New code in new places: `libs/gtm`, `libs/engine`, `libs/contracts`, `content/playbooks`, `src/features/gtm` (done, including the CAMEL adapter and Brain wiring) | Low    |
+| A        | Boundary checks with a shrinking baseline; move the few misplaced files (no folder moves)                                                                         | Low    |
+| B        | npm and uv workspaces; extract `shared`, `ui`, `i18n` once verified to sit outside the cycles; generate `api-client` and run-event types                          | Medium |
+| C        | Break remaining cycles as features touch them; extract `libs/toolkits` once decoupled                                                                             | Medium |
+| D        | `git mv` `electron/`, `backend/`, `server/` into `apps/` and `services/` in one pull request; test desktop builds on all platforms                                | High   |
+| Separate | Split `run_journal/store.py`, `chatStore.ts`, `electron/main/index.ts`; consolidate release workflows; optional Python 3.12 move                                  | Medium |
 
 Ownership: add CODEOWNERS and Turborepo when there is a second team or builds
 get slow; write an ADR for each structural decision. `resources/example-skills`
@@ -208,8 +208,8 @@ moves to `content/skills` in phase D, since the desktop bundle references it by 
 
 ## Action items
 
-1. [ ] Phase A: add `import-linter` and the TypeScript boundary rule with baselines; wire into CI
-2. [ ] Move the misplaced task-lock and workforce files
-3. [ ] Write the CAMEL-backed `AgentRunner` in `libs/engine`
+1. [x] Phase A: add `import-linter` and the TypeScript boundary rule with baselines; wire into CI
+2. [x] Move the misplaced task-lock and workforce files
+3. [x] Write the CAMEL-backed `AgentRunner` in `libs/engine`
 4. [ ] Phase B: workspaces and `packages/ui`, `shared`, `i18n` extraction (verify they sit outside the cycles first)
 5. [ ] Re-measure file and import counts before phase D

@@ -20,10 +20,12 @@ Build, orchestrate, and automate Go-To-Market workflows with a custom multi-agen
 
 ### Key Capabilities
 
-- **Single-Agent & Multi-Agent Execution** — Run focused tasks with one agent or coordinate parallel workers across research, messaging, collateral, and analytics.
+- **Cited account research and outreach drafts** — A playbook researches an account from web pages it actually opens, writes a brief where every claim cites a source or is marked unknown, and drafts an email that must pass checks.
+- **Human approval** — Every draft waits in Review for a named person to approve or reject it. Sending is not built yet; nothing leaves the app.
+- **Single-Agent & Multi-Agent Sessions** — Run open-ended tasks with one agent or a workforce of parallel workers.
 - **Structured Hierarchy (`Space → Session → Task`)** — Organize campaigns, accounts, and territories with isolated secrets, Git integration, and exportable Workspace Bundles.
 - **Built-in Browser, Terminal & File Workspaces** — Live interactive webview browser, local PTY terminal, Monaco code viewer, and document previews.
-- **MCP, Skills & GTM Stack Connectors** — Connect CRM, email, chat, calendar, and custom Model Context Protocol (MCP) servers plus reusable playbooks.
+- **MCP and Skills** — Connect custom Model Context Protocol (MCP) servers and reusable skills in Sessions. CRM and mailbox connectors for GTM are planned.
 - **Signal Triggers & Automation** — Schedule recurring cron jobs or event-driven webhook automations backed by Celery + Redis.
 - **Model Agnostic & Local-First** — Use 20+ cloud LLM providers or run fully locally via Ollama, vLLM, LM Studio, llama.cpp, and SGLang.
 

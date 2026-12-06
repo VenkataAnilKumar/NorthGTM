@@ -34,16 +34,19 @@ stays available as a secondary tool.
   that rely on them cannot be approved.
 - **A person approves:** nothing is sent without a named reviewer; decisions
   are final and recorded.
-- **Local first:** data and credentials stay local; any model works,
-  including local models through Ollama.
-- **Real execution:** agents use a real browser, terminal, files and MCP
-  connectors, not only chat.
+- **Local first:** data and credentials stay local. GTM runs use your own
+  API key for a cloud model or a local model through Ollama.
+- **Open source:** built only on free and open-source frameworks.
+- **Real execution:** Session agents use a real browser, terminal, files and
+  MCP connectors. GTM runs today use a read-only page-fetch tool; search and
+  browser research are planned.
 
-Market position: data platforms (Clay, Apollo, ZoomInfo) leave writing to
-other tools; autonomous AI SDRs (11x, Artisan) send on their own; sales
-engagement suites (Outreach, Salesloft, HubSpot, Salesforce) add AI to
-sequencing. NorthGTM automates research and drafting with traceable evidence
-and keeps sending a human decision.
+Market position: data platforms (Clay, Apollo, ZoomInfo) now add AI research
+and writing on top of their contact data; autonomous AI SDRs (11x, Artisan)
+send on their own; sales engagement suites (Outreach, Salesloft, HubSpot,
+Salesforce) add AI to sequencing. NorthGTM automates research and drafting
+with a source for every claim, runs locally, and keeps sending a human
+decision. See the [competitive landscape](../03-market/competitive-landscape.md).
 
 ---
 
