@@ -1,230 +1,131 @@
-# NorthGTM: product requirements document (PRD)
+# NorthGTM product requirements
 
 Status: Draft · Updated: 2026-12-06
 
-| Field                    | Value                                                        |
-| :----------------------- | :----------------------------------------------------------- |
-| **Product**              | NorthGTM: local-first GTM agent platform                     |
-| **Status**               | Draft v1.1 (GTM-first)                                       |
-| **Target platforms**     | Desktop (Electron: Windows, macOS, Linux) and web            |
-| **License**              | Apache License 2.0 today; final licence is open decision 9   |
-| **Design contract**      | [`docs/design-system/design.md`](../design-system/design.md) |
-| **Terminology contract** | [`docs/product-terminology.md`](../product-terminology.md)   |
+Each screen is in [Screens and interactions](../05-design/product-features-and-ui.md),
+UI wording in the [terminology contract](../product-terminology.md), and
+order of work in the [roadmap](../07-implementation/roadmap.md). Status
+values: **Built** (on the development branch with tests, not released),
+**Partial**, **Planned**.
 
-Each requirement carries a status: **Built** (in the code on the development
-branch, with tests, not yet released), **Partial**, or **Planned**. Screens
-are in [product features and user interface](../05-design/product-features-and-ui.md);
-build order for the GTM-first UI is in the [UI build plan](../05-design/ui-build-plan.md).
+## Problem
 
----
+Researching an account and writing a personal first email takes hours, so
+teams either skip the research or send generic messages. AI writing tools cut
+the time but state facts nobody can check, and AI SDRs send on their own. One
+invented claim in a cold email costs credibility with the account. Teams also
+hesitate to put customer lists and credentials into a vendor's cloud.
 
-## 1. Vision and positioning
+## Target user
 
-NorthGTM is a local-first, model-agnostic GTM agent platform. Agents research
-accounts and draft outreach; every claim cites a source the agent actually
-opened; a named person approves every draft; and customer data, drafts and
-keys stay on the user's machine.
+The first segment is the one in the
+[positioning statement](../02-product/product-overview.md): founders and small
+B2B sales teams who research and write their own outreach
+([open decision 11](../07-implementation/open-decisions.md#11-first-target-segment)).
+Larger SDR teams need CRM, sending and team review first (Phases 5 to 7).
 
-The product is **GTM-first**: it opens on GTM work, a Space is a GTM
-workspace, and a Session is work on an account or a campaign. The underlying
-agent platform (open-ended Sessions, workforce, browser, terminal, connectors)
-stays available as a secondary tool.
+## Goals and non-goals
 
-### Why NorthGTM
+**Goals**
 
-- **Evidence first:** claims without an opened source are flagged, and drafts
-  that rely on them cannot be approved.
-- **A person approves:** nothing is sent without a named reviewer; decisions
-  are final and recorded.
-- **Local first:** data and credentials stay local. GTM runs use your own
-  API key for a cloud model or a local model through Ollama.
-- **Open source:** built only on free and open-source frameworks.
-- **Real execution:** Session agents use a real browser, terminal, files and
-  MCP connectors. GTM runs today use a read-only page-fetch tool; search and
-  browser research are planned.
+- An account researched and an approvable draft in Review in under
+  15 minutes from first launch.
+- Every claim in a draft cites a web page the agent opened during the run.
+- No draft is approved while a check fails, enforced in the Brain.
+- Account data, drafts, decisions and keys stay on the user's machine.
+- Any of 23 cloud providers with the user's own key, or a local model
+  (Ollama, vLLM, SGLang, LM Studio, llama.cpp).
 
-Market position: data platforms (Clay, Apollo, ZoomInfo) now add AI research
-and writing on top of their contact data; autonomous AI SDRs (11x, Artisan)
-send on their own; sales engagement suites (Outreach, Salesloft, HubSpot,
-Salesforce) add AI to sequencing. NorthGTM automates research and drafting
-with a source for every claim, runs locally, and keeps sending a human
-decision. See the [competitive landscape](../03-market/competitive-landscape.md).
+**Non-goals**
 
----
+- Autonomous sending. GTM runs never send; when sending ships (Phase 5) it
+  still needs an approved draft.
+- A contact database or resold data. Enrichment comes from providers the user
+  connects with their own key (Phase 6).
+- Models through a NorthGTM account, or a hosted NorthGTM service.
+- Team review queues and hosted sync.
 
-## 2. Personas and jobs to be done
+## Success metrics
 
-| Persona                   | Pain                                                   | Job with NorthGTM                                                         |
-| :------------------------ | :----------------------------------------------------- | :------------------------------------------------------------------------ |
-| **Founder / head of GTM** | Covers sales, marketing and ops with little headcount. | Research target accounts and approve drafts from one place.               |
-| **SDR / AE**              | Hours of account research and personalisation.         | Get a cited brief and a checked draft per account, then decide.           |
-| **Product marketer**      | Stale battlecards and scattered launch assets.         | Keep competitive research cited and current (planned playbooks).          |
-| **RevOps analyst**        | Manual exports and ad-hoc reporting.                   | Run pipeline digests and CRM clean-up in Sessions (planned Analyst role). |
+Metrics are computed from the local GTM store on the user's machine. How they
+are collected and shared is
+[open decision 12](../07-implementation/open-decisions.md#12-how-to-measure-success-in-a-local-first-product).
 
----
+| Metric                                                        | Definition                                               | Target                    | Status  |
+| ------------------------------------------------------------- | -------------------------------------------------------- | ------------------------- | ------- |
+| **North star:** approved drafts per active Space per week     | Review items approved in a week, per Space with activity | Baseline needed           | Planned |
+| Time to first draft in Review                                 | First launch to first review item                        | Under 15 min, local model | Planned |
+| Run success rate                                              | Runs that reach Review ÷ runs started                    | Baseline needed, by model | Planned |
+| Checks pass rate                                              | Drafts with every check passing ÷ drafts                 | Baseline needed, by model | Planned |
+| Approval rate                                                 | Approved ÷ decided review items                          | Baseline needed           | Planned |
+| Claim errors reported by reviewers (needs a feedback control) | Claims marked wrong per 100 approved drafts              | Trends down               | Planned |
 
-## 3. Information architecture
+## Personas
 
-The hierarchy from the [terminology contract](../product-terminology.md) is
-unchanged: `Space → Session → Task`. GTM-first changes what each layer is
-about, not its name or its backend contract.
+| Persona            | Job to be done                                                          | Served today                            |
+| ------------------ | ----------------------------------------------------------------------- | --------------------------------------- |
+| Founder            | Pick target accounts, get a cited brief and a draft, approve in minutes | Yes: research, Review                   |
+| SDR / BDR          | Start each account with research done and a checked draft               | Yes: research, Review                   |
+| AE                 | Prepare for a call with account context to question                     | Partly: account page (Sessions Phase 2) |
+| Reviewer / manager | See evidence and checks, then decide with their name on it              | Yes: Review (typed name)                |
+| RevOps / admin     | Set ICP, voice and send policy once per Space                           | No: Phase 2                             |
+| Product marketer   | Keep battlecards and launch assets cited and current                    | No: Phase 4                             |
 
-- **Home** — the start page: drafts waiting for review, research in
-  progress, recent accounts, and the next action. **Planned.**
-- **Space** — a GTM workspace with its ICP, offer, brand voice, send policy,
-  and CRM and mailbox connections, plus the existing files, memory, secrets
-  and automations. **Partial:** Spaces exist; GTM settings do not.
-- **Session** (backend `Project`) — work on one account or one campaign, or an
-  open-ended Session. Keeps the conversation timeline, Dev mode and
-  Information density. **Partial:** account and campaign framing is planned.
-- **Task** — one step an agent carries out. **Built.**
-- **Accounts, Review, Playbooks** — GTM views scoped to the active Space.
-  **Partial:** Accounts and Review are built but not yet scoped to a Space;
-  the Playbooks library is planned.
-- **Run** — one playbook execution; it ends with a draft in Review and never
-  sends. **Built.**
+## Requirements
 
----
+GTM runs in the desktop app only. In the web build `/gtm` returns 503.
 
-## 4. Functional requirements
+| ID    | Requirement                                                                                                                                                                                                                                    | Acceptance criteria                                                                                                                                                                                                                                                                                                                                                                       | Phase                     | Status  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------- |
+| FR-1  | Versioned YAML playbooks in `content/playbooks/`, run by `libs/gtm`. The runner supports one shape: a research step, then a draft step. Other shapes need a general step runner.                                                               | Met: playbooks found without a hard-coded list and validated; only `human_approval` send policy; one playbook ships (`account-outreach`, requires `web_fetch`); brief and draft record `produced_by` (agent, playbook id and version). Open: general step runner; UI reads `GET /gtm/playbooks` instead of a hard-coded id; provenance records model identity and Space settings version. | 1; runner and picker 4    | Partial |
+| FR-2  | Evidence rule and draft checks. A claim is **Supported** when it cites a web page the agent opened in the run; this doesn't prove the page says it. `crm`, `file` and `human` sources are dropped and recorded as unknowns.                    | Met: checks **Claims cited**, **No banned phrases**, **Merge fields filled**, **Recipient not human-owned**, **Length**; a failing check disables **Approve** and the Brain answers 409. Open: excerpt check or claim-accuracy audit.                                                                                                                                                     | 1                         | Partial |
+| FR-3  | Review queue with final decisions. The reviewer is a typed name, not an authenticated user.                                                                                                                                                    | Met: Pending, Approved, Rejected filters; approve with a name; reject with a reason; decisions final. Open: edit before approving, with checks re-run; reviewer from the signed-in user.                                                                                                                                                                                                  | 1; rest unscheduled       | Partial |
+| FR-4  | App opens on Home; GTM views first in navigation; Sessions one click away.                                                                                                                                                                     | A fresh start opens on Home; existing Session routes keep working.                                                                                                                                                                                                                                                                                                                        | 2                         | Planned |
+| FR-5  | Space as a GTM workspace: ICP, offer, brand voice and send policy per Space; runs, accounts and review items scoped to a Space. Today the UI sends an empty send policy, so VP and C-level contacts always fail **Recipient not human-owned**. | A banned phrase set in a Space blocks approval of a draft that uses it; two Spaces show different accounts and review items.                                                                                                                                                                                                                                                              | 2                         | Planned |
+| FR-6  | Account Sessions with Researcher and Writer presets; campaign Sessions; Analyst preset. Session identifiers (`Project`, `project_id`) are not renamed.                                                                                         | A Session started from an account page reopens from that page; presets create ordinary custom workers.                                                                                                                                                                                                                                                                                    | 2; campaigns 7; Analyst 8 | Planned |
+| FR-7  | GTM onboarding and empty states.                                                                                                                                                                                                               | A new user with Ollama running reaches a draft in Review without leaving onboarding and Home; every GTM view has an empty state in all 11 locales.                                                                                                                                                                                                                                        | 2                         | Planned |
+| FR-8  | Research tools. Built: GET-only page fetch that blocks private and loopback addresses on every redirect hop and records the requested and final URL; fetched pages aren't saved.                                                               | Open: search and browser for GTM runs, with unopened results not citable; buying signals recorded apart from claims; robots.txt rules and per-site rate limits.                                                                                                                                                                                                                           | Fetch 1; rest 3           | Partial |
+| FR-9  | Account import and connectors.                                                                                                                                                                                                                 | CSV import into the active Space with skipped rows explained (Phase 3); first CRM import and enrichment presets with secrets never logged (Phase 6).                                                                                                                                                                                                                                      | 3, 6                      | Planned |
+| FR-10 | Send approved drafts through a connected mailbox.                                                                                                                                                                                              | Only approved drafts with every check passing can be sent, enforced in the Brain; each send records approver, sender and time.                                                                                                                                                                                                                                                            | 5                         | Planned |
+| FR-11 | Scheduled and signal-driven playbook runs.                                                                                                                                                                                                     | Drafts from automations go to Review and can't send on their own.                                                                                                                                                                                                                                                                                                                         | 5                         | Planned |
+| FR-12 | Remove `camel-ai` from `server/`.                                                                                                                                                                                                              | The `SlackAuth` import in the trigger app handler is replaced with a Slack client; `server/pyproject.toml` has no `camel-ai`.                                                                                                                                                                                                                                                             | Unscheduled               | Planned |
+| FR-13 | Engine boundary. CAMEL-AI is the only agent framework; GTM library code reaches it only through `libs/engine` (`CamelRunner`).                                                                                                                 | Met: import contract keeps `camel` out of `libs/` except the adapter. Open: `backend/app/gtm/service.py` imports CAMEL to build the model; move model construction behind `libs/engine`.                                                                                                                                                                                                  | 1                         | Partial |
+| FR-14 | Compliance and sending safety, in place before any direct send.                                                                                                                                                                                | Suppression list checked before send; unsubscribe line and handling; sequence stops on reply; address verification; bounces recorded and suppressed; per-mailbox daily caps.                                                                                                                                                                                                              | 5                         | Planned |
+| FR-15 | Data retention and deletion for runs, briefs, drafts and decisions in the local GTM store.                                                                                                                                                     | A user can delete an account's runs and review items; a retention setting removes records older than a set age; deletions are recorded.                                                                                                                                                                                                                                                   | Unscheduled               | Planned |
+| FR-16 | GTM run cancel, timeout and concurrency. Today a GTM run can't be stopped; the only limit is `NORTHGTM_GTM_MAX_ITERATIONS` (default 20 turns). Stop, replay and resume apply to Sessions only.                                                 | Cancel from the account page; a per-run timeout ends the run as failed; a cap on concurrent runs; runs cut off by a restart are marked failed (Met).                                                                                                                                                                                                                                      | Unscheduled, before 7     | Partial |
+| FR-17 | Server-side query for Accounts and Review instead of the newest 200 items.                                                                                                                                                                     | Accounts and Review page, filter and sort on the server; older items stay reachable.                                                                                                                                                                                                                                                                                                      | Unscheduled               | Planned |
+| FR-18 | GTM in the web build.                                                                                                                                                                                                                          | `/gtm` authenticates in the web build instead of returning 503.                                                                                                                                                                                                                                                                                                                           | Unscheduled               | Planned |
 
-### P0: GTM core
+## Non-functional requirements
 
-#### FR-1: Playbooks — Partial
+| Area          | Requirement                                                                                                                     | Target                                 | Status  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------- |
+| Performance   | Run duration, start to Review, by model                                                                                         | Baseline needed; report p50 and p95    | Planned |
+| Performance   | Accounts and Review first render                                                                                                | Under 1 s with 200 items               | Planned |
+| Cost per run  | Input and output tokens per run stored with the run (the engine returns usage; the store drops it)                              | Shown per run; baseline by model       | Planned |
+| Reliability   | No run left in `running` after a Brain restart                                                                                  | 0                                      | Built   |
+| Reliability   | Runs that fail record the step and reason, and create no review item                                                            | 100%                                   | Built   |
+| Retention     | Local GTM records deletable by the user (FR-15)                                                                                 | Delete by account and by age           | Planned |
+| Accessibility | GTM screens meet WCAG 2.2 AA: keyboard order, focus, contrast, 200% zoom, screen-reader names                                   | 0 failures on Home, Accounts, Review   | Partial |
+| Right-to-left | Arabic is one of the 11 locales; layouts mirror under `dir="rtl"`                                                               | GTM screens pass in Arabic             | Planned |
+| Localisation  | Every visible string is a `react-i18next` key with parity across 11 locales                                                     | `npm run check:i18n` passes            | Built   |
+| Privacy       | No telemetry by default; GTM data in a local SQLite file; Brain, Postgres and Redis bound to 127.0.0.1; fetched pages not saved | No network call except model and fetch | Built   |
+| Security      | Model API keys stored in the local Postgres and never written to run records                                                    | Keys absent from `gtm.sqlite3`         | Built   |
+| Design system | UI follows [the design guideline](../design-system/design.md); `npm run check:design-tokens` passes                             | 0 violations                           | Built   |
 
-Playbooks are versioned YAML files in `content/playbooks/` run by the
-playbook runner (`libs/gtm`). The only allowed send policy is
-`human_approval`.
+## Agent-quality eval set
 
-| Playbook                            | Output                                          | Status  |
-| :---------------------------------- | :---------------------------------------------- | :------ |
-| Account research and outreach draft | Cited research brief, email draft in Review     | Built   |
-| Competitive battlecard              | Cited battlecard with objection handling        | Planned |
-| Outbound sequence                   | Multi-touch email and LinkedIn sequence         | Planned |
-| Launch kit                          | Positioning brief, announcement, enablement     | Planned |
-| Weekly pipeline digest              | Pipeline health report from a CSV or CRM export | Planned |
+Status: to define. Today one opt-in test runs the draft step against a real
+local model (Ollama, `qwen2.5:3b` by default) with a scripted research brief.
 
-**Acceptance criteria:**
+| Part               | Definition                                                                                                    | Status    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | --------- |
+| Fixtures           | A fixed set of account websites with known facts, and saved page snapshots so runs don't depend on live pages | To define |
+| Reference model    | One local model and size every release is measured against                                                    | To define |
+| Pass thresholds    | Run success rate, checks pass rate and claim accuracy per fixture, with a release gate                        | To define |
+| Unsupported claims | Drafts that cite an unopened source and pass **Claims cited**                                                 | 0         |
 
-- Every run records the agent and prompt version for each output. **Built.**
-- A failed step stops the run with the step and reason and creates no review
-  item. **Built.**
-- Playbooks are discovered from `content/playbooks/` without a hard-coded
-  list. **Built.**
+## Milestones
 
-#### FR-2: Evidence and draft checks — Built
-
-- Every claim cites at least one source the research tool opened during the
-  run; cited sources that were never opened are dropped and recorded as
-  unknowns.
-- Drafts are checked for: claims cited, banned phrases, merge fields filled,
-  recipient below the human-owned seniority, and word limit.
-- A draft that fails a check cannot be approved.
-
-#### FR-3: Review — Built
-
-- Pending, approved and rejected filters; approve with a reviewer name;
-  reject with a reason; decisions are final.
-- **Planned:** edit before approving; reviewer identity from the signed-in
-  user.
-
-#### FR-4: GTM-first Home and navigation — Planned
-
-- The app opens on Home; GTM views come first in navigation; Sessions remain
-  available. See [UI build plan, Part 1](../05-design/ui-build-plan.md#part-1-home).
-
-#### FR-5: Space as a GTM workspace — Planned
-
-- Per-Space ICP, offer, brand voice and send policy, applied to every run in
-  the Space.
-- Runs, accounts and review items are scoped to a Space.
-- See [UI build plan, Part 2](../05-design/ui-build-plan.md#part-2-space-as-a-gtm-workspace).
-
-**Acceptance criteria:** a banned phrase set in a Space blocks approval of a
-draft that uses it; two Spaces show different accounts and review items.
-
-#### FR-6: Account and campaign Sessions with agent roles — Planned
-
-- Start or continue a Session from an account or campaign; the Session shows
-  what it is about and which roles worked in it.
-- Researcher, Writer and Analyst as worker presets in the existing **Add
-  worker** dialog.
-- Session identifiers (`Project`, `project_id`) are not renamed or aliased.
-- See [UI build plan, Part 3](../05-design/ui-build-plan.md#part-3-sessions-with-gtm-framing-and-agent-roles).
-
-#### FR-7: GTM onboarding and empty states — Planned
-
-- First run ends with a model, a GTM Space and a first account researched.
-- Every GTM view has an empty state with one next action, localised in all
-  UI languages.
-- See [UI build plan, Part 4](../05-design/ui-build-plan.md#part-4-onboarding-and-empty-states).
-
-### P1: Research depth and GTM stack
-
-#### FR-8: Research tools — Partial
-
-- Read-only web page fetch with source recording. **Built.**
-- Search and browser tools for GTM runs. **Planned.**
-- Buying signals (hiring, funding, launches). **Planned.**
-
-#### FR-9: Connectors for CRM, mailbox and enrichment — Planned
-
-- Set up through the existing connectors (MCP); secrets stay in encrypted
-  per-Space storage and are never logged.
-- Import accounts from CSV or a CRM.
-- Failed authentication shows a clear recovery step.
-
-#### FR-10: Sending — Planned
-
-- Send approved drafts through a connected mailbox. Never without an
-  approval, and never for a draft whose checks failed.
-
-#### FR-11: Signal-driven and scheduled runs — Planned
-
-- Automations start playbook runs (for example a new signup, or a weekly
-  digest). Their drafts go to Review like any other run.
-
-### P2: Platform
-
-#### FR-12: Remove `camel-ai` from `server/` — Planned
-
-- Replace the single `SlackAuth` import in
-  `server/app/domains/trigger/service/app_handler_service.py` with a direct
-  Slack client, and remove `camel-ai` from `server/pyproject.toml`.
-
-#### FR-13: Engine boundary — Built
-
-CAMEL stays the agent framework for the local runtime. GTM code depends only
-on `northgtm_engine` (`AgentRunner`, `AgentSpec`, typed results) with a
-CAMEL-backed adapter, so another framework can be added later without
-rewriting GTM code. An import contract keeps `camel` out of every library
-module except the adapter.
-
----
-
-## 5. Non-functional requirements
-
-| Category                 | Requirement                                                                                                                                                                       |
-| :----------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Privacy and security** | Local-first by default; encrypted per-Space secrets; tool and file permission policies; the research fetch tool is read-only and refuses private and internal addresses.          |
-| **Human control**        | No code path sends without an approved review item; approval is blocked while any check fails.                                                                                    |
-| **Design system**        | Follow [`docs/design-system/design.md`](../design-system/design.md): reuse `src/components/ui`, semantic `ds-*` tokens, `DsIcon`, light and dark themes, keyboard use, 200% zoom. |
-| **Terminology**          | Follow [`docs/product-terminology.md`](../product-terminology.md): visible copy uses Space, Session, Task; backend contracts keep `Project` and `project_id`.                     |
-| **Quality gates**        | `npm run type-check`, `npm run check:design-tokens`, `npm run check:i18n`, `npm run check:boundaries`, `npm run build:web`, and the backend and library test suites.              |
-| **Internationalisation** | All visible strings use `react-i18next` keys with parity across the 11 locales.                                                                                                   |
-
----
-
-## 6. Milestones
-
-| Milestone          | Scope                                                                          | Done when                                                                            | Status  |
-| :----------------- | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------ |
-| **Base platform**  | Rebranded desktop and web baseline, boundary checks, scripted end-to-end tests | All checks and suites pass in CI                                                     | Partial |
-| **GTM core**       | FR-1 (one playbook), FR-2, FR-3, FR-8 (fetch), FR-13                           | A local model researches an account and the draft reaches Review with checks         | Built   |
-| **GTM-first UI**   | FR-4 to FR-7                                                                   | A new user reaches a reviewed draft from first launch; Spaces carry GTM settings     | Planned |
-| **Research depth** | FR-8 (search, browser, signals), FR-9 (import)                                 | Research uses search and browser and shows signals                                   | Planned |
-| **More playbooks** | FR-1 remaining playbooks                                                       | Each playbook runs end to end with a local model                                     | Planned |
-| **Sending**        | FR-10, FR-11                                                                   | An approved draft is sent through a connected mailbox; an unapproved draft cannot be | Planned |
-
-The base platform milestone is Partial because desktop packaging of the GTM
-libraries and a CI run on the branch are not yet verified.
+Phases, scope and exit criteria are in the
+[roadmap](../07-implementation/roadmap.md).

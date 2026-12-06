@@ -1,210 +1,222 @@
 # NorthGTM roadmap
 
-Status: Draft · Updated: 2026-12-06
+Status: Plan · Updated: 2026-12-06
 
-This document orders NorthGTM's work into phases, each with its status, scope
-and exit criteria. Product phases come from the
-[PRD milestones](../04-specs/prd.md#6-milestones), the
-[product overview roadmap](../02-product/product-overview.md#roadmap) and the
-[UI build plan](../05-design/ui-build-plan.md). Repository structure phases
-come from [ADR 0001](../architecture/0001-repository-structure.md). No dates
-are given because none are documented.
+The order of work. Requirements are in the [PRD](../04-specs/prd.md);
+decisions that block a phase are in [open decisions](./open-decisions.md).
+No dates are set. Nothing has been released.
 
-Status: **Built** (on the development branch, with tests, not released),
-**In progress**, **Partial**, **Planned**. Nothing has been released yet.
+| Phase | Name                          | Status                               |
+| ----- | ----------------------------- | ------------------------------------ |
+| 0     | Base platform                 | Partial                              |
+| 1     | GTM core                      | Built, unreleased                    |
+| 2     | GTM-first UI (first release)  | Next                                 |
+| 3     | Research depth                | Planned                              |
+| 4     | More playbooks                | Planned                              |
+| 5     | Sending and automations       | Planned                              |
+| 6     | CRM and enrichment connectors | Planned                              |
+| 7     | Campaigns                     | Planned                              |
+| 8     | Analyst role                  | Planned                              |
+| —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
-## Overview
+## Phase 0: Base platform
 
-| Phase | Name                          | Status         | PRD                                         |
-| ----- | ----------------------------- | -------------- | ------------------------------------------- |
-| 0     | Base platform                 | Partial        | Base platform                               |
-| 1     | GTM core                      | Built          | FR-1 (one), FR-2, FR-3, FR-8 (fetch), FR-13 |
-| 2     | GTM-first UI (first release)  | Planned — next | FR-4 to FR-7                                |
-| 3     | Research depth                | Planned        | FR-8, FR-9 (CSV import)                     |
-| 4     | More playbooks                | Planned        | FR-1                                        |
-| 5     | Sending and automations       | Planned        | FR-10, FR-11                                |
-| 6     | CRM and enrichment connectors | Planned        | FR-9                                        |
-| 7     | Campaigns                     | Planned        | FR-6 (campaigns)                            |
-| 8     | Analyst role                  | Planned        | FR-1 (pipeline digest), FR-6 (preset)       |
+**Goal:** a desktop and web baseline that builds, tests and packages on every
+OS. **Status:** Partial.
 
-Phases 0 to 5 follow the order in the PRD and product overview. Phases 6 to 8
-split out work the PRD groups elsewhere, so that each can ship and be measured
-on its own; see [sequencing notes](#sequencing-notes). The structure track
-(ADR phases A to D) runs alongside.
+- Desktop app (Windows, macOS, Linux) and web build; Spaces, Sessions, Tasks;
+  connectors; automations; 11 UI languages.
+- Boundary checks; CI runs every suite.
+- Desktop packaging of the GTM libraries.
 
-## Phase 0: Base platform — Partial
+**Exit criteria**
 
-**Scope.** Rebranded desktop and web baseline, boundary checks, scripted
-end-to-end tests, desktop packaging of the GTM libraries.
+- Every check and suite passes in CI on the development branch.
+- A packaged desktop build on each of the 3 OSes starts the Brain and runs
+  `account-outreach` end to end
+  ([decision 10](./open-decisions.md#10-desktop-packaging-approach)).
 
-**Built.** Desktop (Windows, macOS, Linux) and web; Spaces, Sessions and
-Tasks; single and multi-agent; models including local; connectors (MCP);
-automations; 11 UI languages; CI runs every suite.
+## Phase 1: GTM core
 
-**Exit criteria.**
+**Goal:** research one account and get an approvable, cited draft. **Status:**
+Built, unreleased.
 
-- [ ] All checks and suites pass in CI on the development branch.
-- [ ] A packaged desktop build on each OS starts the Brain and runs the GTM
-      playbook end to end
-      ([open decision 10](./open-decisions.md#10-desktop-packaging-approach)).
+- `account-outreach` playbook on a fixed research → draft runner.
+- Cited brief with unknowns; five draft checks; Review with approve and reject.
+- Accounts and the account page; GET-only page fetch.
+- Engine boundary through `libs/engine`.
 
-## Phase 1: GTM core — Built
+**Exit criteria (met)**
 
-**Scope.** One playbook (account research and outreach draft), cited briefs
-with unknowns, draft checks, Review with approve and reject, Accounts and the
-account page, read-only page fetch, engine boundary (`AgentRunner`).
+- A local model researches an account and the draft reaches Review with
+  checks.
+- A draft with a failing check can't be approved, in the UI or the Brain.
+- `libs/` code reaches CAMEL only through `libs/engine`.
 
-**Exit criteria (met).**
+## Phase 2: GTM-first UI (first release)
 
-- [x] A local model researches an account and the draft reaches Review with
-      checks.
-- [x] A draft with a failing check cannot be approved, in the UI and the
-      Brain.
-- [x] GTM code reaches the agent framework only through `libs/engine`.
+**Goal:** a new user reaches a reviewed draft from first launch, in a Space
+with GTM settings. **Status:** Next. Built in four parts from the
+[UI build plan](../05-design/ui-build-plan.md); each part ships on its own.
 
-**Known limits carried forward.** Fetch by URL only; runs not tied to a Space;
-sending not connected; platform-provided cloud models not offered to GTM runs.
+- Part 1: Home; app opens on Home; pending Review count in the sidebar.
+  Blocked by [decision 3](./open-decisions.md#3-does-everyone-land-on-home-or-only-with-a-gtm-space).
+- Part 2: Space GTM settings (ICP, offer, brand voice, send policy); runs,
+  accounts and review items scoped to a Space. Blocked by
+  [decisions 1](./open-decisions.md#1-where-space-gtm-settings-live) and
+  [2](./open-decisions.md#2-runs-created-before-space-settings).
+- Part 3: account Sessions; Researcher and Writer presets.
+- Part 4: GTM onboarding and empty states. Copy depends on
+  [decision 11](./open-decisions.md#11-first-target-segment).
 
-## Phase 2: GTM-first UI — Planned (next)
+**Exit criteria**
 
-This phase is the first release. It is the four parts of the
-[UI build plan](../05-design/ui-build-plan.md), built in order; each part
-ships on its own.
+- A fresh start opens on Home.
+- A banned phrase set in a Space blocks approval of a draft that uses it; two
+  Spaces show different accounts and review items.
+- A Session started from an account page reopens from the same page.
+- A new user with Ollama running reaches a draft in Review in under 15 minutes
+  without leaving onboarding and Home.
+- Every part passes the UI build plan's checks in light and dark themes, at
+  200% zoom and by keyboard.
+- Phase 0 exit criteria met.
 
-| Part | Scope                                                 | Blocking decisions                                                                                                      |
-| ---- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 1    | Home; app opens on Home; sidebar pending count        | [3](./open-decisions.md#3-does-everyone-land-on-home-or-only-with-a-gtm-space)                                          |
-| 2    | Space as a GTM workspace; data scoped to a Space      | [1](./open-decisions.md#1-where-space-gtm-settings-live), [2](./open-decisions.md#2-runs-created-before-space-settings) |
-| 3    | Account Sessions; Researcher, Writer, Analyst presets | [4](./open-decisions.md#4-what-a-campaign-is) (campaign part only)                                                      |
-| 4    | GTM onboarding and empty states                       | [11](./open-decisions.md#11-first-target-segment) (copy)                                                                |
+## Phase 3: Research depth
 
-**Exit criteria.**
-
-- [ ] A fresh start opens on Home (Part 1).
-- [ ] A banned phrase set in a Space blocks approval of a draft that uses it;
-      two Spaces show different accounts and review items (Part 2).
-- [ ] From an account page the user starts a Session, closes it, and reopens
-      it from the same page; the Researcher preset creates a working worker
-      (Part 3).
-- [ ] A new user with Ollama running reaches a draft in Review from first
-      launch without leaving onboarding and Home (Part 4).
-- [ ] Every part passes the UI build plan's validation commands; light, dark,
-      200% zoom and keyboard order verified.
-- [ ] Phase 0 exit criteria met, so the release can be packaged.
-
-## Phase 3: Research depth — Planned
-
-**Scope.** Search and browser tools for GTM runs; buying signals; CSV import
-of accounts.
-
-**Blocking decisions.** [6](./open-decisions.md#6-research-tools-search-api-or-browser),
+**Goal:** briefs built from search and browsing, not one fetched URL.
+**Status:** Planned. Blocked by
+[decisions 6](./open-decisions.md#6-research-tools-search-api-or-browser) and
 [7](./open-decisions.md#7-data-providers-and-enrichment).
 
-**Exit criteria.**
+- Search and browser tools for GTM runs.
+- Buying signals recorded apart from claims.
+- Robots.txt rules and per-site rate limits for every fetch.
+- CSV import of accounts.
 
-- [ ] The playbook's `browser` and `search` requirements are met.
-- [ ] Every page opened by search or the browser is recorded as a source;
-      unopened results cannot be cited.
-- [ ] Runs record signals separately; the Signals column counts signals.
-- [ ] A CSV of domains imports into the active Space with skipped rows
-      explained.
+**Exit criteria**
 
-## Phase 4: More playbooks — Planned
+- A playbook that requires `search` or `browser` runs; every page opened is a
+  source and unopened results can't be cited.
+- Every fetch obeys robots.txt and a per-site rate limit, with tests.
+- A CSV of domains imports into the active Space with every skipped row
+  explained.
 
-**Scope.** Competitive battlecard, outbound sequence (multi-touch), launch
-kit, and a Playbooks library view.
+## Phase 4: More playbooks
 
-**Exit criteria.**
+**Goal:** playbooks beyond account outreach. **Status:** Planned.
 
-- [ ] Each playbook runs end to end with a local model.
-- [ ] Each output goes to Review; claims in each are cited.
-- [ ] The Playbooks view lists only available playbooks and starts a run from
-      a form built from its inputs.
+- A general step runner for playbook shapes other than research → draft.
+- A playbook picker that reads `GET /gtm/playbooks` and a Playbooks library
+  view.
+- Competitive battlecard, outbound sequence, launch kit.
 
-## Phase 5: Sending and automations — Planned
+**Exit criteria**
 
-**Scope.** Send approved drafts through a connected mailbox (FR-10); start
-playbook runs on a schedule or a signal (FR-11).
+- Each new playbook runs end to end with the reference local model and sends
+  its output to Review with every claim cited.
+- The Playbooks view lists only runnable playbooks and starts a run from a
+  form built from its inputs.
 
-**Blocking decisions.** [5](./open-decisions.md#5-first-sending-channel-and-provider).
+## Phase 5: Sending and automations
 
-**Exit criteria.**
+**Goal:** send approved drafts safely, and start runs on a schedule or a
+signal. **Status:** Planned. Blocked by
+[decision 5](./open-decisions.md#5-first-sending-channel-and-provider).
 
-- [ ] An approved draft is sent (or saved to drafts, per decision 5) through
-      a connected mailbox; an unapproved or failing draft cannot be, enforced
-      in the Brain with tests.
-- [ ] Each send is recorded with approver, sender and time.
-- [ ] Per-Space send limits exist before any direct send.
-- [ ] Scheduled and signal-driven runs put drafts in Review and cannot send.
+- Send approved drafts through a connected mailbox, or save them to its
+  drafts folder first.
+- Suppression, unsubscribe, stop-on-reply, address verification, bounce
+  handling and send caps.
+- Scheduled and signal-driven playbook runs.
 
-## Phase 6: CRM and enrichment connectors — Planned
+**Exit criteria**
 
-**Scope.** First CRM connector (read-only import), optional enrichment
-providers as connector presets, CRM and mailbox state on the Space GTM tab.
+- An unapproved draft, or one with a failing check, can't be sent; enforced
+  in the Brain with tests.
+- Every send records approver, sender and time.
+- Every send is checked against a suppression list; a suppressed address is
+  never sent to.
+- Every email carries an unsubscribe line; an unsubscribe adds the address to
+  the suppression list.
+- A reply stops any further message to that contact.
+- Addresses are verified before the first send; unverifiable ones are blocked.
+- Hard bounces are recorded and the address suppressed.
+- A per-mailbox daily cap is enforced before any direct send.
+- Automated runs put drafts in Review and can't send.
 
-**Blocking decisions.** [8](./open-decisions.md#8-first-crm-integration-target),
+## Phase 6: CRM and enrichment connectors
+
+**Goal:** accounts from the CRM, and optional enrichment. **Status:**
+Planned. Blocked by
+[decisions 8](./open-decisions.md#8-first-crm-integration-target) and
 [7](./open-decisions.md#7-data-providers-and-enrichment).
 
-**Exit criteria.**
+- First CRM connector, read-only import.
+- Enrichment providers as connector presets, user-keyed.
+- CRM and mailbox state on the Space GTM tab.
 
-- [ ] Accounts import from the first CRM into a Space.
-- [ ] Secrets stay in encrypted per-Space storage and are never logged.
-- [ ] Failed authentication shows a recovery step.
-- [ ] Provider data appears as cited sources with retrieval time.
+**Exit criteria**
 
-## Phase 7: Campaigns — Planned
+- Accounts import from the first CRM into a Space.
+- Secrets stay in encrypted per-Space storage and never appear in logs.
+- Failed authentication shows a recovery step.
+- Provider data appears as cited sources with retrieval time.
 
-**Scope.** Campaigns as defined by
-[open decision 4](./open-decisions.md#4-what-a-campaign-is): create a
-campaign, run a playbook over it, track progress, filter Review by campaign,
-campaign Sessions.
+## Phase 7: Campaigns
 
-**Exit criteria.**
+**Goal:** run a playbook over a list of accounts and review it together.
+**Status:** Planned. Defined by
+[decision 4](./open-decisions.md#4-what-a-campaign-is).
 
-- [ ] A playbook runs for every account in a campaign; one failure does not
-      stop the others.
-- [ ] The campaign shows researching, in Review, decided and failed counts.
-- [ ] Review filters by campaign; a Session can be linked to a campaign.
+- Create a campaign; run a playbook over it; track progress.
+- Filter Review by campaign; campaign Sessions.
 
-## Phase 8: Analyst role — Planned
+**Exit criteria**
 
-**Scope.** The Analyst role in playbooks (weekly pipeline digest from a CSV or
-CRM export) and as a Session preset with terminal and file tools.
+- A playbook runs for every account in a campaign; one failure doesn't stop
+  the others.
+- The campaign shows researching, in Review, decided and failed counts.
+- Review filters by campaign; a Session links to a campaign.
 
-**Exit criteria.**
+## Phase 8: Analyst role
 
-- [ ] The pipeline digest runs end to end with a local model; every figure
-      traces to rows in the export.
-- [ ] The digest goes to Review before it is shared.
-- [ ] The UI shows "Analyst"; no new worker type is added.
+**Goal:** pipeline analysis with the same evidence rules. **Status:** Planned.
+
+- Weekly pipeline digest playbook from a CSV or CRM export.
+- Analyst preset in Sessions with terminal and file tools.
+
+**Exit criteria**
+
+- The digest runs end to end with a local model; every figure traces to rows
+  in the export.
+- The digest goes to Review before it's shared.
+- The UI shows "Analyst"; no new worker type.
+
+## Not yet in a phase
+
+| Item                                                  | Constraint     | Status  |
+| ----------------------------------------------------- | -------------- | ------- |
+| Edit a draft before approving                         | Before Phase 5 | Planned |
+| Reviewer from the signed-in user                      | —              | Planned |
+| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Planned |
+| Data retention and deletion for GTM records           | —              | Planned |
+| Server-side query for Accounts and Review (200 items) | —              | Planned |
+| GTM in the web build (`/gtm` returns 503)             | —              | Planned |
+| Remove `camel-ai` from `server/`                      | —              | Planned |
+| MCP server                                            | After Phase 6  | Planned |
 
 ## Structure track (ADR 0001)
 
-These phases change the repository, not the product. Feature work continues
-throughout. Phases 0 and 1 of the ADR (lockfile and CI; new code in `libs/`,
-`content/` and `src/features/gtm`) are done.
+Repository changes that run alongside product work. Details in
+[ADR 0001](../architecture/0001-repository-structure.md).
 
-| ADR phase | Scope                                                                                            | Status      | Exit criteria                                                                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A         | Boundary checks with a shrinking baseline; move misplaced files                                  | In progress | Python and TypeScript boundary checks run in CI with recorded baselines; the baselines only shrink; misplaced task-lock and workforce files moved.            |
-| B         | npm and uv workspaces; extract `shared`, `ui`, `i18n`; generate `api-client` and run-event types | Planned     | Workspaces install in CI; extracted packages have no imports back into `src/`; GTM wire types are generated from `libs/contracts`, with no hand-written copy. |
-| C         | Break remaining cycles as features touch them; extract `libs/toolkits`                           | Planned     | Violation baselines at zero for touched areas; `libs/toolkits` used by the runtime with no CAMEL imports outside the adapter.                                 |
-| D         | `git mv` `electron/`, `backend/`, `server/` into `apps/` and `services/`                         | Planned     | One pull request with moves only; desktop builds pass on all three OSes; `git log --follow` keeps history; all hard-coded paths in docs and scripts updated.  |
-| Separate  | Split very large files; consolidate release workflows; optional Python 3.12                      | Planned     | Each split ships on its own with tests passing.                                                                                                               |
+| ADR phase | Scope                                                                          | Status  |
+| --------- | ------------------------------------------------------------------------------ | ------- |
+| 0, 1      | Lockfile and CI; new code in `libs/`, `content/`, `src/features/gtm`           | Done    |
+| A         | Boundary checks with shrinking baselines; misplaced files moved                | Done    |
+| B         | npm and uv workspaces; extract `shared`, `ui`, `i18n`; generated API types     | Next    |
+| C         | Break remaining cycles; extract `libs/toolkits`                                | Planned |
+| D         | Move `electron/`, `backend/`, `server/` into `apps/` and `services/` in one PR | Planned |
 
-Phase D is high risk and should merge when few branches are open. It should
-not block the first release (Phase 2).
-
-## Sequencing notes
-
-- **Sending before CRM.** The PRD places CRM import in Research depth (FR-9
-  with FR-8). This roadmap keeps CSV import there and moves CRM connectors to
-  Phase 6, after sending, because CSV covers the first segment and the CRM
-  target is undecided. Confirm or revert with the product owner.
-- **Pipeline digest.** The PRD lists the weekly pipeline digest under More
-  playbooks. It needs the Analyst role, so it lands in Phase 8.
-- **Campaigns.** The UI build plan includes campaign Sessions in Part 3 but
-  allows them to slip. If they slip, they move to Phase 7.
-- **Edit before approving** and **reviewer identity from the signed-in user**
-  (FR-3, Planned) have no phase yet. Edit before approving should land before
-  Phase 5, because sending raises the cost of rejecting and re-running.
+Phase D is high risk: merge it when few branches are open. It doesn't block
+the first release.
