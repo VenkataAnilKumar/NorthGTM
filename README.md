@@ -100,6 +100,8 @@ npm run dev:web
 
 ## Documentation
 
+- [Documentation index](./docs/README.md): every product, market, technical and user document with its status
+- [Getting started](./docs/guides/getting-started.md)
 - [Product Requirements Document (PRD)](./docs/04-specs/prd.md)
 - [GTM Platform Architecture & Roadmap](./docs/02-product/product-overview.md)
 - [Feature Catalog & Naming Matrix](./docs/02-product/product-catalogue.md)

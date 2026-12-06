@@ -1,0 +1,68 @@
+# Review log
+
+Status: Current · Updated: 2026-12-06
+
+A dated record of finished work: what was built, what was checked and what was
+not. It also lists every place where documents and code disagree, so they can
+be fixed on purpose rather than silently. Newest entries go at the end.
+
+## 2026-12-06: product documentation set
+
+**Built.** Moved the product docs into numbered areas (01 to 07 plus guides)
+and added the [docs index](../README.md). New documents: brand and naming,
+product definition, competitive landscape, market assessment, glossary, user
+stories, user journeys, approval and send policy, evidence and citation model,
+GTM API reference, open decisions, roadmap and five user guides.
+
+**Checked.** Every document was written from the code (`libs/gtm`,
+`libs/engine`, `backend/app/gtm`, `backend/app/controller/gtm_controller.py`,
+`src/features/gtm`, `content/playbooks`) and the English locale strings.
+Prettier, markdownlint and `git diff --check` pass; relative links and anchors
+resolve. Market facts cite their sources; facts that could not be confirmed
+are marked "unverified".
+
+**Not checked.** No document was tested in a running desktop app. Settings →
+Models wording was described generically. Competitor ratings come from vendor
+pages and press, not hands-on trials.
+
+### Code that does not match the product intent
+
+Each item is a small fix. They are listed here, not fixed, because this was a
+documentation pass.
+
+| #   | Finding                                                                                                                                                      | Where                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| 1   | GTM only works in the desktop app. In the web build the `/gtm` endpoints return 503 because local control authentication is not configured.                  | `backend/app/controller/gtm_controller.py`         |
+| 2   | GTM agent turns are capped at 20 iterations. `NORTHGTM_AGENT_MAX_ITERATIONS` only affects Session agents.                                                    | `libs/engine/src/northgtm_engine/camel_adapter.py` |
+| 3   | The UI sends an empty send policy, so defaults always apply. Drafts to VP or C-level contacts always fail "recipient not human-owned" and can't be approved. | `src/features/gtm/hooks.ts`                        |
+| 4   | The send policy is documented as coming from the Space, but runs, accounts and review items have no Space.                                                   | `libs/gtm` `SendPolicy`                            |
+| 5   | GTM picks the first valid model provider, not the one marked as default.                                                                                     | `src/features/gtm/modelSettings.ts`                |
+| 6   | Accounts only refresh while a run is in progress.                                                                                                            | `src/features/gtm/hooks.ts`                        |
+| 7   | Brain errors are shown to users as raw response text, sometimes JSON.                                                                                        | `src/features/gtm/api.ts`                          |
+| 8   | Validation errors return HTTP 200 with `{code: 100}` instead of 422.                                                                                         | App-wide `RequestValidationError` handler          |
+| 9   | Only `web` sources are checked against opened pages; `crm`, `file` and `human` sources are kept unchecked.                                                   | `restrict_to_opened_sources`                       |
+| 10  | A claim citing a URL that redirected is dropped, because the final URL is recorded.                                                                          | `backend/app/gtm/fetch_tool.py`                    |
+| 11  | Only the brief records provenance; drafts record none. PRD FR-1 says every output does.                                                                      | `libs/gtm` runner                                  |
+| 12  | The playbook declares `requires: [browser, search]` but the runner never checks it; only `fetch_url` is given.                                               | `content/playbooks/account-outreach.yaml`, runner  |
+| 13  | One invalid playbook file makes `GET /gtm/playbooks` return 500.                                                                                             | `backend/app/gtm/service.py`                       |
+| 14  | The Accounts "Signals" column counts sources; nothing produces signals.                                                                                      | `src/features/gtm/accounts.ts`                     |
+| 15  | A reviewer name or reason of only spaces returns 409 instead of a validation error.                                                                          | `gtm_controller.py`, `libs/gtm` review             |
+| 16  | Local database defaults use a weak password (`123456`) on a published port.                                                                                  | `server/` Docker Compose                           |
+
+### Documents that still need correcting
+
+- **PRD:** FR-1 (provenance) and FR-2 (every claim checked) overstate the code;
+  §1 says Clay and Apollo "leave writing to other tools", which is out of date;
+  "free and open-source frameworks only" is not stated as a principle.
+- **Product features and UI §5.3:** lists Contact title and Contact email as
+  required; the dialog makes them optional.
+- **Root README:** presents CRM and email connectors and parallel workers
+  across research, messaging, collateral and analytics as available.
+- **`src/features/gtm/README.md`:** names screens (Context, Plays, Signals)
+  that don't match the catalogue.
+- **ADR 0001:** still says "phase A next" with unchecked action items, though
+  phase A and the CAMEL adapter are done.
+- **Labels:** the playbook input `angle` reads "What we offer them" but the UI
+  says "Offer"; the check label "Recipient not human owned" lacks the hyphen.
+- **Source headers:** read "@ NorthGTM.ai", which looks like a hosted domain.
+  The license itself is [open decision 9](open-decisions.md).
