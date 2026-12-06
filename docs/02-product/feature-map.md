@@ -1,328 +1,135 @@
 # Feature map
 
-Status: Current · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-06
 
-This document maps every capability buyers expect from a GTM agent platform to
-what NorthGTM has today. It joins three inputs: the
-[capability taxonomy](../03-market/gtm-capability-taxonomy.md) (25 areas from
-vendor research), an inventory of the NorthGTM code (GTM layer, agent platform,
-desktop app, Brain and platform server), and the product documents. Use it to
-see where NorthGTM leads, where it trails, and which gaps to close first.
+Each row is a capability area that buyers of GTM agent platforms expect,
+with example vendors and where NorthGTM stands. Vendor capabilities are the
+vendors' own claims, checked 2026-12. NorthGTM status is from the code on the
+development branch. Phase numbers follow the
+[roadmap](../07-implementation/roadmap.md); decision numbers follow
+[open decisions](../07-implementation/open-decisions.md).
 
-## How to read this
-
-**Market status** comes from the taxonomy:
-
-- **TS (table stakes):** most vendors offer it and buyers assume it.
-- **DIFF (differentiator):** a few vendors offer it and use it to win.
-- **EMERG (emerging):** new in 2025–2026 at one to three vendors, or absent
-  from the market.
-
-**NorthGTM status:**
-
-| Label        | Meaning                                                                               |
-| ------------ | ------------------------------------------------------------------------------------- |
-| Built        | Works in GTM today, with code evidence.                                               |
-| Partial      | Works with a stated limit.                                                            |
-| Platform     | Exists in the agent platform (Sessions, settings, server) but GTM runs do not use it. |
-| Planned (Pn) | In the [roadmap](../07-implementation/roadmap.md), phase n.                           |
-| Decision     | Waits on an [open decision](../07-implementation/open-decisions.md).                  |
-| Not planned  | No plan today.                                                                        |
-
-Market evidence is the vendors' own claims, not tested. Code evidence is from
-the repository at the time of writing.
-
-## Summary
-
-| #   | Area                                    | Market | NorthGTM                                                                        |
-| --- | --------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| 1   | ICP definition and list building        | TS     | Planned (P2 Space ICP, P7 campaigns)                                            |
-| 2   | Contact and company data, enrichment    | TS     | Not built; Decision 7                                                           |
-| 3   | Signals and intent                      | TS     | Stub (data model only)                                                          |
-| 4   | Account research and meeting prep       | TS     | **Built** for one account from public pages; Platform search and browser unused |
-| 5   | Scoring and prioritisation              | TS     | Stub (`FitScore` model only)                                                    |
-| 6   | Messaging and personalisation           | TS     | **Built** (one cited email draft per run)                                       |
-| 7   | Multichannel sequencing                 | TS     | Planned (P4 sequence playbook, P5 sending)                                      |
-| 8   | Deliverability and sending              | TS     | Not built; Planned (P5)                                                         |
-| 9   | Reply handling and meeting booking      | TS     | Not planned                                                                     |
-| 10  | Website visitor and inbound agents      | DIFF   | Not planned                                                                     |
-| 11  | Human in the loop and approvals         | TS     | **Built, ahead of market** (approval required, not optional)                    |
-| 12  | Evidence, citations and explainability  | EMERG  | **Built, ahead of market** (per-claim sources, blocking checks)                 |
-| 13  | CRM sync and hygiene                    | TS     | Planned (P6); Decision 8                                                        |
-| 14  | Call recording and intelligence         | TS     | Not planned                                                                     |
-| 15  | Deal and pipeline management            | TS     | Planned (P8 pipeline digest)                                                    |
-| 16  | Account planning and expansion          | DIFF   | Not planned                                                                     |
-| 17  | Marketing and enablement content        | DIFF   | Planned (P4 battlecard, launch kit)                                             |
-| 18  | Governance and compliance               | TS     | Partial (local data, no sending yet)                                            |
-| 19  | Analytics and attribution               | TS     | Not built; Decision 12                                                          |
-| 20  | Agent builder, workflows and automation | TS     | Partial (YAML playbooks); Platform automations                                  |
-| 21  | Integrations, API and MCP               | TS     | Partial (local API); Platform MCP client                                        |
-| 22  | Model choice and bring your own model   | DIFF   | **Built, ahead of market** (own key or local model)                             |
-| 23  | Deployment and data residency           | TS     | **Built, ahead of market** (local-first desktop)                                |
-| 24  | Pricing                                 | TS     | Decision 9 (licence), business model open                                       |
-
-**Where NorthGTM leads.** Areas 11, 12, 22 and 23. No profiled vendor documents
-per-claim citations in outbound drafts, blocks approval of an uncited draft,
-makes human approval mandatory, or runs on local models on the user's machine.
-
-**Where NorthGTM trails.** Areas 2, 3, 7, 8, 9 and 13 are table stakes that
-NorthGTM does not have. A buyer comparing NorthGTM with an AI SDR or a data
-platform will notice data, signals, sending and CRM first.
+**NorthGTM today** uses five values: **Built** (works in GTM runs),
+**Partial** (works with a stated limit), **Sessions only** (exists in the
+agent platform but GTM runs don't use it), **Not built** (on the roadmap) and
+**Not planned**.
 
 ## Capability map
 
-### 1. ICP definition and list building
+| #   | Area                                    | What buyers expect                                                                                     | Example vendors                                                                      | NorthGTM today                                                                                                                                                             | Phase                                         |
+| --- | --------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | ICP definition and list building        | Build a prospect list from filters or a plain-language ICP, with customers and competitors excluded.   | Apollo (S6), Unify (S3, S4), Regie.ai (S29)                                          | Not built. The user types each account and contact into **Research account**.                                                                                              | Phase 2 (Space ICP), Phase 7 (campaign lists) |
+| 2   | Contact and company data, enrichment    | A built-in contact database, email finding and verification, waterfall enrichment across providers.    | Clay (S1, S2), Unify (S3), Apollo (S6), AiSDR (S28)                                  | Not built. No contact data; brief claims record their source, contact fields record none.                                                                                  | Phase 6 (Decision 7)                          |
+| 3   | Signals and intent                      | Job changes, hiring, funding, third-party intent and website visits, each able to start a play.        | Unify (S3), Common Room (S5), Clay (S2), 6sense (S13)                                | Not built. A signal data model exists but nothing produces signals.                                                                                                        | Phase 3                                       |
+| 4   | Account research and meeting prep       | An agent writes an account brief from web, CRM and call data; pre-meeting briefs; chat over accounts.  | Outreach (S10), Salesloft (S9), HubSpot (S8), Rox (S11)                              | **Built** for one account from public pages the agent opens by URL. No web search or browser in GTM runs (Sessions only). No person lookup.                                | Phase 3 (search, browser)                     |
+| 5   | Scoring and prioritisation              | AI account scores and a daily prioritised list, ideally with the reasons shown.                        | Common Room (S5), Salesloft (S9), 6sense (S13)                                       | Not planned. A fit-score data model exists but nothing produces scores.                                                                                                    | —                                             |
+| 6   | Messaging and personalisation           | Personalised first-touch email grounded in company content, with edit, regenerate and tone controls.   | HubSpot (S8), 11x (S7), Outreach (S32), Salesloft (S9)                               | **Built**: one email draft per run, using only claims from the brief, with banned-phrase, merge-field and 90-word checks. No editing before approval.                      | Phase 2 (Space offer, brand voice)            |
+| 7   | Multichannel sequencing                 | Email, LinkedIn and phone steps with delays, exit rules and signal-based enrolment.                    | Unify (S3), 11x (S7), Clay (S2), Salesloft (S9)                                      | Not built. One draft per run, email only.                                                                                                                                  | Phase 4 (sequence playbook), Phase 5          |
+| 8   | Deliverability and sending              | Send from the user's mailbox, with warm-up, rotation, bounce checks, daily caps and sending windows.   | Unify (S3), AiSDR (S28), 11x (S7)                                                    | Not built. GTM runs never send; the user copies an approved draft into their mail client.                                                                                  | Phase 5 (Decision 5)                          |
+| 9   | Reply handling and meeting booking      | Reply classification, AI-drafted replies, booking onto rep calendars.                                  | 11x (S7), Agentforce SDR (S16), Qualified (S18), Default (S30)                       | Not planned.                                                                                                                                                               | —                                             |
+| 10  | Website visitor and inbound agents      | A website chat or voice agent that qualifies visitors and books meetings.                              | Qualified Piper (S18), 11x Julian (S7)                                               | Not planned. A local desktop app has no website to host an agent on.                                                                                                       | —                                             |
+| 11  | Human in the loop and approvals         | Choose "review before send" or "send automatically"; set autonomy tiers and guardrails.                | HubSpot (S8), Artisan (S27), Agentforce (S16), AgentSDR (S23)                        | **Built**: every draft needs approval, and a failing check blocks **Approve**. The reviewer is a typed name, not a signed-in user.                                         | —                                             |
+| 12  | Evidence, citations and explainability  | Sources behind AI answers, evidence for scores, provenance per field, an audit trail of agent actions. | Outreach Research Agent (S10), 6sense (S13), ChatGPT deep research (S33), Gong (S12) | **Built**: a claim counts as supported only if it cites a page the agent opened in the run; a draft with an uncited claim can't be approved; each decision is recorded.    | —                                             |
+| 13  | CRM sync and hygiene                    | Two-way Salesforce and HubSpot sync, touches logged, post-call field updates.                          | Unify (S3), Rox (S11), Common Room (S5), AiSDR (S28)                                 | Not built.                                                                                                                                                                 | Phase 6 (Decision 8)                          |
+| 14  | Call recording and intelligence         | Record, transcribe and summarise calls; extract methodology fields; coaching.                          | Gong (S12), Salesloft (S9), Attio (S31)                                              | Not planned.                                                                                                                                                               | —                                             |
+| 15  | Deal and pipeline management            | Deal summaries, risk detection and forecasting.                                                        | Gong (S12), Salesloft (S9), Outreach (S32)                                           | Not built.                                                                                                                                                                 | Phase 8 (pipeline digest)                     |
+| 16  | Account planning and expansion          | Agent-written account plans; cross-sell discovery; a persistent agent per account.                     | Rox (S11), Gong (S12)                                                                | Not planned. Account Sessions (Phase 2) are the likely home for it later.                                                                                                  | —                                             |
+| 17  | Marketing and enablement content        | Auto-refreshed battlecards, content and campaign assets, win-loss analysis.                            | Klue (S14), HubSpot (S24)                                                            | Sessions only: the document agent writes slides, spreadsheets and files.                                                                                                   | Phase 4 (battlecard, launch kit)              |
+| 18  | Governance and compliance               | Opt-out and suppression, bulk-sender rules, no training on customer data, SSO, SOC 2.                  | Unify (S4), Agentforce (S16), Common Room (S5); rules: Google (S19), EU AI Act (S20) | Partial. GTM data stays in a local SQLite store; no sending, so no suppression list yet. No SSO or certifications. A cloud model still receives prompt data.               | Phase 5 (suppression, unsubscribe)            |
+| 19  | Analytics and attribution               | Activity and reply analytics; pipeline attribution to plays and signals.                               | Unify (S3), HockeyStack (S15), Outreach (S32)                                        | Not built.                                                                                                                                                                 | Decision 12                                   |
+| 20  | Agent builder, workflows and automation | Prebuilt agents, a play builder, custom agents from a description, scheduled and triggered agents.     | Gong (S12), Outreach Agent Studio (S32), Unify (S3), Clay (S2)                       | Partial. One YAML playbook (`account-outreach`) with a fixed research → draft shape. Schedules, webhooks and multi-agent workforces exist in Sessions only.                | Phase 4 (general step runner), Phase 5        |
+| 21  | Integrations, API and MCP               | Slack, Gmail and calendar connectors; a public API; an MCP server for outside agents.                  | Common Room (S5), Salesloft (S25), Gong (S26)                                        | Partial. Seven local `/gtm` endpoints, desktop app only. MCP client and Gmail, Calendar and Slack connectors exist in Sessions only.                                       | MCP server: after Phase 6 (unscheduled)       |
+| 22  | Model choice and bring your own model   | Choose the model per task; bring your own key or model.                                                | Clay (S21), Salesforce (S22); open-source AI SDRs (S23)                              | **Built**: your own key for one of 23 cloud providers, or a local model (Ollama, vLLM, SGLang, LM Studio, llama.cpp). Models through a NorthGTM account are not available. | —                                             |
+| 23  | Deployment and data residency           | Cloud SaaS with a trust centre and EU residency; self-hosting is rare.                                 | HubSpot (S8), Rox (S11); self-hosted open source (S23)                               | Partial. Runs locally in the desktop app; in the web build `/gtm` returns 503. Desktop packaging of the GTM libraries is untested.                                         | Phase 0 (Decision 10)                         |
+| 24  | Pricing                                 | Seats plus credits, per-action meters, or per-outcome prices; spend caps.                              | Clay (S1), Unify (S3), HubSpot (S24), Agentforce (S17), AiSDR (S28)                  | Undecided. See the [market assessment](../03-market/market-assessment.md#business-model).                                                                                  | Decision 9 (licence)                          |
 
-| Capability                                 | Market | NorthGTM    | Evidence or plan                                                            |
-| ------------------------------------------ | ------ | ----------- | --------------------------------------------------------------------------- |
-| Build a prospect list from filters         | TS     | Not planned | Needs a contact database (Decision 7).                                      |
-| Build a list from a plain-language ICP     | TS     | Planned P2  | Space ICP setting in [UI build plan part 2](../05-design/ui-build-plan.md). |
-| Map TAM and score by fit                   | DIFF   | Not planned | `FitScore` contract exists in `libs/gtm` but nothing produces it.           |
-| Buying-committee mapping                   | DIFF   | Not planned |                                                                             |
-| Exclude customers, competitors, open deals | TS     | Planned P6  | Needs CRM data.                                                             |
-| Research a list of accounts in one go      | TS     | Planned P7  | Campaign as a named account list (Decision 4).                              |
+## Where NorthGTM is ahead, and by how much
 
-### 2. Contact and company data, enrichment
+- **Evidence (area 12).** Citations alone are common: research-mode chat
+  assistants cite every report (S33, S34) and Outreach's Research Agent shows
+  citations per field (S10). NorthGTM's lead is enforcement: claims are
+  limited to pages opened in the run, and a draft with an uncited claim can't
+  be approved. Supported means the page was opened, not that it says what the
+  claim says.
+- **Approval (area 11).** HubSpot, 11x and Artisan offer review before send as
+  an option (S8, S7, S27), and the open-source AgentSDR keeps drafts in a
+  queue with auto-send off by default (S23). NorthGTM has no auto-send path in
+  GTM runs and blocks approval when a check fails.
+- **Model choice and local data (areas 22, 23).** No commercial vendor
+  profiled offers local models or self-hosting, but open-source AI SDRs
+  (AgentSDR, OpenOutreach, SalesGPT) are self-hosted and accept any model
+  (S23). Packaging is untested, so deployment stays Partial.
 
-| Capability                              | Market | NorthGTM    | Evidence or plan                                                  |
-| --------------------------------------- | ------ | ----------- | ----------------------------------------------------------------- |
-| Built-in contact and company database   | TS     | Not planned | Contacts are typed into the Research account dialog.              |
-| Email finding and verification          | TS     | Decision 7  | Recommendation: optional providers with the user's own key.       |
-| Waterfall enrichment                    | TS     | Decision 7  |                                                                   |
-| Data provenance per field               | DIFF   | Partial     | Every brief claim records its source; contact fields record none. |
-| Agent extracts data points from the web | DIFF   | Built       | `account-outreach` research step with `fetch_url`.                |
-| Import accounts from CSV                | TS     | Planned P3  | [Roadmap](../07-implementation/roadmap.md) phase 3.               |
+## Where NorthGTM trails
 
-### 3. Signals and intent
-
-| Capability                                   | Market | NorthGTM    | Evidence or plan                                                                                         |
-| -------------------------------------------- | ------ | ----------- | -------------------------------------------------------------------------------------------------------- |
-| Job change, hiring, funding and news signals | TS     | Planned P3  | `Signal` and `SignalKind` contracts exist in `libs/gtm/accounts.py`; unused.                             |
-| Third-party intent, technographics           | TS     | Not planned | Would need a data provider.                                                                              |
-| Website visit intent                         | TS     | Not planned | Local-first app has no site tag.                                                                         |
-| Signal starts a play                         | TS     | Platform    | Schedule, webhook and Slack triggers exist (`server/` triggers, Celery) but cannot start a GTM playbook. |
-
-### 4. Account research and meeting prep
-
-| Capability                             | Market | NorthGTM    | Evidence or plan                                                                                            |
-| -------------------------------------- | ------ | ----------- | ----------------------------------------------------------------------------------------------------------- |
-| Agent writes an account research brief | TS     | Built       | Researcher role (`scout`) in `content/playbooks/account-outreach.yaml`.                                     |
-| Research from opened public pages      | TS     | Built       | `backend/app/gtm/fetch_tool.py`: GET only, public addresses only, size caps.                                |
-| Web search during research             | TS     | Platform    | Session agents have a search toolkit (needs Google search keys or a provider); GTM runs do not. Decision 6. |
-| Browser research (JavaScript pages)    | TS     | Platform    | Session agents drive a browser; GTM runs do not. Decision 6.                                                |
-| Person-level research                  | TS     | Partial     | Contact name and title are inputs; no person lookup.                                                        |
-| Research grounded in CRM, calls, email | TS     | Planned P6  | Gmail and Calendar connectors exist for Sessions only.                                                      |
-| Scheduled research refresh             | DIFF   | Platform    | Scheduled triggers exist for Sessions only.                                                                 |
-| Pre-meeting briefs from the calendar   | TS     | Not planned |                                                                                                             |
-| Chat over account data                 | TS     | Planned P2  | Account Sessions with agent roles.                                                                          |
-| Unknowns listed instead of guessed     | —      | Built       | Brief `unknowns`; shown on the Account page.                                                                |
-
-### 5. Scoring and prioritisation
-
-| Capability                       | Market | NorthGTM    | Evidence or plan                                  |
-| -------------------------------- | ------ | ----------- | ------------------------------------------------- |
-| AI account scoring               | TS     | Not planned | `FitScore` contract unused.                       |
-| Daily prioritised list           | TS     | Planned P2  | Home shows what waits for review and next action. |
-| Explainable scores with evidence | EMERG  | Not planned | Would reuse the evidence model.                   |
-
-### 6. Messaging and personalisation
-
-| Capability                                  | Market | NorthGTM    | Evidence or plan                                                         |
-| ------------------------------------------- | ------ | ----------- | ------------------------------------------------------------------------ |
-| AI-written personalised first-touch email   | TS     | Built       | Writer role (`outreach`) drafts one email per run.                       |
-| Copy grounded in a company knowledge base   | TS     | Planned P2  | Space offer and brand voice settings; today the offer is a dialog field. |
-| Edit and regenerate before sending          | TS     | Planned     | "Edit before approving" in the PRD (FR-3).                               |
-| Reusable playbooks                          | TS     | Built       | Versioned YAML in `content/playbooks/`; one playbook today.              |
-| Banned-phrase and length guardrails         | DIFF   | Built       | `no_banned_phrases` and `length` checks in `libs/gtm/outreach.py`.       |
-| Per-claim citations; uncited drafts blocked | EMERG  | **Built**   | `claims_cited` check; approve returns 409 when a check fails.            |
-| Multilingual outreach                       | DIFF   | Not planned | Depends on the model.                                                    |
-
-### 7. Multichannel sequencing
-
-| Capability                 | Market | NorthGTM    | Evidence or plan                                                             |
-| -------------------------- | ------ | ----------- | ---------------------------------------------------------------------------- |
-| Email sequences with steps | TS     | Planned P4  | Outbound sequence playbook.                                                  |
-| LinkedIn steps             | TS     | Not planned | `send_linkedin` action exists in the contracts, unused. Platform terms risk. |
-| Phone and dialer           | TS     | Not planned |                                                                              |
-| Signal-based enrolment     | TS     | Planned P5  | Sending and automations.                                                     |
-
-### 8. Deliverability and sending
-
-| Capability                            | Market | NorthGTM    | Evidence or plan                                                       |
-| ------------------------------------- | ------ | ----------- | ---------------------------------------------------------------------- |
-| Send from the user's Gmail or Outlook | TS     | Planned P5  | Decision 5: save approved drafts to the mailbox's drafts folder first. |
-| Warm-up, rotation, managed mailboxes  | TS     | Not planned | Drafts-folder sending leaves this to the user's own mailbox.           |
-| Bounce checks before send             | TS     | Not planned |                                                                        |
-| Daily caps and sending windows        | TS     | Planned P5  |                                                                        |
-
-### 9. Reply handling and meeting booking
-
-| Capability                   | Market | NorthGTM    | Evidence or plan                                      |
-| ---------------------------- | ------ | ----------- | ----------------------------------------------------- |
-| Reply classification         | TS     | Not planned |                                                       |
-| AI-drafted replies           | TS     | Not planned |                                                       |
-| Book meetings onto calendars | TS     | Not planned | A Google Calendar connector exists for Sessions only. |
-
-### 10. Website visitor and inbound agents
-
-Not planned. A local-first desktop product has no website to host an agent on.
-Inbound qualification could reuse the research and review flow later.
-
-### 11. Human in the loop and approvals
-
-| Capability                                 | Market      | NorthGTM              | Evidence or plan                                                                                                                      |
-| ------------------------------------------ | ----------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Review before send                         | TS (option) | **Built (mandatory)** | Only send policy is `human_approval`; [approval and send policy](../06-technical/approval-and-send-policy.md).                        |
-| Approve or reject with a recorded decision | TS          | Built                 | Reviewer name and reject reason required; decisions are final.                                                                        |
-| Reviewer identity and decision audit       | EMERG       | Partial               | Name is typed, not tied to a signed-in user (planned).                                                                                |
-| Agent guardrails on tools and scope        | TS          | Built                 | GTM research gets a read-only fetch tool; Sessions have permission presets (read only, request approval, auto reviewer, full access). |
-| Approval in Slack or Teams                 | DIFF        | Not planned           | A Slack connector exists for Sessions only.                                                                                           |
-
-### 12. Evidence, citations and explainability
-
-| Capability                             | Market | NorthGTM  | Evidence or plan                                                                    |
-| -------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------- |
-| Per-claim citations in drafts          | EMERG  | **Built** | [Evidence and citation model](../06-technical/evidence-and-citation-model.md).      |
-| Cited sources must have been opened    | EMERG  | **Built** | `restrict_to_opened_sources` drops sources the tool never opened.                   |
-| Provenance of who produced each output | DIFF   | Built     | Brief and draft both record the agent and playbook version (`produced_by`).         |
-| Audit trail of agent actions           | DIFF   | Platform  | Run journal records every Session event; GTM runs store their own record in SQLite. |
-
-### 13. CRM sync and hygiene
-
-| Capability                         | Market | NorthGTM    | Evidence or plan                                    |
-| ---------------------------------- | ------ | ----------- | --------------------------------------------------- |
-| Salesforce and HubSpot integration | TS     | Planned P6  | Decision 8: CSV first, then HubSpot.                |
-| Log touches to the CRM             | TS     | Planned P6  | `crm_write` action exists in the contracts, unused. |
-| Post-call CRM updates              | TS     | Not planned |                                                     |
-
-### 14. Call recording and conversation intelligence
-
-Not planned. The platform has audio analysis tools for Sessions, but no call
-capture. Partner integration is the likely path if buyers ask.
-
-### 15. Deal and pipeline management
-
-| Capability                  | Market | NorthGTM    | Evidence or plan                               |
-| --------------------------- | ------ | ----------- | ---------------------------------------------- |
-| Pipeline digest from export | TS     | Planned P8  | Analyst role; weekly pipeline digest playbook. |
-| Deal risk and forecasting   | TS     | Not planned |                                                |
-
-### 16. Account planning and expansion
-
-Not planned. A persistent account Session (planned P2) is the natural home for
-an account plan later.
-
-### 17. Marketing and enablement content
-
-| Capability                         | Market | NorthGTM   | Evidence or plan                                     |
-| ---------------------------------- | ------ | ---------- | ---------------------------------------------------- |
-| Competitive battlecards            | DIFF   | Planned P4 | Cited battlecard playbook.                           |
-| Launch kits and messaging packs    | —      | Planned P4 | No profiled GTM agent vendor documents this.         |
-| Documents, slides and spreadsheets | DIFF   | Platform   | Session document agent writes PPTX, Excel and files. |
-
-### 18. Governance and compliance
-
-| Capability                                      | Market     | NorthGTM    | Evidence or plan                                                                            |
-| ----------------------------------------------- | ---------- | ----------- | ------------------------------------------------------------------------------------------- |
-| Opt-out and suppression lists                   | TS         | Planned P5  | Required before sending ships.                                                              |
-| Bulk-sender rules (authentication, unsubscribe) | TS         | Planned P5  | Mailbox provider rules apply once sending exists.                                           |
-| Data stays on the user's machine                | TS (claim) | Built       | GTM store at `~/.northgtm/gtm.sqlite3`; API keys never stored with runs.                    |
-| Encrypted secrets                               | TS         | Platform    | Per-Space secrets vault in the desktop app.                                                 |
-| SSO, SOC 2                                      | TS         | Not planned | Not applicable to a local app today.                                                        |
-| EU AI Act transparency for generated email      | EMERG      | Decision    | Needs legal advice before sending ([market assessment](../03-market/market-assessment.md)). |
-
-### 19. Analytics and attribution
-
-| Capability                     | Market | NorthGTM    | Evidence or plan                          |
-| ------------------------------ | ------ | ----------- | ----------------------------------------- |
-| Activity and outcome analytics | TS     | Decision 12 | Local metrics view plus opt-in telemetry. |
-| Pipeline attribution           | DIFF   | Not planned | Needs sending and CRM.                    |
-
-### 20. Agent builder, workflows and automation
-
-| Capability                           | Market | NorthGTM | Evidence or plan                                                                         |
-| ------------------------------------ | ------ | -------- | ---------------------------------------------------------------------------------------- |
-| Prebuilt agents for GTM jobs         | TS     | Partial  | Researcher and Writer built; Analyst planned (P8).                                       |
-| Playbook definitions                 | TS     | Built    | YAML playbooks validated on load; the runner supports one shape today.                   |
-| Custom agents from a description     | DIFF   | Platform | Add worker in Sessions; GTM role presets planned (P2).                                   |
-| Scheduled and event-triggered agents | DIFF   | Platform | Schedule, webhook and Slack triggers for Sessions; GTM planned (P5).                     |
-| Multi-agent orchestration            | EMERG  | Platform | CAMEL workforce in Sessions (coordinator, planner, browser, developer, document agents). |
-| Do it from chat                      | TS     | Platform | Sessions; account Sessions planned (P2).                                                 |
-
-### 21. Integrations, API and MCP
-
-| Capability                        | Market | NorthGTM    | Evidence or plan                                                                                        |
-| --------------------------------- | ------ | ----------- | ------------------------------------------------------------------------------------------------------- |
-| Public API                        | TS     | Partial     | Seven local `/gtm` endpoints ([GTM API reference](../06-technical/gtm-api-reference.md)); desktop only. |
-| MCP server exposing NorthGTM data | TS     | Not planned | Recommended addition: lets outside agents read briefs and review items.                                 |
-| MCP client                        | DIFF   | Platform    | Sessions install and use MCP servers.                                                                   |
-| Slack, Gmail, Calendar, Notion    | TS     | Platform    | Connectors exist for Sessions; none feed GTM runs.                                                      |
-
-### 22. Model choice and bring your own model
-
-| Capability             | Market | NorthGTM  | Evidence or plan                                                                                      |
-| ---------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------- |
-| Choose the model       | DIFF   | Built     | Settings → Models: 23 cloud entries and 5 local servers (Ollama, vLLM, SGLang, LM Studio, llama.cpp). |
-| Bring your own API key | DIFF   | Built     | GTM runs use the user's own key; the key is not stored with the run.                                  |
-| Local models           | Absent | **Built** | GTM runs on a local model; quality limits in [getting started](../guides/getting-started.md).         |
-
-### 23. Deployment and data residency
-
-| Capability                 | Market | NorthGTM  | Evidence or plan                                                        |
-| -------------------------- | ------ | --------- | ----------------------------------------------------------------------- |
-| Runs on the user's machine | Absent | **Built** | Electron desktop app with a local Brain.                                |
-| Web client                 | TS     | Partial   | Web build runs Sessions; GTM endpoints refuse it today (review log #1). |
-| Desktop installer with GTM | —      | Partial   | Packaging of the GTM libraries is untested (Decision 10).               |
-
-### 24. Pricing
-
-The licence and business model are open ([Decision 9](../07-implementation/open-decisions.md#9-license)).
-The market has moved to seats plus credits plus outcome meters; a local product
-with the user's own model key has no per-action cost to pass on.
+Areas 2, 3, 7, 8 and 13 (data, signals, sequencing, sending, CRM) are table
+stakes for AI SDRs and data platforms. A buyer comparing NorthGTM with them
+will notice these first. See the
+[competitive landscape](../03-market/competitive-landscape.md).
 
 ## Platform features GTM can reuse
 
-These exist and work in Sessions. Wiring them into GTM closes market gaps
-faster than building new features.
+These work in Sessions today. Wiring them into GTM closes gaps faster than
+building new ones.
 
-| Platform feature                     | Closes gap in | Effort and risk                                                         |
-| ------------------------------------ | ------------- | ----------------------------------------------------------------------- |
-| Search toolkit                       | 4 research    | Small; needs a search key or a self-hosted search service (Decision 6). |
-| Browser agent                        | 4 research    | Medium; must keep the opened-source record and address guard.           |
-| Schedule, webhook and Slack triggers | 3 signals, 20 | Medium; a trigger must start a playbook run, never a send.              |
-| Gmail and Google Calendar connectors | 8 sending, 9  | Medium; drafts-folder sending fits Decision 5.                          |
-| Document agent (PPTX, Excel, files)  | 17 content    | Small; battlecards and launch kits as files.                            |
-| Workforce orchestration              | 20            | Medium; Analyst role and campaigns.                                     |
-| Permission presets                   | 11            | Small; reuse for GTM role presets.                                      |
-| Run journal                          | 12 audit      | Medium; one audit trail for Sessions and GTM runs.                      |
+| Platform feature                      | Closes area | Effort and constraint                                                 |
+| ------------------------------------- | ----------- | --------------------------------------------------------------------- |
+| Search toolkit                        | 4           | Small. Needs a search key or self-hosted search (Decision 6).         |
+| Browser agent                         | 4           | Medium. Must keep the opened-source record and private-address guard. |
+| Schedule, webhook and Slack triggers  | 3, 20       | Medium. A trigger may start a run, never a send.                      |
+| Gmail and Google Calendar connectors  | 8, 9        | Medium. Fits the drafts-folder approach in Decision 5.                |
+| Document agent (slides, spreadsheets) | 17          | Small. Battlecards and launch kits as files.                          |
+| Workforce orchestration               | 20          | Medium. Analyst role and campaigns.                                   |
+| Permission presets                    | 11          | Small. Reuse for GTM role presets.                                    |
+| Run journal                           | 12          | Medium. One audit record for Sessions and GTM runs.                   |
 
-## Recommended order
+## Sources
 
-1. **Keep the lead.** The evidence fixes are in (provenance on drafts, every
-   cited source checked, redirects handled). Next, apply the Space send policy
-   so drafts to senior contacts can be approved when the Space allows it.
-2. **Research depth (P3).** Wire search and browser into GTM runs, add CSV
-   import and the first signals. This is the cheapest table-stakes gap.
-3. **Space settings and Home (P2).** ICP, offer and brand voice make drafts
-   grounded and Space-scoped send policy fixes review log #3 and #4.
-4. **Sending (P5) with suppression lists.** Drafts-folder first, then a
-   connected mailbox with caps and opt-out handling.
-5. **CRM (P6).** CSV round trip, then HubSpot.
-6. **MCP server.** Expose briefs, claims and review items to outside agents;
-   it became table stakes in 2026 and suits a local-first product.
+Checked 2026-12. Vendor capability claims are the vendors' own.
 
-## Documents and code that disagree
+- S1 Clay pricing: https://www.clay.com/pricing
+- S2 Clay product: https://www.clay.com
+- S3 Unify pricing: https://www.unifygtm.com/pricing
+- S4 Unify exclusions: https://support.unifygtm.com/articles/7936933290-how-do-exclusions-work-in-unify
+- S5 Common Room pricing: https://www.commonroom.io/pricing/
+- S6 Apollo AI Assistant: https://www.apollo.io/newsroom/announcements/apollo-launches-ai-assistant-powering-end-to-end-agentic-workflows-in-the-first-ai-native-all-in-one-gtm-platform
+- S7 11x platform overview: https://docs.11x.ai/platform/overview
+- S8 HubSpot Prospecting Agent: https://knowledge.hubspot.com/prospecting/use-the-prospecting-agent
+- S9 Salesloft AI agents: https://salesloft.com/platform/ai-agents
+- S10 Outreach Research Agent: https://support.outreach.io/support/solutions/articles/159000425183-outreach-research-agent-overview
+- S11 Rox: https://www.rox.com
+- S12 Gong Revenue Harness: https://www.gong.io/press/gong-launches-mission-big-dipper-revenue-harness
+- S13 6sense Breakthrough 2026: https://www.destinationcrm.com/Articles/CRM-News/CRM-Across-the-Wire/6sense-Unveils-New-Brand-and-Product-Innovations-at-Breakthrough-2026-177369.aspx
+- S14 Klue: https://klue.com/ai
+- S15 HockeyStack: https://hockeystack.com/product/attribution
+- S16 Salesforce AI SDR: https://www.salesforce.com/sales/ai-sales-agent/ai-sdr/
+- S17 Agentforce pricing: https://www.salesforce.com/agentforce/pricing/
+- S18 Qualified Piper: https://www.qualified.com/ai
+- S19 Google sender guidelines: https://support.google.com/a/answer/81126
+- S20 EU AI Act Article 50 (Goodwin): https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force
+- S21 Clay AI pricing FAQ: https://www.clay.com/faq/how-has-ai-pricing-changed
+- S22 Salesforce bring your own model: https://www.salesforce.com/blog/debunking-myths-salesforce-einstein-and-agentforce/
+- S23 Open-source AI SDRs: https://github.com/Kandid-ai/AgentSDR, https://github.com/eracle/OpenOutreach, https://github.com/filip-michalsky/SalesGPT
+- S24 HubSpot outcome pricing: https://www.hubspot.com/company-news/hubspots-customer-agent-and-prospecting-agent-now-you-pay-when-the-task-is-complete
+- S25 Salesloft MCP server: https://www.salesloft.com/company/newsroom/salesloft-mcp-server-revenue-data-ai-ecosystem
+- S26 Gong MCP: https://www.gong.io/press/gong-introduces-model-context-protocol-mcp-support-to-unify-enterprise-ai-agents-from-hubspot-microsoft-salesforce-and-others
+- S27 Artisan Ava 2.0: https://www.artisan.co/blog/artisan-launches-ava-2-0-the-first-autonomous-ai-bdr-now-self-serve
+- S28 AiSDR pricing: https://aisdr.com/pricing
+- S29 Regie.ai pricing: https://www.regie.ai/pricing
+- S30 Default routing: https://default.com/product/routing
+- S31 Attio call recording: https://attio.com/help/reference/productivity-collaborating/call-recording
+- S32 Outreach Omni and Agent Studio: https://www.businesswire.com/news/home/20260427304135/en/
+- S33 ChatGPT deep research: https://help.openai.com/en/articles/10500283-deep-research-faq
+- S34 Perplexity Deep Research: https://www.perplexity.ai/hub/blog/introducing-perplexity-deep-research
 
-Found while building this map; tracked in the [review log](../07-implementation/review-log.md).
+## Appendix: code locations
 
-- The search toolkit needs Google search keys, a Querit key or a cloud proxy;
-  Exa appears in server settings but is disabled in code.
-- The GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name
-  `GITHUB_TOKEN`.
-- Sign-up and one sign-in path call server endpoints that do not exist in
-  `server/`.
-- Slack triggers, permission presets, Git checkpoints and run fork exist but
-  are missing from the [product catalogue](product-catalogue.md).
-- Settings → Channels and Settings → Extension are "Coming soon" placeholders.
-- The engine and GTM READMEs say TypeScript types are generated from the
-  contracts; they are written by hand and checked by a test.
+| Area  | What                                          | Where                                                                            |
+| ----- | --------------------------------------------- | -------------------------------------------------------------------------------- |
+| 3, 5  | Signal and fit-score models (unused)          | `libs/gtm/src/northgtm_gtm/accounts.py`                                          |
+| 4     | Read-only page fetch                          | `backend/app/gtm/fetch_tool.py`                                                  |
+| 6     | Draft checks and send policy                  | `libs/gtm/src/northgtm_gtm/outreach.py`                                          |
+| 7, 13 | `send_linkedin`, `crm_write` actions (unused) | `libs/gtm/src/northgtm_gtm/review.py`                                            |
+| 12    | Opened-source filter, provenance              | `libs/gtm/src/northgtm_gtm/evidence.py`, `runner.py`                             |
+| 20    | Playbook definition and runner                | `content/playbooks/account-outreach.yaml`, `libs/gtm/src/northgtm_gtm/runner.py` |
+| 21    | `/gtm` endpoints                              | `backend/app/controller/gtm_controller.py`                                       |
