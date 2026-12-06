@@ -38,8 +38,18 @@ from pydantic import BaseModel, StringConstraints
 
 from app.auth import require_local_control_principal
 from app.gtm import StartRunRequest, get_gtm_service
-from app.gtm.service import InvalidPlaybookError, UnknownPlaybookError
-from app.gtm.store import ReviewItemNotFoundError, RunNotFoundError, RunRecord
+from app.gtm.service import (
+    TOO_MANY_RUNS_DETAIL,
+    InvalidPlaybookError,
+    UnknownPlaybookError,
+)
+from app.gtm.store import (
+    ReviewItemNotFoundError,
+    RunNotFoundError,
+    RunNotRunningError,
+    RunRecord,
+    TooManyRunsError,
+)
 
 router = APIRouter(
     prefix="/gtm", dependencies=[Depends(require_local_control_principal)]
@@ -88,6 +98,8 @@ async def start_playbook_run(body: StartRunRequest):
         raise HTTPException(
             404, f"unknown playbook {error.args[0]!r}"
         ) from error
+    except TooManyRunsError as error:
+        raise HTTPException(429, TOO_MANY_RUNS_DETAIL) from error
     except InvalidPlaybookError as error:
         raise HTTPException(422, str(error)) from error
     except (PlaybookInputError, ValueError) as error:
@@ -105,6 +117,17 @@ async def get_playbook_run(run_id: str):
         return await run_in_threadpool(get_gtm_service().store.get_run, run_id)
     except RunNotFoundError as error:
         raise HTTPException(404, "run not found") from error
+
+
+@router.post("/playbook-runs/{run_id}/cancel", response_model=RunRecord)
+async def cancel_playbook_run(run_id: str):
+    """Stop a running run. It ends ``cancelled`` and queues no review item."""
+    try:
+        return await get_gtm_service().cancel_run(run_id)
+    except RunNotFoundError as error:
+        raise HTTPException(404, "run not found") from error
+    except RunNotRunningError as error:
+        raise HTTPException(409, "Run is not running") from error
 
 
 @router.get("/review-items", response_model=list[ReviewItemView])

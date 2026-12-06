@@ -24,7 +24,8 @@ export type Seniority =
   'individual' | 'manager' | 'director' | 'vp' | 'c_level';
 export type Channel = 'email' | 'linkedin';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
-export type RunState = 'running' | 'completed' | 'failed';
+/** `cancelled` is terminal, like `completed` and `failed`, and leaves no review item. */
+export type RunState = 'running' | 'completed' | 'failed' | 'cancelled';
 export type ActionKind = 'send_email' | 'send_linkedin' | 'crm_write';
 
 export interface Claim {
@@ -145,6 +146,19 @@ export interface ReviewItemView {
   brief: ResearchBrief | null;
   created_at: string;
 }
+
+/**
+ * Every run state, as an object the compiler checks for completeness;
+ * `types.contract.test.ts` compares it with `RunState` in
+ * `backend/app/gtm/store.py`.
+ */
+const RUN_STATE_MAP: { [K in RunState]: true } = {
+  running: true,
+  completed: true,
+  failed: true,
+  cancelled: true,
+};
+export const RUN_STATES = Object.keys(RUN_STATE_MAP).sort() as RunState[];
 
 /** The only playbook the screens start today. */
 export const ACCOUNT_OUTREACH_PLAYBOOK_ID = 'account-outreach';

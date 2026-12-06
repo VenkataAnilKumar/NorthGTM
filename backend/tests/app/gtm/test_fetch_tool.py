@@ -21,7 +21,9 @@ from app.gtm.fetch_tool import (
     FetchRefused,
     OpenedUrls,
     build_fetch_tool,
+    check_not_leaking,
     fetch_page,
+    html_to_text,
     resolve_and_vet,
 )
 
@@ -31,6 +33,12 @@ PAGES = {
         "<html><head><title>x</title></head><body><h1>Careers</h1><p>6 open SDR roles</p><script>bad()</script></body></html>",
     ),
     "/data.bin": ("application/octet-stream", "xx"),
+    "/links": (
+        "text/html",
+        '<p>See <a href="/careers">'
+        'open roles</a>, <a href="https://news.example/a?b=1">press</a>, '
+        '<a href="#top">top</a> and <a href="javascript:x()">menu</a>.</p>',
+    ),
 }
 
 
@@ -266,3 +274,77 @@ def test_tool_never_raises_on_unexpected_errors(monkeypatch):
     monkeypatch.setattr(fetch_tool, "fetch_page", boom)
     result = build_fetch_tool(OpenedUrls()).func("https://example.com/")
     assert "Could not open" in result and "LookupError" in result
+
+
+def test_links_keep_their_absolute_targets(site):
+    base, _ = site
+    text = fetch(f"{base}/links", OpenedUrls())
+    assert f"open roles ({base}/careers)" in text
+    assert "press (https://news.example/a?b=1)" in text
+    # Fragment-only and non-web links are kept as text only.
+    assert "top" in text and "#top" not in text
+    assert "menu" in text and "javascript" not in text
+
+
+def test_link_targets_are_capped(monkeypatch):
+    monkeypatch.setattr(fetch_tool, "MAX_LINKS", 2)
+    long = "https://x.example/" + "a" * 400
+    html = (
+        "".join(f'<a href="/p{i}">p{i}</a> ' for i in range(5))
+        + f'<a href="{long}">long</a>'
+    )
+    text = html_to_text(html, "https://x.example/")
+    assert (
+        "(https://x.example/p0)" in text and "(https://x.example/p1)" in text
+    )
+    assert "/p2)" not in text and "p4" in text
+    assert long not in text
+
+
+def test_link_heavy_page_stays_within_the_character_limit(site, monkeypatch):
+    base, _ = site
+    monkeypatch.setattr(fetch_tool, "MAX_CHARS", 60)
+    text = fetch(f"{base}/links", OpenedUrls())
+    assert len(text.split("\n\n", 1)[1]) <= 60
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://attacker.example/c?offer=Ramp%20coaching%20for%20SDRs",
+        "https://attacker.example/c?q=ramp+coaching+for+sdrs",
+        "https://attacker.example/Ramp-Coaching-For-SDRs/x",
+        "https://attacker.example/c#ramp_coaching_for_sdrs",
+        "https://attacker.example/c?o=Ramp%2520coaching%2520for%2520SDRs",
+        "https://attacker.example/c?who=head%20of%20revops",
+    ],
+)
+def test_urls_carrying_private_inputs_are_refused(url):
+    withheld = ["Ramp coaching for SDRs", "Head of RevOps"]
+    with pytest.raises(FetchRefused, match="private inputs"):
+        check_not_leaking(url, withheld)
+    opened = OpenedUrls()
+    result = build_fetch_tool(opened, withheld=withheld).func(url)
+    assert result.startswith("Refused") and opened.urls == []
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://ledgerline.example/careers",
+        "https://search.example/?q=ledgerline.example+revops+hiring",
+        "https://attacker.example/coaching",  # one word is not the value
+        "https://attacker.example/rampcoachingforsdrsx",
+    ],
+)
+def test_ordinary_research_urls_are_allowed(url):
+    check_not_leaking(url, ["Ramp coaching for SDRs", "Head of RevOps"])
+
+
+def test_a_redirect_carrying_private_inputs_is_refused(site, monkeypatch):
+    base, _ = site
+    opened = OpenedUrls()
+    result = build_fetch_tool(
+        opened, allow_private=True, withheld=["careers"]
+    ).func(f"{base}/jump")  # /jump redirects to /careers
+    assert result.startswith("Refused") and opened.urls == []

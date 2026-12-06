@@ -57,6 +57,10 @@ class RunState(StrEnum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+CANCELLED_ERROR = "Cancelled"
 
 
 class RunRecord(BaseModel):
@@ -69,7 +73,10 @@ class RunRecord(BaseModel):
     result: PlaybookRun | None = None
     error: str | None = Field(
         default=None,
-        description="Why the run failed outside the playbook itself.",
+        description=(
+            "Why the run failed outside the playbook itself, or "
+            '"Cancelled" for a cancelled run.'
+        ),
     )
     created_at: datetime
     updated_at: datetime
@@ -87,6 +94,14 @@ class ReviewItemNotFoundError(KeyError):
 
 class RunNotFoundError(KeyError):
     pass
+
+
+class RunNotRunningError(ValueError):
+    """The run already ended, so it cannot be cancelled."""
+
+
+class TooManyRunsError(RuntimeError):
+    """The concurrent-run limit is reached; nothing was stored."""
 
 
 def _now() -> datetime:
@@ -113,12 +128,30 @@ class GtmStore:
 
     # -- runs ----------------------------------------------------------
     def create_run(
-        self, run_id: str, playbook_id: str, request: dict
+        self,
+        run_id: str,
+        playbook_id: str,
+        request: dict,
+        *,
+        max_running: int | None = None,
     ) -> RunRecord:
+        """Store a new running run. With ``max_running``, the count and the
+        insert happen in one transaction, so two concurrent starts cannot
+        both slip under the limit; at the limit TooManyRunsError is raised
+        and nothing is stored."""
         import json
 
         now = _now().isoformat()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if max_running is not None:
+                (running,) = db.execute(
+                    "SELECT COUNT(*) FROM playbook_runs WHERE state=?",
+                    (RunState.RUNNING.value,),
+                ).fetchone()
+                if running >= max_running:
+                    db.execute("ROLLBACK")
+                    raise TooManyRunsError(running)
             db.execute(
                 "INSERT INTO playbook_runs"
                 "(id, playbook_id, state, request_json, created_at, updated_at)"
@@ -132,10 +165,22 @@ class GtmStore:
                     now,
                 ),
             )
+            db.execute("COMMIT")
         return self.get_run(run_id)
 
+    def count_running(self) -> int:
+        with self._connect() as db:
+            (running,) = db.execute(
+                "SELECT COUNT(*) FROM playbook_runs WHERE state=?",
+                (RunState.RUNNING.value,),
+            ).fetchone()
+        return running
+
     def finish_run(self, run_id: str, result: PlaybookRun) -> RunRecord:
-        """Store a run result; a completed run also queues its pending item."""
+        """Store a run result; a completed run also queues its pending item.
+
+        Only a run that is still ``running`` changes: when the run was
+        cancelled (or failed) first, the result and its item are dropped."""
         now = _now().isoformat()
         state = (
             RunState.COMPLETED
@@ -144,7 +189,7 @@ class GtmStore:
         )
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute(
+            updated = db.execute(
                 "UPDATE playbook_runs SET state=?, result_json=?, updated_at=?"
                 " WHERE id=? AND state=?",
                 (
@@ -154,8 +199,8 @@ class GtmStore:
                     run_id,
                     RunState.RUNNING.value,
                 ),
-            )
-            if result.review_item is not None:
+            ).rowcount
+            if updated and result.review_item is not None:
                 if result.review_item.status is not ReviewStatus.PENDING:
                     db.execute("ROLLBACK")
                     raise ValueError("a new review item must be pending")
@@ -173,9 +218,11 @@ class GtmStore:
             db.execute("COMMIT")
         return self.get_run(run_id)
 
-    def fail_run(self, run_id: str, error: str) -> None:
+    def fail_run(self, run_id: str, error: str) -> bool:
+        """Mark a running run failed. Returns False (and changes nothing)
+        when the run already ended."""
         with self._connect() as db:
-            db.execute(
+            cursor = db.execute(
                 "UPDATE playbook_runs SET state=?, error=?, updated_at=?"
                 " WHERE id=? AND state=?",
                 (
@@ -186,6 +233,31 @@ class GtmStore:
                     RunState.RUNNING.value,
                 ),
             )
+            return cursor.rowcount > 0
+
+    def cancel_run(self, run_id: str) -> RunRecord:
+        """Mark a running run cancelled, atomically.
+
+        Raises RunNotFoundError for an unknown run and RunNotRunningError
+        when the run already ended (whichever terminal state was written
+        first wins)."""
+        with self._connect() as db:
+            cursor = db.execute(
+                "UPDATE playbook_runs SET state=?, error=?, updated_at=?"
+                " WHERE id=? AND state=?",
+                (
+                    RunState.CANCELLED.value,
+                    CANCELLED_ERROR,
+                    _now().isoformat(),
+                    run_id,
+                    RunState.RUNNING.value,
+                ),
+            )
+            changed = cursor.rowcount > 0
+        record = self.get_run(run_id)  # RunNotFoundError
+        if not changed:
+            raise RunNotRunningError(run_id)
+        return record
 
     def fail_interrupted(self) -> int:
         """Runs still 'running' when the Brain starts were cut off by a restart."""

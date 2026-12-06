@@ -30,6 +30,7 @@ function accounts(overrides: Partial<Parameters<typeof AccountsView>[0]> = {}) {
       error={null}
       onRetry={noop}
       onResearch={vi.fn(async () => undefined)}
+      onCancel={vi.fn(async () => undefined)}
       onOpenAccount={noop}
       {...overrides}
     />
@@ -86,6 +87,96 @@ describe('AccountsView', () => {
       screen.getByRole('button', { name: 'Open acme.example' })
     );
     expect(onOpenAccount).toHaveBeenCalledWith('acme.example');
+  });
+
+  it('cancels a running run from its row and keeps focus in the row', async () => {
+    const user = userEvent.setup();
+    const running = sampleRun({
+      domain: 'beta.example',
+      state: 'running',
+      result: null,
+    });
+    const onCancel = vi.fn(async () => undefined);
+    accounts({ runs: [sampleRun(), running], onCancel });
+    // Only the running row offers Cancel.
+    expect(
+      screen.getAllByRole('button', { name: /^Cancel research/ })
+    ).toHaveLength(1);
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel research for beta.example' })
+    );
+    expect(onCancel).toHaveBeenCalledWith(running.id);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Open beta.example' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('shows why a cancel failed', async () => {
+    const user = userEvent.setup();
+    accounts({
+      runs: [sampleRun({ state: 'running', result: null })],
+      onCancel: vi.fn(async () => {
+        throw new GtmApiError(
+          'request',
+          'This research already finished, so there is nothing to cancel.'
+        );
+      }),
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel research for acme.example' })
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t cancel the research: This research already finished, so there is nothing to cancel.'
+    );
+  });
+
+  it('shows a cancelled run as Cancelled, with no Cancel action', () => {
+    accounts({
+      runs: [
+        sampleRun({ state: 'cancelled', result: null, error: 'Cancelled' }),
+      ],
+    });
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Cancel research/ })
+    ).toBeNull();
+  });
+
+  it('announces run state changes politely, never the first load or an unchanged poll', () => {
+    const running = sampleRun({ state: 'running', result: null });
+    const props = {
+      loading: false,
+      error: null,
+      onRetry: noop,
+      onResearch: vi.fn(async () => undefined),
+      onCancel: vi.fn(async () => undefined),
+      onOpenAccount: noop,
+    };
+    const { rerender, container } = render(
+      <AccountsView {...props} runs={[running]} />
+    );
+    const region = container.querySelector('[data-gtm-run-announcer]')!;
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveTextContent('');
+
+    rerender(<AccountsView {...props} runs={[{ ...running }]} />);
+    expect(region).toHaveTextContent('');
+
+    rerender(<AccountsView {...props} runs={[sampleRun()]} />);
+    expect(region).toHaveTextContent('acme.example: research completed');
+
+    rerender(
+      <AccountsView
+        {...props}
+        runs={[
+          sampleRun(),
+          sampleRun({ domain: 'beta.example', state: 'running', result: null }),
+        ]}
+      />
+    );
+    expect(region).toHaveTextContent('beta.example: researching');
   });
 
   it('starts research from the form and closes it on success', async () => {
@@ -145,6 +236,7 @@ describe('AccountDetail', () => {
     loading: false,
     error: null,
     onRetry: noop,
+    onCancel: vi.fn(async () => undefined),
     onBack: noop,
     onOpenReview: noop,
   };
@@ -171,7 +263,46 @@ describe('AccountDetail', () => {
         runs={[sampleRun({ state: 'running', result: null })]}
       />
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Researching');
+    expect(
+      screen.getByRole('heading', { name: 'Researching' })
+    ).toBeInTheDocument();
+  });
+
+  it('cancels a running run and focuses the cancelled state', async () => {
+    const user = userEvent.setup();
+    const running = sampleRun({ state: 'running', result: null });
+    const onCancel = vi.fn(async () => undefined);
+    const { rerender } = render(
+      <AccountDetail {...props} onCancel={onCancel} runs={[running]} />
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel research' }));
+    expect(onCancel).toHaveBeenCalledWith(running.id);
+    rerender(
+      <AccountDetail
+        {...props}
+        onCancel={onCancel}
+        runs={[{ ...running, state: 'cancelled', error: 'Cancelled' }]}
+      />
+    );
+    const heading = screen.getByRole('heading', { name: 'Research cancelled' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    // Cancelled is neutral: no error alert, no Cancel action.
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Cancel research' })
+    ).toBeNull();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  });
+
+  it('tags a pending draft and an unsupported claim with information, not warning', () => {
+    const { container } = render(
+      <AccountDetail {...props} runs={[sampleRun()]} />
+    );
+    const toneOf = (text: string) =>
+      screen.getByText(text).closest('[data-tone]')?.getAttribute('data-tone');
+    expect(toneOf('Pending')).toBe('information');
+    expect(toneOf('No source')).toBe('information');
+    expect(container.querySelector('[data-tone="warning"]')).toBeNull();
   });
 
   it('shows why a run failed', () => {

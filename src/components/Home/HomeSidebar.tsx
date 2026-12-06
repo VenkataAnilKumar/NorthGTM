@@ -14,7 +14,7 @@
 
 import northgtmIconBlack from '@/assets/logo/icon_black.svg';
 import northgtmIconWhite from '@/assets/logo/icon_white.svg';
-import { isWeb } from '@/client/platform';
+import { isDesktop, isWeb } from '@/client/platform';
 import {
   getChoosableSpaces,
   pinSpaceOrChoose,
@@ -792,25 +792,29 @@ function HomeSidebar() {
                 label={connectorsLabel}
                 ariaLabel={connectorsLabel}
               />
-              <NavTab
-                active={false}
-                onClick={() =>
-                  navigate('/gtm?view=accounts', {
-                    // Same as Settings: remember where GTM was opened from,
-                    // keeping Home's own origin when already in the shell.
-                    state: isSettingsRoutePath(location.pathname)
-                      ? location.state
-                      : shellBackState(
-                          `${location.pathname}${location.search}`
-                        ),
-                  })
-                }
-                leading={
-                  <DsIcon icon={Target} className="shrink-0" aria-hidden />
-                }
-                label={gtmLabel}
-                ariaLabel={gtmLabel}
-              />
+              {/* GTM runs on the desktop app's local Brain; the web build
+                  answers every /gtm call with 503, so it has no GTM tab. */}
+              {isDesktop() ? (
+                <NavTab
+                  active={false}
+                  onClick={() =>
+                    navigate('/gtm?view=accounts', {
+                      // Same as Settings: remember where GTM was opened from,
+                      // keeping Home's own origin when already in the shell.
+                      state: isSettingsRoutePath(location.pathname)
+                        ? location.state
+                        : shellBackState(
+                            `${location.pathname}${location.search}`
+                          ),
+                    })
+                  }
+                  leading={
+                    <DsIcon icon={Target} className="shrink-0" aria-hidden />
+                  }
+                  label={gtmLabel}
+                  ariaLabel={gtmLabel}
+                />
+              ) : null}
             </SidebarNavGroup>
           </SidebarSection>
           <SidebarSection grow="fill">

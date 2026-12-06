@@ -6,7 +6,7 @@ description: >-
   Researches one account from public sources, records every claim with its
   source and everything it could not find, then drafts a short message that
   relies only on cited claims. Nothing is sent: the draft goes to Review.
-version: 1
+version: 2
 inputs:
   - name: company_domain
     label: Company website
@@ -31,8 +31,9 @@ steps:
     agent: outreach
     instructions: >-
       Write a first email to the {persona} using only claims from the research
-      brief, and list the ids of the claims you used. Follow the Space's brand
-      voice and send policy.
+      brief, and list the ids of the claims you used. Connect the offer,
+      {angle}, to the cited claims; do not invent facts to fit it. Follow the
+      Space's brand voice and send policy.
     produces: [draft]
 outputs:
   - name: research_brief

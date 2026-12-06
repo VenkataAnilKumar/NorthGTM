@@ -207,4 +207,91 @@ describe('ReviewView', () => {
       )
     ).toBeInTheDocument();
   });
+
+  it('puts the blocked reason right after Approve, in reading order', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(sampleReviewView(FAILING_CHECKS));
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    const reason = screen.getByText(
+      'Approval is blocked until these checks pass: Claims cited'
+    );
+    expect(approve.nextElementSibling).toBe(reason);
+    expect(approve).toHaveAttribute('aria-describedby', reason.id);
+  });
+
+  it('returns focus to Reject when a rejection is cancelled', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+  });
+
+  it('moves focus to the next card, else the previous, else the empty state', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    const card = (id: string, account: string) => {
+      const view = sampleReviewView(undefined, { id });
+      return {
+        ...view,
+        brief: { ...view.brief!, account_id: account },
+      };
+    };
+    const [a, b, c] = [
+      card('a', 'a.example'),
+      card('b', 'b.example'),
+      card('c', 'c.example'),
+    ];
+    const props = {
+      status: 'pending' as const,
+      onStatusChange: vi.fn(),
+      loading: false,
+      error: null,
+      onRetry: vi.fn(),
+      onApprove: vi.fn(async () => undefined),
+      onReject: vi.fn(async () => undefined),
+    };
+    const { rerender } = render(<ReviewView {...props} items={[a, b, c]} />);
+
+    // Approve the middle card: the next one (c) takes its place.
+    await user.click(screen.getAllByRole('button', { name: 'Approve' })[1]);
+    await waitFor(() =>
+      expect(props.onApprove).toHaveBeenCalledWith('b', 'Sam Reviewer')
+    );
+    rerender(<ReviewView {...props} items={[a, c]} />);
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'c.example' })).toHaveFocus()
+    );
+
+    // Approve the last card: focus goes back to the previous one.
+    await user.click(screen.getAllByRole('button', { name: 'Approve' })[1]);
+    rerender(<ReviewView {...props} items={[a]} />);
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'a.example' })).toHaveFocus()
+    );
+
+    // Approve the only card: the empty state's heading.
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    rerender(<ReviewView {...props} items={[]} />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Nothing waiting for review' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('keeps focus on the button when a decision fails', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    setup(sampleReviewView(), {
+      onApprove: async () => {
+        throw new Error('down');
+      },
+    });
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    await user.click(approve);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(approve).toHaveFocus();
+  });
 });

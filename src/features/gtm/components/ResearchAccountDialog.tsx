@@ -114,7 +114,8 @@ export default function ResearchAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent size="lg" overlayVariant="dimmed" className="max-h-[80vh]">
+      {/* The dialog recipe owns the height limit; its content section scrolls. */}
+      <DialogContent size="lg" overlayVariant="dimmed">
         <DialogHeader
           title={t('layout.gtm-research-account')}
           subtitle={t('layout.gtm-research-description')}

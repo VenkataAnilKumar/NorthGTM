@@ -26,7 +26,8 @@ from .playbooks import Capability, InputType, OutputKind, Playbook, PlaybookStep
 from .review import ActionKind, ReviewItem
 
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
-_NOT_PROVIDED = "(not provided)"
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_NOT_PROVIDED = "not provided"
 
 _OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
     OutputKind.RESEARCH_BRIEF: ResearchBrief,
@@ -107,9 +108,32 @@ def check_capabilities(
 
 
 def render_instructions(step: PlaybookStep, inputs: Mapping[str, str]) -> str:
-    return _PLACEHOLDER.sub(
-        lambda match: inputs.get(match.group(1), _NOT_PROVIDED), step.instructions
-    )
+    """Fill ``{name}`` placeholders with run inputs, for any step.
+
+    A sentence that names an input with no value (an optional input left
+    empty, or an unknown name) is left out, so an instruction such as
+    "Connect the offer, {angle}, to the claims." disappears when no offer
+    was given instead of reading "Connect the offer, , to ...". The prompt's
+    inputs list still tells the agent the input was not provided.
+    """
+    kept: list[str] = []
+    for sentence in _SENTENCE_END.split(step.instructions.strip()):
+        names = _PLACEHOLDER.findall(sentence)
+        if any(not str(inputs.get(name, "")).strip() for name in names):
+            continue
+        kept.append(
+            _PLACEHOLDER.sub(lambda match: str(inputs[match.group(1)]), sentence)
+        )
+    return " ".join(kept)
+
+
+def _inputs_block(playbook: Playbook, inputs: Mapping[str, str]) -> str:
+    """Every declared input with its label, so each step sees all of them."""
+    lines = []
+    for item in playbook.inputs:
+        value = inputs.get(item.name, "").strip() or f"({_NOT_PROVIDED})"
+        lines.append(f"- {item.label} ({item.name}): {value}")
+    return "Inputs:\n" + "\n".join(lines)
 
 
 def _step_kind(playbook: Playbook, step: PlaybookStep) -> OutputKind:
@@ -142,10 +166,11 @@ def _schema(model: type[BaseModel], *, omit: tuple[str, ...] = ()) -> str:
     return json.dumps(schema)
 
 
-def _research_prompt(inputs: Mapping[str, str], contact: Contact, now: datetime) -> str:
-    facts = "\n".join(f"- {name}: {value}" for name, value in inputs.items())
+def _research_prompt(
+    playbook: Playbook, inputs: Mapping[str, str], contact: Contact, now: datetime
+) -> str:
     return (
-        f"Inputs:\n{facts}\n\n"
+        f"{_inputs_block(playbook, inputs)}\n\n"
         f"Use account_id exactly: {contact.account_id}\n"
         f"Current time (for retrieved_at): {now.isoformat()}\n"
         "Only list a source you actually opened. Put anything you could not "
@@ -156,6 +181,7 @@ def _research_prompt(inputs: Mapping[str, str], contact: Contact, now: datetime)
 
 
 def _draft_prompt(
+    playbook: Playbook,
     inputs: Mapping[str, str],
     contact: Contact,
     brief: ResearchBrief,
@@ -164,6 +190,7 @@ def _draft_prompt(
 ) -> str:
     banned = ", ".join(policy.banned_phrases) or "none"
     return (
+        f"{_inputs_block(playbook, inputs)}\n\n"
         f"Research brief (the only facts you may use):\n"
         f"{brief.model_dump_json(exclude={'produced_by'})}\n\n"
         f"Recipient: {contact.name}, {contact.title or contact.seniority.value}\n"
@@ -251,7 +278,7 @@ async def run_playbook(
     try:
         research = await runner.run(
             spec(research_step),
-            _research_prompt(clean, contact, now),
+            _research_prompt(playbook, clean, contact, now),
             ResearchBrief,
         )
     except EngineError as error:
@@ -286,7 +313,7 @@ async def run_playbook(
     try:
         written = await runner.run(
             spec(draft_step),
-            _draft_prompt(clean, contact, brief, policy, draft_id),
+            _draft_prompt(playbook, clean, contact, brief, policy, draft_id),
             Draft,
         )
     except EngineError as error:

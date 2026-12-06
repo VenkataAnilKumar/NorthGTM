@@ -70,12 +70,16 @@ export function useFormatTime() {
 
 export function RunStatusTag({ state }: { state: RunState }) {
   const { t } = useTranslation();
+  // Same families as the shared run statuses: running is information,
+  // cancelled is neutral (`status-cancelled` in tone.assignment.json).
   const tone =
     state === 'completed'
       ? 'success'
       : state === 'failed'
         ? 'error'
-        : 'information';
+        : state === 'cancelled'
+          ? 'neutral'
+          : 'information';
   return (
     <Tag
       size="xs"
@@ -224,7 +228,9 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
                       size="xs"
                       variant="primary"
                       emphasis="default"
-                      tone={supported ? 'success' : 'warning'}
+                      // Information, not warning: a claim without a source
+                      // is a fact to weigh, and the claims check blocks it.
+                      tone={supported ? 'success' : 'information'}
                       text={t(
                         supported
                           ? 'layout.gtm-claim-supported'

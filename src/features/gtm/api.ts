@@ -13,6 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { fetchGet, fetchPost } from '@/api/http';
+import i18next from 'i18next';
 import type {
   CheckResult,
   ModelSettings,
@@ -147,10 +148,30 @@ function statusOf(error: unknown): number | null {
 }
 
 /**
+ * Replies whose meaning the UI knows better than the Brain's English detail:
+ * too many runs at once (429), and cancelling a run that already ended (409
+ * with a plain-text detail; approval conflicts carry an object detail).
+ */
+function knownStatusMessage(error: unknown): string | null {
+  const status = statusOf(error);
+  if (status === 429) return i18next.t('layout.gtm-error-too-many-runs');
+  if (status === 409) {
+    const response = isRecord(error) ? error.response : null;
+    const data = isRecord(response) ? response.data : null;
+    if (isRecord(data) && typeof data.detail === 'string') {
+      return i18next.t('layout.gtm-error-run-not-running');
+    }
+  }
+  return null;
+}
+
+/**
  * A short, readable message for any failed GTM call. Never raw JSON or
  * markup: falls back to the HTTP status and its reason phrase.
  */
 export function gtmErrorMessage(error: unknown): string {
+  const known = knownStatusMessage(error);
+  if (known) return known;
   const response = isRecord(error) ? error.response : null;
   const fromBody = isRecord(response) ? bodyMessage(response.data) : null;
   if (fromBody) return shorten(fromBody);
@@ -245,6 +266,14 @@ export async function listRuns(limit = 200): Promise<RunRecord[]> {
 export async function startRun(body: StartRunRequest): Promise<RunRecord> {
   return call(
     () => fetchPost('/gtm/playbook-runs', body),
+    asObject<RunRecord>()
+  );
+}
+
+/** Stop a run that is still researching. 409 when it has already ended. */
+export async function cancelRun(runId: string): Promise<RunRecord> {
+  return call(
+    () => fetchPost(`/gtm/playbook-runs/${encodeURIComponent(runId)}/cancel`),
     asObject<RunRecord>()
   );
 }

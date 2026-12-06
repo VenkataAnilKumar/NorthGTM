@@ -13,8 +13,10 @@
 
 """The /gtm HTTP layer: playbook listing, run start errors, review bodies."""
 
+import asyncio
 import logging
 import shutil
+import time
 
 import pytest
 from fastapi import FastAPI
@@ -24,8 +26,9 @@ from app.auth import require_local_control_principal
 from app.controller import gtm_controller
 from app.controller.gtm_controller import ApproveBody, RejectBody
 from app.exception.handler import register_exception_handlers
+from app.gtm import service as service_module
 from app.gtm.service import GtmService, default_playbooks_dir
-from app.gtm.store import GtmStore
+from app.gtm.store import GtmStore, RunState
 
 START = {
     "inputs": {"company_domain": "ledgerline.example", "persona": "RevOps"},
@@ -142,3 +145,99 @@ def test_review_bodies_strip_surrounding_whitespace():
     assert ApproveBody(reviewer="  Ana Reviewer ").reviewer == "Ana Reviewer"
     body = RejectBody(reviewer=" Ana ", reason="  no source  ")
     assert (body.reviewer, body.reason) == ("Ana", "no source")
+
+
+class HangingRunner:
+    """Stands in for CamelRunner: the model call never returns."""
+
+    def __init__(self, model_factory, tools=None, *, max_iteration=20):
+        pass
+
+    async def run(self, agent, prompt, output_type):
+        await asyncio.sleep(3600)
+
+
+def _start(client, playbook_id="account-outreach"):
+    return client.post(
+        "/gtm/playbook-runs", json={**START, "playbook_id": playbook_id}
+    )
+
+
+def _wait_for_no_tasks(client, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while client.service._run_tasks:
+        assert time.monotonic() < deadline, "run task did not stop"
+        time.sleep(0.02)
+
+
+def test_cancel_a_running_run(client, monkeypatch):
+    monkeypatch.setattr(service_module, "CamelRunner", HangingRunner)
+    started = _start(client)
+    assert started.status_code == 202, started.text
+    run_id = started.json()["id"]
+
+    response = client.post(f"/gtm/playbook-runs/{run_id}/cancel")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["id"] == run_id
+    assert body["state"] == "cancelled" and body["error"] == "Cancelled"
+    _wait_for_no_tasks(client)
+    assert client.get(f"/gtm/playbook-runs/{run_id}").json()["state"] == (
+        "cancelled"
+    )
+    assert client.get("/gtm/review-items").json() == []
+
+    again = client.post(f"/gtm/playbook-runs/{run_id}/cancel")
+    assert again.status_code == 409
+    assert again.json()["detail"] == "Run is not running"
+
+
+def test_cancel_a_finished_run_is_409(client):
+    store = client.service.store
+    store.create_run("done1", "account-outreach", {})
+    store.fail_run("done1", "engine error")
+    response = client.post("/gtm/playbook-runs/done1/cancel")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Run is not running"
+    assert store.get_run("done1").state is RunState.FAILED
+
+
+def test_cancel_an_unknown_run_is_404(client):
+    response = client.post("/gtm/playbook-runs/nope/cancel")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "run not found"
+
+
+def test_too_many_runs_is_429_and_stores_nothing(client, monkeypatch):
+    monkeypatch.setattr(service_module, "CamelRunner", HangingRunner)
+    monkeypatch.setenv("NORTHGTM_GTM_MAX_CONCURRENT_RUNS", "1")
+    first = _start(client)
+    assert first.status_code == 202, first.text
+
+    refused = _start(client)
+    assert refused.status_code == 429
+    assert refused.json()["detail"] == (
+        "Too many runs in progress. Wait for one to finish or cancel it."
+    )
+    assert [r.id for r in client.service.store.list_runs()] == [
+        first.json()["id"]
+    ]
+    client.post(f"/gtm/playbook-runs/{first.json()['id']}/cancel")
+    _wait_for_no_tasks(client)
+
+
+def test_cancel_requires_local_control_auth(tmp_path, monkeypatch, playbooks):
+    service = GtmService(
+        GtmStore(tmp_path / "auth.sqlite3"),
+        playbooks,
+        model_builder=lambda settings: object(),
+    )
+    service.store.create_run("r1", "account-outreach", {})
+    monkeypatch.setattr(gtm_controller, "get_gtm_service", lambda: service)
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(gtm_controller.router)  # no auth override
+    with TestClient(app) as unauthenticated:
+        response = unauthenticated.post("/gtm/playbook-runs/r1/cancel")
+    assert response.status_code in {401, 403, 503}, response.text
+    assert service.store.get_run("r1").state is RunState.RUNNING

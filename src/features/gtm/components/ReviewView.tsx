@@ -22,7 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Inbox } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GtmApiError, gtmErrorMessage } from '../api';
 import { useReviewerStore } from '../reviewerStore';
@@ -67,6 +67,33 @@ export default function ReviewView({
   const reviewer = useReviewerStore((state) => state.reviewer);
   const setReviewer = useReviewerStore((state) => state.setReviewer);
   const reviewerName = reviewer.trim();
+
+  // Focus after a decision: when the decided card leaves the list, its
+  // neighbour's heading (next, else previous) or the empty-state heading
+  // takes focus, so keyboard and screen reader users keep their place.
+  const cardHeadings = useRef(new Map<string, HTMLHeadingElement>());
+  const emptyHeading = useRef<HTMLHeadingElement>(null);
+  const [decided, setDecided] = useState<{ id: string; index: number } | null>(
+    null
+  );
+  const onDecided = useCallback(
+    (id: string, index: number) => setDecided({ id, index }),
+    []
+  );
+  useEffect(() => {
+    if (!decided) return;
+    // Still listed (the queue has not refreshed yet): keep waiting.
+    if (items.some((view) => view.item.id === decided.id)) return;
+    const target = items[decided.index] ?? items[decided.index - 1];
+    const heading = target
+      ? cardHeadings.current.get(target.item.id)
+      : emptyHeading.current;
+    heading?.focus();
+    setDecided(null);
+  }, [decided, items]);
+  // A new filter starts a new list; an earlier decision no longer applies.
+  useEffect(() => setDecided(null), [status]);
+
   return (
     <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
       <Alert tone="information" role="note">
@@ -74,17 +101,26 @@ export default function ReviewView({
           {t('layout.gtm-review-description')}
         </AlertDescription>
       </Alert>
-      <div className="flex max-w-[24rem] flex-col gap-ds-4">
-        <Input
-          title={t('layout.gtm-reviewing-as')}
-          aria-label={t('layout.gtm-reviewing-as')}
-          required
-          value={reviewer}
-          onChange={(event) => setReviewer(event.target.value)}
-          placeholder={t('layout.gtm-reviewer-name-placeholder')}
-          autoComplete="name"
-        />
-        <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+      <div className="flex flex-col gap-ds-4">
+        {/* A name needs a short field, not the pane's width. The hint below
+            keeps the full width: only the field is bounded. */}
+        <div className="max-w-sm">
+          <Input
+            title={t('layout.gtm-reviewing-as')}
+            aria-label={t('layout.gtm-reviewing-as')}
+            aria-describedby="gtm-reviewing-as-hint"
+            required
+            value={reviewer}
+            onChange={(event) => setReviewer(event.target.value)}
+            placeholder={t('layout.gtm-reviewer-name-placeholder')}
+            autoComplete="name"
+          />
+        </div>
+        <DsText
+          id="gtm-reviewing-as-hint"
+          role="meta"
+          className="m-0 text-ds-ink-muted-default"
+        >
           {t('layout.gtm-reviewing-as-hint')}
         </DsText>
       </div>
@@ -133,9 +169,12 @@ export default function ReviewView({
       ) : items.length === 0 && !error ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-ds-12 text-center">
           <DsIcon icon={Inbox} recipe="illustration" aria-hidden />
-          <DsText as="h2" role="title" weight="semibold" className="m-0">
-            {t(`layout.gtm-review-empty-${status}`)}
-          </DsText>
+          {/* DsText does not forward refs, so the focusable heading wraps it. */}
+          <h2 ref={emptyHeading} tabIndex={-1} className="m-0 outline-none">
+            <DsText as="span" role="title" weight="semibold">
+              {t(`layout.gtm-review-empty-${status}`)}
+            </DsText>
+          </h2>
           <DsText role="base" className="m-0 text-ds-ink-muted-default">
             {t('layout.gtm-review-empty-body')}
           </DsText>
@@ -145,13 +184,19 @@ export default function ReviewView({
           aria-label={t('layout.gtm-review')}
           className="m-0 flex list-none flex-col gap-ds-16 p-0"
         >
-          {items.map((view) => (
+          {items.map((view, index) => (
             <li key={view.item.id}>
               <ReviewCard
                 view={view}
                 reviewer={reviewerName}
                 onApprove={onApprove}
                 onReject={onReject}
+                index={index}
+                onDecided={onDecided}
+                headingRef={(node) => {
+                  if (node) cardHeadings.current.set(view.item.id, node);
+                  else cardHeadings.current.delete(view.item.id);
+                }}
               />
             </li>
           ))}
@@ -166,12 +211,20 @@ function ReviewCard({
   reviewer: name,
   onApprove,
   onReject,
+  index,
+  onDecided,
+  headingRef,
 }: {
   view: ReviewItemView;
   /** Trimmed name from "Reviewing as"; empty until it is set. */
   reviewer: string;
   onApprove: ReviewViewProps['onApprove'];
   onReject: ReviewViewProps['onReject'];
+  /** Position in the list when the decision was made. */
+  index: number;
+  /** Called once a decision is recorded, to move focus on. */
+  onDecided: (id: string, index: number) => void;
+  headingRef: (node: HTMLHeadingElement | null) => void;
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -180,6 +233,14 @@ function ReviewCard({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const [returnToReject, setReturnToReject] = useState(false);
+  useEffect(() => {
+    if (returnToReject && !rejecting) {
+      rejectButton.current?.focus();
+      setReturnToReject(false);
+    }
+  }, [returnToReject, rejecting]);
 
   const { item, draft, brief } = view;
   const pending = item.status === 'pending';
@@ -193,12 +254,16 @@ function ReviewCard({
         ? t('layout.gtm-approve-needs-reviewer')
         : null;
   const blockedId = `gtm-approve-blocked-${item.id}`;
+  const rejectBlockedReason = t('layout.gtm-approve-needs-reviewer');
 
   const decide = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      // `index` is the position when the button was pressed: the list may
+      // already have refreshed without this card.
+      onDecided(item.id, index);
     } catch (caught) {
       setError(
         t('layout.gtm-decision-failed', {
@@ -218,9 +283,12 @@ function ReviewCard({
       className="flex flex-col gap-ds-16 p-ds-card-inset"
     >
       <div className="flex flex-wrap items-center gap-ds-12">
-        <DsText as="h3" role="title" weight="semibold" className="m-0">
-          {title}
-        </DsText>
+        {/* Focus lands here after the card above it is decided. */}
+        <h3 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
+          <DsText as="span" role="title" weight="semibold">
+            {title}
+          </DsText>
+        </h3>
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
           {formatTime(view.created_at)}
         </DsText>
@@ -268,15 +336,6 @@ function ReviewCard({
               onChange={(event) => setReason(event.target.value)}
             />
           ) : null}
-          {approveBlockedReason ? (
-            <DsText
-              id={blockedId}
-              role="meta"
-              className="m-0 text-ds-ink-muted-default"
-            >
-              {approveBlockedReason}
-            </DsText>
-          ) : null}
           {error ? (
             <Alert tone="error">
               <AlertDescription>{error}</AlertDescription>
@@ -291,12 +350,14 @@ function ReviewCard({
                   tone="error"
                   size="sm"
                   disabled={busy || !name || !reason.trim()}
+                  aria-describedby={!name ? blockedId : undefined}
                   onClick={() =>
                     void decide(() => onReject(item.id, name, reason.trim()))
                   }
                 >
                   {t('layout.gtm-reject-confirm')}
                 </Button>
+                {!name ? blockedReason(blockedId, rejectBlockedReason) : null}
                 <Button
                   type="button"
                   variant="outline"
@@ -305,6 +366,7 @@ function ReviewCard({
                   onClick={() => {
                     setRejecting(false);
                     setReason('');
+                    setReturnToReject(true);
                   }}
                 >
                   {t('layout.cancel')}
@@ -324,7 +386,12 @@ function ReviewCard({
                 >
                   {t('layout.gtm-approve')}
                 </Button>
+                {/* The reason sits right after Approve, in reading order. */}
+                {approveBlockedReason
+                  ? blockedReason(blockedId, approveBlockedReason)
+                  : null}
                 <Button
+                  ref={rejectButton}
                   type="button"
                   variant="outline"
                   size="sm"
@@ -364,5 +431,14 @@ function ReviewCard({
         {t('layout.gtm-nothing-sent')}
       </DsText>
     </Card>
+  );
+}
+
+/** Why a decision button is disabled, linked to it with aria-describedby. */
+function blockedReason(id: string, text: string) {
+  return (
+    <DsText id={id} role="meta" className="m-0 text-ds-ink-muted-default">
+      {text}
+    </DsText>
   );
 }

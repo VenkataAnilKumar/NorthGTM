@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
+  cancelRun,
   GtmApiError,
   gtmErrorMessage,
   listReviewItems,
@@ -151,7 +152,29 @@ export function useGtmRuns() {
     [refresh]
   );
 
-  return { ...state, refresh, research };
+  /**
+   * Stop a run that is still researching. The returned record replaces the
+   * run at once, so the row stops showing Researching (and fast polling
+   * stops) without waiting for the next poll.
+   */
+  const cancel = useCallback(
+    async (runId: string): Promise<RunRecord> => {
+      const record = await cancelRun(runId);
+      if (alive.current) {
+        // Any poll already in flight read the run before it was cancelled.
+        latest.current += 1;
+        setState((prev) => ({
+          ...prev,
+          data: prev.data.map((run) => (run.id === record.id ? record : run)),
+        }));
+      }
+      void refresh();
+      return record;
+    },
+    [refresh]
+  );
+
+  return { ...state, refresh, research, cancel };
 }
 
 export interface ResearchAccountForm {

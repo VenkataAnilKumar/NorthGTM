@@ -19,6 +19,7 @@ vi.mock('@/api/http', () => http);
 
 import {
   approveReviewItem,
+  cancelRun,
   GtmApiError,
   gtmErrorMessage,
   listReviewItems,
@@ -88,6 +89,65 @@ describe('gtm api', () => {
     expect(failure.kind).toBe('conflict');
     expect(failure.message).toBe('checks failed');
     expect(failure.failedChecks).toEqual(failed);
+  });
+
+  it('cancels a run with an empty POST', async () => {
+    const cancelled = sampleRun({ state: 'cancelled', error: 'Cancelled' });
+    http.fetchPost.mockResolvedValue(cancelled);
+    await expect(cancelRun('run/1')).resolves.toEqual(cancelled);
+    expect(http.fetchPost).toHaveBeenCalledWith(
+      '/gtm/playbook-runs/run%2F1/cancel'
+    );
+  });
+
+  it('explains a cancel of a run that already ended (409)', async () => {
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('Run is not running'), {
+        status: 409,
+        response: { status: 409, data: { detail: 'Run is not running' } },
+      })
+    );
+    await expect(cancelRun('run-1')).rejects.toMatchObject({
+      kind: 'request',
+      status: 409,
+      message: 'This research already finished, so there is nothing to cancel.',
+    });
+  });
+
+  it('keeps the approval conflict message for a 409 with failed checks', async () => {
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('conflict'), {
+        status: 409,
+        response: {
+          status: 409,
+          data: { detail: { message: 'checks failed', failed_checks: [] } },
+        },
+      })
+    );
+    await expect(approveReviewItem('item-1', 'Sam')).rejects.toMatchObject({
+      kind: 'conflict',
+      message: 'checks failed',
+    });
+  });
+
+  it('explains too many runs at once (429)', async () => {
+    http.fetchPost.mockRejectedValue(
+      Object.assign(new Error('Too many runs in progress.'), {
+        status: 429,
+        response: {
+          status: 429,
+          data: {
+            detail:
+              'Too many runs in progress. Wait for one to finish or cancel it.',
+          },
+        },
+      })
+    );
+    await expect(startRun(sampleRun().request)).rejects.toMatchObject({
+      status: 429,
+      message:
+        'Too much research is running at once. Wait for one to finish, or cancel one, then try again.',
+    });
   });
 
   it('wraps transport errors', async () => {

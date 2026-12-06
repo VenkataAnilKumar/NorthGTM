@@ -20,6 +20,7 @@ import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { ArrowLeft } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GtmApiError } from '../api';
 import type { RunRecord } from '../types';
@@ -30,6 +31,7 @@ import {
   RunStatusTag,
   useFormatTime,
 } from './Evidence';
+import { RunStateAnnouncer, useRunCancel } from './RunActivity';
 
 interface AccountDetailProps {
   domain: string;
@@ -39,6 +41,8 @@ interface AccountDetailProps {
   loading: boolean;
   error: GtmApiError | null;
   onRetry: () => void;
+  /** Stop a running run; rejects with the reason when it cannot. */
+  onCancel: (runId: string) => Promise<unknown>;
   onBack: () => void;
   onOpenReview: () => void;
 }
@@ -50,6 +54,7 @@ export default function AccountDetail({
   loading,
   error,
   onRetry,
+  onCancel,
   onBack,
   onOpenReview,
 }: AccountDetailProps) {
@@ -57,9 +62,25 @@ export default function AccountDetail({
   const formatTime = useFormatTime();
   const latest = runs[0];
   const result = latest?.result ?? null;
+  // Once Cancel succeeds its button is gone; focus moves to the heading of
+  // the cancelled state that replaces it.
+  const cancelledHeading = useRef<HTMLHeadingElement>(null);
+  const [focusCancelled, setFocusCancelled] = useState(false);
+  const cancellation = useRunCancel(
+    onCancel,
+    useCallback(() => setFocusCancelled(true), [])
+  );
+  const latestState = latest?.state;
+  useEffect(() => {
+    if (focusCancelled && latestState === 'cancelled') {
+      cancelledHeading.current?.focus();
+      setFocusCancelled(false);
+    }
+  }, [focusCancelled, latestState]);
 
   return (
     <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
+      <RunStateAnnouncer runs={runs} ready={!loading} />
       <div className="flex flex-wrap items-center gap-ds-12">
         <Button type="button" variant="ghost" size="sm" onClick={onBack}>
           <DsIcon icon={ArrowLeft} aria-hidden />
@@ -109,12 +130,42 @@ export default function AccountDetail({
           </DsText>
         )
       ) : latest.state === 'running' ? (
-        <Card role="status" className="flex flex-col gap-ds-8 p-ds-card-inset">
+        <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
           <DsText as="h3" role="title" weight="semibold" className="m-0">
             {t('layout.gtm-run-running')}
           </DsText>
           <DsText role="base" className="m-0 text-ds-ink-muted-default">
             {t('layout.gtm-run-running-body')}
+          </DsText>
+          {cancellation.error ? (
+            <Alert tone="error">
+              <AlertDescription>{cancellation.error}</AlertDescription>
+            </Alert>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-ds-8">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={cancellation.cancelling(latest.id)}
+              onClick={() => void cancellation.cancel(latest.id)}
+            >
+              {cancellation.cancelling(latest.id)
+                ? t('layout.gtm-cancelling')
+                : t('layout.gtm-cancel-run')}
+            </Button>
+          </div>
+        </Card>
+      ) : latest.state === 'cancelled' ? (
+        <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
+          {/* DsText does not forward refs, so the focusable heading wraps it. */}
+          <h3 ref={cancelledHeading} tabIndex={-1} className="m-0 outline-none">
+            <DsText as="span" role="title" weight="semibold">
+              {t('layout.gtm-run-cancelled-title')}
+            </DsText>
+          </h3>
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-run-cancelled-body')}
           </DsText>
         </Card>
       ) : latest.state === 'failed' || result?.status === 'failed' ? (
@@ -164,7 +215,8 @@ export default function AccountDetail({
                     ? 'success'
                     : result.review_item.status === 'rejected'
                       ? 'error'
-                      : 'warning'
+                      : // Pending is a status, so information (status-pending).
+                        'information'
                 }
                 text={t(`layout.gtm-filter-${result.review_item.status}`)}
               />

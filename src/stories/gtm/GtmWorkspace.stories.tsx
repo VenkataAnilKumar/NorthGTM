@@ -18,7 +18,9 @@
  * markup to keep in step with the product.
  */
 
-import ContentHeader from '@/components/Layout/ContentHeader';
+import ContentHeader, {
+  CONTENT_HEADER_TITLE_CLASS,
+} from '@/components/Layout/ContentHeader';
 import AccountDetail from '@/features/gtm/components/AccountDetail';
 import AccountsView from '@/features/gtm/components/AccountsView';
 import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
@@ -45,7 +47,13 @@ function applyTheme(mode: 'light' | 'dark') {
   );
 }
 
-type Screen = 'accounts' | 'account' | 'review' | 'review-blocked';
+type Screen =
+  | 'accounts'
+  | 'account'
+  | 'account-running'
+  | 'account-cancelled'
+  | 'review'
+  | 'review-blocked';
 
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -67,7 +75,22 @@ const RUNS = [
     error: 'The website could not be fetched.',
     created_at: '2026-11-28T14:10:00Z',
   }),
+  sampleRun({
+    id: 'run-delta',
+    domain: 'delta.example',
+    state: 'cancelled',
+    result: null,
+    error: 'Cancelled',
+    created_at: '2026-11-27T11:00:00Z',
+  }),
 ];
+const runOf = (domain: string) =>
+  RUNS.find((run) => run.request.inputs.company_domain === domain)!;
+const ACCOUNT_RUNS: Partial<Record<Screen, typeof RUNS>> = {
+  account: [runOf('acme.example')],
+  'account-running': [runOf('beta.example')],
+  'account-cancelled': [runOf('delta.example')],
+};
 
 function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
   useEffect(() => applyTheme(mode), [mode]);
@@ -84,17 +107,20 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         error={null}
         onRetry={noop}
         onResearch={asyncNoop}
+        onCancel={asyncNoop}
         onOpenAccount={noop}
       />
     );
-  } else if (screen === 'account') {
+  } else if (ACCOUNT_RUNS[screen]) {
+    const runs = ACCOUNT_RUNS[screen];
     content = (
       <AccountDetail
-        domain="acme.example"
-        runs={[RUNS[0]]}
+        domain={runs[0].request.inputs.company_domain}
+        runs={runs}
         loading={false}
         error={null}
         onRetry={noop}
+        onCancel={asyncNoop}
         onBack={noop}
         onOpenReview={noop}
       />
@@ -124,11 +150,15 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         <GtmSidebar view={view} onViewChange={noop} onBack={noop} />
       </div>
       <main className="flex min-w-0 flex-1 flex-col">
-        <ContentHeader persistent>
-          <h1 className="m-0 px-1 text-ds-text-body-large font-bold">
-            {view === 'review' ? 'Review' : 'Accounts'}
-          </h1>
-        </ContentHeader>
+        <ContentHeader
+          persistent
+          titleAsChild
+          title={
+            <h1 className={CONTENT_HEADER_TITLE_CLASS}>
+              {view === 'review' ? 'Review' : 'Accounts'}
+            </h1>
+          }
+        />
         {content}
       </main>
     </div>
@@ -147,6 +177,12 @@ type Story = StoryObj<typeof Frame>;
 export const Accounts: Story = { args: { mode: 'light', screen: 'accounts' } };
 export const AccountPage: Story = {
   args: { mode: 'light', screen: 'account' },
+};
+export const AccountPageResearching: Story = {
+  args: { mode: 'light', screen: 'account-running' },
+};
+export const AccountPageCancelled: Story = {
+  args: { mode: 'light', screen: 'account-cancelled' },
 };
 export const Review: Story = { args: { mode: 'light', screen: 'review' } };
 export const ReviewApproveBlocked: Story = {

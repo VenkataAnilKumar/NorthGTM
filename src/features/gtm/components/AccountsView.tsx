@@ -26,7 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Building2, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deriveAccounts } from '../accounts';
 import type { GtmApiError } from '../api';
@@ -34,6 +34,7 @@ import type { ResearchAccountForm } from '../hooks';
 import type { RunRecord } from '../types';
 import { RunStatusTag, useFormatTime } from './Evidence';
 import ResearchAccountDialog from './ResearchAccountDialog';
+import { RunStateAnnouncer, useRunCancel } from './RunActivity';
 
 interface AccountsViewProps {
   runs: RunRecord[];
@@ -41,6 +42,8 @@ interface AccountsViewProps {
   error: GtmApiError | null;
   onRetry: () => void;
   onResearch: (form: ResearchAccountForm) => Promise<unknown>;
+  /** Stop a running run; rejects with the reason when it cannot. */
+  onCancel: (runId: string) => Promise<unknown>;
   onOpenAccount: (domain: string) => void;
 }
 
@@ -51,6 +54,7 @@ export default function AccountsView({
   error,
   onRetry,
   onResearch,
+  onCancel,
   onOpenAccount,
 }: AccountsViewProps) {
   const { t } = useTranslation();
@@ -58,6 +62,17 @@ export default function AccountsView({
   const [dialogOpen, setDialogOpen] = useState(false);
   const accounts = useMemo(() => deriveAccounts(runs), [runs]);
   const researchLabel = t('layout.gtm-research-account');
+  // Each row's account button, so focus has somewhere to go when the
+  // row's Cancel button disappears.
+  const accountButtons = useRef(new Map<string, HTMLButtonElement>());
+  const focusAccountOfRun = useCallback(
+    (runId: string) => {
+      const row = accounts.find((account) => account.latest.id === runId);
+      if (row) accountButtons.current.get(row.domain)?.focus();
+    },
+    [accounts]
+  );
+  const cancellation = useRunCancel(onCancel, focusAccountOfRun);
 
   const action = (
     <Button
@@ -73,6 +88,7 @@ export default function AccountsView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-ds-16 p-ds-16">
+      <RunStateAnnouncer runs={runs} ready={!loading} />
       <div className="flex items-start justify-between gap-ds-16">
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-accounts-description')}
@@ -90,6 +106,12 @@ export default function AccountsView({
               {t('layout.gtm-retry')}
             </Button>
           </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {cancellation.error ? (
+        <Alert tone="error">
+          <AlertDescription>{cancellation.error}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -138,6 +160,13 @@ export default function AccountsView({
                 <TableRow key={account.domain}>
                   <TableCell>
                     <Button
+                      ref={(node) => {
+                        if (node) {
+                          accountButtons.current.set(account.domain, node);
+                        } else {
+                          accountButtons.current.delete(account.domain);
+                        }
+                      }}
                       type="button"
                       variant="text"
                       size="sm"
@@ -150,7 +179,27 @@ export default function AccountsView({
                     </Button>
                   </TableCell>
                   <TableCell>
-                    <RunStatusTag state={account.status} />
+                    <div className="flex flex-wrap items-center gap-ds-8">
+                      <RunStatusTag state={account.status} />
+                      {account.status === 'running' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={cancellation.cancelling(account.latest.id)}
+                          aria-label={t('layout.gtm-cancel-run-for', {
+                            domain: account.domain,
+                          })}
+                          onClick={() =>
+                            void cancellation.cancel(account.latest.id)
+                          }
+                        >
+                          {cancellation.cancelling(account.latest.id)
+                            ? t('layout.gtm-cancelling')
+                            : t('layout.cancel')}
+                        </Button>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {account.sources}

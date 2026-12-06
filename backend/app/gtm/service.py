@@ -62,17 +62,22 @@ PROVIDED_CAPABILITIES: frozenset[Capability] = frozenset(
 
 MAX_ITERATIONS_ENV = "NORTHGTM_GTM_MAX_ITERATIONS"
 DEFAULT_MAX_ITERATIONS = 20
+RUN_TIMEOUT_ENV = "NORTHGTM_GTM_RUN_TIMEOUT_SECONDS"
+DEFAULT_RUN_TIMEOUT_SECONDS = 600
+MAX_CONCURRENT_RUNS_ENV = "NORTHGTM_GTM_MAX_CONCURRENT_RUNS"
+DEFAULT_MAX_CONCURRENT_RUNS = 2
+
+TOO_MANY_RUNS_DETAIL = (
+    "Too many runs in progress. Wait for one to finish or cancel it."
+)
 
 
-def gtm_max_iterations() -> int:
-    """Cap on model calls per GTM agent turn.
-
-    Override with NORTHGTM_GTM_MAX_ITERATIONS (a positive integer). A missing
-    value uses the default; an invalid one uses it too, with a warning.
-    """
-    raw = str(env(MAX_ITERATIONS_ENV, "") or "").strip()
+def _positive_int_env(name: str, default: int) -> int:
+    """A positive integer setting. A missing value uses the default; an
+    invalid one uses it too, with a warning."""
+    raw = str(env(name, "") or "").strip()
     if not raw:
-        return DEFAULT_MAX_ITERATIONS
+        return default
     try:
         value = int(raw)
     except ValueError:
@@ -80,12 +85,40 @@ def gtm_max_iterations() -> int:
     if value > 0:
         return value
     logger.warning(
-        "%s=%r is not a positive integer; using %d",
-        MAX_ITERATIONS_ENV,
-        raw,
-        DEFAULT_MAX_ITERATIONS,
+        "%s=%r is not a positive integer; using %d", name, raw, default
     )
-    return DEFAULT_MAX_ITERATIONS
+    return default
+
+
+def gtm_max_iterations() -> int:
+    """Cap on model calls per GTM agent turn (NORTHGTM_GTM_MAX_ITERATIONS)."""
+    return _positive_int_env(MAX_ITERATIONS_ENV, DEFAULT_MAX_ITERATIONS)
+
+
+def gtm_run_timeout_seconds() -> int:
+    """Wall-clock limit for one run (NORTHGTM_GTM_RUN_TIMEOUT_SECONDS)."""
+    return _positive_int_env(RUN_TIMEOUT_ENV, DEFAULT_RUN_TIMEOUT_SECONDS)
+
+
+def gtm_max_concurrent_runs() -> int:
+    """Runs allowed in progress at once (NORTHGTM_GTM_MAX_CONCURRENT_RUNS)."""
+    return _positive_int_env(
+        MAX_CONCURRENT_RUNS_ENV, DEFAULT_MAX_CONCURRENT_RUNS
+    )
+
+
+# The research target itself: public, and searching for it is the job.
+PUBLIC_INPUTS = frozenset({"company_domain"})
+
+
+def withheld_inputs(inputs: dict[str, str]) -> list[str]:
+    """Run input values the fetch tool must never put in a URL (see
+    fetch_tool.check_not_leaking): every input except the company domain."""
+    return [
+        value
+        for name, value in inputs.items()
+        if name not in PUBLIC_INPUTS and value.strip()
+    ]
 
 
 class ModelSettings(BaseModel):
@@ -168,6 +201,7 @@ class GtmService:
         self._playbooks_dir = playbooks_dir
         self._model_builder = model_builder
         self._tasks: set[asyncio.Task] = set()
+        self._run_tasks: dict[str, asyncio.Task] = {}
         interrupted = store.fail_interrupted()
         if interrupted:
             logger.warning(
@@ -210,7 +244,10 @@ class GtmService:
 
     async def start_run_async(self, request: StartRunRequest) -> RunRecord:
         """Like start_run, but the blocking work (playbook files, SQLite)
-        runs in a thread; only the launch happens on the loop."""
+        runs in a thread; only the launch happens on the loop.
+
+        Raises TooManyRunsError, storing nothing, when
+        NORTHGTM_GTM_MAX_CONCURRENT_RUNS runs are already in progress."""
         record, launch = await asyncio.to_thread(self._prepare_run, request)
         launch()
         return record
@@ -231,16 +268,39 @@ class GtmService:
         stored = request.model_dump(
             mode="json", exclude={"model": {"api_key"}}
         )
-        record = self.store.create_run(run_id, playbook.id, stored)
+        record = self.store.create_run(
+            run_id,
+            playbook.id,
+            stored,
+            max_running=gtm_max_concurrent_runs(),
+        )  # TooManyRunsError, nothing stored
 
         def launch() -> None:
             task = asyncio.get_running_loop().create_task(
                 self._execute(run_id, playbook, request, model)
             )
             self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+            self._run_tasks[run_id] = task
+
+            def forget(done: asyncio.Task) -> None:
+                self._tasks.discard(done)
+                if self._run_tasks.get(run_id) is done:
+                    del self._run_tasks[run_id]
+
+            task.add_done_callback(forget)
 
         return record, launch
+
+    async def cancel_run(self, run_id: str) -> RunRecord:
+        """Cancel a running run: record ``cancelled`` first, then stop its
+        task. Raises RunNotFoundError or RunNotRunningError (the run ended
+        first, and its state stands). A cancelled run never queues an item:
+        finish_run only changes runs that are still running."""
+        record = await asyncio.to_thread(self.store.cancel_run, run_id)
+        task = self._run_tasks.get(run_id)
+        if task is not None and not task.done():
+            task.cancel()
+        return record
 
     async def wait_idle(self) -> None:
         while self._tasks:
@@ -257,25 +317,43 @@ class GtmService:
         runner = _ResearchTools(
             CamelRunner(
                 lambda _spec: model,
-                tools={FETCH_TOOL: build_fetch_tool(opened)},
+                tools={
+                    FETCH_TOOL: build_fetch_tool(
+                        opened, withheld=withheld_inputs(request.inputs)
+                    )
+                },
                 max_iteration=gtm_max_iterations(),
             )
         )
+        limit = gtm_run_timeout_seconds()
+        deadline = asyncio.timeout(limit)
         try:
-            result: PlaybookRun = await run_playbook(
-                playbook,
-                request.inputs,
-                runner,
-                policy=request.send_policy,
-                contact=request.contact,
-                now=datetime.now(UTC),
-                run_id=run_id,
-                verify_brief=lambda brief: restrict_to_opened_sources(
-                    brief, opened.urls
-                ),
-                capabilities=PROVIDED_CAPABILITIES,
-            )
+            async with deadline:
+                result: PlaybookRun = await run_playbook(
+                    playbook,
+                    request.inputs,
+                    runner,
+                    policy=request.send_policy,
+                    contact=request.contact,
+                    now=datetime.now(UTC),
+                    run_id=run_id,
+                    verify_brief=lambda brief: restrict_to_opened_sources(
+                        brief, opened.urls
+                    ),
+                    capabilities=PROVIDED_CAPABILITIES,
+                )
             await asyncio.to_thread(self.store.finish_run, run_id, result)
+        except TimeoutError as error:
+            if not deadline.expired():  # raised by the run itself
+                logger.exception("GTM run %s crashed", run_id)
+                message = f"unexpected error: {error}"
+            else:
+                message = f"Timed out after {limit} seconds"
+            await asyncio.to_thread(self.store.fail_run, run_id, message)
+        except asyncio.CancelledError:
+            # cancel_run already recorded "cancelled". A cancel from anywhere
+            # else (shutdown) leaves the run "running" for startup recovery.
+            raise
         except (PlaybookInputError, EngineError) as error:
             await asyncio.to_thread(self.store.fail_run, run_id, str(error))
         except Exception as error:  # never leave a run stuck in "running"

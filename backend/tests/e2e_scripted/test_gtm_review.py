@@ -96,12 +96,15 @@ DRAFT = json.dumps(
 )
 
 
-def start_run(brain: Brain, fake: FakeOpenAI) -> str:
+def start_run(
+    brain: Brain, fake: FakeOpenAI, inputs: dict[str, str] | None = None
+) -> str:
     response = brain.client.post(
         "/gtm/playbook-runs",
         json={
             "playbook_id": "account-outreach",
-            "inputs": {
+            "inputs": inputs
+            or {
                 "company_domain": "ledgerline.example",
                 "persona": "RevOps",
             },
@@ -180,7 +183,7 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     # The draft records which agent and playbook version wrote it.
     assert view["draft"]["produced_by"]["agent"] == "outreach"
     assert view["draft"]["produced_by"]["context_versions"] == {
-        "playbook": "account-outreach@1"
+        "playbook": "account-outreach@2"
     }
     item_id = view["item"]["id"]
 
@@ -320,3 +323,28 @@ def test_review_queue_survives_a_brain_restart(
     assert view["item"]["status"] == "pending"
     run = fresh_brain.client.get(f"/gtm/playbook-runs/{run_id}").json()
     assert run["state"] == "completed"
+
+
+def test_the_offer_reaches_the_draft_model_call(
+    brain: Brain, fake_model: FakeOpenAI, page: str
+):
+    script(fake_model, page, open_page=page)
+    offer = "Ramp coaching for new SDR hires"
+    run_id = start_run(
+        brain,
+        fake_model,
+        {
+            "company_domain": "ledgerline.example",
+            "persona": "RevOps",
+            "angle": offer,
+        },
+    )
+    assert wait_done(brain, run_id)["state"] == "completed"
+    draft_requests = [
+        json.dumps(body) for body in fake_model.requests if no_tools(body)
+    ]
+    assert draft_requests
+    assert any(
+        f"Connect the offer, {offer}, to the cited claims" in text
+        for text in draft_requests
+    )

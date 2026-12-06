@@ -15,9 +15,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WIRE_KEYS } from './types';
+import { RUN_STATES, WIRE_KEYS } from './types';
 
 const SCHEMAS = path.resolve(__dirname, '../../../libs/contracts/schemas');
+const RUN_STORE = path.resolve(__dirname, '../../../backend/app/gtm/store.py');
 
 interface Schema {
   properties?: Record<string, unknown>;
@@ -50,4 +51,18 @@ describe('GTM wire types match libs/contracts schemas', () => {
       expect(WIRE_KEYS[name]).toEqual(sorted(run.$defs?.[name]?.properties));
     }
   );
+});
+
+describe('GTM run states match the Brain run store', () => {
+  it('RunState', () => {
+    const source = readFileSync(RUN_STORE, 'utf-8');
+    const body = source.split('class RunState(StrEnum):')[1] ?? '';
+    // The enum body ends at the first line that is not indented.
+    const members = body.split(/\n(?=\S)/)[0];
+    const values = [...members.matchAll(/^\s+[A-Z_]+\s*=\s*"([^"]+)"/gm)]
+      .map((match) => match[1])
+      .sort();
+    expect(values.length).toBeGreaterThan(0);
+    expect(RUN_STATES).toEqual(values);
+  });
 });

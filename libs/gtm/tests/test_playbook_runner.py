@@ -72,7 +72,7 @@ async def test_happy_path_queues_a_pending_item_with_passing_checks(
     assert result.brief.produced_by.agent == "scout"
     assert result.brief.produced_by.created_at == NOW
     assert result.brief.produced_by.context_versions == {
-        "playbook": "account-outreach@1"
+        "playbook": f"account-outreach@{PLAYBOOK.version}"
     }
     # The draft prompt carries the brief, but not model-claimed provenance.
     draft_prompt = runner.calls[1][1]
@@ -89,9 +89,52 @@ async def test_placeholders_are_rendered_into_instructions(
     step = PLAYBOOK.steps[0]
     text = render_instructions(step, {"company_domain": "x.example", "persona": "VP"})
     assert "x.example" in text and "{" not in text
-    assert "(not provided)" in render_instructions(
-        step.model_copy(update={"instructions": "Offer {angle}."}), {}
+
+
+def test_sentences_naming_an_empty_or_unknown_input_are_left_out() -> None:
+    from northgtm_gtm.runner import render_instructions
+
+    step = PLAYBOOK.steps[1].model_copy(
+        update={
+            "instructions": (
+                "Write to {persona}. Pitch {angle}. Mention {nope}. Be brief."
+            )
+        }
     )
+    assert render_instructions(step, {"persona": "VP"}) == "Write to VP. Be brief."
+    assert render_instructions(step, {"persona": "VP", "angle": "  "}) == (
+        "Write to VP. Be brief."
+    )
+    assert render_instructions(step, {"persona": "VP", "angle": "SDR coaching"}) == (
+        "Write to VP. Pitch SDR coaching. Be brief."
+    )
+
+
+async def test_the_offer_reaches_the_draft_agent(brief, draft, contact, policy) -> None:
+    runner = scripted(brief, draft)
+    offer = "Ramp coaching for new SDR hires"
+    result = await run(runner, contact, policy, inputs={**INPUTS, "angle": offer})
+    assert result.status is RunStatus.COMPLETED
+    draft_agent, draft_prompt = runner.agents[1], runner.calls[1][1]
+    assert draft_agent.name == "outreach"
+    assert (
+        f"Connect the offer, {offer}, to the cited claims" in draft_agent.instructions
+    )
+    assert f"Offer (angle): {offer}" in draft_prompt
+    # Every input reaches every step.
+    assert f"Offer (angle): {offer}" in runner.calls[0][1]
+    assert "Who to write to (persona): Head of RevOps" in draft_prompt
+
+
+async def test_without_an_offer_the_draft_reads_sensibly(
+    brief, draft, contact, policy
+) -> None:
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy)
+    draft_agent, draft_prompt = runner.agents[1], runner.calls[1][1]
+    assert "offer" not in draft_agent.instructions.lower()
+    assert "{" not in draft_agent.instructions
+    assert "Offer (angle): (not provided)" in draft_prompt
 
 
 async def test_uncited_claim_fails_checks_and_cannot_be_approved(

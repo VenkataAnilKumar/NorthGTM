@@ -30,7 +30,9 @@ from app.gtm.store import (
     GtmStore,
     ReviewItemNotFoundError,
     RunNotFoundError,
+    RunNotRunningError,
     RunState,
+    TooManyRunsError,
 )
 
 NOW = datetime(2026, 12, 4, tzinfo=UTC)
@@ -163,3 +165,46 @@ def test_review_views_join_the_run_in_one_query(store):
     store.decide("r1:review", lambda item: approve(item, "Ana", NOW))
     [(only, _)] = store.list_review_views(ReviewStatus.PENDING)
     assert only.run_id == "r2"
+
+
+def test_cancel_is_terminal_and_a_late_result_queues_nothing(store):
+    store.create_run("r1", "account-outreach", {})
+    record = store.cancel_run("r1")
+    assert record.state is RunState.CANCELLED and record.error == "Cancelled"
+
+    # The run finishing afterwards changes nothing and queues no item.
+    assert store.finish_run("r1", completed()).state is RunState.CANCELLED
+    assert store.get_run("r1").result is None
+    assert store.list_review_items() == []
+    assert store.fail_run("r1", "late failure") is False
+    assert store.get_run("r1").error == "Cancelled"
+
+
+def test_only_running_runs_can_be_cancelled(store):
+    store.create_run("r1", "account-outreach", {})
+    store.finish_run("r1", completed())
+    with pytest.raises(RunNotRunningError):
+        store.cancel_run("r1")
+    assert store.get_run("r1").state is RunState.COMPLETED
+    with pytest.raises(RunNotFoundError):
+        store.cancel_run("missing")
+
+
+def test_create_run_enforces_the_running_limit_atomically(store):
+    store.create_run("r1", "account-outreach", {}, max_running=2)
+    store.create_run("r2", "account-outreach", {}, max_running=2)
+    with pytest.raises(TooManyRunsError):
+        store.create_run("r3", "account-outreach", {}, max_running=2)
+    assert {r.id for r in store.list_runs()} == {"r1", "r2"}
+    store.cancel_run("r1")
+    store.create_run("r3", "account-outreach", {}, max_running=2)
+    assert store.count_running() == 2
+
+
+def test_startup_recovery_leaves_cancelled_runs_alone(store, tmp_path):
+    store.create_run("r1", "account-outreach", {})
+    store.create_run("r2", "account-outreach", {})
+    store.cancel_run("r2")
+    assert GtmStore(tmp_path / "gtm.sqlite3").fail_interrupted() == 1
+    assert store.get_run("r1").state is RunState.FAILED
+    assert store.get_run("r2").state is RunState.CANCELLED

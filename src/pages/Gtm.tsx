@@ -12,6 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { isDesktop } from '@/client/platform';
 import AppShellLayout from '@/components/Layout/AppShellLayout';
 import { ContentHeaderFrame } from '@/components/Layout/ContentHeader';
 import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
@@ -19,10 +20,23 @@ import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
 import { shellDetailBackTarget } from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useCallback } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 
-/** GTM: Accounts and Review, at `/gtm?view=accounts|review&account=<domain>`. */
+/**
+ * GTM: Accounts and Review, at `/gtm?view=accounts|review&account=<domain>`.
+ * Desktop app only: the web build has no local Brain for `/gtm` (every call
+ * answers 503), so the route sends a web visitor to Home instead.
+ */
 export default function Gtm() {
+  return isDesktop() ? <GtmPage /> : <Navigate to="/home" replace />;
+}
+
+function GtmPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();

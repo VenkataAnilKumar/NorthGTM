@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
   listReviewItems: vi.fn(),
   approveReviewItem: vi.fn(),
   rejectReviewItem: vi.fn(),
+  cancelRun: vi.fn(),
 }));
 vi.mock('./api', async () => ({
   ...(await vi.importActual<typeof import('./api')>('./api')),
@@ -94,6 +95,49 @@ describe('useGtmRuns', () => {
       await vi.advanceTimersByTimeAsync(RUN_POLL_INTERVAL_MS * 3);
     });
     expect(api.listRuns).toHaveBeenCalledTimes(calls);
+  });
+
+  it('cancels a run, shows it cancelled at once and stops polling fast', async () => {
+    vi.useFakeTimers();
+    const running = sampleRun({ state: 'running', result: null });
+    const cancelled = {
+      ...running,
+      state: 'cancelled' as const,
+      error: 'Cancelled',
+    };
+    api.listRuns
+      .mockResolvedValueOnce([running])
+      .mockResolvedValue([cancelled]);
+    api.cancelRun.mockResolvedValue(cancelled);
+    const { result } = renderHook(() => useGtmRuns());
+    await flush();
+    expect(result.current.data[0].state).toBe('running');
+
+    await act(async () => {
+      await result.current.cancel(running.id);
+    });
+    expect(api.cancelRun).toHaveBeenCalledWith(running.id);
+    expect(result.current.data[0].state).toBe('cancelled');
+    await flush();
+
+    // A cancelled run is terminal: no more 3-second polls.
+    const calls = api.listRuns.mock.calls.length;
+    await flush(RUN_POLL_INTERVAL_MS * 3);
+    expect(api.listRuns).toHaveBeenCalledTimes(calls);
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(calls + 1);
+  });
+
+  it('passes a failed cancel to the caller and keeps the run', async () => {
+    const running = sampleRun({ state: 'running', result: null });
+    api.listRuns.mockResolvedValue([running]);
+    api.cancelRun.mockRejectedValue(new Error('Run is not running'));
+    const { result } = renderHook(() => useGtmRuns());
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    await expect(result.current.cancel(running.id)).rejects.toThrow(
+      'Run is not running'
+    );
+    expect(result.current.data[0].state).toBe('running');
   });
 
   it('keeps refreshing accounts slowly when no run is working', async () => {

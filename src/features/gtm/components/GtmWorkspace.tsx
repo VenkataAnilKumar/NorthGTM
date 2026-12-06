@@ -13,8 +13,10 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import ContentHeader, {
+  CONTENT_HEADER_TITLE_CLASS,
   useFocusContentHeading,
 } from '@/components/Layout/ContentHeader';
+import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
@@ -51,15 +53,19 @@ export default function GtmWorkspace({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ContentHeader persistent>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="min-w-0 shrink-0 truncate px-1 text-ds-text-body-large font-bold text-ds-ink-default-default outline-none"
-        >
-          {title}
-        </h1>
-      </ContentHeader>
+      <ContentHeader
+        persistent
+        titleAsChild
+        title={
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className={cn(CONTENT_HEADER_TITLE_CLASS, 'outline-none')}
+          >
+            {title}
+          </h1>
+        }
+      />
       {view === 'review' ? (
         <ReviewView
           status={status}
@@ -78,6 +84,7 @@ export default function GtmWorkspace({
           loading={runs.loading}
           error={runs.error}
           onRetry={() => void runs.refresh()}
+          onCancel={runs.cancel}
           onBack={() => onOpenAccount(null)}
           onOpenReview={onOpenReview}
         />
@@ -88,6 +95,7 @@ export default function GtmWorkspace({
           error={runs.error}
           onRetry={() => void runs.refresh()}
           onResearch={runs.research}
+          onCancel={runs.cancel}
           onOpenAccount={onOpenAccount}
         />
       )}
