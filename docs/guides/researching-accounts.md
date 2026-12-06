@@ -1,176 +1,105 @@
-# Researching accounts
+# Research an account
 
-Status: Draft · Updated: 2026-12-06
+Research a company from its public web pages and get a cited brief and an
+outreach draft for review.
 
-This guide explains how to research a company with the **Research account**
-dialog, what the agent does during a run, and how to read the Account page it
-produces. Research ends with a draft in Review; nothing is ever sent.
+Desktop app only.
 
-Before you start, set up a model and open GTM as described in
-[Getting started](./getting-started.md).
+## Before you begin
 
-## Start a research run
+Set up a model and start the local server, as described in
+[Getting started](getting-started.md).
 
-1. In the GTM sidebar, select **Accounts**.
-2. Select **Research account**.
+## Start a run
+
+1. In the Home sidebar, select **GTM**.
+2. On **Accounts**, select **Research account**.
 3. Fill in the fields below.
-4. Select **Start research**. The button reads **Starting…** while the run is
-   being created.
+4. Select **Start research**.
 
-**Start research** stays disabled until the three required fields have a value.
+**Start research** stays disabled until **Company website**, **Who to write
+to** and **Contact name** have a value.
 
-### Fields
+| Field           | Required | What to enter                                                                           |
+| --------------- | -------- | --------------------------------------------------------------------------------------- |
+| Company website | Yes      | A domain or URL, such as `example.com`. NorthGTM keeps the domain and drops `www`.      |
+| Who to write to | Yes      | The role you want to reach, such as `Head of Revenue Operations`.                       |
+| Offer           | No       | What you want to say or sell.                                                           |
+| Contact name    | Yes      | The person the draft is addressed to.                                                   |
+| Contact title   | No       | Their job title. If empty, the draft uses their seniority.                              |
+| Contact email   | No       | Stored with the run on your machine. Not sent to the model.                             |
+| Seniority       | Yes      | **Individual contributor**, **Manager**, **Director** (default), **VP** or **C-level**. |
 
-| Field           | Required | What to enter                                                                                                 |
-| --------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| Company website | Yes      | The company's domain or URL, for example `example.com`. NorthGTM reduces it to the domain and drops `www.`.   |
-| Who to write to | Yes      | The role you want to reach, for example `Head of Revenue Operations`. The agent researches for this audience. |
-| Offer           | No       | What you want to say or sell. If empty, the agent writes without a stated offer.                              |
-| Contact name    | Yes      | The person the draft is addressed to.                                                                         |
-| Contact title   | No       | Their job title. If empty, the draft uses their seniority instead.                                            |
-| Contact email   | No       | Stored with the contact. Not used for sending, because sending is not available.                              |
-| Seniority       | Yes      | Individual contributor, Manager, Director (default), VP or C-level.                                           |
+> **Drafts to VP and C-level contacts can't be approved.** They always fail the
+> **Recipient not human-owned** check. Write to those contacts yourself.
 
-> **Seniority matters.** By default, contacts at **VP** or **C-level** are
-> reserved for human-written mail. A draft to them always fails the **Recipient
-> not human-owned** check, so you can't approve it. Changing this threshold is
-> part of the per-Space send policy, which is **Planned**.
+## What happens during a run
 
-Each run is a new contact. Researching the same company again starts a fresh
-run; the Account page shows the newest one.
+A run has two steps.
 
-## What a run does
+1. **Research.** The agent opens the company's public web pages and writes a
+   research brief. Each claim must cite a page it opened. Anything it couldn't
+   establish goes under **Unknowns**.
+2. **Draft.** A second agent writes an email of up to 90 words to your
+   contact, using only claims from the brief.
 
-A run executes the **Account research and outreach draft** playbook, stored in
-[`content/playbooks/account-outreach.yaml`](../../content/playbooks/account-outreach.yaml).
-It has two steps:
+NorthGTM then checks the draft and puts it in **Review** as **Pending**.
+NorthGTM doesn't send anything.
 
-1. **Research (Researcher).** The agent reads the company's public web pages
-   and writes a research brief. Every claim must cite a source, and anything it
-   could not establish goes into **Unknowns**.
-2. **Draft (Writer).** A second agent writes a short email to your contact
-   using only claims from the brief, and lists the claims it used.
+The research agent can open a page only by its address. It usually starts at
+the company website and follows links. It can't search the web or read your
+CRM. Each step is capped at 20 model calls.
 
-After the draft is written, NorthGTM runs the [draft checks](./reviewing-drafts.md#draft-checks)
-and puts the draft in Review as **Pending**.
+Researching the same company again starts a new run. The account shows the
+newest one.
 
-What the research can and can't do today:
+## Track progress on Accounts
 
-- **Built:** the agent can open a web page by its URL. Every page it opens is
-  recorded.
-- **Built:** after research, any web source the agent cited but never opened is
-  removed. Claims that relied only on it become **No source**, and the removal
-  is listed under **Unknowns**.
-- **Planned:** web search and the browser tool. The agent can only open pages
-  whose address it knows or finds in links, usually starting from the company
-  website.
-- **Planned:** CRM, file and enrichment sources.
-- **Planned:** inputs that default from the Space's ICP, offer, brand voice and
-  send policy. Every run uses the default send policy today.
+**Accounts** shows one row per company domain, from its newest run.
 
-Playbooks are loaded from `content/playbooks/`. See the
-[playbooks README](../../content/playbooks/README.md) for the file format.
+- **Status**: **Researching**, **Completed** or **Failed**.
+- **Sources**: how many sources the brief cites.
+- **Claims**: how many claims the brief makes.
+- **Unknowns**: how many things the agent couldn't establish.
+- **Last run**: when the newest run started.
 
-## Account statuses
+The list refreshes every 3 seconds while a run is researching and every 15
+seconds otherwise. It pauses while the window is hidden and refreshes when you
+return. Accounts from runs older than the newest 200 don't appear.
 
-The **Accounts** table shows one row per company domain, from its newest run.
+## Read the account page
 
-| Status      | Meaning                                                     |
-| ----------- | ----------------------------------------------------------- |
-| Researching | The run is in progress.                                     |
-| Completed   | The brief and draft are ready. The draft is in Review.      |
-| Failed      | The run stopped. No draft reaches Review from a failed run. |
-
-The other columns:
-
-- **Sources:** the number of sources the newest brief rests on. Buying
-  signals (hiring, funding, launches) are **Planned**.
-- **Claims:** how many claims the brief makes.
-- **Unknowns:** how many things the agent could not establish.
-- **Last run:** when the newest run started.
-
-Accounts are shared across the whole app, not tied to a Space yet
-(**Planned**).
-
-### Refreshing
-
-- While any run is **Researching**, the Accounts table and Account page refresh
-  every 3 seconds on their own. You don't need to reload.
-- When nothing is running, they still refresh every 15 seconds while GTM is
-  open, and again as soon as you return to the NorthGTM window. Refreshing
-  pauses while the window is hidden or minimised.
-- If loading fails, you see "Couldn’t load accounts" with the reason. Select
-  **Try again**.
-
-## Read the Account page
-
-Select an account to open its page. **All accounts** takes you back.
-
-At the top you see the domain, its status and when the run started, and the
-note: "Nothing is sent. Approving records your decision only; sending isn’t
-connected yet."
-
-### While researching
-
-The page shows **Researching** and "This page updates when the brief is
-ready."
+Select an account to open it. **All accounts** takes you back.
 
 ### Research brief
 
-**Claims** lists each fact the agent found:
+**Claims** lists each fact the agent found.
 
-- **Supported:** the claim cites at least one source the agent opened. Under
-  it, each source shows its kind (**Web**, **CRM**, **File** or **Person**),
-  title, link and "Retrieved" time. Only `http` and `https` links open; other
-  addresses are shown as plain text.
-- **No source:** the claim cites nothing. Don't rely on it. A draft that uses
-  it fails the **Claims cited** check.
+- **Supported**: the claim cites at least one page the agent opened during the
+  run. Each source shows its title, link and **Retrieved** time.
+- **No source**: nothing backs the claim. A draft that uses it fails **Claims
+  cited**.
 
-If the brief has no claims, you see "This brief has no claims."
+**Supported** means the agent opened the page. It doesn't prove the page says
+what the claim says. Open the source and check before you rely on it.
 
-**Unknowns** lists what the agent looked for and could not establish, each
-with a short note. Unknowns are useful: they tell you what to check yourself
-before you reach out. If there are none, you see "No unknowns were recorded."
+**Unknowns** lists what the agent couldn't establish. It also lists any source
+NorthGTM removed because the agent cited a page it never opened. Use unknowns
+as your list of things to check before you reach out.
 
 ### Draft
 
-**Draft** shows:
+**Draft** shows the channel, the number of claims used, the subject, the body,
+each check as **Passed** or **Failed**, and the review status. Select **Open
+in Review** to decide. You can't edit a draft in NorthGTM.
 
-- the channel (**Email**) and "Claims used", the number of brief claims the
-  draft relies on;
-- the subject and body;
-- **Checks**, each marked **Passed** or **Failed**, with a short detail;
-- the draft's review status (**Pending**, **Approved** or **Rejected**) and
-  **Open in Review**.
+## If a run fails
 
-You can't edit a draft. Editing before approval is **Planned**.
+A failed run shows "Research didn’t finish", the step it stopped at, and the
+reason. Start a new run with **Research account**. For what each reason means,
+see [Troubleshooting](troubleshooting.md#a-run-failed).
 
-## When a run fails
+## Next steps
 
-A failed run shows "Research didn’t finish", "Stopped at" with the step name
-(`research` or `draft`), and the reason.
-
-Common reasons:
-
-| What you see                                                     | What it means                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| "returned output that is not a valid ResearchBrief" (or `Draft`) | The model's answer did not match the required format. Common with small local models. |
-| "produced no answer (iteration limit … may have been reached)"   | The agent used its step limit without finishing.                                      |
-| "research is about account …, expected …"                        | The model wrote the brief for a different domain than the one you entered.            |
-| "interrupted by a Brain restart"                                 | The app or Brain stopped while the run was in progress.                               |
-| "unexpected error: …"                                            | Something else went wrong, for example the model provider could not be reached.       |
-
-To try again, start a new run with **Research account**. Re-running from the
-Account page is **Planned**. For fixes, see
-[Troubleshooting](./troubleshooting.md).
-
-If the run never starts, the dialog shows an error instead:
-
-- "Set up a model under Settings → Models first. Cloud and subscription models
-  aren’t available for GTM yet." Set up a model as described in
-  [Getting started](./getting-started.md#5-set-up-a-model).
-- "Research didn’t start" with a reason, for example a missing required input
-  or an unknown model platform. The reason is a short message from the Brain,
-  such as "inputs.company_domain: Field required". When the Brain gives no
-  reason, you see the HTTP status instead, for example "HTTP 503 Service
-  Unavailable".
+- [Review and approve drafts](reviewing-drafts.md)
+- [Sources and citations](../06-technical/evidence-and-citation-model.md)

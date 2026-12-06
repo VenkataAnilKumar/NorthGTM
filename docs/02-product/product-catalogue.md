@@ -1,93 +1,125 @@
-# NorthGTM: feature catalog and naming
+# Features
 
-Status: Current · Updated: 2026-12-06
+What NorthGTM does today. For who it's for and how the pieces fit, see the
+[product overview](product-overview.md).
 
-This catalog lists what NorthGTM can do, with its status, and the names the UI
-uses for it. Screens and details are in
-[product features and user interface](../05-design/product-features-and-ui.md).
+## GTM
 
-| Status      | Meaning                                            |
-| ----------- | -------------------------------------------------- |
-| **Built**   | In the code on the development branch, with tests. |
-| **Partial** | Some of it is built; the gap is stated.            |
-| **Planned** | Designed, not built.                               |
+Desktop app only. Open **GTM** in the Home sidebar.
 
-## Naming rules
+### Accounts
 
-- The product hierarchy is `Space → Session → Task` and is not renamed for
-  GTM. In the backend a Session is a `Project`; all `Project` identifiers,
-  routes, commands and persisted keys stay as they are
-  ([terminology contract](../product-terminology.md)).
-- GTM meaning comes from what a Space or Session is about, not from new names:
-  a Space is a GTM workspace; a Session is work on an account or a campaign.
-- **Run** means one execution of a playbook. It is not a Session.
-- Agent roles use plain role names in the UI. Agent ids in playbook files are
-  identifiers and do not change.
-- UI copy is sentence case and uses plain names. There are no brand or
-  "signature" names for features.
+**Accounts** lists each company you've researched, one row per domain, with
+its status and source, claim and unknown counts. It refreshes every 3 seconds
+while a run is researching, every 15 seconds otherwise, and covers the newest
+200 runs. See [Research an account](../guides/researching-accounts.md).
 
-## GTM features
+### Account page
 
-| Feature                               | UI name               | Status  |
-| ------------------------------------- | --------------------- | ------- |
-| GTM start page                        | Home                  | Planned |
-| Researched companies                  | Accounts              | Built   |
-| Account research and draft (playbook) | Research account      | Built   |
-| Cited research brief                  | Research brief        | Built   |
-| Draft checks                          | Checks                | Built   |
-| Human approval queue                  | Review                | Built   |
-| Per-Space GTM settings                | GTM (Space tab)       | Planned |
-| Send policy applied to drafts         | Send policy           | Partial |
-| Brand voice applied to drafts         | Brand voice           | Planned |
-| Playbook library                      | Playbooks             | Planned |
-| Session about an account or campaign  | Session               | Planned |
-| Import accounts from CSV or CRM       | Import accounts       | Planned |
-| Search and browser research tools     | (no separate UI name) | Planned |
-| Send approved drafts                  | Send                  | Planned |
+The account page shows the newest run's research brief, draft and checks, with
+a link to the draft in Review. A failed run shows the step it stopped at and
+why. See [Research an account](../guides/researching-accounts.md#read-the-account-page).
 
-## Agent roles
+### Research an account
 
-| UI name    | Work                                                | Playbook agent id | Status  |
-| ---------- | --------------------------------------------------- | ----------------- | ------- |
-| Researcher | Reads public sources, writes a cited research brief | `scout`           | Built   |
-| Writer     | Drafts outreach using only claims from the brief    | `outreach`        | Built   |
-| Analyst    | Pipeline and CRM analysis, digests                  | (none yet)        | Planned |
+**Research account** starts a run from a company website, the role to write
+to, an optional offer and a contact. The agent can open public web pages only;
+private and local network addresses are blocked. Each agent step is capped at
+20 model calls. See [Research an account](../guides/researching-accounts.md).
 
-Inside a Session, the same roles are planned as worker presets in the existing
-**Add worker** dialog.
+### Research briefs
 
-## Platform capabilities (built)
+Each claim in a brief is **Supported** when it cites a page the agent opened
+during the run, or **No source** otherwise. Cited pages the agent never opened
+are removed and listed under **Unknowns**, with everything else the agent
+couldn't establish. See
+[Sources and citations](../06-technical/evidence-and-citation-model.md).
 
-These come from the base platform and are available in every Space.
+### Drafts and checks
 
-1. **Agent execution:** single agent, or a CAMEL-based multi-agent workforce
-   with a workflow graph, custom workers and remote sub-agents. Each agent
-   step is capped at 200 model calls by default.
-2. **Spaces and Sessions:** `Space → Session → Task`, Sessions in their own
-   windows, split view, Dev mode and Information density view settings, Git
-   integration with checkpoints, save points and restore, run fork and resume,
-   and Workspace Bundles.
-3. **Panes:** embedded browser, terminal, code editor, and previews for
-   documents, PDFs, CSV and Markdown.
-4. **Extensibility:** local and remote MCP servers, skills, and built-in
-   connectors.
-5. **Automation and remote control:** scheduled, webhook and Slack triggers
-   with an activity log, and remote Session control.
-6. **Models and privacy:** 20+ cloud providers, a Codex subscription sign-in,
-   and local models (Ollama, vLLM, LM Studio, llama.cpp, SGLang); memory with
-   pin and consolidate; encrypted per-Space secrets; and per-Space permission
-   presets (read only, request approval, auto reviewer, full access).
-7. **Desktop and web:** Electron desktop (Windows, macOS, Linux) and a web
-   build, light and dark themes, and 11 UI languages. GTM works only in the
-   desktop app today.
+The agent writes an email of up to 90 words using only claims from the brief.
+Five checks run on every draft: **Claims cited**, **No banned phrases**,
+**Merge fields filled**, **Recipient not human-owned** and **Length**. A
+failing check blocks approval. See
+[Draft checks and approval](../06-technical/approval-and-send-policy.md).
 
-## Platform features not finished
+### Review
 
-| Feature                         | Status  | Gap                                                                                 |
-| ------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| Settings → Channels             | Planned | Shows "Coming soon".                                                                |
-| Settings → Extension            | Planned | Shows "Coming soon".                                                                |
-| Web search for Session agents   | Partial | Needs Google search keys, a Querit key or the cloud proxy; Exa is disabled in code. |
-| Sign up and one sign-in path    | Partial | Call server endpoints that `server/` does not have.                                 |
-| Dispatch task API (`/v1/tasks`) | Planned | Returns 501.                                                                        |
-| Remote hands                    | Planned | Placeholder only.                                                                   |
+**Review** holds every draft until a named person approves or rejects it, with
+the brief under **Evidence**. Decisions are final. The queue refreshes every 10
+seconds and shows the newest 200 items. See
+[Review and approve drafts](../guides/reviewing-drafts.md).
+
+## Agent workspace
+
+Open-ended agent work, organised as **Spaces** that hold **Sessions**.
+
+### Sessions
+
+A Session is a conversation with agents about one piece of work, with its own
+files, history and window. Sessions belong to a Space.
+
+### Agents and tools
+
+Run a single agent or a team of agents. Add your own workers with **Add
+worker**, or connect remote sub-agents. Agents use toolkits for files,
+documents, spreadsheets, slides, code and search, plus **Skills** you add.
+Each agent step is capped at 200 model calls.
+
+### Browser and terminal
+
+Agents can use an embedded browser and a terminal, shown as panes in the
+Session.
+
+### MCP tools and connectors
+
+Add local or remote MCP servers under **Settings** > **MCP & Tools**. Built-in
+connectors include Gmail, Google Calendar, Notion, Slack, LinkedIn and GitHub.
+Connectors you enable in a Session can send messages or post on your behalf.
+
+### Triggers
+
+Start agent tasks on a schedule, from a webhook, or from Slack, and see each
+run in the activity log. Webhook triggers need the local server to be
+reachable from the internet.
+
+### Memory
+
+**Space Memory** and **Session memory** keep notes agents can reuse. **Auto
+Memory** saves notes for you; you can confirm, archive and consolidate them.
+
+### Git checkpoints
+
+A Space's files are tracked in Git. Each task records a **Checkpoint**, and you
+can create a **Save point** from the Space menu.
+
+### Approval modes
+
+Choose how much an agent can do without asking: **Read only**, **Ask me
+first**, **Approve for me** or **Full access**. The mode applies to new tasks.
+
+## Models
+
+Use your own API key for one of 23 cloud providers, or a local model served by
+Ollama, vLLM, SGLang, LM Studio or llama.cpp. GTM runs use the model marked
+**Set as default** under **Settings** > **Models**, or the first valid one.
+Models offered through a NorthGTM account can't be used for GTM research. See
+[Getting started](../guides/getting-started.md#set-up-a-model) and
+[model capabilities](../model-capabilities.md).
+
+## Desktop app
+
+NorthGTM runs as a desktop app on Windows, macOS and Linux, in light and dark
+themes and 11 languages. A local server on your machine stores settings and
+chat history. See [Getting started](../guides/getting-started.md).
+
+## Not available yet
+
+These are on the [roadmap](../07-implementation/roadmap.md):
+
+- Sending approved drafts from NorthGTM.
+- CRM connections.
+- Buying signals.
+- Campaigns.
+- Playbooks other than account research and outreach.
+- GTM research in the web build.

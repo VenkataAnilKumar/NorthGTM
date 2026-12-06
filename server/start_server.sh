@@ -169,7 +169,10 @@ echo -e "${CYAN}Service will start at http://localhost:3001${NC}"
 echo -e "${CYAN}Press Ctrl+C to stop all services${NC}"
 echo -e "${GREEN}========================================${NC}"
 
-if ! uv run uvicorn main:api --reload --port 3001 --host 0.0.0.0; then
+# Loopback only by default, like Docker Compose: auto-login returns a token
+# without credentials. Set NORTHGTM_API_BIND=0.0.0.0 only behind a firewall.
+API_BIND="${NORTHGTM_API_BIND:-127.0.0.1}"
+if ! uv run uvicorn main:api --reload --port 3001 --host "$API_BIND"; then
     echo -e "${RED}Service startup failed${NC}"
     cleanup 1
 fi

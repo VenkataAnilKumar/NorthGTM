@@ -1,56 +1,64 @@
-# NorthGTM: GTM agent platform
+# NorthGTM product overview
 
-Status: Current · Updated: 2026-12-06
+For founders and small B2B sales teams who research and write their own
+outreach, NorthGTM is a local-first GTM agent platform that researches an
+account, cites a source for every claim, and blocks any draft a person hasn't
+approved. Unlike AI SDRs and data platforms, it enforces evidence and human
+approval and keeps data on your machine.
 
-NorthGTM is a local-first, GTM-first agent platform for revenue, marketing,
-sales and RevOps teams. Agents research accounts and draft outreach with a
-cited source for every claim; a person approves every draft, and nothing is
-sent without that approval.
+## What NorthGTM does
 
-The app is built GTM-first: it opens on GTM work, a Space is a GTM workspace,
-and a Session is work on an account or a campaign. Open-ended Sessions remain
-available as a secondary tool.
+You give NorthGTM a company website, the role you want to reach and a contact.
+An agent reads the company's public web pages and writes a research brief. Each
+claim in the brief cites a page the agent opened during the run. Anything it
+couldn't establish is listed as an unknown, not guessed.
 
-## Documents
+A second agent writes a short email from the brief, using only cited claims.
+NorthGTM then runs five checks on the draft. A draft that fails any check can't
+be approved.
 
-- [Product features and user interface](../05-design/product-features-and-ui.md): what
-  is built, partial and planned, with every screen.
-- [UI build plan](../05-design/ui-build-plan.md): the order and detail for building the
-  GTM-first screens.
-- [Product requirements (PRD)](../04-specs/prd.md): goals, personas, requirements and
-  milestones.
-- [Feature catalog and naming](./product-catalogue.md): features by status and the
-  names the UI uses.
-- [Terminology contract](../product-terminology.md)
-- [Design system guideline](../design-system/design.md)
-- [Model capabilities](../model-capabilities.md)
+Every draft waits in **Review** until a named person approves or rejects it.
+The decision is recorded with the reviewer's name and time, and it is final.
+NorthGTM doesn't send email: copy the approved draft into your own mail client.
 
-## How the platform maps to GTM work
+Your runs, briefs, drafts and decisions are stored on your machine. Model calls
+go to the provider you choose, or stay local if you run a local model.
 
-| Platform layer                    | Code                                                             | GTM role                                                                   | Status  |
-| --------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ------- |
-| Spaces (`Space → Session → Task`) | `src/store/spaceStore.ts`, `server/app/domains/space`            | A Space is a GTM workspace: ICP, brand voice, send policy, CRM and mailbox | Partial |
-| Playbook runner                   | `libs/gtm`, `content/playbooks/`                                 | Runs a playbook step by step and ends with a draft in Review               | Built   |
-| Engine boundary                   | `libs/engine` (CAMEL adapter in `camel_adapter.py`)              | GTM code reaches agents only through `AgentRunner`                         | Built   |
-| GTM API and store                 | `backend/app/gtm/`                                               | Playbook runs, review items and decisions, stored locally in SQLite        | Built   |
-| GTM UI                            | `src/features/gtm/`, route `/gtm`                                | Accounts, account page, research dialog, Review                            | Built   |
-| Multi-agent workforce             | `backend/app/agent/`                                             | Researcher, Writer and Analyst as worker presets inside Sessions           | Planned |
-| MCP and connectors                | `backend/app/controller/mcp_controller.py`                       | CRM, mailbox and enrichment connections for a Space                        | Planned |
-| Triggers and automation           | `src/components/Trigger`, `server/app/domains/trigger`           | Scheduled and signal-driven playbook runs                                  | Planned |
-| Memory                            | `backend/app/memory/`, `backend/app/lightweight_memory/`         | Space-scoped GTM context                                                   | Planned |
-| Embedded browser and terminal     | `src/components/BrowserAgentWorkspace`, `TerminalAgentWorkspace` | Live web research and RevOps analysis in Sessions                          | Built   |
+## How it works
 
-## Roadmap
+1. Open **GTM** and select **Research account**.
+2. The agent researches the account from its public web pages.
+3. You get a research brief: claims with sources, and unknowns.
+4. The agent writes a draft from the cited claims, and NorthGTM checks it.
+5. The draft goes to **Review**.
+6. You read the draft and its evidence, then approve or reject it.
 
-1. **GTM core (built, unreleased):** one playbook (account research and
-   outreach draft), cited briefs, draft checks, Review with approve and
-   reject, Accounts and account page.
-2. **GTM-first UI:** Home, Space as a GTM workspace, account and campaign
-   Sessions with agent roles, GTM onboarding and empty states. See the
-   [UI build plan](../05-design/ui-build-plan.md).
-3. **Research depth:** search and browser tools for GTM runs, buying signals,
-   account import from CSV or CRM.
-4. **More playbooks:** competitive battlecard, outbound sequence, launch kit,
-   weekly pipeline digest.
-5. **Sending:** send approved drafts through a connected mailbox; never
-   without approval.
+See [Research an account](../guides/researching-accounts.md) and
+[Review and approve drafts](../guides/reviewing-drafts.md).
+
+## What you need
+
+- The NorthGTM desktop app on Windows, macOS or Linux. GTM research doesn't
+  run in the web build.
+- Docker Desktop, for the local server that stores your settings.
+- A model that can call tools: your own API key for one of 23 cloud providers,
+  or a local model served by Ollama, vLLM, SGLang, LM Studio or llama.cpp.
+
+Models offered through a NorthGTM account can't be used for GTM research.
+[Getting started](../guides/getting-started.md) covers installation and model
+setup.
+
+## Beyond GTM
+
+The same app runs open-ended agent work in **Sessions**: agents with a browser,
+a terminal, MCP tools, triggers and memory. See [Features](product-catalogue.md).
+
+## Learn more
+
+- [Features](product-catalogue.md)
+- [Getting started](../guides/getting-started.md)
+- [Security and privacy](../guides/security-and-privacy.md)
+- [Outreach compliance](../guides/outreach-compliance.md)
+- [Release notes](../guides/release-notes.md)
+
+What's planned next is on the [roadmap](../07-implementation/roadmap.md).

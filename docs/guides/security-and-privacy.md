@@ -1,134 +1,127 @@
 # Security and privacy
 
-Status: Draft · Updated: 2026-12-06
-
-NorthGTM is local-first: it runs on your machine and keeps its data there. This
-guide explains what is stored locally, what leaves your machine during GTM
-research, how the research tool is restricted, how credentials are handled,
-and the limits you should know about. It covers the GTM screens (Accounts and
-Review). For the wider platform, see the [security policy](../../SECURITY.md).
+NorthGTM runs on your machine and stores its data there. Your model provider
+sees what the agent reads and writes during a run, and websites see the pages
+the agent opens.
 
 ## What stays on your machine
 
-| Data                                                               | Where it is stored                                                                           |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| GTM runs: inputs, contact details, research briefs, drafts, checks | `~/.northgtm/gtm.sqlite3` (change it with `NORTHGTM_GTM_DB_PATH`)                            |
-| Review decisions: status, reviewer name, time, reason              | The same file                                                                                |
-| Your reviewer name for **Reviewing as**                            | The app's local storage on this device                                                       |
-| Model settings, including API keys                                 | The local platform server's PostgreSQL database, in the Docker volume `server_postgres_data` |
-| Agent working files for Sessions                                   | `~/.northgtm/workspace` by default (`NORTHGTM_WORKSPACE`)                                    |
+| Data                                                                   | Where it's stored                                                                   |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| GTM runs: inputs, contacts, research briefs, drafts, checks, decisions | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
+| Your **Reviewing as** name                                             | The app's local storage on this device                                              |
+| Account, model settings and API keys, Session chat history             | The local server's PostgreSQL database, in the Docker volume `server_postgres_data` |
+| Session working files                                                  | `~/.northgtm/workspace`, or the path in `NORTHGTM_WORKSPACE`                        |
 
-There is no hosted NorthGTM service involved in GTM research. Runs and
-decisions are never uploaded by NorthGTM.
+NorthGTM has no hosted service. It doesn't upload your runs, drafts or
+decisions anywhere.
 
-To remove all GTM runs and decisions, quit NorthGTM and delete
-`~/.northgtm/gtm.sqlite3`. There is no button for deleting a single run or
-account yet.
+Model API keys aren't saved with GTM runs. The local server stores them and
+returns them to the app when a run or Session needs them.
 
-## What leaves your machine
+## What your model provider sees
 
-During a research run, two kinds of requests go out.
+If you use a cloud model, the provider receives everything in the run's
+prompts:
 
-### Calls to your model provider
-
-The run sends prompts to the model you set up under **Settings → Models**. The
-prompts include:
-
-- the inputs you entered: company website, **Who to write to** and **Offer**;
-- the contact's name and title (or seniority);
-- the text of every web page the agent opens;
+- the company website, **Who to write to** and **Offer**;
+- the contact's name and title, or their seniority;
+- the text of every page the agent opens, up to 12,000 characters per page;
 - the research brief, when the draft is written.
 
-If you use a cloud provider, this data goes to that provider under their terms.
-If you use a local model, such as Ollama on `localhost`, it stays on your
-machine. The contact email is stored locally but is not included in the
-prompts.
+The contact email isn't sent to the model. With a local model, such as Ollama
+on `localhost`, none of this leaves your machine.
 
-### Web pages the agent opens
+Each provider has its own rules for logging, retention and training on API
+data. Read your provider's data-use terms before you research real contacts.
 
-The research agent fetches public web pages, usually on the company's own
-site. Those sites see a request from your network with the user agent
-`NorthGTM-research`. The agent decides which pages to open; you don't approve
-each page.
+## What websites see
 
-When you select a source link on the Account page or in **Evidence**, it opens
-in your own browser like any other link.
+The agent requests pages from your network with the user agent
+`NorthGTM-research`. It chooses which pages to open; you don't approve each
+one. It doesn't read `robots.txt` or limit how often it requests a site.
+NorthGTM doesn't save copies of the pages it opens.
 
-### What never leaves
+## Delete your data
 
-- **Nothing is sent to the contact.** NorthGTM has no sending capability yet.
-  Approving a draft only records your decision.
-- Nothing is written to a CRM. CRM connections are **Planned**.
+**GTM runs and decisions:**
 
-## How the research tool is restricted
+1. Quit NorthGTM.
+2. Delete `~/.northgtm/gtm.sqlite3`, `~/.northgtm/gtm.sqlite3-wal` and
+   `~/.northgtm/gtm.sqlite3-shm`.
 
-GTM agents get exactly one tool, a read-only page fetcher. It:
+The `-wal` and `-shm` files can hold recent data, so delete all three. You
+can't delete a single run or account from the app.
 
-- only makes `GET` requests, over `http` or `https`;
-- refuses private, loopback, link-local, reserved and multicast addresses, so
-  the agent can't reach `localhost`, your router or other machines on your
-  network;
-- checks the address once and connects to that same address, so a site can't
-  switch to an internal address between the check and the request;
-- re-checks every redirect, and follows at most 4;
-- reads at most 400,000 bytes of a page and passes at most 12,000 characters of
-  text to the model;
-- only reads HTML, plain text and JSON;
-- gives up after 20 seconds.
+**Model settings, API keys and chat history:** from the `server` folder, run:
 
-The research step has the fetcher. The draft step has no tools at all.
+```bash
+docker compose down -v
+```
 
-`NORTHGTM_GTM_ALLOW_PRIVATE_FETCH=1` turns off the private address block. It
-exists for automated tests that serve pages from `localhost`. Don't set it in
-normal use.
+This deletes the PostgreSQL and Redis volumes. Your next start creates an empty
+database.
 
-### Checks on what the agent reports
+## Why the local server stays on your machine
 
-- Every page the fetcher opens is recorded. A web source the agent cites but
-  never opened is removed from the brief, and the removal is listed under
-  **Unknowns**.
-- A draft that relies on an unsourced claim fails **Claims cited** and can't be
-  approved.
-- A person must approve every draft. A playbook can't skip Review.
+The local server publishes its API on `127.0.0.1:3001`, and PostgreSQL and
+Redis on `127.0.0.1` too. Keep them there:
 
-## Credentials
+- The server offers a password-free sign-in for the local app
+  (`/api/v1/user/auto-login`). Anyone who can reach the API can sign in.
+- The API returns your stored model API keys to whoever is signed in.
 
-- You enter model API keys under **Settings → Models**. They are stored by the
-  local platform server, in its database on your machine.
-- When a run starts, the app passes the model settings to the Brain for that
-  run. The API key is used for the run's model calls and is **not** saved with
-  the run in `gtm.sqlite3`. The provider name, model name and endpoint address
-  are saved.
-- The desktop app protects the Brain's GTM endpoints with a random key that
-  only the app's own window receives. Other programs on your machine can't call
-  them without it.
-- Treat `server/.env` and `.env.development` as private. Don't commit them.
+Docker Compose and `start_server.sh` both serve the API on `127.0.0.1:3001`.
+If you must reach it from another machine, set `NORTHGTM_API_BIND=0.0.0.0` in
+your shell or `server/.env`, set a strong `secret_key`, and put the machine
+behind a firewall or VPN.
 
-## Limits to know about
+### Change the database password
 
-- **Not a sandbox.** NorthGTM's protections reduce accidental and
-  model-initiated risk. They are not an operating-system sandbox. Anything
-  running as your user can read your files, including `gtm.sqlite3`.
-- **Local files are not encrypted by NorthGTM.** `gtm.sqlite3` holds contact
-  names, titles and emails in plain form. Rely on your disk encryption.
-- **The local database uses default settings.** `server/docker-compose.yml`
-  starts PostgreSQL with a default password and publishes it on port 5432, and
-  Redis on port 6379. On a shared network, change the password in your copy
-  and keep those ports closed to other machines.
-- **Web pages are untrusted.** A page can contain text written to mislead the
-  model. The tool limits above, the source checks and human review reduce the
-  impact, but you should still read the **Evidence** before approving.
-- **Reviewer names are typed, not verified.** Anyone using the app on this
-  device can enter any name in **Reviewing as**. Signed-in reviewers are
-  **Planned**.
-- **Some model provider settings are skipped.** GTM runs use the model's direct
-  settings and skip some provider-specific handling that Sessions use (effort
-  settings, Azure and Bedrock handling).
+PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates its volume.
+To change it afterwards:
+
+1. Run
+   `docker exec -it northgtm_postgres psql -U postgres -c "ALTER USER postgres PASSWORD 'new-password';"`.
+2. Set `POSTGRES_PASSWORD=new-password` in `server/.env`.
+3. From the `server` folder, run `docker compose up --build -d`.
+
+## Web pages can try to steer the agent
+
+A page the agent opens is untrusted text. It can contain instructions written
+to mislead the model, plant false claims, or make the agent request another
+URL.
+
+The research tool limits what a steered agent can do:
+
+- It makes `GET` requests only, over `http` or `https`. It can't submit forms.
+- It refuses private, loopback, link-local and reserved addresses, on every
+  redirect, so it can't reach your machine or your local network.
+- It follows at most 4 redirects, reads at most 400,000 bytes, accepts only
+  HTML, plain text and JSON, and gives up after 20 seconds.
+- The draft step has no tools.
+
+A steered agent can still open other public pages, and a URL it requests can
+carry text from the prompt. Don't put anything confidential in **Offer** or the
+other fields.
+
+A claim can be **Supported** and still be false, because a page can say
+anything. Read the sources in **Evidence** before you approve.
+
+## Other limits
+
+- NorthGTM isn't a sandbox. Any program running as your user can read
+  `gtm.sqlite3`, which holds contact names, titles and emails unencrypted. Use
+  disk encryption.
+- **Reviewing as** is a typed name. Anyone using the app on this device can
+  enter any name.
+- Connectors you enable in a Session, such as Gmail, Slack or LinkedIn, can
+  send messages for you. GTM runs never use them.
+- Keep `server/.env` and `.env.development` out of version control.
 
 ## Report a vulnerability
 
-Don't open a public issue for a security problem. Use GitHub's private
-vulnerability reporting for
-[VenkataAnilKumar/NorthGTM](https://github.com/VenkataAnilKumar/NorthGTM/security/advisories/new),
-and include a description, steps to reproduce and the potential impact. The
-[security policy](../../SECURITY.md) explains response times and disclosure.
+Don't open a public issue. Use GitHub's
+[private vulnerability reporting](https://github.com/VenkataAnilKumar/NorthGTM/security/advisories/new)
+with a description, steps to reproduce and the impact. See the
+[security policy](../../SECURITY.md).

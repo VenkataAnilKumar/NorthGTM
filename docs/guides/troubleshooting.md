@@ -1,269 +1,167 @@
 # Troubleshooting
 
-Status: Draft · Updated: 2026-12-06
-
-This guide lists common problems with GTM research and review, what causes
-them, and how to fix them. Each entry starts with what you see in the app. A
-short FAQ follows. If your problem isn't here, see
-[Getting started](./getting-started.md) to check your setup.
+Find the message you see, then follow the fix. Messages longer than 300
+characters are shortened in the app; when the Brain (NorthGTM's local agent
+runtime) gives no readable reason, you see the HTTP status instead, such as
+"HTTP 503 Service Unavailable".
 
 ## Research doesn't start
 
 ### "Set up a model under Settings → Models first"
 
-**What you see:** the Research account dialog shows "Set up a model under
-Settings → Models first. Cloud and subscription models aren’t available for GTM
-yet."
+**Cause:** NorthGTM found no valid model of your own. Models offered through a
+NorthGTM account don't count for GTM research.
 
-**Cause:** GTM found no valid model of your own. Models offered through a
-NorthGTM account (cloud credits or subscriptions) don't count for GTM.
+**Fix:** open **Settings** > **Models**, set up a provider with your own key or
+a local model, and select **Save**. See
+[Getting started](getting-started.md#set-up-a-model).
 
-**Fix:**
+### "Validate failed" when you save a model
 
-1. Open **Settings**, then **Models**.
-2. Set up a provider with your own API key, or a local model such as Ollama.
-   See [Getting started](./getting-started.md#5-set-up-a-model).
-3. Select **Save** and make sure it saves without "Validate failed".
-4. Start the research again.
-
-### "Validate failed" when saving a model
-
-**Cause:** NorthGTM checks that the model answers and can call tools before it
-saves. The endpoint is wrong, the server is not running, the key is wrong, or
-the model doesn't support tool calls.
+**Cause:** the model didn't answer, or it can't call tools. The endpoint, key
+or model name is wrong, or the local model server isn't running.
 
 **Fix:**
 
-- For Ollama, check that `ollama serve` is running and that the model type
-  matches a name from `ollama list`. The endpoint is normally
-  `http://localhost:11434/v1`.
-- For a cloud provider, check the API key and model type.
-- Try a model that supports tool calling.
+- For Ollama, check that `ollama serve` is running and the model name matches
+  `ollama list`. The endpoint is normally `http://localhost:11434/v1`.
+- For a cloud provider, check the API key and model name.
+- Pick a model that supports tool calling.
 
-### "Research didn’t start" with a reason
+### "Research didn’t start: unknown model_platform …"
 
-**Cause:** the Brain refused the request. Common reasons are a missing required
-input, an unknown model platform, or the playbook not being found.
+**Cause:** the saved model's provider isn't one GTM runs can use.
 
-The reason is the Brain's own message, shortened, for example
-"inputs.company_domain: Field required". If the Brain sent no readable message,
-you see the HTTP status, for example "HTTP 503 Service Unavailable".
+**Fix:** edit the model under **Settings** > **Models** and save it again, or
+mark another model **Set as default**.
 
-**Fix:** read the reason. For "unknown playbook", see
-[Playbooks folder not found](#playbooks-folder-not-found). For a model
-platform error, edit the model under **Settings → Models** and save it again.
+### "Research didn’t start: unknown playbook …" or "playbook … is invalid"
 
-## Runs fail or get stuck
+**Cause:** the Brain can't find the playbooks folder, or the playbook file was
+edited and no longer validates.
 
-### Local model returns invalid output
+**Fix:** if you edited `content/playbooks/account-outreach.yaml`, undo the
+change or fix the error the message names. If the folder isn't found, set
+`NORTHGTM_PLAYBOOKS_DIR` to the full path of `content/playbooks`. Then restart
+NorthGTM.
 
-**What you see:** the run is **Failed**, "Stopped at research" or "Stopped at
-draft", with a reason such as "returned output that is not a valid
-ResearchBrief: 3 error(s)".
+## A run failed
 
-**Cause:** the model's answer didn't match the format NorthGTM requires. Small
-local models do this more often.
+A failed run shows "Research didn’t finish", "Stopped at research" or "Stopped
+at draft", and one of these reasons.
 
-**Fix:**
+### "… returned output that is not a valid ResearchBrief" (or Draft)
 
-- Use a larger or more capable model. Small models (tested with `qwen2.5:3b`)
-  can finish runs but are less reliable.
-- Start the research again. Model output varies, so a second run may succeed.
-- See [model capabilities](../model-capabilities.md) for how thinking
-  effort is set for each model.
+**Cause:** the model's answer didn't match the required format. Small local
+models do this more often.
 
-### "Produced no answer (iteration limit … may have been reached)"
+**Fix:** start a new run. If it keeps failing, use a larger model.
 
-**Cause:** the agent made its maximum number of model calls in one step without
-returning an answer. For GTM research and draft steps the limit is 20 by
-default.
+### "… produced no answer (iteration limit 20 may have been reached …)"
 
-**Fix:** start the research again, or use a more capable model. A model that
-keeps fetching pages without concluding often hits this limit. To allow more
-model calls per GTM step, set `NORTHGTM_GTM_MAX_ITERATIONS` to a positive
-whole number in the Brain's environment and restart the Brain:
+**Cause:** the agent used its 20 model calls for the step without finishing.
+This often happens when a model keeps opening pages.
 
-```bash
-export NORTHGTM_GTM_MAX_ITERATIONS=40
-```
+**Fix:** start a new run, or use a more capable model. To raise the cap, set
+`NORTHGTM_GTM_MAX_ITERATIONS` to a whole number above 0, such as `40`, in the
+environment you start NorthGTM from, then restart it. An invalid value is
+ignored and the cap stays at 20.
 
-A value that is not a positive whole number is ignored: the Brain logs a
-warning and uses 20.
+### "research is about account '…', expected '…'"
 
-`NORTHGTM_AGENT_MAX_ITERATIONS` doesn't change this limit. It sets the cap for
-agents in Sessions (200 model calls per step by default).
+**Cause:** the model wrote the brief about a different domain, such as a
+parent company or `www.` form of the domain.
 
-### Run stays on Researching
+**Fix:** start a new run. If it repeats, use a more capable model.
 
-**Cause:** a slow model, a slow website, or a Brain that stopped.
+### "interrupted by a Brain restart"
 
-**Fix:**
+**Cause:** NorthGTM was closed or the Brain restarted while the run was
+researching.
 
-1. Wait a few minutes. Large models and local models can be slow, and each page
-   fetch can take up to 20 seconds.
-2. Check that the Brain is running. See [Backend not running](#backend-not-running).
-3. If the Brain was restarted, the run is marked **Failed** with "interrupted
-   by a Brain restart" the next time it starts. Start the research again.
+**Fix:** start a new run.
 
-There is no button to cancel a GTM run yet.
+### "unexpected error: …"
 
-### "Research is about account …, expected …"
+**Cause:** something outside the run failed, usually the model provider: the
+endpoint is unreachable, the key is wrong, or you hit a rate limit.
 
-**Cause:** the model wrote its brief about a different domain than the one you
-entered, for example `www.example.com` instead of `example.com`, or a parent
-company.
+**Fix:** check the model under **Settings** > **Models** and your provider's
+status page, then start a new run.
 
-**Fix:** start the research again. If it repeats, use a more capable model.
+### The run stays on Researching
 
-### "Unexpected error: …"
+**Cause:** a slow model, a slow website, or a Brain that stopped. Each page
+fetch can take up to 20 seconds.
 
-**Cause:** something outside the run failed, most often the model provider:
-the endpoint is unreachable, the key is wrong, or you hit a rate limit.
-
-**Fix:** check the model under **Settings → Models**, check the provider's
-status, and try again.
+**Fix:** wait a few minutes. If nothing changes, quit and reopen NorthGTM; the
+run is then marked failed with "interrupted by a Brain restart". You can't
+cancel a GTM run from the app.
 
 ## Review problems
 
 ### Approve is disabled
 
-**Cause:** one of two things. The card tells you which.
+**Cause:** the card says which.
 
-- "Approval is blocked until these checks pass" followed by check names: at
-  least one check failed. You can't approve a draft with a failed check, and
-  there is no override.
-- "Enter your name to approve or reject.": **Reviewing as** is empty.
+- "Approval is blocked until these checks pass: …": a check failed. Reject the
+  draft and start a new run. See
+  [Review and approve drafts](reviewing-drafts.md#fix-a-failing-check).
+- "Enter your name to approve or reject.": enter your name in **Reviewing
+  as**.
 
-**Fix:**
+If **Recipient not human-owned** failed, the contact is VP or C-level. Drafts
+to them can't be approved; write to that person yourself.
 
-- For a failed check, reject the draft with a reason and research again. See
-  [Draft checks](./reviewing-drafts.md#draft-checks) for what each check needs.
-- If **Recipient not human-owned** failed, the contact is VP or C-level. This
-  check always fails for them today. Write to that person yourself.
-- For a missing name, enter it in **Reviewing as** at the top of Review.
+### "Couldn’t record the decision: review item '…' is already approved"
 
-### "Couldn’t record the decision" (409 error)
+**Cause:** someone decided on the draft first, for example in another window.
+Decisions are final.
 
-**Cause:** the Brain refused the decision with a conflict (HTTP 409). Either:
-
-- the draft was already approved or rejected, for example from another window;
-  or
-- a check failed, so the draft can't be approved.
-
-**Fix:** wait for the queue to refresh (up to 10 seconds) or switch filters to
-see the draft's current state. Decisions are final, so a decided draft can't be
-decided again.
+**Fix:** wait up to 10 seconds for the queue to refresh, or switch the filter
+to **Approved** or **Rejected** to see the decision.
 
 ### Reject draft is disabled
 
-**Cause:** **Reason for rejecting** or **Reviewing as** is empty.
+**Cause:** **Reason for rejecting** or **Reviewing as** is empty, or contains
+only spaces.
 
 **Fix:** enter both.
 
 ## Connection problems
 
-### Backend not running
+### "Couldn’t load accounts" or "Couldn’t load review items"
 
-**What you see:** "Couldn’t load accounts" or "Couldn’t load review items" with
-a network error, or the GTM screens stay empty.
-
-**Cause:** the Brain (`backend/`) or the local platform server (`server/`) is
-not running.
+**Cause:** the Brain isn't running, or the local server is down.
 
 **Fix:**
 
-- **Desktop app:** the app starts the Brain itself. Quit and reopen NorthGTM.
-  The first start after install can take several minutes.
-- **Web app:** start the Brain yourself:
+1. Quit and reopen NorthGTM. The app starts the Brain itself; the first start
+   after install can take several minutes.
+2. Run `docker ps` and check that `northgtm_api` and `northgtm_postgres` are
+   running. If not, run `docker compose start` in the `server` folder. GTM
+   can't find your model without the local server.
 
-  ```bash
-  cd backend
-  uv run uvicorn main:api --port 5001
-  ```
+### "Control API authentication is not configured."
 
-  If `uv run` hangs, see the [backend README](../../backend/README.md).
+**Cause:** you opened GTM in the web build. GTM runs only in the desktop app.
 
-- **Platform server:** check it is running with `docker ps`. You should see
-  `northgtm_api` and `northgtm_postgres`. Start them with
-  `docker compose start` in `server/`. Model settings come from this server,
-  so GTM can't find your model without it.
+**Fix:** start the desktop app with `npm run dev`.
 
-### GTM doesn't load in the web app
+### "The Brain returned an unexpected reply."
 
-**What you see:** "Couldn’t load accounts" with a message that includes
-"Control API authentication is not configured".
+**Cause:** the reply wasn't in the format NorthGTM expects, for example
+because another program answered on the Brain's port.
 
-**Cause:** the Brain only accepts GTM requests from the desktop app or from an
-authenticated user. A Brain started on its own, for the web app, has no
-authentication set up, and there is no setting for it yet.
+**Fix:** quit other programs that use that port, then reopen NorthGTM.
 
-**Fix:** use the desktop app (`npm run dev`) for GTM work.
+## Common questions
 
-### Playbooks folder not found
+**Does NorthGTM send emails?** No. Copy the approved draft into your own mail
+client; see [Outreach compliance](outreach-compliance.md).
 
-**What you see:** "Research didn’t start" with a message that includes
-`unknown playbook 'account-outreach'`.
+**Can I edit a draft or undo a decision?** No. Reject the draft and start a
+new run.
 
-**Cause:** the Brain loads playbooks from `content/playbooks/` in the
-repository. It can't find the folder, for example because it runs from a
-different location.
-
-**Fix:** set `NORTHGTM_PLAYBOOKS_DIR` to the full path of the folder, then
-restart the Brain:
-
-```bash
-export NORTHGTM_PLAYBOOKS_DIR=/path/to/NorthGTM/content/playbooks
-```
-
-If you edited `account-outreach.yaml`, check it is still valid. An invalid
-playbook file is left out of the list (the Brain log shows
-`skipping invalid GTM playbook` with the reason), and starting it returns
-`playbook '<id>' is invalid: …`. From `libs/`, run:
-
-```bash
-uv run pytest gtm/tests/test_playbooks.py
-```
-
-## FAQ
-
-### Does NorthGTM send emails?
-
-No. Approving a draft records your decision only. Sending through a connected
-mailbox is **Planned**, and even then nothing will be sent without approval.
-
-### Can I edit a draft before approving it?
-
-Not yet. Editing is **Planned**. Reject the draft and research again, or copy
-it and edit it in your own mail client.
-
-### Can I undo a decision?
-
-No. Decisions are final.
-
-### Why can't I approve drafts to VPs or executives?
-
-By default, contacts at VP and above are reserved for human-written mail, so
-the **Recipient not human-owned** check fails. Changing this per Space is
-**Planned**.
-
-### Why are my accounts and drafts the same in every Space?
-
-GTM runs, accounts and review items are not tied to a Space yet. Scoping them
-to the active Space is **Planned**.
-
-### Can the agent search the web or use my CRM?
-
-Not yet. The agent can open web pages by address only. Search, the browser
-tool and CRM connections are **Planned**.
-
-### Where is my data?
-
-GTM runs and decisions are in `~/.northgtm/gtm.sqlite3`. See
-[Security and privacy](./security-and-privacy.md).
-
-### Which model should I use?
-
-Any model you can set up under **Settings → Models** with your own key, or a
-local model, that supports tool calls. GTM uses the model marked **Set as
-default** when it is valid, otherwise the first valid model in the list. Larger models produce fewer failed runs
-and fewer unsourced claims.
+**Where is my data?** See
+[Security and privacy](security-and-privacy.md#what-stays-on-your-machine).
