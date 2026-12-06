@@ -11,13 +11,13 @@ available as a secondary tool.
 
 ## Documents
 
-- [Product features and user interface](./product-features-and-ui.md): what
+- [Product features and user interface](../05-design/product-features-and-ui.md): what
   is built, partial and planned, with every screen.
-- [UI build plan](./ui-build-plan.md): the order and detail for building the
+- [UI build plan](../05-design/ui-build-plan.md): the order and detail for building the
   GTM-first screens.
-- [Product requirements (PRD)](./PRD.md): goals, personas, requirements and
+- [Product requirements (PRD)](../04-specs/prd.md): goals, personas, requirements and
   milestones.
-- [Feature catalog and naming](./features.md): features by status and the
+- [Feature catalog and naming](./product-catalogue.md): features by status and the
   names the UI uses.
 - [Terminology contract](../product-terminology.md)
 - [Design system guideline](../design-system/design.md)
@@ -45,7 +45,7 @@ available as a secondary tool.
    reject, Accounts and account page.
 2. **GTM-first UI:** Home, Space as a GTM workspace, account and campaign
    Sessions with agent roles, GTM onboarding and empty states. See the
-   [UI build plan](./ui-build-plan.md).
+   [UI build plan](../05-design/ui-build-plan.md).
 3. **Research depth:** search and browser tools for GTM runs, buying signals,
    account import from CSV or CRM.
 4. **More playbooks:** competitive battlecard, outbound sequence, launch kit,

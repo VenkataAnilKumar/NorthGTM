@@ -13,7 +13,7 @@ more than the product does:
 Visible wording follows the [terminology contract](../product-terminology.md)
 (Space, Session, Task) and the screens follow the
 [design system](../design-system/design.md). Requirements and priorities are
-in the [PRD](./PRD.md); the order in which the planned screens get built is in
+in the [PRD](../04-specs/prd.md); the order in which the planned screens get built is in
 the [UI build plan](./ui-build-plan.md).
 
 ## 1. What NorthGTM is

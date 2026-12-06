@@ -11,8 +11,8 @@
 
 Each requirement carries a status: **Built** (in the code on the development
 branch, with tests, not yet released), **Partial**, or **Planned**. Screens
-are in [product features and user interface](./product-features-and-ui.md);
-build order for the GTM-first UI is in the [UI build plan](./ui-build-plan.md).
+are in [product features and user interface](../05-design/product-features-and-ui.md);
+build order for the GTM-first UI is in the [UI build plan](../05-design/ui-build-plan.md).
 
 ---
 
@@ -126,14 +126,14 @@ playbook runner (`libs/gtm`). The only allowed send policy is
 #### FR-4: GTM-first Home and navigation — Planned
 
 - The app opens on Home; GTM views come first in navigation; Sessions remain
-  available. See [UI build plan, Part 1](./ui-build-plan.md#part-1-home).
+  available. See [UI build plan, Part 1](../05-design/ui-build-plan.md#part-1-home).
 
 #### FR-5: Space as a GTM workspace — Planned
 
 - Per-Space ICP, offer, brand voice and send policy, applied to every run in
   the Space.
 - Runs, accounts and review items are scoped to a Space.
-- See [UI build plan, Part 2](./ui-build-plan.md#part-2-space-as-a-gtm-workspace).
+- See [UI build plan, Part 2](../05-design/ui-build-plan.md#part-2-space-as-a-gtm-workspace).
 
 **Acceptance criteria:** a banned phrase set in a Space blocks approval of a
 draft that uses it; two Spaces show different accounts and review items.
@@ -145,14 +145,14 @@ draft that uses it; two Spaces show different accounts and review items.
 - Researcher, Writer and Analyst as worker presets in the existing **Add
   worker** dialog.
 - Session identifiers (`Project`, `project_id`) are not renamed or aliased.
-- See [UI build plan, Part 3](./ui-build-plan.md#part-3-sessions-with-gtm-framing-and-agent-roles).
+- See [UI build plan, Part 3](../05-design/ui-build-plan.md#part-3-sessions-with-gtm-framing-and-agent-roles).
 
 #### FR-7: GTM onboarding and empty states — Planned
 
 - First run ends with a model, a GTM Space and a first account researched.
 - Every GTM view has an empty state with one next action, localised in all
   UI languages.
-- See [UI build plan, Part 4](./ui-build-plan.md#part-4-onboarding-and-empty-states).
+- See [UI build plan, Part 4](../05-design/ui-build-plan.md#part-4-onboarding-and-empty-states).
 
 ### P1: Research depth and GTM stack
 

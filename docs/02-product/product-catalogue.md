@@ -2,7 +2,7 @@
 
 This catalog lists what NorthGTM can do, with its status, and the names the UI
 uses for it. Screens and details are in
-[product features and user interface](./product-features-and-ui.md).
+[product features and user interface](../05-design/product-features-and-ui.md).
 
 | Status      | Meaning                                            |
 | ----------- | -------------------------------------------------- |

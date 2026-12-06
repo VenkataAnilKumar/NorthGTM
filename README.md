@@ -8,7 +8,7 @@
 
 Build, orchestrate, and automate Go-To-Market workflows with a custom multi-agent workforce running privately on your machine.
 
-[GTM Platform Roadmap](./docs/gtm-platform/README.md) · [Feature Catalog](./docs/gtm-platform/features.md) · [Local Deployment](./server/README_EN.md) · [Design System](./docs/design-system/design.md) · [License](./LICENSE)
+[GTM Platform Roadmap](./docs/02-product/product-overview.md) · [Feature Catalog](./docs/02-product/product-catalogue.md) · [Local Deployment](./server/README_EN.md) · [Design System](./docs/design-system/design.md) · [License](./LICENSE)
 
 </div>
 
@@ -31,11 +31,11 @@ Build, orchestrate, and automate Go-To-Market workflows with a custom multi-agen
 
 ## Architecture
 
-| Layer | Directory | Tech Stack | Responsibility |
-| :--- | :--- | :--- | :--- |
-| **Desktop & Web UI** | [`src/`](./src) & [`electron/`](./electron) | Electron 33, React 18, TypeScript, Vite, Tailwind CSS v4, Radix UI, Zustand, React Flow, Monaco, xterm.js | Desktop shell, multi-window sessions, embedded browser/terminal, workflow graph, and web build. |
-| **Local Agent Runtime ("Brain")** | [`backend/`](./backend) | Python 3.11 (`uv`), FastAPI, Uvicorn, Qdrant, OpenTelemetry | Local single-agent & multi-agent execution, toolkits, MCP, skills, memory, permissions, and workspace Git. |
-| **Platform API Server** | [`server/`](./server) | Python 3.12 (`uv`), FastAPI, SQLModel, Alembic, PostgreSQL, Celery, Redis | Auth, spaces, chat persistence, model providers, triggers/automations, and remote session control. |
+| Layer                             | Directory                                   | Tech Stack                                                                                                | Responsibility                                                                                             |
+| :-------------------------------- | :------------------------------------------ | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **Desktop & Web UI**              | [`src/`](./src) & [`electron/`](./electron) | Electron 33, React 18, TypeScript, Vite, Tailwind CSS v4, Radix UI, Zustand, React Flow, Monaco, xterm.js | Desktop shell, multi-window sessions, embedded browser/terminal, workflow graph, and web build.            |
+| **Local Agent Runtime ("Brain")** | [`backend/`](./backend)                     | Python 3.11 (`uv`), FastAPI, Uvicorn, Qdrant, OpenTelemetry                                               | Local single-agent & multi-agent execution, toolkits, MCP, skills, memory, permissions, and workspace Git. |
+| **Platform API Server**           | [`server/`](./server)                       | Python 3.12 (`uv`), FastAPI, SQLModel, Alembic, PostgreSQL, Celery, Redis                                 | Auth, spaces, chat persistence, model providers, triggers/automations, and remote session control.         |
 
 ---
 
@@ -86,23 +86,23 @@ npm run dev:web
 
 ## Common Scripts
 
-| Command | Purpose |
-| :--- | :--- |
-| `npm run dev` / `npm run dev:web` | Launch Electron desktop app or web dev server |
-| `npm run build:web` | Build standalone web bundle (`dist-web/`) |
-| `npm run type-check` | Run TypeScript checks (`tsc --noEmit`) |
-| `npm run check:design-tokens` | Verify theme contrast, token usage, icon rules, and CSS standards |
-| `npm run check:i18n` | Verify locale parity and source i18n coverage |
-| `npm run generate:brand-assets` | Regenerate NorthGTM PNG/ICO/ICNS icons and wordmarks |
-| `npm test` | Run Vitest suite |
+| Command                           | Purpose                                                           |
+| :-------------------------------- | :---------------------------------------------------------------- |
+| `npm run dev` / `npm run dev:web` | Launch Electron desktop app or web dev server                     |
+| `npm run build:web`               | Build standalone web bundle (`dist-web/`)                         |
+| `npm run type-check`              | Run TypeScript checks (`tsc --noEmit`)                            |
+| `npm run check:design-tokens`     | Verify theme contrast, token usage, icon rules, and CSS standards |
+| `npm run check:i18n`              | Verify locale parity and source i18n coverage                     |
+| `npm run generate:brand-assets`   | Regenerate NorthGTM PNG/ICO/ICNS icons and wordmarks              |
+| `npm test`                        | Run Vitest suite                                                  |
 
 ---
 
 ## Documentation
 
-- [Product Requirements Document (PRD)](./docs/gtm-platform/PRD.md)
-- [GTM Platform Architecture & Roadmap](./docs/gtm-platform/README.md)
-- [Feature Catalog & Naming Matrix](./docs/gtm-platform/features.md)
+- [Product Requirements Document (PRD)](./docs/04-specs/prd.md)
+- [GTM Platform Architecture & Roadmap](./docs/02-product/product-overview.md)
+- [Feature Catalog & Naming Matrix](./docs/02-product/product-catalogue.md)
 - [Product Terminology Contract](./docs/product-terminology.md)
 - [Design System Guideline](./docs/design-system/design.md)
 - [Model Capabilities](./docs/model-capabilities.md)
