@@ -2,137 +2,113 @@
 
 Status: Current · Updated: 2026-12-06
 
-A dated record of finished work: what was built, what was checked and what was
-not. It also lists every place where documents and code disagree, so they can
-be fixed on purpose rather than silently. Newest entries go at the end.
+Dated record of work done, what was checked, and every known mismatch between
+the docs and the code. Newest entries last. Product docs link here instead of
+carrying review notes themselves.
+
+## Open issues
+
+Code that doesn't match the product intent yet.
+
+| #   | Issue                                                                                                                                                 | Where                                       | Needs                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| 1   | GTM works only in the desktop app. In the web build `/gtm` returns 503 because local-control auth isn't configured.                                   | `backend/app/controller/gtm_controller.py`  | Web auth for `/gtm`                     |
+| 3   | The UI sends an empty send policy, so defaults always apply. Drafts to VP or C-level contacts fail "Recipient not human-owned" and can't be approved. | `src/features/gtm/hooks.ts`                 | [Decision 1](open-decisions.md)         |
+| 4   | The send policy is meant to come from the Space, but runs, accounts and review items have no Space.                                                   | `libs/gtm` `SendPolicy`                     | [Decision 1](open-decisions.md)         |
+| 8   | Validation errors return HTTP 200 with `{code: 100}` instead of 422.                                                                                  | App-wide `RequestValidationError` handler   | App-wide change                         |
+| 17  | Accounts and Review are built from the newest 200 items; older ones don't show.                                                                       | `src/features/gtm/accounts.ts`, `/gtm/runs` | Server-side query                       |
+| 18  | `backend/app/gtm/service.py` imports CAMEL to build the model; the import contract covers `libs/` only.                                               | `backend/app/gtm/service.py`                | Model construction behind `libs/engine` |
+| 19  | "Supported" means the claim cites a page the agent opened, not that the page says it.                                                                 | `libs/gtm` evidence                         | Excerpt check or rename; accuracy audit |
+| 20  | Provenance has no model identity or Space settings version; fetched pages aren't saved.                                                               | `libs/gtm`, `backend/app/gtm/fetch_tool.py` | Provenance and snapshot fields          |
+| 21  | Search toolkit needs Google or Querit keys or a cloud proxy; Exa is listed in server settings but disabled in code.                                   | `backend/app` toolkits                      | Config cleanup                          |
+| 22  | GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name `GITHUB_TOKEN`.                                                                      | `backend/app` toolkits, `server/`           | One name                                |
+| 23  | Sign-up (`/api/v1/register`) and `/api/v1/login-by_stack` call endpoints `server/` doesn't have. `/v1/tasks` returns 501.                             | `src/api`, `server/`                        | Remove or implement                     |
+| 24  | `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.                                                                                    | `src/features/gtm`                          | Playbook picker (Phase 4)               |
+| 25  | `SECURITY.md` has no agent or GTM scope.                                                                                                              | `SECURITY.md`                               | Add scope and links                     |
+
+Docs still to write: threat model, data inventory, audit trail spec, secrets
+management, responsible web research policy (before Phase 3), playbook
+authoring guide (before Phase 4), sending and deliverability spec (before
+Phase 5), launch plan, pricing and packaging, metrics and event spec. The risk
+register lives in the [market assessment](../03-market/market-assessment.md).
 
 ## 2026-12-06: product documentation set
 
-**Built.** Moved the product docs into numbered areas (01 to 07 plus guides)
-and added the [docs index](../README.md). New documents: brand and naming,
-product definition, competitive landscape, market assessment, glossary, user
-stories, user journeys, approval and send policy, evidence and citation model,
-GTM API reference, open decisions, roadmap and five user guides.
+**Done.** Moved the product docs into numbered areas (01 to 07 plus guides),
+added the [docs index](../README.md), and wrote the brand, product, market,
+spec, technical and planning docs and five user guides.
 
-**Checked.** Every document was written from the code (`libs/gtm`,
-`libs/engine`, `backend/app/gtm`, `backend/app/controller/gtm_controller.py`,
-`src/features/gtm`, `content/playbooks`) and the English locale strings.
-Prettier, markdownlint and `git diff --check` pass; relative links and anchors
-resolve. Market facts cite their sources; facts that could not be confirmed
-are marked "unverified".
+**Checked.** Written from the GTM code and the English locale strings.
+Prettier, markdownlint, `git diff --check` and relative links pass.
 
-**Not checked.** No document was tested in a running desktop app. Settings →
-Models wording was described generically. Competitor ratings come from vendor
-pages and press, not hands-on trials.
+**Not checked.** No doc was tested against a running desktop app. Competitor
+facts come from vendor pages and press, not hands-on trials.
 
-### Code that does not match the product intent
-
-Each item is a small fix. They are listed here, not fixed, because this was a
-documentation pass.
-
-| #   | Finding                                                                                                                                                      | Where                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| 1   | GTM only works in the desktop app. In the web build the `/gtm` endpoints return 503 because local control authentication is not configured.                  | `backend/app/controller/gtm_controller.py`         |
-| 2   | GTM agent turns are capped at 20 iterations. `NORTHGTM_AGENT_MAX_ITERATIONS` only affects Session agents.                                                    | `libs/engine/src/northgtm_engine/camel_adapter.py` |
-| 3   | The UI sends an empty send policy, so defaults always apply. Drafts to VP or C-level contacts always fail "recipient not human-owned" and can't be approved. | `src/features/gtm/hooks.ts`                        |
-| 4   | The send policy is documented as coming from the Space, but runs, accounts and review items have no Space.                                                   | `libs/gtm` `SendPolicy`                            |
-| 5   | GTM picks the first valid model provider, not the one marked as default.                                                                                     | `src/features/gtm/modelSettings.ts`                |
-| 6   | Accounts only refresh while a run is in progress.                                                                                                            | `src/features/gtm/hooks.ts`                        |
-| 7   | Brain errors are shown to users as raw response text, sometimes JSON.                                                                                        | `src/features/gtm/api.ts`                          |
-| 8   | Validation errors return HTTP 200 with `{code: 100}` instead of 422.                                                                                         | App-wide `RequestValidationError` handler          |
-| 9   | Only `web` sources are checked against opened pages; `crm`, `file` and `human` sources are kept unchecked.                                                   | `restrict_to_opened_sources`                       |
-| 10  | A claim citing a URL that redirected is dropped, because the final URL is recorded.                                                                          | `backend/app/gtm/fetch_tool.py`                    |
-| 11  | Only the brief records provenance; drafts record none. PRD FR-1 says every output does.                                                                      | `libs/gtm` runner                                  |
-| 12  | The playbook declares `requires: [browser, search]` but the runner never checks it; only `fetch_url` is given.                                               | `content/playbooks/account-outreach.yaml`, runner  |
-| 13  | One invalid playbook file makes `GET /gtm/playbooks` return 500.                                                                                             | `backend/app/gtm/service.py`                       |
-| 14  | The Accounts "Signals" column counts sources; nothing produces signals.                                                                                      | `src/features/gtm/accounts.ts`                     |
-| 15  | A reviewer name or reason of only spaces returns 409 instead of a validation error.                                                                          | `gtm_controller.py`, `libs/gtm` review             |
-| 16  | Local database defaults use a weak password (`123456`) on a published port.                                                                                  | `server/` Docker Compose                           |
-
-### Documents that still need correcting
-
-- **PRD:** FR-1 (provenance) and FR-2 (every claim checked) overstate the code;
-  §1 says Clay and Apollo "leave writing to other tools", which is out of date;
-  "free and open-source frameworks only" is not stated as a principle.
-- **Product features and UI §5.3:** lists Contact title and Contact email as
-  required; the dialog makes them optional.
-- **Root README:** presents CRM and email connectors and parallel workers
-  across research, messaging, collateral and analytics as available.
-- **`src/features/gtm/README.md`:** names screens (Context, Plays, Signals)
-  that don't match the catalogue.
-- **ADR 0001:** still says "phase A next" with unchecked action items, though
-  phase A and the CAMEL adapter are done.
-- **Labels:** the playbook input `angle` reads "What we offer them" but the UI
-  says "Offer"; the check label "Recipient not human owned" lacks the hyphen.
-- **Source headers:** read "@ NorthGTM.ai", which looks like a hosted domain.
-  The license itself is [open decision 9](open-decisions.md).
+Found 16 mismatches between docs and code; 12 were fixed in the next entry.
+The rest are in [Open issues](#open-issues).
 
 ## 2026-12-06: feature map
 
-**Built.** Added the [feature map](../02-product/feature-map.md) and the
-[GTM capability taxonomy](../03-market/gtm-capability-taxonomy.md). The map
-covers 24 capability areas from vendor research against an inventory of the
-code (GTM layer, agent platform, desktop app, Brain and platform server).
+**Done.** Mapped 24 GTM capability areas from vendor research against the
+code. Found the toolkit, sign-up and playbook issues now listed as open issues
+21 to 24, and platform features missing from the catalogue (Slack triggers,
+permission presets, Git checkpoints, run fork, memory pin, Codex sign-in),
+since added.
 
-**Checked.** Code evidence was read from the repository. Market evidence is
-vendor claims: 11 vendor pages were read directly, the rest come from search
-extracts and the existing market documents. Nothing was tested hands-on.
+## 2026-12-06: GTM fixes
 
-**New mismatches found.**
+**Done.**
 
-- Search toolkit needs Google search keys, a Querit key or a cloud proxy; Exa
-  is listed in server settings but disabled in code.
-- GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name
-  `GITHUB_TOKEN`.
-- Sign-up (`/api/v1/register`) and one sign-in path (`/api/v1/login-by_stack`)
-  call endpoints that `server/` does not have.
-- Dispatch task API `/v1/tasks` returns 501.
-- Slack triggers, permission presets, Git checkpoints, run fork, memory pin and
-  consolidate, and Codex subscription sign-in exist but are not in the product
-  catalogue.
-- Settings → Channels and Settings → Extension are "Coming soon" placeholders.
-- `libs/README.md` and `src/features/gtm/README.md` say TypeScript types are
-  generated from contracts; they are hand-written and checked by a test.
-- `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.
-
-## 2026-12-06: GTM fixes from the review
-
-**Built.** Fixed findings 2, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15 and 16 from
-the [documentation pass](#2026-12-06-product-documentation-set), plus two
-label fixes:
-
-- **2:** `NORTHGTM_GTM_MAX_ITERATIONS` sets the GTM agent turn cap (default 20).
-- **5:** GTM uses the model marked as default in Settings → Models, or the
+- `NORTHGTM_GTM_MAX_ITERATIONS` sets the GTM agent turn cap (default 20).
+- GTM uses the model marked default in **Settings** > **Models**, else the
   first valid one.
-- **6:** Accounts refresh every 15 seconds when idle, on window focus, and
-  every 3 seconds while a run is researching; no overlapping requests.
-- **7:** Brain errors are shown as short readable messages, never raw JSON.
-- **9:** `crm`, `file` and `human` sources are dropped and recorded as
-  unknowns until a tool can verify them.
-- **10:** The fetch tool records both the requested and the final URL after a
-  redirect; every hop still passes the address guard.
-- **11:** Drafts record `produced_by` provenance; the brief and draft both
-  record the playbook id and version.
-- **12:** Playbooks declare real capabilities (`web_fetch`); a run that needs a
-  missing capability is refused with 422 before anything is stored.
-- **13:** An invalid playbook file is skipped with a warning; starting it
-  returns 422.
-- **14:** The Accounts column is labelled "Sources" in all 11 languages.
-- **15:** A reviewer name or reason of only spaces is a validation error.
-- **16:** Postgres and Redis publish on `127.0.0.1` only; the Postgres password
-  comes from `POSTGRES_PASSWORD`.
-- **Labels:** draft checks have translated labels ("Recipient not
-  human-owned"); the playbook input `angle` is labelled "Offer"; the design doc
-  no longer marks contact title and email as required.
+- Accounts refresh every 15 seconds when idle, on window focus, and every 3
+  seconds while a run is researching.
+- Brain errors show as short readable messages, never raw JSON.
+- `crm`, `file` and `human` sources are dropped and recorded as unknowns until
+  a tool can verify them.
+- The fetch tool records the requested and final URL after a redirect; every
+  hop passes the address guard.
+- Drafts record `produced_by` provenance, like the brief.
+- Playbooks declare capabilities (`web_fetch`); a run that needs a missing
+  capability gets 422 before anything is stored.
+- An invalid playbook file is skipped with a warning.
+- The Accounts column is "Sources" in all 11 languages.
+- A reviewer name or reason of only spaces is a validation error.
+- Postgres and Redis publish on `127.0.0.1` only; the password comes from
+  `POSTGRES_PASSWORD`.
+- Draft checks have translated labels; the playbook input `angle` reads
+  "Offer".
 
-**Checked.** Libs: 82 passed, 1 skipped; contract schemas up to date. Backend
-GTM unit and scripted end-to-end tests: 65 passed. Frontend GTM tests: 80
-passed. Type check, ESLint, import boundaries (backend, libs and frontend, no
-baseline growth), i18n parity, ruff, Prettier and `git diff --check` pass.
+**Checked.** Libs 82 passed, 1 skipped; backend GTM and end-to-end 65 passed;
+frontend GTM 80 passed; full backend suite 4,634 passed. Type check, ESLint,
+import boundaries, i18n parity, ruff and Prettier pass.
 
 **Not checked.** No run in the desktop app; light, dark and right-to-left
-layouts were not looked at (only text changed).
+layouts not reviewed.
 
-**Still open.** Findings 1 (GTM in the web build), 3 and 4 (send policy from
-the Space; needs [open decision 1](open-decisions.md)) and 8 (app-wide
-validation responses) wait for a decision.
+## 2026-12-06: product docs review
+
+**Done.** Reviewed the docs as a GTM agent platform's documentation (strategy,
+requirements, trust). Main findings: contradictions on target user, model
+support, Analyst phase and phase order; overstated "Built" claims; no
+compliance, retention or sending-safety requirements; "Supported" weaker than
+its name; missing trust docs; one security issue in code. Findings were folded
+into the docs rewrite and [Open issues](#open-issues).
+
+## 2026-12-06: local server hardening
+
+**Done.** The platform server API publishes on `127.0.0.1:3001` by default
+(`NORTHGTM_API_BIND` to change it), because `POST /api/v1/user/auto-login`
+returns a token without credentials and provider responses include the stored
+model API key for the local app. `start_server.sh` generates a 64-character
+`secret_key` when it's missing, shorter than 32 characters or an example
+value; the server logs an error at startup if it's weak. `.env.example` now
+sets `secret_key=change-me`.
+
+**Checked.** 8 unit tests for the secret check pass.
+
+**Not checked.** Docker Compose and `start_server.sh` were not run end to end.
+
+**Kept on purpose.** `ProviderOut` still returns `api_key`; the desktop app
+reads it for GTM model settings and chat.
