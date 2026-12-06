@@ -1,66 +1,77 @@
-# NorthGTM — Feature Catalog & Naming Matrix
+# NorthGTM: feature catalog and naming
 
-This document lists NorthGTM's platform capabilities alongside recommended **Clean Operational** names (best for in-app UI navigation and clarity) and **Signature NorthGTM** names (using the North Star / navigation brand motif for flagship marketing and product pillars).
+This catalog lists what NorthGTM can do, with its status, and the names the UI
+uses for it. Screens and details are in
+[product features and user interface](./product-features-and-ui.md).
 
-> **Note on technical contracts**: Preserve all frozen backend/API/database identifiers (`Space`, `Project`, `Task`, `project_id`, etc.) per [docs/product-terminology.md](../product-terminology.md).
+| Status      | Meaning                                            |
+| ----------- | -------------------------------------------------- |
+| **Built**   | In the code on the development branch, with tests. |
+| **Partial** | Some of it is built; the gap is stated.            |
+| **Planned** | Designed, not built.                               |
 
----
+## Naming rules
 
-## 1. Core Workspace & Execution
+- The product hierarchy is `Space → Session → Task` and is not renamed for
+  GTM. In the backend a Session is a `Project`; all `Project` identifiers,
+  routes, commands and persisted keys stay as they are
+  ([terminology contract](../product-terminology.md)).
+- GTM meaning comes from what a Space or Session is about, not from new names:
+  a Space is a GTM workspace; a Session is work on an account or a campaign.
+- **Run** means one execution of a playbook. It is not a Session.
+- Agent roles use plain role names in the UI. Agent ids in playbook files are
+  identifiers and do not change.
+- UI copy is sentence case and uses plain names. There are no brand or
+  "signature" names for features.
 
-| Capability | Clean Operational Name | Signature NorthGTM Name |
-| :--- | :--- | :--- |
-| Multi-Agent Workforce | **GTM Squad** / **Agent Workforce** | **NorthGTM Crew** / **Mission Control** |
-| Single-Agent Mode | **GTM Copilot** / **Focus Agent** | **Navigator** |
-| Spaces (`Space`) | **Campaigns** / **GTM Spaces** | **Territories** / **Workspaces** |
-| Sessions (`Session`) | **Runs** / **Sessions** | **Missions** / **Threads** |
-| Workspace Bundles | **GTM Blueprints** | **Playbook Kits** |
+## GTM features
 
-## 2. Specialized GTM Agent Roles
+| Feature                               | UI name               | Status  |
+| ------------------------------------- | --------------------- | ------- |
+| GTM start page                        | Home                  | Planned |
+| Researched companies                  | Accounts              | Built   |
+| Account research and draft (playbook) | Research account      | Built   |
+| Cited research brief                  | Research brief        | Built   |
+| Draft checks                          | Checks                | Built   |
+| Human approval queue                  | Review                | Built   |
+| Per-Space GTM settings                | GTM (Space tab)       | Planned |
+| Send policy applied to drafts         | Send policy           | Partial |
+| Brand voice applied to drafts         | Brand voice           | Planned |
+| Playbook library                      | Playbooks             | Planned |
+| Session about an account or campaign  | Session               | Planned |
+| Import accounts from CSV or CRM       | Import accounts       | Planned |
+| Search and browser research tools     | (no separate UI name) | Planned |
+| Send approved drafts                  | Send                  | Planned |
 
-| Role | Backing Toolkit | Clean Operational Name | Signature NorthGTM Name |
-| :--- | :--- | :--- | :--- |
-| Web & Account Research | Browser + Search / Exa | **Account Researcher** / **Prospecting Agent** | **Scout** |
-| Outbound & Messaging | Document + Email / CRM MCP | **Outbound Writer** / **Sequence Agent** | **Outreach** / **Envoy** |
-| Sales & Marketing Collateral | Document + Multimodal | **Collateral Studio** / **Enablement Agent** | **Briefing** / **Decksmith** |
-| Funnel & CRM Analytics | Terminal + Python / SQL | **RevOps Analyst** / **Pipeline Analyst** | **Telemetry** / **Quant** |
-| Social & Community Distribution | Browser + Social Connectors | **Social Growth Agent** | **Amplify** |
+## Agent roles
 
-## 3. Playbooks, Skills & Knowledge
+| UI name    | Work                                                | Playbook agent id | Status  |
+| ---------- | --------------------------------------------------- | ----------------- | ------- |
+| Researcher | Reads public sources, writes a cited research brief | `scout`           | Built   |
+| Writer     | Drafts outreach using only claims from the brief    | `outreach`        | Built   |
+| Analyst    | Pipeline and CRM analysis, digests                  | (none yet)        | Planned |
 
-| Capability | Clean Operational Name | Signature NorthGTM Name |
-| :--- | :--- | :--- |
-| Pre-built GTM Workflows | **GTM Playbooks** | **Flight Plans** / **Routes** |
-| Skills Library | **GTM Skills** | **Modules** / **Capabilities** |
-| Qdrant Memory / Knowledge | **GTM Context** / **Brand Memory** | **North Star Context** / **ICP Vault** |
-| Competitive Intelligence | **Battlecard Builder** | **Intel Radar** |
+Inside a Session, the same roles are planned as worker presets in the existing
+**Add worker** dialog.
 
-## 4. Automation, Signals & Integrations
+## Platform capabilities (built)
 
-| Capability | Clean Operational Name | Signature NorthGTM Name |
-| :--- | :--- | :--- |
-| Triggers / Cron / Webhooks | **GTM Automations** / **Signal Triggers** | **Autopilot** / **Signals** |
-| CRM & App MCP Connectors | **GTM Stack** / **Integrations** | **Connectors** / **Bridge** |
-| Remote Control | **Remote Ops** / **Live Steer** | **Command Link** |
-| Local-First / Privacy Mode | **Private Local Mode** | **Local Vault** |
+These come from the base platform and are available in every Space.
 
----
-
-## Recommended Hybrid Naming Strategy
-
-Use **Signature names for flagship pillars** and **Clean Operational names for everyday UI chrome**:
-
-- **Hero Pillars**: `GTM Playbooks`, `Signal Triggers`, `ICP Vault`, and named GTM agents (`Scout`, `Outreach`, `Briefing`, `Telemetry`, `Amplify`).
-- **UI Navigation**: `Spaces`, `Sessions`, `Tasks`, `Connectors`, `Automations`, `Settings` — keeping the interface calm, compact, and immediately legible for B2B teams.
-
----
-
-## Current Built-in Platform Capabilities
-
-1. **Agent Execution**: Single-agent harness, CAMEL-AI multi-agent workforce with React Flow graph, custom workers, and remote sub-agents.
-2. **Workspaces**: `Space → Session → Task` hierarchy, multi-window sessions, split view, Dev mode vs. narrative timeline, Git integration, and exportable Workspace Bundles.
-3. **Interactive Panes**: Embedded live webview browser, real local PTY terminal (`node-pty` + `xterm.js`), Monaco code editor, document/PDF/CSV/Markdown preview, and IDE open actions.
-4. **Extensibility**: Local & remote MCP servers, pluggable skills, and built-in connectors (GitHub, Gmail, Google Calendar, Notion, Slack, LinkedIn, Reddit, X, Telegram, WhatsApp, Lark, RAG).
-5. **Automation & Remote Control**: Scheduled cron & webhook triggers (Celery + Redis) and WebSocket remote session control.
-6. **Model Agnostic & Local-First**: 20+ cloud and local model providers (Ollama, vLLM, LM Studio, llama.cpp, SGLang), Qdrant memory, encrypted local workspace secrets, and fine-grained tool/file permission policies.
-7. **Desktop & Global Ready**: Electron desktop (Windows, macOS, Linux) + web build, light/dark multi-theme design system, and 11+ UI locales.
+1. **Agent execution:** single agent, or a CAMEL-based multi-agent workforce
+   with a workflow graph, custom workers and remote sub-agents. Each agent
+   step is capped at 200 model calls by default.
+2. **Spaces and Sessions:** `Space → Session → Task`, Sessions in their own
+   windows, split view, Dev mode and Information density view settings, Git
+   integration, and Workspace Bundles.
+3. **Panes:** embedded browser, terminal, code editor, and previews for
+   documents, PDFs, CSV and Markdown.
+4. **Extensibility:** local and remote MCP servers, skills, and built-in
+   connectors.
+5. **Automation and remote control:** scheduled and webhook triggers, and
+   remote Session control.
+6. **Models and privacy:** 20+ cloud providers and local models (Ollama,
+   vLLM, LM Studio, llama.cpp, SGLang), memory, encrypted per-Space secrets,
+   and tool and file permission policies.
+7. **Desktop and web:** Electron desktop (Windows, macOS, Linux) and a web
+   build, light and dark themes, and 11 UI languages.

@@ -1,59 +1,54 @@
-# NorthGTM — GTM Agent Platform Architecture & Roadmap
+# NorthGTM: GTM agent platform
 
-NorthGTM evolves the open-source, local-first multi-agent Cowork foundation into a dedicated **Go-To-Market (GTM) Agent Platform** for revenue, marketing, sales, and RevOps teams.
+NorthGTM is a local-first, GTM-first agent platform for revenue, marketing,
+sales and RevOps teams. Agents research accounts and draft outreach with a
+cited source for every claim; a person approves every draft, and nothing is
+sent without that approval.
 
-## How Core Primitives Map to GTM Workflows
+The app is built GTM-first: it opens on GTM work, a Space is a GTM workspace,
+and a Session is work on an account or a campaign. Open-ended Sessions remain
+available as a secondary tool.
 
-| Platform Layer                        | Current Codebase Module                                                         | GTM Platform Role                                                                                                                                                                   |
-| :------------------------------------ | :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Spaces (`Space → Session → Task`)** | `src/store/spaceStore.ts`, `server/app/domains/space`                           | **Campaigns / Accounts / Territories** — isolated work directories holding ICP docs, brand voice, pricing sheets, and encrypted CRM credentials (`electron/main/workspaceSecrets`). |
-| **Multi-Agent Workforce**             | `backend/app/agent/`                                                            | **Specialized GTM Squad** — parallel execution across Account Researcher, Outbound Writer, Collateral Studio, RevOps Analyst, and Social Growth agents.                             |
-| **Single-Agent Harness**              | `backend/app/agent/`                                                            | **GTM Copilot / Navigator** — focused, rapid single-agent execution for ad-hoc research, drafting, or analysis.                                                                     |
-| **MCP & Connectors**                  | `backend/app/controller/mcp_controller.py`, `src/lib/connectorIcons.ts`         | **GTM Stack Integrations** — HubSpot, Salesforce, Apollo, Clay, LinkedIn, Stripe, Gong, Gmail/Outlook, Slack, Notion, PostHog/GA4.                                                  |
-| **Skills & Workspace Bundles**        | `resources/example-skills/`, `src/components/WorkspaceBundle`                   | **GTM Playbooks & Blueprints** — packaged, repeatable workflows (ICP Enrichment, Competitive Battlecard, Account-Based Outreach, Launch Kit, Weekly Pipeline Digest).               |
-| **Triggers & Automation**             | `src/components/Trigger`, `server/app/domains/trigger`                          | **Signal Triggers & Autopilot** — event-driven webhooks (new signup → enrich → draft outreach → notify Slack) and recurring cron digests.                                           |
-| **Memory (Qdrant)**                   | `backend/app/memory/`, `backend/app/lightweight_memory/`                        | **ICP Vault / GTM Context** — persistent positioning, objection-handling library, tone guidelines, and win/loss notes.                                                              |
-| **Embedded Browser & Terminal**       | `src/components/BrowserAgentWorkspace`, `src/components/TerminalAgentWorkspace` | Live prospect/competitor web research and Python/SQL RevOps analytics & CSV/CRM hygiene.                                                                                            |
+## Documents
 
-## Phased Transformation Roadmap
+- [Product features and user interface](./product-features-and-ui.md): what
+  is built, partial and planned, with every screen.
+- [UI build plan](./ui-build-plan.md): the order and detail for building the
+  GTM-first screens.
+- [Product requirements (PRD)](./PRD.md): goals, personas, requirements and
+  milestones.
+- [Feature catalog and naming](./features.md): features by status and the
+  names the UI uses.
+- [Terminology contract](../product-terminology.md)
+- [Design system guideline](../design-system/design.md)
+- [Model capabilities](../model-capabilities.md)
 
-### Phase 1 — GTM Positioning, Copy & Starter Templates
+## How the platform maps to GTM work
 
-- Align README, onboarding slides (`src/components/InstallStep/Carousel.tsx`), empty states, and suggested starter prompts with GTM use cases:
-  - _"Research 20 target accounts and build an ICP enrichment sheet"_
-  - _"Draft a competitive battlecard with objection handling"_
-  - _"Create a 4-touch outbound sequence tailored to VP Engineering personas"_
+| Platform layer                    | Code                                                             | GTM role                                                                   | Status  |
+| --------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ------- |
+| Spaces (`Space → Session → Task`) | `src/store/spaceStore.ts`, `server/app/domains/space`            | A Space is a GTM workspace: ICP, brand voice, send policy, CRM and mailbox | Partial |
+| Playbook runner                   | `libs/gtm`, `content/playbooks/`                                 | Runs a playbook step by step and ends with a draft in Review               | Built   |
+| Engine boundary                   | `libs/engine` (CAMEL adapter in `camel_adapter.py`)              | GTM code reaches agents only through `AgentRunner`                         | Built   |
+| GTM API and store                 | `backend/app/gtm/`                                               | Playbook runs, review items and decisions, stored locally in SQLite        | Built   |
+| GTM UI                            | `src/features/gtm/`, route `/gtm`                                | Accounts, account page, research dialog, Review                            | Built   |
+| Multi-agent workforce             | `backend/app/agent/`                                             | Researcher, Writer and Analyst as worker presets inside Sessions           | Planned |
+| MCP and connectors                | `backend/app/controller/mcp_controller.py`                       | CRM, mailbox and enrichment connections for a Space                        | Planned |
+| Triggers and automation           | `src/components/Trigger`, `server/app/domains/trigger`           | Scheduled and signal-driven playbook runs                                  | Planned |
+| Memory                            | `backend/app/memory/`, `backend/app/lightweight_memory/`         | Space-scoped GTM context                                                   | Planned |
+| Embedded browser and terminal     | `src/components/BrowserAgentWorkspace`, `TerminalAgentWorkspace` | Live web research and RevOps analysis in Sessions                          | Built   |
 
-### Phase 2 — GTM Agent Personas & Default Workforce
+## Roadmap
 
-- Define GTM-native worker prompts and factories in `backend/app/agent/prompt.py` and `backend/app/agent/factory/`:
-  - **Account Researcher (`Scout`)**
-  - **Outbound Writer (`Outreach`)**
-  - **Collateral Studio (`Briefing`)**
-  - **RevOps Analyst (`Telemetry`)**
-  - **Social Growth (`Amplify`)**
-
-### Phase 3 — GTM Skills & Pre-Configured MCP Connectors
-
-- Ship built-in GTM Playbook skills in `resources/example-skills/`:
-  - `icp-research`
-  - `competitive-battlecard`
-  - `outbound-sequence`
-  - `launch-readiness-kit`
-  - `pipeline-digest`
-- Add one-click MCP connector presets for CRM, enrichment, email, and analytics tools.
-
-### Phase 4 — GTM-Native UI Surfaces
-
-- Add a **GTM Playbooks Hub** on `Home`.
-- Add structured GTM artifact views (lead table + CSV/CRM export, email sequence preview, battlecard viewer).
-- Add pre-built **Signal Trigger** templates (signup enrichment, competitor change alerts, weekly pipeline report).
-
-## Related Documentation
-
-- [Product Requirements Document (PRD)](./PRD.md)
-- [Product features and user interface](./product-features-and-ui.md)
-- [Feature Catalog & Naming Matrix](./features.md)
-- [Product Terminology Contract](../product-terminology.md)
-- [Design System Guideline](../design-system/design.md)
-- [Model Capabilities](../model-capabilities.md)
+1. **GTM core (built, unreleased):** one playbook (account research and
+   outreach draft), cited briefs, draft checks, Review with approve and
+   reject, Accounts and account page.
+2. **GTM-first UI:** Home, Space as a GTM workspace, account and campaign
+   Sessions with agent roles, GTM onboarding and empty states. See the
+   [UI build plan](./ui-build-plan.md).
+3. **Research depth:** search and browser tools for GTM runs, buying signals,
+   account import from CSV or CRM.
+4. **More playbooks:** competitive battlecard, outbound sequence, launch kit,
+   weekly pipeline digest.
+5. **Sending:** send approved drafts through a connected mailbox; never
+   without approval.
