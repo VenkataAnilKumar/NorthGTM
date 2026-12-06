@@ -57,5 +57,6 @@ _Reference_: research input. _Accepted_: a decision record in force.
 | 07 Implementation | [Roadmap](07-implementation/roadmap.md)                                     | Draft     | Phases with status and exit criteria.                                                           |
 | 07 Implementation | [Open decisions](07-implementation/open-decisions.md)                       | Draft     | Twelve decisions with a recommendation each and what they unblock.                              |
 | 07 Implementation | [Review log](07-implementation/review-log.md)                               | Current   | Dated notes on what was built, checked and found wrong.                                         |
+| 07 Implementation | [Product docs review](07-implementation/product-docs-review.md)             | Current   | Review of the product docs as a GTM agent platform: findings, missing docs, actions.            |
 | Decisions         | [ADR 0001: repository structure](architecture/0001-repository-structure.md) | Accepted  | Layers, libraries, boundary checks and migration phases.                                        |
 | Guides            | [Guides index](guides/README.md)                                            | Draft     | Getting started, researching accounts, reviewing drafts, security and privacy, troubleshooting. |
