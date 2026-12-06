@@ -3,7 +3,8 @@
 Status: Reference · Updated: 2026-12-06
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
-runs, and records review decisions. It has no send endpoint. Desktop app only.
+runs, cancels running runs, and records review decisions. It has no send
+endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
@@ -16,6 +17,7 @@ serves its OpenAPI document at `/docs`.
 | `POST` | [`/gtm/playbook-runs`](#start-a-playbook-run)                   |
 | `GET`  | [`/gtm/playbook-runs`](#list-playbook-runs)                     |
 | `GET`  | [`/gtm/playbook-runs/{run_id}`](#get-a-playbook-run)            |
+| `POST` | [`/gtm/playbook-runs/{run_id}/cancel`](#cancel-a-playbook-run)  |
 | `GET`  | [`/gtm/review-items`](#list-review-items)                       |
 | `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
 | `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
@@ -47,7 +49,9 @@ app.
 | 404                  | `{"detail": "..."}`                                      | Unknown playbook, run or review item                       |
 | 404                  | FastAPI default                                          | Any `/gtm` path when the GTM libraries aren't installed    |
 | 409                  | `{"detail": {"message": "...", "failed_checks": [...]}}` | Review decision not allowed                                |
+| 409                  | `{"detail": "..."}`                                      | Cancel a run that isn't running                            |
 | 422                  | `{"detail": "..."}`                                      | Start run only: invalid playbook, inputs or model platform |
+| 429                  | `{"detail": "..."}`                                      | Start run only: too many runs in progress                  |
 | 500                  | `{"code": 500, "message": "..."}`                        | Unexpected error                                           |
 
 > Validation errors return HTTP 200, not 422. An app-wide handler turns every
@@ -87,7 +91,7 @@ Returns `[]` if the folder is missing.
     "id": "account-outreach",
     "name": "Account research and outreach draft",
     "description": "Researches one account from public sources, ...",
-    "version": 1,
+    "version": 2,
     "inputs": [
       {
         "name": "company_domain",
@@ -144,8 +148,16 @@ background and returns at once. Poll [get a playbook run](#get-a-playbook-run)
 until `state` isn't `running`. Nothing is stored when the call fails.
 
 The runner supports one playbook shape: a `research_brief` step followed by a
-`draft` step. Each agent turn is capped at 20 model calls
+`draft` step. Both steps get every run input; an empty optional input is
+shown as not provided. Each agent turn is capped at 20 model calls
 (`NORTHGTM_GTM_MAX_ITERATIONS`).
+
+| Limit             | Default     | Setting                            | When reached                                               |
+| ----------------- | ----------- | ---------------------------------- | ---------------------------------------------------------- |
+| Run time          | 600 seconds | `NORTHGTM_GTM_RUN_TIMEOUT_SECONDS` | The run ends `failed`, `error` `Timed out after N seconds` |
+| Runs in `running` | 2           | `NORTHGTM_GTM_MAX_CONCURRENT_RUNS` | The start call returns 429 and stores nothing              |
+
+Both settings take a positive integer; any other value uses the default.
 
 **Request body** (`StartRunRequest`):
 
@@ -192,6 +204,7 @@ The runner supports one playbook shape: a `research_brief` step followed by a
 | 422                  | `playbook '<id>' requires capabilities this host does not provide: <names> (provided: web_fetch)` |
 | 422                  | `unknown inputs: <names>`, `missing required input: <name>`, `input '<name>' must be one of: ...` |
 | 422                  | `unknown model_platform '<value>'`                                                                |
+| 429                  | `Too many runs in progress. Wait for one to finish or cancel it.`                                 |
 
 ## List playbook runs
 
@@ -215,15 +228,15 @@ Returns stored runs, newest first.
 
 **Response 200:** a `RunRecord`.
 
-| Field                      | Type                                                                             | Notes                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `id`                       | string                                                                           | 12 hex characters                                                                           |
-| `playbook_id`              | string                                                                           |                                                                                             |
-| `state`                    | `running`, `completed`, `failed`                                                 |                                                                                             |
-| `request`                  | object                                                                           | The start request without `model.api_key`                                                   |
-| `result`                   | [`PlaybookRun`](../../libs/contracts/schemas/playbook-run.schema.json) or `null` | Set when the playbook finished                                                              |
-| `error`                    | string or `null`                                                                 | Failure outside the playbook: crash, unsupported shape, or `interrupted by a Brain restart` |
-| `created_at`, `updated_at` | date-time, UTC                                                                   |                                                                                             |
+| Field                      | Type                                                                             | Notes                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                       | string                                                                           | 12 hex characters                                                                                                                                         |
+| `playbook_id`              | string                                                                           |                                                                                                                                                           |
+| `state`                    | `running`, `completed`, `failed`, `cancelled`                                    |                                                                                                                                                           |
+| `request`                  | object                                                                           | The start request without `model.api_key`                                                                                                                 |
+| `result`                   | [`PlaybookRun`](../../libs/contracts/schemas/playbook-run.schema.json) or `null` | Set when the playbook finished                                                                                                                            |
+| `error`                    | string or `null`                                                                 | Failure outside the playbook: crash, unsupported shape, `Timed out after N seconds`, or `interrupted by a Brain restart`; `Cancelled` for a cancelled run |
+| `created_at`, `updated_at` | date-time, UTC                                                                   |                                                                                                                                                           |
 
 `PlaybookRun` fields: `run_id`, `playbook_id`, `playbook_version`, `status`
 (`completed` or `failed`), `failed_step`, `reason`, `brief`, `draft`,
@@ -241,7 +254,7 @@ failed. `result.review_item` is the item as created; read decisions from
   "result": {
     "run_id": "3f9c2a1b7d4e",
     "playbook_id": "account-outreach",
-    "playbook_version": 1,
+    "playbook_version": 2,
     "status": "completed",
     "failed_step": null,
     "reason": null,
@@ -271,8 +284,8 @@ failed. `result.review_item` is the item as created; read decisions from
       ],
       "produced_by": {
         "agent": "scout",
-        "agent_version": "1",
-        "context_versions": { "playbook": "account-outreach@1" },
+        "agent_version": "2",
+        "context_versions": { "playbook": "account-outreach@2" },
         "created_at": "2026-12-04T09:29:41Z"
       }
     },
@@ -312,6 +325,36 @@ failed. `result.review_item` is the item as created; read decisions from
 | Status | `detail`        |
 | ------ | --------------- |
 | 404    | `run not found` |
+
+## Cancel a playbook run
+
+`POST /gtm/playbook-runs/{run_id}/cancel`
+
+Stops a run in state `running`. The run is stored as `cancelled` with `error`
+`Cancelled` before its work stops, and it queues no review item, even when the
+playbook finishes at the same moment. No request body.
+
+**Response 200:** the updated [`RunRecord`](#get-a-playbook-run).
+
+```json
+{
+  "id": "3f9c2a1b7d4e",
+  "playbook_id": "account-outreach",
+  "state": "cancelled",
+  "request": { "playbook_id": "account-outreach", "...": "..." },
+  "result": null,
+  "error": "Cancelled",
+  "created_at": "2026-12-04T09:29:41Z",
+  "updated_at": "2026-12-04T09:29:58Z"
+}
+```
+
+| Status | `detail`             |
+| ------ | -------------------- |
+| 404    | `run not found`      |
+| 409    | `Run is not running` |
+
+A run that ended first keeps its state; the call returns 409.
 
 ## List review items
 
@@ -446,5 +489,5 @@ with failing checks can be rejected.
 | Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`          |
 | Tables    | `playbook_runs`, `review_items`; WAL journal                                       |
 | Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins |
-| Restart   | Runs still `running` when the Brain starts are marked `failed`                     |
+| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay     |
 | Scope     | Not tied to a Space or Session: no `space_id` or `project_id` column               |

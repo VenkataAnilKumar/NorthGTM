@@ -75,7 +75,7 @@ accounts in a Space
 | --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | 1   | Import a CSV of 40 domains; see skipped rows and merged duplicates. | Gap (Phase 3).                                                            |
 | 2   | Select accounts and create a campaign.                              | Gap (Phase 7).                                                            |
-| 3   | Run the research playbook for the campaign.                         | Gap (Phase 7). Each run is started by hand; no concurrency cap or cancel. |
+| 3   | Run the research playbook for the campaign.                         | Gap (Phase 7). Runs are started by hand, 2 at once, and can be cancelled. |
 | 4   | Watch researching, in Review, decided and failed counts.            | Gap (Phase 7).                                                            |
 | 5   | Filter Review to the campaign and decide each draft.                | Partly. Decisions work; the campaign filter doesn't exist.                |
 | 6   | Open a campaign Session and ask which accounts mention hiring.      | Gap (Phase 7).                                                            |

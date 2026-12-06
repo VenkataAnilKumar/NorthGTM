@@ -18,14 +18,17 @@ while a run is researching, every 15 seconds otherwise, and covers the newest
 
 The account page shows the newest run's research brief, draft and checks, with
 a link to the draft in Review. A failed run shows the step it stopped at and
-why. See [Research an account](../guides/researching-accounts.md#read-the-account-page).
+why. A run that is researching can be cancelled from **Accounts** or the
+account page. See [Research an account](../guides/researching-accounts.md#read-the-account-page).
 
 ### Research an account
 
 **Research account** starts a run from a company website, the role to write
 to, an optional offer and a contact. The agent can open public web pages only;
-private and local network addresses are blocked. Each agent step is capped at
-20 model calls. See [Research an account](../guides/researching-accounts.md).
+private and local network addresses are blocked, and so are addresses that
+contain the role or the offer. Each agent step is capped at 20 model calls, a
+run at 10 minutes, and 2 runs research at once. See
+[Research an account](../guides/researching-accounts.md).
 
 ### Research briefs
 
@@ -37,7 +40,8 @@ couldn't establish. See
 
 ### Drafts and checks
 
-The agent writes an email of up to 90 words using only claims from the brief.
+The agent writes an email of up to 90 words using only claims from the brief,
+and connects your offer to them.
 Five checks run on every draft: **Claims cited**, **No banned phrases**,
 **Merge fields filled**, **Recipient not human-owned** and **Length**. A
 failing check blocks approval. See

@@ -24,7 +24,7 @@ to** and **Contact name** have a value.
 | --------------- | -------- | --------------------------------------------------------------------------------------- |
 | Company website | Yes      | A domain or URL, such as `example.com`. NorthGTM keeps the domain and drops `www`.      |
 | Who to write to | Yes      | The role you want to reach, such as `Head of Revenue Operations`.                       |
-| Offer           | No       | What you want to say or sell.                                                           |
+| Offer           | No       | What you want to say or sell. The draft connects it to cited claims.                    |
 | Contact name    | Yes      | The person the draft is addressed to.                                                   |
 | Contact title   | No       | Their job title. If empty, the draft uses their seniority.                              |
 | Contact email   | No       | Stored with the run on your machine. Not sent to the model.                             |
@@ -41,14 +41,17 @@ A run has two steps.
    research brief. Each claim must cite a page it opened. Anything it couldn't
    establish goes under **Unknowns**.
 2. **Draft.** A second agent writes an email of up to 90 words to your
-   contact, using only claims from the brief.
+   contact, using only claims from the brief. If you entered an **Offer**, the
+   email connects it to those claims.
 
 NorthGTM then checks the draft and puts it in **Review** as **Pending**.
 NorthGTM doesn't send anything.
 
 The research agent can open a page only by its address. It usually starts at
 the company website and follows links. It can't search the web or read your
-CRM. Each step is capped at 20 model calls.
+CRM. Each step is capped at 20 model calls. A run that takes longer than 10
+minutes fails. Up to 2 runs research at once; start another when one finishes
+or after you cancel one.
 
 Researching the same company again starts a new run. The account shows the
 newest one.
@@ -57,7 +60,7 @@ newest one.
 
 **Accounts** shows one row per company domain, from its newest run.
 
-- **Status**: **Researching**, **Completed** or **Failed**.
+- **Status**: **Researching**, **Completed**, **Failed** or **Cancelled**.
 - **Sources**: how many sources the brief cites.
 - **Claims**: how many claims the brief makes.
 - **Unknowns**: how many things the agent couldn't establish.
@@ -66,6 +69,14 @@ newest one.
 The list refreshes every 3 seconds while a run is researching and every 15
 seconds otherwise. It pauses while the window is hidden and refreshes when you
 return. Accounts from runs older than the newest 200 don't appear.
+
+## Cancel a run
+
+Select **Cancel** on the account's row in **Accounts**, or **Cancel research**
+on the account page. Both show while the run is **Researching**.
+
+The account then shows **Research cancelled**, and no draft goes to
+**Review**. To start over, research the account again.
 
 ## Read the account page
 

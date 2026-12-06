@@ -96,11 +96,13 @@ and returns its text, prefixed with `URL: <final url>`.
 | Method        | `GET` only, no body                                                                       |
 | Schemes       | `http`, `https`                                                                           |
 | Redirects     | Followed by the tool, at most 4 (`MAX_REDIRECTS`)                                         |
-| Timeout       | 20 seconds per connect, read and write; no total cap                                      |
+| Timeout       | 20 seconds per connect, read and write; the whole run stops after 600 seconds             |
 | Content types | `text/html`, `text/plain`, `application/json`, `application/xhtml*`; none is read as HTML |
 | Bytes read    | 400,000 (`MAX_BYTES`)                                                                     |
 | Text returned | 12,000 characters (`MAX_CHARS`)                                                           |
 | HTML          | Converted to text; `script`, `style`, `noscript`, `svg` and `head` skipped                |
+| Links         | Kept as `text (absolute URL)`: first 150 links (`MAX_LINKS`), `http` and `https` only     |
+| Link URLs     | Longer than 300 characters dropped; relative links resolved against the final URL         |
 | User agent    | `NorthGTM-research`                                                                       |
 
 **Address guard.** On every hop, including the first, the tool resolves the
@@ -110,11 +112,20 @@ address with the original `Host` header and TLS server name. This closes the
 DNS rebinding window between check and connect. `NORTHGTM_GTM_ALLOW_PRIVATE_FETCH=1`
 in the process environment lifts the check for test fixtures; leave it unset.
 
+**Input guard.** On every hop, including the first, the tool refuses a URL
+whose path, query or fragment contains a run input value as whole words. The
+company domain isn't checked; in `account-outreach` that leaves the persona
+and the offer. Matching ignores case and punctuation and URL-decodes twice,
+so `Head of RevOps` also matches `head-of-revops` and
+`Head%2520of%2520RevOps`. A value encoded another way, such as base64, isn't
+caught. A one-word persona such as `CFO` also refuses pages like
+`https://acme.example/team/cfo`.
+
 **What is recorded.** When content comes back (status below 400, allowed type),
 the tool records both the requested URL and the final URL after redirects, so a
 claim citing either counts as opened. Hops in between aren't recorded. Nothing
-is recorded for a 4xx or 5xx status, an unsupported type, a refused address or
-scheme, more than 4 redirects, a timeout or a network error.
+is recorded for a 4xx or 5xx status, an unsupported type, a refused address,
+scheme or input, more than 4 redirects, a timeout or a network error.
 
 Errors come back to the agent as text (`Refused to open <url>: ...`,
 `Could not open <url>: ...`); the tool never raises into the agent.
@@ -138,8 +149,8 @@ provenance was added have no `produced_by`.
 
 - **Fetch by URL only.** The Brain provides one capability, `web_fetch`. There
   is no search or browser tool, so research reaches only pages whose URLs the
-  model already knows or sees in page text. HTML conversion drops link
-  targets. A playbook that requires more is refused with 422.
+  model already knows or sees in page text. `<base href>` isn't honoured
+  when links are resolved. A playbook that requires more is refused with 422.
 - **No snapshots.** Fetched pages aren't saved. A source shows a link and a
   time; the page may have changed since.
 - **Model-written metadata.** `title` and `retrieved_at` on a source are
@@ -161,12 +172,14 @@ provenance was added have no `produced_by`.
 Fetched page text goes straight into the Researcher's context, so a page can
 carry instructions to the model. The Researcher's prompt holds the playbook
 inputs (company domain, persona, offer) and the account id, not the contact.
+The Writer's prompt holds the same inputs, the brief and the contact.
 
 What limits the damage today:
 
-- The Researcher can only make `GET` requests to public addresses. A page
-  could still tell it to fetch an attacker's URL with the prompt's contents in
-  the query string.
+- The Researcher can only make `GET` requests to public addresses.
+- The [input guard](#the-fetch_url-tool) refuses URLs that carry the persona
+  or offer. A page could still get the company domain, the account id, or a
+  re-encoded input sent to an attacker's URL.
 - The Writer has no tools.
 - A page can't make an unopened source count: only URLs the tool returned
   survive `restrict_to_opened_sources()`.

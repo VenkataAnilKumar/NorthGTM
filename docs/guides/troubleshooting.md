@@ -7,10 +7,10 @@ runtime) gives no readable reason, you see the HTTP status instead, such as
 
 ## Research doesn't start
 
-### "Set up a model under Settings → Models first"
+### "Add a model under Settings → Models first"
 
-**Cause:** NorthGTM found no valid model of your own. Models offered through a
-NorthGTM account don't count for GTM research.
+**Cause:** NorthGTM found no valid model of your own. Models through a
+NorthGTM account can't run GTM research.
 
 **Fix:** open **Settings** > **Models**, set up a provider with your own key or
 a local model, and select **Save**. See
@@ -34,6 +34,15 @@ or model name is wrong, or the local model server isn't running.
 
 **Fix:** edit the model under **Settings** > **Models** and save it again, or
 mark another model **Set as default**.
+
+### "Research didn’t start: Too much research is running at once"
+
+**Cause:** 2 runs are already researching. That is the most that run at once.
+
+**Fix:** wait for one to finish, or select **Cancel** on its row in
+**Accounts**, then start the research again. To change the limit, set
+`NORTHGTM_GTM_MAX_CONCURRENT_RUNS` to a whole number above 0 in the
+environment you start NorthGTM from, then restart it.
 
 ### "Research didn’t start: unknown playbook …" or "playbook … is invalid"
 
@@ -74,6 +83,15 @@ parent company or `www.` form of the domain.
 
 **Fix:** start a new run. If it repeats, use a more capable model.
 
+### "Timed out after 600 seconds"
+
+**Cause:** the run took longer than 10 minutes, usually because of a slow
+model or slow websites.
+
+**Fix:** start a new run, or use a faster model. To change the limit, set
+`NORTHGTM_GTM_RUN_TIMEOUT_SECONDS` to a whole number of seconds above 0 in
+the environment you start NorthGTM from, then restart it.
+
 ### "interrupted by a Brain restart"
 
 **Cause:** NorthGTM was closed or the Brain restarted while the run was
@@ -94,9 +112,16 @@ status page, then start a new run.
 **Cause:** a slow model, a slow website, or a Brain that stopped. Each page
 fetch can take up to 20 seconds.
 
-**Fix:** wait a few minutes. If nothing changes, quit and reopen NorthGTM; the
-run is then marked failed with "interrupted by a Brain restart". You can't
-cancel a GTM run from the app.
+**Fix:** wait. After 10 minutes the run fails with "Timed out after 600
+seconds". To stop it sooner, select **Cancel research** on the account page, or
+**Cancel** on its row in **Accounts**.
+
+### "Couldn’t cancel the research: This research already finished"
+
+**Cause:** the run completed or failed before the cancel reached it. Its
+result stands.
+
+**Fix:** open the account to see the result.
 
 ## Review problems
 
@@ -144,7 +169,8 @@ only spaces.
 
 ### "Control API authentication is not configured."
 
-**Cause:** you opened GTM in the web build. GTM runs only in the desktop app.
+**Cause:** the Brain answering on its port wasn't started by the desktop app.
+GTM runs only in the desktop app.
 
 **Fix:** start the desktop app with `npm run dev`.
 

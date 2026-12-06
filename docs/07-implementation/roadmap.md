@@ -44,6 +44,7 @@ Built, unreleased.
 - `account-outreach` playbook on a fixed research → draft runner.
 - Cited brief with unknowns; five draft checks; Review with approve and reject.
 - Accounts and the account page; GET-only page fetch.
+- Run cancel, a 600-second run timeout and at most 2 runs at once.
 - Engine boundary through `libs/engine`.
 
 **Exit criteria (met)**
@@ -198,10 +199,10 @@ Planned. Blocked by
 | ----------------------------------------------------- | -------------- | ------- |
 | Edit a draft before approving                         | Before Phase 5 | Planned |
 | Reviewer from the signed-in user                      | —              | Planned |
-| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Planned |
+| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built   |
 | Data retention and deletion for GTM records           | —              | Planned |
 | Server-side query for Accounts and Review (200 items) | —              | Planned |
-| GTM in the web build (`/gtm` returns 503)             | —              | Planned |
+| GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned |
 | Remove `camel-ai` from `server/`                      | —              | Planned |
 | MCP server                                            | After Phase 6  | Planned |
 

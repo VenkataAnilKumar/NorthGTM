@@ -99,11 +99,13 @@ The research tool limits what a steered agent can do:
   redirect, so it can't reach your machine or your local network.
 - It follows at most 4 redirects, reads at most 400,000 bytes, accepts only
   HTML, plain text and JSON, and gives up after 20 seconds.
+- It refuses any URL, including a redirect, that contains **Who to write to**
+  or **Offer** as whole words, in any case or URL encoding.
 - The draft step has no tools.
 
 A steered agent can still open other public pages, and a URL it requests can
-carry text from the prompt. Don't put anything confidential in **Offer** or the
-other fields.
+carry the company website or a value encoded another way, such as base64.
+Don't put anything confidential in **Offer** or the other fields.
 
 A claim can be **Supported** and still be false, because a page can say
 anything. Read the sources in **Evidence** before you approve.

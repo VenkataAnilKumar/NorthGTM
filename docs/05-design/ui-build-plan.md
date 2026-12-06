@@ -37,9 +37,9 @@ these covers.
 - Buttons: one `variant="primary"` per decision context; the rest
   `secondary`, `outline`, `ghost` or `text`. Header actions `size="sm"`.
 - Status `Tag` tones, as the built views use them: `information` for
-  Researching; `success` for Completed, Approved, Passed and Supported;
-  `error` for Failed and Rejected; `warning` for Pending and No source. A tag
-  always has text.
+  Researching, Pending and No source; `success` for Completed, Approved,
+  Passed and Supported; `error` for Failed and Rejected; `neutral` for
+  Cancelled. A tag always has text.
 - Icons: `DsIcon` `main`; `main-compact` only in tags and dense metadata;
   `illustration` only in empty states and onboarding.
 - No raw colors, stock shadows, local icon sizes, or `max-w-*` on
@@ -50,8 +50,8 @@ with **Try again**, running, blocked, long names (truncate with a tooltip),
 narrow and short windows, 200% zoom, light and dark, keyboard order, reduced
 motion.
 
-**Accessibility requirements.** Part 1 applies these to the built Accounts,
-account page and Review as well as to new views.
+**Accessibility requirements.** Accounts, the account page and Review meet
+these (Built). Every new view must meet them too.
 
 1. **Focus after approve or reject.** When a decided card leaves the list,
    focus moves to the next card's heading, else the previous card's, else the
@@ -155,7 +155,9 @@ count.
 `gtm-home-recent-accounts`, `gtm-home-start-playbook`, `gtm-home-open-review`,
 `gtm-home-all-accounts`, `gtm-home-nothing-waiting`, `gtm-home-checks-failed`
 (count, plural), `gtm-home-ready-to-approve`, `gtm-review-pending-count`
-(plural), `gtm-run-state-announcement` (domain, state).
+(plural). The run-state live region reuses `gtm-announce-running`,
+`gtm-announce-completed`, `gtm-announce-failed` and `gtm-announce-cancelled`
+(domain).
 
 ### 1.7 Backend and API
 
@@ -173,8 +175,6 @@ working. **Sessions** in the sidebar leads back to the Session surface.
 - `GtmHome.test.tsx`: sections, per-section states, stale responses,
   interval switch, live-region announcements on change only.
 - `GtmSidebar.test.tsx`: Home entry and pending count label.
-- `ReviewView.test.tsx`: focus after approve and reject; blocked reason
-  placement and `aria-describedby`.
 - Router: index lands on `/gtm?view=home`; Session routes still resolve.
 
 Done when a fresh start opens on Home; with one failed-checks draft and one
