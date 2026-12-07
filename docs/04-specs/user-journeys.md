@@ -1,6 +1,6 @@
 # NorthGTM user journeys
 
-Status: Draft · Updated: 2026-12-06
+Status: Draft · Updated: 2026-12-07
 
 Four end-to-end journeys. Stories are in [user stories](./user-stories.md),
 screens in [Screens and interactions](../05-design/product-features-and-ui.md),
@@ -12,15 +12,15 @@ desktop app only.
 Founder, from first launch to a cited draft in Review. Stories US-01 to
 US-03, US-16, US-30, US-32, US-33.
 
-| #   | Step                                                                      | Today                                                                                           |
-| --- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1   | Finish the existing onboarding (language, profile, appearance).           | Works.                                                                                          |
-| 2   | Choose a model in the GTM onboarding step.                                | Gap (Phase 2). The user must find **Settings** > **Models** unprompted.                         |
-| 3   | Name the first GTM Space and who to write to.                             | Gap (Phase 2). Runs aren't tied to a Space.                                                     |
-| 4   | Open **Research account**, enter website and contact, **Start research**. | Works from the **GTM** tab in the Home sidebar. With no model, the dialog says so.              |
-| 5   | Watch the run on Home as **Researching**.                                 | Gap (Phase 2). The app opens on Sessions; Accounts shows the run instead, refreshing every 3 s. |
-| 6   | Open the draft, see checks and evidence.                                  | Works from the account page or Review.                                                          |
-| 7   | Enter **Reviewing as**, then approve or reject.                           | Works. Nothing is sent.                                                                         |
+| #   | Step                                                                      | Today                                                                                                               |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Finish the existing onboarding (language, profile, appearance).           | Works.                                                                                                              |
+| 2   | Choose a model in the GTM onboarding step.                                | Gap (Phase 2). The user must find **Settings** > **Models** unprompted.                                             |
+| 3   | Name the first GTM Space and who to write to.                             | Partly. Create a Space and set **Who to write to** on its **GTM** tab; onboarding doesn't ask yet (Phase 2 Part 4). |
+| 4   | Open **Research account**, enter website and contact, **Start research**. | Works from **Home**, with persona and offer filled in from the Space. With no model, the dialog says so.            |
+| 5   | Watch the run on Home as **Researching**.                                 | Works. The app opens on Home.                                                                                       |
+| 6   | Open the draft, see checks and evidence.                                  | Works from the account page or Review.                                                                              |
+| 7   | Enter **Reviewing as**, then approve or reject.                           | Works. Nothing is sent.                                                                                             |
 
 Other gaps: research fetches pages by URL only, so a first brief can be thin
 (Phase 3). Small local models can cite unopened pages; the checks block
@@ -33,7 +33,7 @@ to US-14, US-16.
 
 | #   | Step                                                      | Today                                                                        |
 | --- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1   | Open the app and see **Needs review** with a count.       | Gap (Phase 2). The reviewer navigates to the **GTM** tab and **Review**.     |
+| 1   | Open the app and see **Needs review** with a count.       | Works. **Review** in the GTM sidebar also shows the count.                   |
 | 2   | Open Review on **Pending**.                               | Works. Refreshes every 10 s; shows the newest 200 items.                     |
 | 3   | Confirm **Reviewing as**.                                 | Works. A typed name, remembered on this device.                              |
 | 4   | Read the draft and each check with its reason.            | Works.                                                                       |

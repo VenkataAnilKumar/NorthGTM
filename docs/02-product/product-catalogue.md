@@ -5,14 +5,53 @@ What NorthGTM does today. For who it's for and how the pieces fit, see the
 
 ## GTM
 
-Desktop app only. Open **GTM** in the Home sidebar.
+Desktop app only. The app opens on **Home**. From **Sessions**, select
+**GTM** in the sidebar to come back.
+
+### Home
+
+**Home** shows the current Space's GTM work on one screen: **Needs review**
+(drafts waiting, each marked **Ready to approve** or with how many checks
+failed), **Researching** (runs in progress) and **Recent accounts**. Each
+section shows up to 5 rows and links to **Review** or **Accounts**. **Research
+account** and **Account research and outreach** under **Start from a playbook**
+both open the research form.
+
+### Spaces and GTM settings
+
+GTM work belongs to a Space. The Space switcher at the top of the GTM sidebar
+picks the current Space, and **Home**, **Accounts** and **Review** show only
+its runs, accounts and drafts. The pending count on **Review** counts only its
+drafts.
+
+Each Space has a **GTM** tab with its settings:
+
+- **Ideal customer profile**: **Who to write to**, **Target companies** and
+  **Offer**. **Research account** opens with **Who to write to** and **Offer**
+  filled in.
+- **Brand voice**: **Tone** and an **Example email**. Drafts follow the
+  example's style and length, never its facts.
+- **Send policy**: **Word limit** (10 to 500, default 90), **Banned phrases**
+  (up to 100) and **Write by hand from** (default **VP**).
+
+Saving checks the Space's pending drafts again. See
+[Set up a Space for GTM](../guides/space-gtm-settings.md).
+
+### No Space
+
+Runs researched before Spaces had GTM settings, or while no Space existed,
+belong to no Space. They are
+listed in a **No Space** group on **Accounts** and **Review** until you select
+**Move to** the current Space. Their drafts are then checked against that
+Space's send policy and appear in its **Review** and on **Home**.
 
 ### Accounts
 
-**Accounts** lists each company you've researched, one row per domain, with
-its status and source, claim and unknown counts. It refreshes every 3 seconds
-while a run is researching, every 15 seconds otherwise, and covers the newest
-200 runs. See [Research an account](../guides/researching-accounts.md).
+**Accounts** lists each company the current Space has researched, one row per
+domain, with its status and source, claim and unknown counts. It refreshes
+every 3 seconds while a run is researching, every 15 seconds otherwise, and
+covers the Space's newest 200 runs. See
+[Research an account](../guides/researching-accounts.md).
 
 ### Account page
 
@@ -20,6 +59,17 @@ The account page shows the newest run's research brief, draft and checks, with
 a link to the draft in Review. A failed run shows the step it stopped at and
 why. A run that is researching can be cancelled from **Accounts** or the
 account page. See [Research an account](../guides/researching-accounts.md#read-the-account-page).
+
+### Account Sessions
+
+**New session** on the account page starts a Session about the account. You
+say what it should work on and pick its Space; the account's newest research
+brief, with its sources, goes into the first message. The Session runs as a
+team of agents. The menu next to **New session** lists the account's
+**Earlier sessions** so you can reopen them. Sessions started this way show
+the account's domain in the Session list and "Account: {domain}" in their
+header. See
+[Research an account](../guides/researching-accounts.md#work-on-an-account-in-a-session).
 
 ### Research an account
 
@@ -40,19 +90,18 @@ couldn't establish. See
 
 ### Drafts and checks
 
-The agent writes an email of up to 90 words using only claims from the brief,
-and connects your offer to them.
-Five checks run on every draft: **Claims cited**, **No banned phrases**,
-**Merge fields filled**, **Recipient not human-owned** and **Length**. A
-failing check blocks approval. See
+The agent writes an email within the Space's word limit using only claims from
+the brief, and connects your offer to them. Five checks run on every draft:
+**Claims cited**, **No banned phrases**, **Merge fields filled**, **Recipient
+not human-owned** and **Length**. A failing check blocks approval. See
 [Draft checks and approval](../06-technical/approval-and-send-policy.md).
 
 ### Review
 
-**Review** holds every draft until a named person approves or rejects it, with
-the brief under **Evidence**. Decisions are final. The queue refreshes every 10
-seconds and shows the newest 200 items. See
-[Review and approve drafts](../guides/reviewing-drafts.md).
+**Review** holds every draft in the current Space until a named person
+approves or rejects it, with the brief under **Evidence**. Decisions are
+final. The queue refreshes every 10 seconds and shows the newest 200 items.
+See [Review and approve drafts](../guides/reviewing-drafts.md).
 
 ## Agent workspace
 
@@ -65,8 +114,11 @@ files, history and window. Sessions belong to a Space.
 
 ### Agents and tools
 
-Run a single agent or a team of agents. Add your own workers with **Add
-worker**, or connect remote sub-agents. Agents use toolkits for files,
+Run a single agent or a team of agents. Add your own agents with **Add
+agent**, or connect remote sub-agents. Under **Start from a role**,
+**Researcher** fills in a research agent with the Search toolkit and
+**Writer** a writing agent with the File Write toolkit; both are told to cite
+only research and never send. Agents use toolkits for files,
 documents, spreadsheets, slides, code and search, plus **Skills** you add.
 Each agent step is capped at 200 model calls.
 

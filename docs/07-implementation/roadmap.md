@@ -1,6 +1,6 @@
 # NorthGTM roadmap
 
-Status: Plan · Updated: 2026-12-06
+Status: Plan · Updated: 2026-12-07
 
 The order of work. Requirements are in the [PRD](../04-specs/prd.md);
 decisions that block a phase are in [open decisions](./open-decisions.md).
@@ -10,7 +10,7 @@ No dates are set. Nothing has been released.
 | ----- | ----------------------------- | ------------------------------------ |
 | 0     | Base platform                 | Partial                              |
 | 1     | GTM core                      | Built, unreleased                    |
-| 2     | GTM-first UI (first release)  | Next                                 |
+| 2     | GTM-first UI (first release)  | In progress                          |
 | 3     | Research depth                | Planned                              |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
@@ -57,16 +57,15 @@ Built, unreleased.
 ## Phase 2: GTM-first UI (first release)
 
 **Goal:** a new user reaches a reviewed draft from first launch, in a Space
-with GTM settings. **Status:** Next. Built in four parts from the
+with GTM settings. **Status:** In progress: Parts 1 to 3 built, Part 4
+next. Built in four parts from the
 [UI build plan](../05-design/ui-build-plan.md); each part ships on its own.
 
 - Part 1: Home; app opens on Home; pending Review count in the sidebar.
-  Blocked by [decision 3](./open-decisions.md#3-does-everyone-land-on-home-or-only-with-a-gtm-space).
+  **Built.**
 - Part 2: Space GTM settings (ICP, offer, brand voice, send policy); runs,
-  accounts and review items scoped to a Space. Blocked by
-  [decisions 1](./open-decisions.md#1-where-space-gtm-settings-live) and
-  [2](./open-decisions.md#2-runs-created-before-space-settings).
-- Part 3: account Sessions; Researcher and Writer presets.
+  accounts and review items scoped to a Space. **Built.**
+- Part 3: account Sessions; Researcher and Writer presets. **Built.**
 - Part 4: GTM onboarding and empty states. Copy depends on
   [decision 11](./open-decisions.md#11-first-target-segment).
 

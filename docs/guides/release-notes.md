@@ -4,9 +4,26 @@
 
 ### Added
 
-- **GTM area.** Select **GTM** in the Home sidebar to open **Accounts** and
-  **Review**. Desktop app only.
+- **GTM area** with **Home**, **Accounts** and **Review**. Desktop app only.
   [Getting started](getting-started.md#research-your-first-account)
+- **Home.** The desktop app opens on **Home**: drafts waiting for review,
+  research in progress and recent accounts, up to 5 of each. **Review** in the
+  GTM sidebar shows how many drafts are waiting, and **Sessions** opens the
+  Session area. [Getting started](getting-started.md#set-up-a-space-for-gtm)
+- **Space GTM settings.** A **GTM** tab on each Space sets who to write to,
+  target companies, offer, tone, an example email, and a send policy: word
+  limit (10 to 500), banned phrases and **Write by hand from**. Saving checks
+  pending drafts again. [Set up a Space for GTM](space-gtm-settings.md)
+- **Space-scoped GTM.** A Space switcher tops the GTM sidebar. **Home**,
+  **Accounts** and **Review** show the current Space's work, and new research
+  uses its settings. Older accounts are listed under **No Space** with **Move
+  to** the Space.
+- **Account Sessions.** **New session** on an account page starts a Session
+  with the account's research brief in its first message. Reopen it later
+  under **Earlier sessions**. The Session list and header show the account.
+  [Research an account](researching-accounts.md#work-on-an-account-in-a-session)
+- **Researcher and Writer roles.** **Add agent** in a Session offers **Start
+  from a role** with **Researcher** and **Writer** presets.
 - **Research account.** Research a company from its public web pages and get
   a research brief and an outreach draft in one run.
   [Research an account](researching-accounts.md)
@@ -15,7 +32,8 @@
   **Unknowns**.
 - **Draft checks.** Five checks run on every draft: **Claims cited**, **No
   banned phrases**, **Merge fields filled**, **Recipient not human-owned** and
-  **Length** (90 words). A failing check blocks approval.
+  **Length** (the Space's word limit, 90 by default). A failing check blocks
+  approval.
 - **Review.** Approve or reject drafts under your name, with a required reason
   for rejections. Decisions are final.
   [Review and approve drafts](reviewing-drafts.md)
@@ -29,11 +47,16 @@
 - **Run limits.** A run fails after 10 minutes, and up to 2 runs research at
   once. Set `NORTHGTM_GTM_RUN_TIMEOUT_SECONDS` and
   `NORTHGTM_GTM_MAX_CONCURRENT_RUNS` to change them.
-- **Run announcements.** Screen readers hear when a run on **Accounts** or the
-  account page completes, fails, is cancelled or starts researching.
+- **Run announcements.** Screen readers hear when a run on **Home**,
+  **Accounts** or the account page completes, fails, is cancelled or starts researching.
 - **GTM in 11 languages,** including translated check names.
 
 ### Changed
+
+- **Drafts to VP contacts can be approved** when a Space's **Write by hand
+  from** is set to **C-level**. The default is still **VP**.
+- **Drafts follow the Space's brand voice,** and research uses its ideal
+  customer profile.
 
 - **Session agents stop runaway loops.** Each agent step now stops after 200
   model calls. Set `NORTHGTM_AGENT_MAX_ITERATIONS` to change it.

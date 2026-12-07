@@ -9,6 +9,7 @@ approve. It runs on your machine with your own model key or a local model.
 - [Product overview](02-product/product-overview.md)
 - [Features](02-product/product-catalogue.md)
 - [Getting started](guides/getting-started.md)
+- [Set up a Space for GTM](guides/space-gtm-settings.md)
 - [Research an account](guides/researching-accounts.md)
 - [Review and approve drafts](guides/reviewing-drafts.md)
 - [Outreach compliance](guides/outreach-compliance.md)
@@ -34,6 +35,6 @@ Internal planning and engineering docs.
 | Market       | [Competitive landscape](03-market/competitive-landscape.md), [market assessment](03-market/market-assessment.md), [feature map](02-product/feature-map.md)                                              |
 | Specs        | [PRD](04-specs/prd.md), [user stories](04-specs/user-stories.md), [user journeys](04-specs/user-journeys.md)                                                                                            |
 | Design       | [Screens and interactions](05-design/product-features-and-ui.md), [UI build plan](05-design/ui-build-plan.md), [design system](design-system/design.md), [terminology contract](product-terminology.md) |
-| Architecture | [ADR 0001: repository structure](architecture/0001-repository-structure.md)                                                                                                                             |
+| Architecture | [ADR 0001: repository structure](architecture/0001-repository-structure.md), [ADR 0002: Space GTM settings](architecture/0002-space-gtm-settings.md)                                                    |
 | Planning     | [Roadmap](07-implementation/roadmap.md), [open decisions](07-implementation/open-decisions.md), [review log](07-implementation/review-log.md)                                                           |
 | Writing      | [Writing rules](writing-rules.md)                                                                                                                                                                       |

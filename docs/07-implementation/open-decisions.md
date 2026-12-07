@@ -22,8 +22,8 @@ stored?
 
 **Recommendation.** C, with a settings schema in `libs/contracts`.
 
-**Unblocks.** Phase 2 Part 2; US-20 to US-23; the empty send policy the UI
-sends today.
+**Unblocks.** Phase 2 Part 2 (built); US-20 to US-23; a per-Space send policy
+in place of the request's `send_policy`.
 
 **Decided.** 2026-12-07: C. Settings go in the GTM SQLite store keyed by `space_id`, with a schema in `libs/contracts`; bundle export and import come later. **Status.** Decided.
 
@@ -57,7 +57,7 @@ appear once Spaces scope GTM data?
 
 **Recommendation.** A. Add C's setting only if users ask.
 
-**Unblocks.** Phase 2 Part 1 routing; US-16, US-28.
+**Unblocks.** Phase 2 Part 1 routing (built); US-16, US-28.
 
 **Decided.** 2026-12-07: A. Everyone lands on Home; Sessions stay in the sidebar. **Status.** Decided.
 

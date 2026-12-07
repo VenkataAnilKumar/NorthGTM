@@ -1,6 +1,6 @@
 # Draft checks and approval
 
-Status: Reference · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-07
 
 Every draft a playbook run writes is checked by five automatic checks and then
 waits in **Review** for a person. A failing check blocks **Approve**. Approving
@@ -33,8 +33,9 @@ this order, which is also the order Review shows them. Each result has a
 
 ## Send policy
 
-`SendPolicy` holds the check thresholds. The run request takes it as
-`send_policy`; any field left out uses its default.
+`SendPolicy` holds the check thresholds. A run in a Space uses the Space's
+policy; a run without a Space uses the request's `send_policy`, and any field
+left out uses its default. The desktop app never sends `send_policy`.
 
 | Field              | Type                                                   | Default |
 | ------------------ | ------------------------------------------------------ | ------- |
@@ -45,14 +46,18 @@ this order, which is also the order Review shows them. Each result has a
 Schema: [`send-policy.schema.json`](../../libs/contracts/schemas/send-policy.schema.json).
 
 Each Space saves its own send policy on the **GTM** tab of the Space page
-(desktop app only). There the word limit is 10 to 500, and banned phrases are
-up to 100, each up to 200 characters. A run started in a Space uses that
-Space's policy, and a request that names a Space and also sends
-`send_policy` is refused. A run without a Space uses the policy in its
-request.
+(desktop app only), as **Word limit**, **Banned phrases** and **Write by hand
+from**. A Space with nothing saved uses the defaults above. There the word
+limit is 10 to 500, and banned phrases are up to 100, each up to 200
+characters. A request that names a Space and also sends `send_policy` is
+refused.
 
 A pending draft is checked again against its Space's current policy when the
-policy is saved and when the run is moved into the Space. Approved and
+policy is saved and when the run is moved into the Space. A run in a Space is
+checked against the policy as saved when the run finishes.
+
+`human_owned_from` is the lowest seniority that fails, so `c_level` lets VP
+drafts pass and C-level contacts always fail **Recipient not human-owned**. Approved and
 rejected items keep the checks they were decided on. Details:
 [ADR 0002](../architecture/0002-space-gtm-settings.md).
 
@@ -80,8 +85,9 @@ as the run result. A failed run stores none.
 | `reason`     | The rejection reason; `null` for approvals                                             |
 
 Schema: [`review-item.schema.json`](../../libs/contracts/schemas/review-item.schema.json).
-Check results are stored with the item and never re-run. A pending item never
-expires. There is no way to edit a draft: reject it and research again.
+Check results are stored with the item. A pending item's checks run again
+only for the Space send-policy changes above; approved and rejected items keep
+theirs. A pending item never expires. There is no way to edit a draft: reject it and research again.
 
 ## Approve
 

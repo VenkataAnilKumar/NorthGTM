@@ -1,6 +1,6 @@
 # NorthGTM user stories
 
-Status: Draft · Updated: 2026-12-06
+Status: Draft · Updated: 2026-12-07
 
 Requirements are in the [PRD](./prd.md); phases in the
 [roadmap](../07-implementation/roadmap.md). Priority: **P0** blocks the first
@@ -35,9 +35,9 @@ Personas are in the [PRD](./prd.md#personas).
 
 ## Home
 
-| ID    | Story                                                                              | Acceptance criteria                                                                                                                                                                                                                                                                             | Priority | Phase | Status  |
-| ----- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----- | ------- |
-| US-16 | As a founder, the app opens on drafts waiting for review and research in progress. | A fresh start opens on Home (`/gtm?view=home`). Needs review, Researching and Recent accounts show up to 5 rows each with links to the full views. Each section fails on its own with **Try again**. The sidebar shows the pending Review count. Session routes and `new-project` keep working. | P0       | 2     | Planned |
+| ID    | Story                                                                              | Acceptance criteria                                                                                                                                                                                                                                                                                                                                                                    | Priority | Phase | Status |
+| ----- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----- | ------ |
+| US-16 | As a founder, the app opens on drafts waiting for review and research in progress. | A fresh start opens on Home (`/gtm?view=home`). Needs review, Researching and Recent accounts show up to 5 rows each with links to the full views, for the current Space. Each section fails on its own with **Try again**. **Review** in the GTM sidebar shows the pending count. Session routes and `new-project` keep working. Open: no count on the Session sidebar's **GTM** tab. | P0       | 2     | Built  |
 
 ## Playbooks
 
@@ -59,13 +59,13 @@ Personas are in the [PRD](./prd.md#personas).
 
 ## Sessions with agent roles
 
-| ID    | Story                                                                           | Acceptance criteria                                                                                                                                                      | Priority | Phase        | Status  |
-| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------------ | ------- |
-| US-25 | As an AE, I start a Session from an account page with the brief attached.       | **Open session** creates a Session linked to the account; the first message carries the brief; the header shows the account. `Project` and `project_id` are not renamed. | P1       | 2            | Planned |
-| US-26 | As an AE, I reopen earlier Sessions from the account page.                      | The **Open session** menu lists earlier Sessions. The Session list shows the account. If the link fails to save, the Session still opens and a toast says so.            | P1       | 2            | Planned |
-| US-27 | As a PMM, I add a Researcher, Writer or Analyst to a Session with tools chosen. | **Add worker** offers presets: Researcher (browser, search, fetch), Writer (documents), Analyst (terminal, files). Presets create ordinary custom workers.               | P1       | 2; Analyst 8 | Planned |
-| US-28 | As a RevOps analyst, open-ended Sessions stay one click away.                   | Met: Sessions, Dev mode and Information density work, including stop, replay and resume. Open: **Sessions** in the GTM-first sidebar.                                    | P0       | 2            | Partial |
-| US-29 | As a reviewer, I see which role wrote the brief and which wrote the draft.      | The account page and Review show the role name, not the agent id.                                                                                                        | P2       | —            | Planned |
+| ID    | Story                                                                           | Acceptance criteria                                                                                                                                                                                            | Priority | Phase        | Status  |
+| ----- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------ | ------- |
+| US-25 | As an AE, I start a Session from an account page with the brief attached.       | **New session** on the account page creates a Session linked to the account; the first message carries the brief; the header shows "Account: {domain}". `Project` and `project_id` are not renamed.            | P1       | 2            | Built   |
+| US-26 | As an AE, I reopen earlier Sessions from the account page.                      | The **New session** menu lists **Earlier sessions**. The Session list shows the account. If the link fails to save, the Session still opens and a toast says so. Open: only the newest 500 links load.         | P1       | 2            | Built   |
+| US-27 | As a PMM, I add a Researcher, Writer or Analyst to a Session with tools chosen. | Met: **Add agent** offers **Start from a role** with Researcher (Search) and Writer (File Write); presets create ordinary custom workers. Open: Researcher browser and fetch tools; Analyst (terminal, files). | P1       | 2; Analyst 8 | Partial |
+| US-28 | As a RevOps analyst, open-ended Sessions stay one click away.                   | Met: Sessions, Dev mode and Information density work, including stop, replay and resume; **Sessions** sits in the GTM sidebar.                                                                                 | P0       | 2            | Built   |
+| US-29 | As a reviewer, I see which role wrote the brief and which wrote the draft.      | The account page and Review show the role name, not the agent id.                                                                                                                                              | P2       | —            | Planned |
 
 ## Onboarding
 

@@ -4,15 +4,16 @@ Status: Plan · Updated: 2026-12-07
 
 Build plan for Phase 2 of the [roadmap](../07-implementation/roadmap.md), the
 first release. Four parts, built in order; each ships on its own and leaves
-the product working. The screens that exist today are in
+the product working. Where a built part differs from its plan, its "As built"
+section records what was built. The screens that exist today are in
 [screens and interactions](./product-features-and-ui.md).
 
-| Part                                                   | Screen goal                                              | Status  | Blocked by                                                |
-| ------------------------------------------------------ | -------------------------------------------------------- | ------- | --------------------------------------------------------- |
-| [1](#part-1-home)                                      | App opens on Home: what needs a decision, what's running | Planned | [Open decision](../07-implementation/open-decisions.md) 3 |
-| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Built   | None                                                      |
-| [3](#part-3-sessions-with-gtm-framing-and-agent-roles) | Account Sessions with Researcher and Writer roles        | Planned | None                                                      |
-| [4](#part-4-onboarding-and-empty-states)               | First launch to a draft in Review                        | Planned | Open decision 11 (copy)                                   |
+| Part                                                   | Screen goal                                              | Status  | Blocked by              |
+| ------------------------------------------------------ | -------------------------------------------------------- | ------- | ----------------------- |
+| [1](#part-1-home)                                      | App opens on Home: what needs a decision, what's running | Built   | None                    |
+| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Built   | None                    |
+| [3](#part-3-sessions-with-gtm-framing-and-agent-roles) | Account Sessions with Researcher and Writer roles        | Built   | None                    |
+| [4](#part-4-onboarding-and-empty-states)               | First launch to a draft in Review                        | Planned | Open decision 11 (copy) |
 
 ## Rules for every part
 
@@ -120,7 +121,8 @@ researching, and how to start the next account.
 └───────────────────┴─────────────────────────────────────────────────┘
 ```
 
-No Space switcher until Part 2; Home shows all GTM work.
+Part 2 added the Space switcher above **Home**; Home shows the current
+Space's work.
 
 ### 1.3 Primitives
 
@@ -185,6 +187,27 @@ is 1; **Research account** adds a run under Researching without a reload.
 
 The standard set. No Brain changes.
 
+### 1.10 As built
+
+- **Keys.** Reused `gtm-all-accounts` (not `gtm-home-all-accounts`),
+  `gtm-review-empty-pending` (not `gtm-home-nothing-waiting`) and
+  `layout.sessions`. Added `gtm-home-section-count`, `gtm-home-started`,
+  `gtm-home-account-counts`, `gtm-home-nothing-researching`,
+  `gtm-home-research-loading`, `gtm-home-research-error` and
+  `gtm-playbook-account-outreach`.
+- **Playbook button.** **Account research and outreach** comes from the
+  locale key, not from `GET /gtm/playbooks`.
+- **Routing.** Only a fresh start redirects: the window's first location, at
+  `/` with no query, goes to `/gtm?view=home` (`/home` in the web build). A
+  reload of a window that already showed a page stays put
+  (`FreshStartLanding`, session storage key `northgtm-fresh-start-done`).
+- **Sidebar.** **Back** is gone; **Sessions** opens the Session surface. The
+  Session sidebar's **GTM** tab opens Home and shows no pending count. The app
+  rail's Home button still opens the Session surface.
+- **Needs review rows** aren't links; **Open Review** opens Review.
+- **Empty Home.** Each section shows its one-line empty text; the whole-Home
+  empty state is Part 4.
+
 ## Part 2: Space as a GTM workspace
 
 ### 2.1 Goal
@@ -218,13 +241,15 @@ The Space switcher appears at the top of the GTM sidebar in this part.
 ### 2.3 Primitives
 
 A **GTM** tab in `SpaceDetailTabsNav`, rendered by `SpaceDetail`. `Label`,
-`Input`, `Textarea variant="outlined"`, `Select`, `Alert`, `Button`. The
-switcher reuses `SpaceSwitchDropdown`.
+`Input`, `Textarea variant="outlined"`, `Select`, `Alert`, `Button`. As built,
+the switcher is its own `DropdownMenu` with radio items
+(`GtmSpaceSwitcher`): `SpaceSwitchDropdown` lists no Spaces.
 
 ### 2.4 Tokens and axes
 
 - Fields at `default` size (40px); groups separated by `gap-ds-stack-section`
-  with `DsText as="h3" role="title"` headings.
+  with `DsText role="title"` headings. As built they are `h2`: the Space name
+  is the only heading above the tab.
 - **Save GTM settings** is the one `primary`, disabled until something
   changes; **Discard** is `secondary`.
 - **Word limit**: `Input type="number"`, validation tone `error` outside 10
@@ -247,7 +272,8 @@ unsaved-changes warning on leaving the tab, read-only for a read-only Space.
 ### 2.7 Backend and API
 
 - Existing: `SendPolicy` (`max_words`, `banned_phrases`, `human_owned_from`)
-  and the run request's `send_policy`, which the UI sends empty today.
+  and the run request's `send_policy`. As built, the UI no longer sends it;
+  a run in a Space uses the Space's policy.
 - New, in the GTM store keyed by `space_id`:
   `GET` and `PUT /gtm/spaces/{space_id}/settings` (`icp`, `offer`,
   `brand_voice`, `send_policy`), with defaults when nothing is saved.
@@ -269,7 +295,7 @@ contracts.
 
 Done when a banned phrase set in a Space fails **No banned phrases** and
 blocks approval; setting **Write by hand from** to C-level lets a VP draft
-pass **Recipient not human-owned**; two Spaces show different accounts and
+pass **Recipient not human-owned** (C-level contacts still fail); two Spaces show different accounts and
 review items; the dialog opens with the Space's persona and offer.
 
 ### 2.9 Validation
@@ -343,6 +369,29 @@ Researcher preset creates a working worker.
 ### 3.9 Validation
 
 The standard set plus the Brain `pytest` command.
+
+### 3.10 As built
+
+- **Menu.** The `SplitButton` reads **New session**; its menu has **New
+  session for {domain}** and **Earlier sessions** with "Continue: “{name}”"
+  items. **New session** opens a dialog for the request and the Space.
+- **API.** Also `POST /gtm/session-links/delete`, which removes the link of a
+  Session the server refused. The app loads `GET /gtm/session-links` without
+  filters, so it sees the newest 500 links.
+- **Presets.** In **Add agent** under **Start from a role**. Researcher gets
+  only the Search toolkit: custom workers have no browser or fetch toolkit to
+  pick. Writer gets File Write. Preset ids are `researcher` and `writer`
+  (`src/lib/agentRolePresets.ts`), apart from the playbook agents `scout` and
+  `outreach`.
+- **Header roles** list only presets that had a task assigned.
+- **Space.** Starting the Session switches the app to the chosen Space before
+  the Session is created.
+- **Keys.** Added `gtm-session-new`, `gtm-session-earlier`,
+  `gtm-session-continue-untitled`, `gtm-session-missing`,
+  `gtm-session-link-failed`, `gtm-session-start-failed`,
+  `gtm-session-no-space`, the dialog keys (`gtm-session-dialog-*`,
+  `gtm-session-request*`, `gtm-session-space`, `gtm-session-start*`), the
+  context keys (`gtm-session-context-*`) and `gtm-role-presets`.
 
 ## Part 4: Onboarding and empty states
 
@@ -434,5 +483,5 @@ onboarding strings.
 ## Open questions
 
 Tracked in [open decisions](../07-implementation/open-decisions.md):
-1 where Space GTM settings live, 2 runs created before Space settings, 3 who
-lands on Home, 4 what a campaign is.
+4 what a campaign is. Decisions 1 (where Space GTM settings live), 2 (runs
+created before Space settings) and 3 (who lands on Home) are made.

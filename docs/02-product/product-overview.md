@@ -17,6 +17,10 @@ A second agent writes a short email from the brief, using only cited claims.
 NorthGTM then runs five checks on the draft. A draft that fails any check can't
 be approved.
 
+Each Space holds its own GTM settings: who you write to, your offer, your
+brand voice and the send policy its drafts are checked against. Its accounts
+and drafts stay apart from other Spaces'.
+
 Every draft waits in **Review** until a named person approves or rejects it.
 The decision is recorded with the reviewer's name and time, and it is final.
 NorthGTM doesn't send email: copy the approved draft into your own mail client.
@@ -26,14 +30,17 @@ go to the provider you choose, or stay local if you run a local model.
 
 ## How it works
 
-1. Open **GTM** and select **Research account**.
-2. The agent researches the account from its public web pages.
-3. You get a research brief: claims with sources, and unknowns.
-4. The agent writes a draft from the cited claims, and NorthGTM checks it.
-5. The draft goes to **Review**.
-6. You read the draft and its evidence, then approve or reject it.
+1. Set who you write to, your offer and your send policy on a Space's **GTM**
+   tab.
+2. The app opens on **Home**. Select **Research account**.
+3. The agent researches the account from its public web pages.
+4. You get a research brief: claims with sources, and unknowns.
+5. The agent writes a draft from the cited claims, and NorthGTM checks it.
+6. The draft goes to **Review**, and **Home** shows it under **Needs review**.
+7. You read the draft and its evidence, then approve or reject it.
 
-See [Research an account](../guides/researching-accounts.md) and
+See [Set up a Space for GTM](../guides/space-gtm-settings.md),
+[Research an account](../guides/researching-accounts.md) and
 [Review and approve drafts](../guides/reviewing-drafts.md).
 
 ## What you need
@@ -51,7 +58,9 @@ setup.
 ## Beyond GTM
 
 The same app runs open-ended agent work in **Sessions**: agents with a browser,
-a terminal, MCP tools, triggers and memory. See [Features](product-catalogue.md).
+a terminal, MCP tools, triggers and memory. Start a Session from an account
+page to work on that account with its research brief attached, and add
+**Researcher** and **Writer** agents to it. See [Features](product-catalogue.md).
 
 ## Learn more
 

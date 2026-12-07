@@ -135,8 +135,20 @@ result stands.
 - "Enter your name to approve or reject.": enter your name in **Reviewing
   as**.
 
-If **Recipient not human-owned** failed, the contact is VP or C-level. Drafts
-to them can't be approved; write to that person yourself.
+If **Recipient not human-owned** failed, the contact is at or above the
+Space's **Write by hand from** seniority (default **VP**). Write to that person
+yourself, or set **Write by hand from** to a higher level on the Space's
+**GTM** tab; saving checks pending drafts again. Drafts to C-level contacts
+always fail.
+
+### A draft I expected doesn't show in Review
+
+**Cause:** Review shows only the current Space's drafts. The draft belongs to
+another Space, or to an account under **No Space**.
+
+**Fix:** switch Space with the switcher at the top of the GTM sidebar, or move
+the account into the Space from the **No Space** group. See
+[Set up a Space for GTM](space-gtm-settings.md#move-older-accounts-into-a-space).
 
 ### "Couldn’t record the decision: review item '…' is already approved"
 
@@ -152,6 +164,44 @@ to **Approved** or **Rejected** to see the decision.
 only spaces.
 
 **Fix:** enter both.
+
+## Space and Session problems
+
+### "Couldn’t save GTM settings: …"
+
+**Cause:** the Brain refused or didn't receive the settings, for example more
+than 100 banned phrases or a phrase over 200 characters. Your changes stay in
+the form.
+
+**Fix:** correct the field and select **Save GTM settings** again.
+
+### "This Space is read-only, so its GTM settings can’t be changed."
+
+**Cause:** the Space is archived, or is a legacy Space.
+
+**Fix:** set up GTM in an active Space.
+
+### "Couldn’t move: This research already belongs to another Space."
+
+**Cause:** the account's run was moved into another Space, for example from
+another window.
+
+**Fix:** switch to that Space to see it.
+
+### "No Space can hold a new session. Create a Space first."
+
+**Cause:** **New session** on an account page needs an active Space to hold
+the Session.
+
+**Fix:** create a Space, then try again.
+
+### "The session opened, but it couldn’t be linked to …"
+
+**Cause:** the Session started, but the Brain didn't save its link to the
+account.
+
+**Fix:** use the Session as usual. It won't show under **Earlier sessions**
+on the account page.
 
 ## Connection problems
 
@@ -188,6 +238,8 @@ client; see [Outreach compliance](outreach-compliance.md).
 
 **Can I edit a draft or undo a decision?** No. Reject the draft and start a
 new run.
+
+**Where are the Sessions?** In the GTM sidebar, select **Sessions**.
 
 **Where is my data?** See
 [Security and privacy](security-and-privacy.md#what-stays-on-your-machine).

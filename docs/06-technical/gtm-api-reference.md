@@ -3,9 +3,9 @@
 Status: Reference · Updated: 2026-12-07
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
-runs, cancels running runs, records review decisions, and keeps each Space's
-GTM settings. It has no send
-endpoint. Desktop app only.
+runs, cancels running runs, records review decisions, keeps each Space's
+GTM settings, and links Sessions to the accounts they are about. It has no
+send endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
@@ -25,6 +25,9 @@ serves its OpenAPI document at `/docs`.
 | `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
 | `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
 | `POST` | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
+| `POST` | [`/gtm/session-links`](#link-a-session-to-an-account)           |
+| `GET`  | [`/gtm/session-links`](#list-session-links)                     |
+| `POST` | [`/gtm/session-links/delete`](#delete-a-session-link)           |
 
 ## Base URL
 
@@ -583,12 +586,89 @@ already in the Space are left as they are.
 | 404                  | `run not found`                |
 | 409                  | `Run belongs to another Space` |
 
+## Link a Session to an account
+
+`POST /gtm/session-links`
+
+Records that a Session (backend: Project) in a Space is about an account.
+The Session itself is not changed, and the Brain doesn't check that the Space
+or Session exists. Storing the same link again returns the first one.
+
+**Request body:**
+
+| Field        | Type                | Required | Notes                                                          |
+| ------------ | ------------------- | -------- | -------------------------------------------------------------- |
+| `space_id`   | string, 1–200 chars | Yes      | Stored exactly as given                                        |
+| `project_id` | string, 1–200 chars | Yes      | The Session id, stored exactly as given                        |
+| `kind`       | `account`           | No       | Default `account`; the only kind                               |
+| `ref`        | string, 1–253 chars | Yes      | The account's company domain; whitespace stripped, lower-cased |
+
+```json
+{
+  "space_id": "space_a",
+  "project_id": "proj_123",
+  "kind": "account",
+  "ref": "acme.example"
+}
+```
+
+**Response 201:** the `SessionLink`: the four fields plus `created_at`
+(date-time, UTC).
+
+```json
+{
+  "space_id": "space_a",
+  "project_id": "proj_123",
+  "kind": "account",
+  "ref": "acme.example",
+  "created_at": "2026-12-07T10:00:00Z"
+}
+```
+
+| Status               | `detail`                                           |
+| -------------------- | -------------------------------------------------- |
+| 200 with `code: 100` | A field missing, empty or too long; another `kind` |
+
+## List session links
+
+`GET /gtm/session-links`
+
+Returns links, newest first.
+
+| Query      | Type            | Default |
+| ---------- | --------------- | ------- |
+| `space_id` | string          | None    |
+| `kind`     | `account`       | None    |
+| `ref`      | string          | None    |
+| `limit`    | integer, 1–1000 | 500     |
+
+Each filter given narrows the list; `ref` is compared lower-cased.
+
+**Response 200:** array of `SessionLink`. Out-of-range `limit` returns 200
+with `code: 100`.
+
+> The desktop app requests the list without filters, so it holds the newest
+> 500 links. Older links don't show on account pages or in the Session list.
+
+## Delete a session link
+
+`POST /gtm/session-links/delete`
+
+Removes one link. The desktop app calls it when the server refused to create
+the Session the link was stored for. Removing a link that isn't there is
+harmless.
+
+**Request body:** the same fields as
+[link a Session to an account](#link-a-session-to-an-account).
+
+**Response 204:** no body.
+
 ## Storage
 
 | Item      | Value                                                                              |
 | --------- | ---------------------------------------------------------------------------------- |
 | Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`          |
-| Tables    | `playbook_runs`, `review_items`, `space_settings`; WAL journal                     |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`; WAL journal    |
 | Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins |
 | Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay     |
 | Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`   |

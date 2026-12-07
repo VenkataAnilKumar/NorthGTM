@@ -1,7 +1,7 @@
 # Getting started
 
-Install NorthGTM, start its local server, set up a model and research your
-first account.
+Install NorthGTM, start its local server, set up a model, set up a Space and
+research your first account.
 
 GTM research runs in the desktop app only.
 
@@ -135,21 +135,38 @@ used for GTM research.
 > Use the largest model your machine runs well. See
 > [model capabilities](../model-capabilities.md).
 
+## Set up a Space for GTM
+
+The app opens on **Home**, which shows the current Space's drafts waiting for
+review, research in progress and recent accounts.
+
+1. In the GTM sidebar, select **Sessions**, then **All Spaces**.
+2. Open a Space, or create one.
+3. Select the **GTM** tab.
+4. Enter **Who to write to** and **Offer**.
+5. Select **Save GTM settings**.
+
+Research you start while this Space is current uses these settings. See
+[Set up a Space for GTM](space-gtm-settings.md) for brand voice and the send
+policy.
+
 ## Research your first account
 
-1. In the Home sidebar, select **GTM**. **Accounts** opens.
-2. Select **Research account**.
-3. Enter a **Company website**, **Who to write to** and **Contact name**.
-4. Leave **Seniority** at **Director**. Drafts to VP and C-level contacts
-   can't be approved.
+1. In the GTM sidebar, select **Home**.
+2. Select **Research account**. **Who to write to** and **Offer** come from
+   the Space.
+3. Enter a **Company website** and **Contact name**.
+4. Leave **Seniority** at **Director**. With the default send policy, drafts
+   to VP and C-level contacts can't be approved.
 5. Select **Start research**.
 
-The account appears as **Researching**. A run usually takes one to a few
-minutes. When it shows **Completed**, select it to read the brief and draft,
-then select **Open in Review** to approve or reject the draft.
+The account appears on **Home** under **Researching**. A run usually takes one
+to a few minutes. When the draft is ready, it shows under **Needs review**.
+Select **Open Review** to approve or reject it.
 
 ## Next steps
 
+- [Set up a Space for GTM](space-gtm-settings.md)
 - [Research an account](researching-accounts.md)
 - [Review and approve drafts](reviewing-drafts.md)
 - [Outreach compliance](outreach-compliance.md)

@@ -12,26 +12,33 @@ Set up a model and start the local server, as described in
 
 ## Start a run
 
-1. In the Home sidebar, select **GTM**.
-2. On **Accounts**, select **Research account**.
+1. In the GTM sidebar, check that the Space switcher shows the Space you want
+   the account in.
+2. On **Home** or **Accounts**, select **Research account**.
 3. Fill in the fields below.
 4. Select **Start research**.
+
+The run belongs to the current Space and uses its GTM settings. **Who to write
+to** and **Offer** open filled in from the Space; see
+[Set up a Space for GTM](space-gtm-settings.md). With no Space set up, the run
+belongs to no Space and uses the default send policy.
 
 **Start research** stays disabled until **Company website**, **Who to write
 to** and **Contact name** have a value.
 
-| Field           | Required | What to enter                                                                           |
-| --------------- | -------- | --------------------------------------------------------------------------------------- |
-| Company website | Yes      | A domain or URL, such as `example.com`. NorthGTM keeps the domain and drops `www`.      |
-| Who to write to | Yes      | The role you want to reach, such as `Head of Revenue Operations`.                       |
-| Offer           | No       | What you want to say or sell. The draft connects it to cited claims.                    |
-| Contact name    | Yes      | The person the draft is addressed to.                                                   |
-| Contact title   | No       | Their job title. If empty, the draft uses their seniority.                              |
-| Contact email   | No       | Stored with the run on your machine. Not sent to the model.                             |
-| Seniority       | Yes      | **Individual contributor**, **Manager**, **Director** (default), **VP** or **C-level**. |
+| Field           | Required | What to enter                                                                                  |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| Company website | Yes      | A domain or URL, such as `example.com`. NorthGTM keeps the domain and drops `www`.             |
+| Who to write to | Yes      | The role you want to reach, such as `Head of Revenue Operations`. Filled in from the Space.    |
+| Offer           | No       | What you want to say or sell. The draft connects it to cited claims. Filled in from the Space. |
+| Contact name    | Yes      | The person the draft is addressed to.                                                          |
+| Contact title   | No       | Their job title. If empty, the draft uses their seniority.                                     |
+| Contact email   | No       | Stored with the run on your machine. Not sent to the model.                                    |
+| Seniority       | Yes      | **Individual contributor**, **Manager**, **Director** (default), **VP** or **C-level**.        |
 
-> **Drafts to VP and C-level contacts can't be approved.** They always fail the
-> **Recipient not human-owned** check. Write to those contacts yourself.
+> **Drafts to VP and C-level contacts can't be approved by default.** They fail
+> **Recipient not human-owned** while the Space's **Write by hand from** is
+> **VP**. Write to those contacts yourself, or change the setting.
 
 ## What happens during a run
 
@@ -40,9 +47,10 @@ A run has two steps.
 1. **Research.** The agent opens the company's public web pages and writes a
    research brief. Each claim must cite a page it opened. Anything it couldn't
    establish goes under **Unknowns**.
-2. **Draft.** A second agent writes an email of up to 90 words to your
-   contact, using only claims from the brief. If you entered an **Offer**, the
-   email connects it to those claims.
+2. **Draft.** A second agent writes an email within the Space's word limit (90
+   words by default) to your contact, using only claims from the brief, in the
+   Space's brand voice. If you entered an **Offer**, the email connects it to
+   those claims.
 
 NorthGTM then checks the draft and puts it in **Review** as **Pending**.
 NorthGTM doesn't send anything.
@@ -58,7 +66,9 @@ newest one.
 
 ## Track progress on Accounts
 
-**Accounts** shows one row per company domain, from its newest run.
+**Accounts** shows one row per company domain in the current Space, from its
+newest run. Accounts that belong to no Space are listed apart, under **No
+Space**; see [Move older accounts into a Space](space-gtm-settings.md#move-older-accounts-into-a-space).
 
 - **Status**: **Researching**, **Completed**, **Failed** or **Cancelled**.
 - **Sources**: how many sources the brief cites.
@@ -68,7 +78,10 @@ newest one.
 
 The list refreshes every 3 seconds while a run is researching and every 15
 seconds otherwise. It pauses while the window is hidden and refreshes when you
-return. Accounts from runs older than the newest 200 don't appear.
+return. Accounts from runs older than the Space's newest 200 don't appear.
+
+**Home** shows the same runs in short lists: up to 5 under **Researching** and
+5 under **Recent accounts**, with **All accounts** to open the full list.
 
 ## Cancel a run
 
@@ -104,6 +117,46 @@ as your list of things to check before you reach out.
 each check as **Passed** or **Failed**, and the review status. Select **Open
 in Review** to decide. You can't edit a draft in NorthGTM.
 
+## Work on an account in a Session
+
+Start an open-ended Session about an account, for example to look into
+pricing or prepare for a call.
+
+1. Open the account page.
+2. Select **New session**.
+3. Under **What should this session work on?**, describe the task.
+4. Under **Space**, choose the Space to hold the Session. It starts on the
+   current Space.
+5. Select **Start session**.
+
+The Session opens with your request as its first message, followed by the
+account's newest research brief with its sources. Its agents are told to treat
+only those claims, and pages opened in the Session, as facts, and to send
+nothing. The Session list shows the account's domain next to it, and its
+header shows "Account: " and the domain.
+
+Starting the Session switches the app to the Space you chose.
+
+To reopen a Session, open the account page, open the menu next to **New
+session**, and select it under **Earlier sessions**. If it was deleted, you
+see "This session no longer exists. It may have been deleted."
+
+### Add Researcher and Writer agents
+
+1. In the Session, open the agents menu and select **Add agent**.
+2. Under **Start from a role**, select **Researcher** or **Writer**.
+3. Select **Save changes**.
+
+**Researcher** gets the Search toolkit and instructions to cite the page each
+finding came from. **Writer** gets the File Write toolkit and instructions to
+state only cited research and write drafts for a person to review. Both are
+ordinary agents you can edit. The Session header lists the roles that worked
+on a task, such as "Researcher · Writer".
+
+> **Session agents can send through connectors.** A Session's agents use the
+> connectors you enable, gated by the Space's approval mode. GTM runs never
+> send. See [Draft checks and approval](../06-technical/approval-and-send-policy.md#sending).
+
 ## If a run fails
 
 A failed run shows "Research didn’t finish", the step it stopped at, and the
@@ -113,4 +166,5 @@ see [Troubleshooting](troubleshooting.md#a-run-failed).
 ## Next steps
 
 - [Review and approve drafts](reviewing-drafts.md)
+- [Set up a Space for GTM](space-gtm-settings.md)
 - [Sources and citations](../06-technical/evidence-and-citation-model.md)

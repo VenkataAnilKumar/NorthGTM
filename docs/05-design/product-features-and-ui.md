@@ -1,6 +1,6 @@
 # Screens and interactions
 
-Status: Current · Updated: 2026-12-06
+Status: Current · Updated: 2026-12-07
 
 The GTM screens as they exist today: route, layout, components, states, copy
 and accessibility. Copy is quoted from the en-us locale (`layout.json`,
@@ -11,44 +11,155 @@ the [design system](../design-system/design.md); wording follows the
 
 ## GTM area
 
-Desktop app only. The web build has no **GTM** tab in the Home sidebar, and
-`/gtm` sends a web visitor to `/home`.
+Desktop app only. The web build has no **GTM** tab in the Session sidebar, no
+**GTM** tab on the Space page, and `/gtm` sends a web visitor to `/home`.
 
-**Route.** `/gtm?view=accounts`, `/gtm?view=review`, and
+**Route.** `/gtm?view=home`, `/gtm?view=accounts`, `/gtm?view=review`, and
 `/gtm?view=accounts&account=<domain>` for an account page. A missing or
-unknown `view` opens Accounts. Every screen can be linked to and reloaded.
+unknown `view` opens Home. Every screen can be linked to and reloaded.
 
-**Entry.** **GTM** in the Home sidebar opens Accounts. The app still starts
-on the Session surface.
+**Entry.** A fresh start opens on Home: the window's first location, when it
+is `/` with no query, redirects to `/gtm?view=home` (`/home` in the web
+build). A reload of a window that already showed a page, and any first
+location with a query (a share link, a Session to open), stay where they are
+(`FreshStartLanding`). **GTM** in the Session sidebar opens Home. The app
+rail's Home button opens the Session surface.
 
 **Layout.**
 
 ```text
-┌──────────────┬──────────────────────────────────────────────┐
-│ ← Back       │ Accounts                    (ContentHeader)  │
-│              ├──────────────────────────────────────────────┤
-│ ▣ Accounts   │ view content                                 │
-│ ☑ Review     │                                              │
-└──────────────┴──────────────────────────────────────────────┘
+┌───────────────────┬──────────────────────────────────────────────┐
+│ Acme EMEA      ⇅  │ Home                     [+ Research account] │
+│ ⌂ Home            ├──────────────────────────────────────────────┤
+│ ▣ Accounts        │ view content                                 │
+│ ☑ Review      (3) │                                              │
+│ ─────────────     │                                              │
+│ ◫ Sessions        │                                              │
+└───────────────────┴──────────────────────────────────────────────┘
 ```
 
 - **Sidebar** (`GtmSidebar`): `AppSidebar` parts (`SidebarShell`,
-  `SidebarBackHeader`, `NavTab`). **Back** returns to where GTM was opened
-  from, or Home.
+  `SidebarSection`, `SidebarNavGroup`, `NavTab`, `SidebarSeparator`). The
+  Space switcher on top; **Home**, **Accounts** and **Review**; then
+  **Sessions**, which opens the Session surface and keeps an open Session.
+- **Pending count.** **Review** carries a `Tag` (`information`) with the
+  number of the current Space's pending drafts, once the queue has loaded and
+  only when above 0. Screen readers hear it as the tab's description: "3
+  drafts waiting for review". The Session sidebar's **GTM** tab has no count.
 - **Header** (`GtmWorkspace`): a routine `ContentHeader` with `titleAsChild`,
-  whose `h1` reads **Accounts** or **Review**.
-- **Content:** `AccountsView`, `AccountDetail` or `ReviewView`.
+  whose `h1` reads **Home**, **Accounts** or **Review**. On Home it carries
+  **Research account** (`primary`, `size="sm"`).
+- **Content:** `GtmHome`, `AccountsView`, `AccountDetail` or `ReviewView`.
+  On Accounts (without an account open) and Review, the No Space group sits
+  above the content.
 
-**Data window.** Accounts are built from the newest 200 runs. Review shows
-the newest 200 items for the selected status. Older ones don't show.
+**Space switcher** (`GtmSpaceSwitcher`). A `DropdownMenu` with radio items,
+labelled "Space: {space}. Switch Space", listing active, set-up Spaces by
+name under **Switch Space**. Choosing one sets the app's active Space. The
+current Space is the active Space when GTM can use it, else the first usable
+Space by name. With no usable Space the switcher is hidden and GTM shows every
+run.
 
-**Scope.** Runs, accounts and review items are global, not tied to a Space.
+**Data window.** In a Space, runs are the Space's newest 200 plus the newest
+200 in No Space, fetched separately. Review shows the Space's newest 200 items
+for the selected status. Older ones don't show.
+
+**Scope.** Home, Accounts, the account page, Review and the pending count show
+the current Space's items only. Items in No Space show only in the No Space
+group on Accounts and Review until moved. New research starts in the current
+Space with `space_id`; with no Space, in No Space.
 
 **Themes and languages.** Light and dark; all 11 UI locales.
 
 **Accessibility.** The sidebar is a labelled navigation region (**GTM**); the
 current view's tab carries `aria-current="page"`. The `h1` takes focus when
 the view or account changes, so screen readers announce the new page.
+
+## Home
+
+What needs a decision, what is still researching, and recent accounts, for
+the current Space.
+
+```text
+┌ Needs review (3) ──────────────────────────── [Open Review →] ┐
+│ acme.example  Faster dispatch   [Failed] 1 check failed       │
+│ beta.example  Shorter quotes    [Passed] Ready to approve     │
+└───────────────────────────────────────────────────────────────┘
+┌ Researching (1) ──────────────────────────────────────────────┐
+│ gamma.example  [Researching]  Started 2 min ago               │
+└───────────────────────────────────────────────────────────────┘
+┌ Recent accounts ─────────────────────────── [All accounts →]  ┐
+│ acme.example  [Completed]  Claims: 2 · Unknowns: 1            │
+└───────────────────────────────────────────────────────────────┘
+┌ Start from a playbook ────────────────────────────────────────┐
+│ [Account research and outreach]                               │
+└───────────────────────────────────────────────────────────────┘
+```
+
+**Components.** `GtmHome`: one `Card` per section with a `DsText as="h2"
+role="section"` heading, `Button` (`text`) for **Open Review**, **All
+accounts** and each domain, `Tag`, `RunStatusTag`, `Skeleton`, `Alert`, and
+`ResearchAccountDialog`.
+
+**Sections.**
+
+- **Needs review ({number})**: pending drafts, newest first. Each row shows
+  the account, the subject, **Passed** (`success`) with "Ready to approve" or
+  **Failed** (`error`) with "{count} check failed". Rows aren't links;
+  **Open Review** opens Review.
+- **Researching ({number})**: running runs with a company domain, newest
+  first, with **Researching** and "Started {time}". The domain opens the
+  account page.
+- **Recent accounts**: one row per domain, with its status tag and, for a
+  completed run, "Claims: {claims} · Unknowns: {unknowns}", else the time.
+  **All accounts** opens Accounts.
+- **Start from a playbook**: **Account research and outreach** (`secondary`)
+  opens **Research account**. The label is the locale string
+  `gtm-playbook-account-outreach`, not the name from `GET /gtm/playbooks`.
+
+Each list shows at most 5 rows (`HOME_LIST_LIMIT`). The count appears in the
+heading once the section has loaded.
+
+**States.** Each section loads and fails on its own.
+
+| State   | What shows                                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading | One skeleton per section, `role="status"`: "Loading review items", "Loading research", "Loading accounts"                                                                 |
+| Error   | `Alert` (`error`) in the section: "Couldn’t load review items: {message}", "Couldn’t load research: {message}" or "Couldn’t load accounts: {message}", with **Try again** |
+| Empty   | "Nothing waiting for review", "No research running", "No accounts yet"                                                                                                    |
+
+**Refresh.** Runs and the pending queue follow the Accounts and Review rates.
+Opening Home or Review fetches the pending queue again.
+
+**Accessibility.** Each section is a `section` labelled by its heading. Home
+has the same polite run-state live region as Accounts.
+
+## No Space group
+
+Accounts whose runs belong to no Space, shown on Accounts and Review while a
+Space is current.
+
+**Components.** `NoSpaceGroup`: `Card` (`role="region"`), a plain `h2`, `DsText`,
+`Button`, `Alert`.
+
+**Copy.** Heading **No Space**. Description: "Researched before Spaces had GTM
+settings. Move an account into {space} to see it and its drafts here; its
+drafts are checked against this Space’s send policy." One row per domain
+with **Move to {space}** (`outline`, labelled "Move {domain} to {space}");
+**Move all to {space}** (`secondary`) with more than one account. Buttons read
+"Moving…" while the request is open.
+
+**Behaviour.** A move calls `POST /gtm/spaces/{space_id}/runs/move` with every
+No Space run of the domain, then refreshes runs and Review. Runs without a
+company domain aren't listed. The group disappears when empty.
+
+**States.** Move failed: `Alert` (`error`, `role="alert"`) "Couldn’t move:
+{message}"; a run already in another Space reads "This research already
+belongs to another Space."
+
+**Accessibility.** A polite live region announces "{domain} moved to
+{space}". After a move, focus goes to the group heading, or to the
+announcement when the group is gone.
 
 ## Accounts
 
@@ -98,6 +209,9 @@ Starts the `account-outreach` playbook for one company.
 
 **Components.** `Dialog` (`size="lg"`), `DialogHeader`, `Input`, `Select`,
 `Alert`, `Button`.
+
+**Defaults.** In a Space, **Who to write to** and **Offer** start from the
+Space's GTM settings each time the dialog opens, unless already filled in.
 
 **Copy.** Title **Research account**. Subtitle: "The agent reads the
 company’s public website and writes a cited brief and a draft. The draft goes
@@ -162,6 +276,9 @@ Draft  [Pending]  [Open in Review]
     ✓ Claims cited  [Passed]  1 of 1 cited
     ✓ Length        [Passed]  62 words (limit 90)
 ```
+
+**Sessions.** **New session** (`SplitButton`, `size="sm"`) sits in the
+account page header; see [account Sessions](#account-sessions).
 
 **Components.** `AccountDetail` with `BriefView`, `DraftView`, `CheckList`
 and `RunStatusTag` (all in `Evidence.tsx`); `Button` (`ghost`) for **All
@@ -272,8 +389,97 @@ heading, else the previous card's, else the empty-state heading. A failed
 decision keeps focus and shows its `Alert` in the card. **Cancel** on a reject
 returns focus to **Reject**.
 
+## Space GTM tab
+
+The **GTM** tab on the Space page (`SpaceDetailTabsNav`, between **Memory**
+and **Space settings**): who the Space writes to, its offer, brand voice and
+send policy. Rules: [ADR 0002](../architecture/0002-space-gtm-settings.md).
+
+**Components.** `GtmSpaceSettings`: `DsText`, `Input`, `Textarea`
+(`outlined`), `Label`, `Select`, `Alert`, `Button`, `Skeleton`, `Dialog`.
+Groups are `section`s with `DsText as="h2" role="title"` headings.
+
+**Copy.** Description: "Who this Space writes to, what it offers, how it
+sounds, and the rules every draft in it must pass."
+
+| Group                  | Field              | Notes                                                                                                           |
+| ---------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Ideal customer profile | Who to write to    | Up to 200 characters                                                                                            |
+|                        | Target companies   | Multiline, up to 2,000 characters                                                                               |
+|                        | Offer              | Up to 500 characters                                                                                            |
+| Brand voice            | Tone               | Multiline, up to 2,000 characters                                                                               |
+|                        | Example email      | Multiline, up to 5,000 characters; "Drafts follow its style and length, never its facts."                       |
+| Send policy            | Word limit         | `type="number"`; "From 10 to 500 words."; outside that, tone `error` and "Enter a whole number from 10 to 500." |
+|                        | Banned phrases     | Multiline; "One per line. Matching ignores capitals."                                                           |
+|                        | Write by hand from | `Select` of the five seniorities; "Contacts at this level or above get a hand-written email."                   |
+
+Note under the policy: "Drafts that break these rules can’t be approved.
+Saving checks drafts waiting for review again." Actions: **Discard**
+(`secondary`) and **Save GTM settings** (`primary`), both disabled until
+something changes; Save also while the word limit is invalid. A polite status
+next to them reads "You have unsaved changes." or the save result.
+
+**States.**
+
+| State      | What shows                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading    | 3 skeletons, `role="status"`, labelled "Loading GTM settings"                                                                          |
+| Load error | "Couldn’t load GTM settings: {message}" with **Try again**                                                                             |
+| Saving     | The status next to the actions reads "Saving…"                                                                                         |
+| Saved      | "GTM settings saved. Drafts checked again: {rechecked}." Focus moves to it                                                             |
+| Save error | "Couldn’t save GTM settings: {message}. Your changes are still here."                                                                  |
+| Unsaved    | "You have unsaved changes."; leaving the tab asks **Discard unsaved GTM settings?** with **Keep editing** and **Discard changes**      |
+| Read-only  | Archived or legacy Space: `Alert` (`role="note"`) "This Space is read-only, so its GTM settings can’t be changed." and disabled fields |
+
+## Account Sessions
+
+Open-ended Sessions about one account, started and reopened from its page.
+
+**Menu** (`AccountSessionMenu`). `SplitButton` **New session**; its menu,
+labelled "Open a session for {domain}", has **New session for {domain}** and,
+when the account has linked Sessions, **Earlier sessions** with one
+"Continue: “{name}”" item per Session (name cut at 60 characters, full name
+in the tooltip), or "Continue the session from {time}" without a name.
+Sessions in a deleted Space, or missing from a freshly loaded Space list, are
+left out. Opening one that is gone shows the toast "This session no longer
+exists. It may have been deleted."
+
+**Dialog** (`AccountSessionDialog`, `size="md"`). Title **New session for
+{domain}**. Subtitle "The account’s latest research brief, with its sources,
+is added to your first message." or, without a brief, "This account has no
+research brief yet, so the session starts without one." Fields: **What should
+this session work on?** (required) and **Space**, a `Select` of active Spaces
+that can hold a Session, starting on the active one. Actions **Cancel** and
+**Start session** ("Starting…"). Cmd/Ctrl+Enter submits.
+
+**Start.** The app switches to the chosen Space, creates the Session as a
+team (`SessionMode.WORKFORCE`) with the request, a separator and the brief's
+claims, sources and unknowns as the first message, stores the link with
+`POST /gtm/session-links`, and shows the Session. If the server refuses the
+Session, the link is removed with `POST /gtm/session-links/delete` and the
+message waits in **New session**.
+
+**States.** No Space: "No Space can hold a new session. Create a Space
+first." No model or usage blocked: the same messages as **New session**.
+Start failed: "The session didn’t start: {message}". Link not saved: the
+Session opens and a warning toast says "The session opened, but it couldn’t
+be linked to {domain}, so it won’t show on the account page. {message}"
+
+**Session list and header.** A linked Session's row shows a neutral `Tag`
+with the domain (read as "Account: {domain}"). Its header shows the tag
+"Account: {domain}" and, in `DsText role="meta"`, the preset roles that had
+a task assigned, joined by " · ", such as "Researcher · Writer". Open-ended
+Sessions show neither.
+
+**Role presets.** **Add agent** (`AddWorker`) shows **Start from a role**, a
+`ToggleGroup` with **Researcher** and **Writer**, when adding (not editing).
+A preset fills the name, the description (the agent's instructions) and the
+tools; turning it off clears them. Researcher gets `search_toolkit`; Writer
+gets `file_write_toolkit`. The saved worker is an ordinary custom worker with
+`workerInfo.role` `researcher` or `writer`.
+
 ## Planned screens
 
-Home, Space GTM settings, account Sessions with agent roles, and GTM
-onboarding are specified in the [UI build plan](./ui-build-plan.md). Order and
-later screens are in the [roadmap](../07-implementation/roadmap.md).
+GTM onboarding and empty states are specified in the
+[UI build plan](./ui-build-plan.md#part-4-onboarding-and-empty-states). Order
+and later screens are in the [roadmap](../07-implementation/roadmap.md).

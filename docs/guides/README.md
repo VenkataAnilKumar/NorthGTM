@@ -3,9 +3,11 @@
 Install NorthGTM, research an account, and review the draft it writes.
 
 - [Getting started](getting-started.md): install NorthGTM, start the local
-  server, set up a model and research your first account.
-- [Research an account](researching-accounts.md): fill in **Research account**
-  and read the account page.
+  server, set up a model and a Space, and research your first account.
+- [Set up a Space for GTM](space-gtm-settings.md): set who a Space writes to,
+  its offer, brand voice and send policy, and move older accounts into it.
+- [Research an account](researching-accounts.md): fill in **Research account**,
+  read the account page and work on an account in a Session.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send
