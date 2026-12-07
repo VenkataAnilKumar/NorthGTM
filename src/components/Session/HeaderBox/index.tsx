@@ -77,6 +77,7 @@ import {
   selectLegacyAutomationSource,
   type SessionAutomationSource,
 } from './sessionAutomationSource';
+import { SessionGtmContext } from './SessionGtmContext';
 import { SessionViewSettings } from './SessionViewSettings';
 import { SummaryToggle, type SummaryToggleProps } from './SummaryToggle';
 
@@ -416,6 +417,7 @@ export function HeaderBox({
             {projectName}
           </span>
         ) : null}
+        <SessionGtmContext projectId={projectId} tasks={chatStore?.tasks} />
       </div>
 
       {/* Right: optional token count + summary toggle + preview toggle. */}

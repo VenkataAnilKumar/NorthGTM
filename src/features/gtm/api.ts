@@ -13,6 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { fetchGet, fetchPost } from '@/api/http';
+import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
   CheckResult,
@@ -313,6 +314,36 @@ export async function rejectReviewItem(
       }),
     asObject<ReviewItem>()
   );
+}
+
+/**
+ * Link a Session to the account it is about. `project_id` and `space_id` go
+ * to the Brain exactly as the Session stores hold them.
+ */
+export async function createSessionLink(body: {
+  space_id: string;
+  project_id: string;
+  kind: 'account';
+  ref: string;
+}): Promise<SessionLink> {
+  return call(
+    () => fetchPost('/gtm/session-links', body),
+    asObject<SessionLink>()
+  );
+}
+
+/** Remove a link whose Session the server refused, so it never existed. */
+export async function deleteSessionLink(body: {
+  space_id: string;
+  project_id: string;
+  kind: 'account';
+  ref: string;
+}): Promise<void> {
+  try {
+    await fetchPost('/gtm/session-links/delete', body);
+  } catch (error) {
+    throw toApiError(error);
+  }
 }
 
 export type { ModelSettings };

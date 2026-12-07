@@ -14,6 +14,7 @@
 
 import { sidebarTabButtonClass } from '@/components/Layout/AppSidebar';
 import { SidebarRowTooltip } from '@/components/Layout/AppSidebar/SidebarTooltip';
+import { SessionAccountTag } from '@/components/Session/SessionAccountTag';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -34,6 +35,7 @@ import {
 } from '@/lib/sessionNavLead';
 import { AUTOMATION_ICON } from '@/lib/triggerIcon';
 import { cn } from '@/lib/utils';
+import { useSessionAccountRef } from '@/store/sessionLinkStore';
 import {
   AppWindow,
   Archive,
@@ -496,6 +498,7 @@ function SessionNavRow({
   const [contextPoint, setContextPoint] = useState<ContextMenuPoint | null>(
     null
   );
+  const accountRef = useSessionAccountRef(session.id);
   const LeadIcon = session.sessionLead.Icon;
   const leadClassName = cn(
     session.sessionLead.iconClassName,
@@ -568,7 +571,9 @@ function SessionNavRow({
             )}
             <span
               className={cn(
-                'min-w-0 flex-1 truncate text-ds-text-base',
+                'min-w-0 truncate text-ds-text-base',
+                // Beside an account tag, the title and the tag share the room.
+                accountRef ? 'flex-auto' : 'flex-1',
                 session.unread ? 'font-semibold' : 'font-medium',
                 session.unread || (active && session.openInPane !== undefined)
                   ? 'text-ds-ink-default-default'
@@ -577,6 +582,9 @@ function SessionNavRow({
             >
               {session.title}
             </span>
+            {accountRef ? (
+              <SessionAccountTag projectId={session.id} display="compact" />
+            ) : null}
             {session.inOwnWindow ? (
               <DsIcon
                 icon={AppWindow}

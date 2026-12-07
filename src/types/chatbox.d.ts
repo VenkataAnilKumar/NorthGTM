@@ -120,6 +120,8 @@ declare global {
       mcp_tools: any;
       selectedTools: any;
       model_provider_id?: number;
+      /** Set when the worker was created from a role preset in Add agent. */
+      role?: 'researcher' | 'writer';
     };
   }
 

@@ -37,6 +37,7 @@ from northgtm_gtm import (
 from pydantic import BaseModel, StringConstraints
 
 from app.auth import require_local_control_principal
+from app.controller import gtm_session_links_controller
 from app.gtm import StartRunRequest, get_gtm_service
 from app.gtm.service import (
     TOO_MANY_RUNS_DETAIL,
@@ -54,6 +55,7 @@ from app.gtm.store import (
 router = APIRouter(
     prefix="/gtm", dependencies=[Depends(require_local_control_principal)]
 )
+router.include_router(gtm_session_links_controller.router)
 
 
 class ReviewItemView(BaseModel):

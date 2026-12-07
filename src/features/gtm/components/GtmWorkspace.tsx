@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
 import {
@@ -30,6 +30,7 @@ import {
 } from '../hooks';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
+import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
 import GtmHome from './GtmHome';
 import type { GtmView } from './GtmSidebar';
@@ -73,6 +74,11 @@ export default function GtmWorkspace({
   );
   const review = status === 'pending' ? pendingReview : decided;
   const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
+  const accountDomain = account ? normalizeDomain(account) : '';
+  const accountRuns = useMemo(
+    () => (accountDomain ? runsForAccount(runs.data, accountDomain) : []),
+    [runs.data, accountDomain]
+  );
   const title = t(TITLE_KEYS[view]);
 
   return (
@@ -138,8 +144,11 @@ export default function GtmWorkspace({
         />
       ) : account ? (
         <AccountDetail
-          domain={normalizeDomain(account)}
-          runs={runsForAccount(runs.data, normalizeDomain(account))}
+          domain={accountDomain}
+          runs={accountRuns}
+          sessionAction={
+            <AccountSessionMenu domain={accountDomain} runs={accountRuns} />
+          }
           loading={runs.loading}
           error={runs.error}
           onRetry={() => void runs.refresh()}

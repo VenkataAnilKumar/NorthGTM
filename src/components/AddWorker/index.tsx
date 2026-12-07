@@ -29,6 +29,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { DsIcon } from '@/components/ui/ds-icon';
+import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -39,9 +40,16 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
 import { useConfiguredModels } from '@/hooks/useConfiguredModels';
 import { useSessionProjectId } from '@/hooks/useSessionProjectId';
+import {
+  AGENT_ROLE_PRESETS,
+  agentRolePreset,
+  agentRoleSelectedTools,
+  type AgentRoleId,
+} from '@/lib/agentRolePresets';
 import { selectableConfiguredModels } from '@/lib/configuredModels';
 import { INIT_PROVODERS } from '@/lib/llm';
 import { buildAgentModelConfig } from '@/lib/modelConfig';
@@ -52,7 +60,7 @@ import {
 import { useAuthStore, useWorkerList } from '@/store/authStore';
 import { useUsageNoticeStore } from '@/store/usageNoticeStore';
 import { Bot, Edit, Eye, EyeOff } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ToolSelect from './ToolSelect';
 
@@ -119,6 +127,9 @@ export function AddWorker({
   const [workerName, setWorkerName] = useState('');
   const [workerDescription, setWorkerDescription] = useState('');
   const [selectedTools, setSelectedTools] = useState<McpItem[]>([]);
+  // The role preset the form was filled from; kept on the saved worker.
+  const [workerRole, setWorkerRole] = useState<AgentRoleId | null>(null);
+  const rolePresetsLabelId = useId();
 
   // error status management
   const [nameError, setNameError] = useState<string>('');
@@ -326,10 +337,28 @@ export function AddWorker({
     setSelectedTools(tools);
   };
 
+  const applyRolePreset = (roleId: string) => {
+    const preset = agentRolePreset(roleId);
+    if (!preset) {
+      // Turning the role off also clears what it filled in.
+      setWorkerRole(null);
+      setWorkerName('');
+      setWorkerDescription('');
+      setSelectedTools([]);
+      return;
+    }
+    setWorkerRole(preset.id);
+    setWorkerName(t(preset.nameKey));
+    setWorkerDescription(t(preset.descriptionKey));
+    setSelectedTools(agentRoleSelectedTools(preset));
+    setNameError('');
+  };
+
   const resetForm = () => {
     setWorkerName('');
     setWorkerDescription('');
     setSelectedTools([]);
+    setWorkerRole(null);
     setShowEnvConfig(false);
     setActiveMcp(null);
     setEnvValues({});
@@ -359,6 +388,7 @@ export function AddWorker({
     setWorkerName(workerInfo.workerInfo?.name || '');
     setWorkerDescription(workerInfo.workerInfo?.description || '');
     setSelectedTools(workerInfo.workerInfo?.selectedTools || []);
+    setWorkerRole(workerInfo.workerInfo?.role ?? null);
     setWorkerModelMode('northgtm');
     setWorkerModelName('');
     setModelSelectionTouched(false);
@@ -538,6 +568,7 @@ export function AddWorker({
               mcp_tools: mcpLocal,
               selectedTools: JSON.parse(JSON.stringify(selectedTools)),
               model_provider_id: modelProviderId,
+              ...(workerRole ? { role: workerRole } : {}),
             },
           };
           return {
@@ -569,6 +600,7 @@ export function AddWorker({
           mcp_tools: mcpLocal,
           selectedTools: JSON.parse(JSON.stringify(selectedTools)),
           model_provider_id: modelProviderId,
+          ...(workerRole ? { role: workerRole } : {}),
         },
       };
       setWorkerList([...workerList, worker]);
@@ -598,6 +630,7 @@ export function AddWorker({
           mcp_tools: mcpLocal,
           selectedTools: JSON.parse(JSON.stringify(selectedTools)),
           model_provider_id: modelProviderId,
+          ...(workerRole ? { role: workerRole } : {}),
         },
       };
       setWorkerList([...workerList, worker]);
@@ -759,6 +792,33 @@ export function AddWorker({
             // default add interface
             <>
               <DialogContentSection className="scrollbar-always-visible flex flex-col gap-3 overflow-y-auto p-md">
+                {edit ? null : (
+                  <div className="flex flex-col gap-ds-stack-related">
+                    <DsText
+                      as="span"
+                      id={rolePresetsLabelId}
+                      role="base"
+                      weight="semibold"
+                    >
+                      {t('layout.gtm-role-presets')}
+                    </DsText>
+                    <ToggleGroup
+                      type="single"
+                      size="sm"
+                      variant="outline"
+                      value={workerRole ?? ''}
+                      onValueChange={applyRolePreset}
+                      aria-labelledby={rolePresetsLabelId}
+                      className="flex-wrap justify-start"
+                    >
+                      {AGENT_ROLE_PRESETS.map((preset) => (
+                        <ToggleGroupItem key={preset.id} value={preset.id}>
+                          {t(preset.nameKey)}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                )}
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-sm">
                     <div className="flex h-16 w-16 items-center justify-center">
