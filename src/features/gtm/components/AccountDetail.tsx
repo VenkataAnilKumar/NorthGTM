@@ -20,7 +20,13 @@ import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { ArrowLeft } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GtmApiError } from '../api';
 import type { RunRecord } from '../types';
@@ -45,6 +51,8 @@ interface AccountDetailProps {
   onCancel: (runId: string) => Promise<unknown>;
   onBack: () => void;
   onOpenReview: () => void;
+  /** Header action for this account's Sessions, at the end of the row. */
+  sessionAction?: ReactNode;
 }
 
 /** The latest research brief and draft for one account, with their evidence. */
@@ -57,6 +65,7 @@ export default function AccountDetail({
   onCancel,
   onBack,
   onOpenReview,
+  sessionAction,
 }: AccountDetailProps) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -95,6 +104,7 @@ export default function AccountDetail({
             {formatTime(latest.created_at)}
           </DsText>
         ) : null}
+        {sessionAction ? <div className="ms-auto">{sessionAction}</div> : null}
       </div>
 
       <Alert tone="information" role="note">

@@ -218,7 +218,10 @@ describe('Session navigation through production projections', () => {
           () => true
         )
       );
-      expect(fetchGet).toHaveBeenCalledTimes(1);
+      // Session rows also load account links once; only /runs is per status.
+      expect(
+        fetchGet.mock.calls.filter(([url]) => url !== '/gtm/session-links')
+      ).toHaveLength(1);
       expect(fetchGet).toHaveBeenCalledWith(
         '/runs',
         { project_id: projectId, limit: 1 },

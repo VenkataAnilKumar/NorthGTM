@@ -17,12 +17,13 @@ import ContentHeader, {
   useFocusContentHeading,
 } from '@/components/Layout/ContentHeader';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
 import { useGtmRuns, useReviewItems } from '../hooks';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
+import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
 import type { GtmView } from './GtmSidebar';
 import ReviewView from './ReviewView';
@@ -47,6 +48,11 @@ export default function GtmWorkspace({
   const runs = useGtmRuns();
   const review = useReviewItems(status, view === 'review');
   const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
+  const accountDomain = account ? normalizeDomain(account) : '';
+  const accountRuns = useMemo(
+    () => (accountDomain ? runsForAccount(runs.data, accountDomain) : []),
+    [runs.data, accountDomain]
+  );
   const title = t(
     view === 'review' ? 'layout.gtm-review' : 'layout.gtm-accounts'
   );
@@ -79,8 +85,11 @@ export default function GtmWorkspace({
         />
       ) : account ? (
         <AccountDetail
-          domain={normalizeDomain(account)}
-          runs={runsForAccount(runs.data, normalizeDomain(account))}
+          domain={accountDomain}
+          runs={accountRuns}
+          sessionAction={
+            <AccountSessionMenu domain={accountDomain} runs={accountRuns} />
+          }
           loading={runs.loading}
           error={runs.error}
           onRetry={() => void runs.refresh()}

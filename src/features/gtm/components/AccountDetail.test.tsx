@@ -103,3 +103,13 @@ describe('source links', () => {
     ).toBeTruthy();
   });
 });
+
+describe('AccountDetail Session action', () => {
+  it('shows the Session action in the header row', () => {
+    setup({
+      runs: [sampleRun()],
+      sessionAction: <button type="button">New session</button>,
+    });
+    expect(screen.getByRole('button', { name: 'New session' })).toBeTruthy();
+  });
+});
