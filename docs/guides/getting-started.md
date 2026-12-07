@@ -1,7 +1,7 @@
 # Getting started
 
-Install NorthGTM, start its local server, set up a model, set up a Space and
-research your first account.
+Install NorthGTM, start its local server, then follow the setup on **Home**:
+choose a model, create a GTM Space and research your first account.
 
 GTM research runs in the desktop app only.
 
@@ -101,7 +101,79 @@ machines on your network can't reach them. Keep it that way: see
 On first launch, the app installs its agent runtime. This can take several
 minutes. Later launches are faster.
 
+## Set up GTM on Home
+
+After the app installs its runtime and you finish the first-launch questions
+(language, profile, appearance), it opens on **Home**. If you have no GTM
+research yet, in any Space, Home shows **Set up GTM**: three steps to your
+first researched account. "Step 1 of 3" names the first step not done yet.
+
+Each step checks what is already set up, so a model you saved earlier, or a
+current Space already saved with **Who to write to**, counts as done. If you leave Home, restart the app or visit
+**Settings**, setup continues where you left off.
+
+### Step 1: Choose a model
+
+1. Under **1. Choose a model**, pick a **Model provider**. **Ollama (local)**
+   is selected first; the list shows cloud providers that take your own API
+   key and local model servers.
+2. Select **Set up model**.
+3. Enter the provider's details, as in [Set up a model](#set-up-a-model).
+4. Select **Save**.
+
+The step then names the model, such as "Using Ollama · qwen2.5:7b." To set
+up the model in
+Settings instead, select **Open Settings → Models**.
+
+### Step 2: Create your GTM Space
+
+If no Space is open in GTM:
+
+1. Under **2. Create your GTM Space**, enter a **Space name**, such as the
+   market or team you sell to. Names such as "Untitled Space" or "New space"
+   aren't accepted.
+2. Select **Create Space**. The Space becomes the current one.
+
+Then, with the Space current:
+
+1. Enter **Who to write to**, for example `Head of Revenue Operations`.
+2. Optionally enter **Target companies** and **Offer**.
+3. Select **Save GTM settings**.
+
+The step is done once the Space is saved with **Who to write to**. Brand
+voice and the send policy keep their defaults; see
+[Set up a Space for GTM](space-gtm-settings.md) to change them.
+
+### Step 3: Research your first account
+
+1. Under **3. Research your first account**, select **Research account**. It
+   stays disabled until step 1 is done.
+2. Enter a **Company website** and **Contact name**. **Who to write to** and
+   **Offer** come from the Space.
+3. Leave **Seniority** at **Director**. With the default send policy, drafts
+   to VP and C-level contacts can't be approved.
+4. Select **Start research**.
+
+The step shows the company as **Researching**. A run usually takes one to a
+few minutes, and you can leave Home while it runs. When it completes, select
+**Open Review** to approve or reject the draft, or **Open brief** to read the
+research. Either one finishes setup. If the run fails, the step shows why;
+select **Research again** to retry.
+
+## Skip setup and come back
+
+Select **Skip for now** to go straight to Home. With no research in the
+Space, Home shows **Research your first account** with **Research account**
+and **Set up this Space**, which opens the setup steps again.
+
+Whether setup is finished or skipped is kept on this device only. Once
+setup is finished, Home shows **Needs review**, **Researching** and **Recent
+accounts** for the current Space.
+
 ## Set up a model
+
+Use these steps from **Set up model** in step 1, or from **Settings** >
+**Models** at any time.
 
 ### Use a cloud provider
 
@@ -134,35 +206,6 @@ used for GTM research.
 > drafts but cited claims it had no source for, so more drafts failed checks.
 > Use the largest model your machine runs well. See
 > [model capabilities](../model-capabilities.md).
-
-## Set up a Space for GTM
-
-The app opens on **Home**, which shows the current Space's drafts waiting for
-review, research in progress and recent accounts.
-
-1. In the GTM sidebar, select **Sessions**, then **All Spaces**.
-2. Open a Space, or create one.
-3. Select the **GTM** tab.
-4. Enter **Who to write to** and **Offer**.
-5. Select **Save GTM settings**.
-
-Research you start while this Space is current uses these settings. See
-[Set up a Space for GTM](space-gtm-settings.md) for brand voice and the send
-policy.
-
-## Research your first account
-
-1. In the GTM sidebar, select **Home**.
-2. Select **Research account**. **Who to write to** and **Offer** come from
-   the Space.
-3. Enter a **Company website** and **Contact name**.
-4. Leave **Seniority** at **Director**. With the default send policy, drafts
-   to VP and C-level contacts can't be approved.
-5. Select **Start research**.
-
-The account appears on **Home** under **Researching**. A run usually takes one
-to a few minutes. When the draft is ready, it shows under **Needs review**.
-Select **Open Review** to approve or reject it.
 
 ## Next steps
 

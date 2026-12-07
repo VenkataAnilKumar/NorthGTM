@@ -28,6 +28,23 @@ or model name is wrong, or the local model server isn't running.
 - For a cloud provider, check the API key and model name.
 - Pick a model that supports tool calling.
 
+### "Couldn’t load your models. Check that NorthGTM is running, then try again."
+
+**Cause:** in **Set up GTM** on Home, the app couldn't read your saved models
+from the local server.
+
+**Fix:** check that the local server is running (see
+[Connection problems](#connection-problems)), then select **Try again**.
+
+### "Your saved model didn’t pass its check. Set it up again here, or fix it in Settings → Models."
+
+**Cause:** in **Set up GTM** on Home, every model you saved failed its check,
+so GTM has no model to use.
+
+**Fix:** select **Set up model** to set one up again, or fix it in
+**Settings** > **Models**. See ["Validate failed" when you save a
+model](#validate-failed-when-you-save-a-model).
+
 ### "Research didn’t start: unknown model_platform …"
 
 **Cause:** the saved model's provider isn't one GTM runs can use.
@@ -175,6 +192,21 @@ the form.
 
 **Fix:** correct the field and select **Save GTM settings** again.
 
+### "Couldn’t create the Space: …"
+
+**Cause:** in **Set up GTM** on Home, the local server refused or didn't
+receive the new Space.
+
+**Fix:** check that the local server is running, then select **Create
+Space** again.
+
+### "Choose a more specific name, such as the market you sell to."
+
+**Cause:** names such as "Untitled Space" or "New space" are kept for
+Spaces created without a name, and GTM doesn't list those Spaces.
+
+**Fix:** enter another name, such as the market or team you sell to.
+
 ### "This Space is read-only, so its GTM settings can’t be changed."
 
 **Cause:** the Space is archived, or is a legacy Space.
@@ -238,6 +270,9 @@ client; see [Outreach compliance](outreach-compliance.md).
 
 **Can I edit a draft or undo a decision?** No. Reject the draft and start a
 new run.
+
+**How do I see the setup steps again?** On an empty **Home**, select **Set up
+this Space**. Whether setup is finished or skipped is kept on each device.
 
 **Where are the Sessions?** In the GTM sidebar, select **Sessions**.
 

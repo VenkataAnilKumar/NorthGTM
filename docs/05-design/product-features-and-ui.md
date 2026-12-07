@@ -126,13 +126,111 @@ heading once the section has loaded.
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Loading | One skeleton per section, `role="status"`: "Loading review items", "Loading research", "Loading accounts"                                                                 |
 | Error   | `Alert` (`error`) in the section: "Couldn’t load review items: {message}", "Couldn’t load research: {message}" or "Couldn’t load accounts: {message}", with **Try again** |
-| Empty   | "Nothing waiting for review", "No research running", "No accounts yet"                                                                                                    |
+| Empty   | Per section: "Nothing waiting for review", "No research running", "No accounts yet"                                                                                       |
+
+**Empty Home.** When the Space has no runs and no pending drafts, both loaded
+without error, and there is no No Space run, Home shows one
+`HomeHubEmptyState` (`Telescope`, `h2`) instead of its sections: **Research
+your first account** / "NorthGTM reads a company’s public website, writes a
+brief where every claim cites a source, and drafts an email for your review.
+Nothing is sent." with **Research account** (`primary`) and **Set up this
+Space** (`outline`), which opens [GTM setup](#gtm-setup). The header's
+**Research account** is hidden while the empty state or setup shows.
 
 **Refresh.** Runs and the pending queue follow the Accounts and Review rates.
 Opening Home or Review fetches the pending queue again.
 
 **Accessibility.** Each section is a `section` labelled by its heading. Home
 has the same polite run-state live region as Accounts.
+
+## GTM setup
+
+Three steps on Home from a new install to a first draft in Review
+(`GtmOnboarding`). Nothing is a gate: **Skip for now** and the sidebar stay
+available throughout.
+
+```text
+Set up GTM                                              [Skip for now]
+     Step 1 of 3
+Three steps to your first researched account. Nothing is sent: every draft
+waits for your approval.
+┌ 1. Choose a model ────────────────────────────────────────────┐
+│ Model provider [Ollama (local) ▾]  [Set up model]             │
+│ [Open Settings → Models]                                      │
+└───────────────────────────────────────────────────────────────┘
+┌ 2. Create your GTM Space ─────────────────────────── [Done]   ┐
+│ Acme EMEA writes to Head of Revenue Operations.               │
+└───────────────────────────────────────────────────────────────┘
+┌ 3. Research your first account ───────────────────────────────┐
+│ [Research account]  Set up a model in step 1 first.           │
+└───────────────────────────────────────────────────────────────┘
+```
+
+**When it shows.** The status is stored on this device only (`localStorage`
+key `northgtm.gtm.onboarding`) as `new`, `active`, `skipped` or `done`. A
+`new` status is decided once the runs first load: any GTM run, in any Space
+or in No Space, makes it `done`; none makes it `active`. While `active`,
+Home shows the setup in place of its sections. **Skip for now** sets
+`skipped`; **Set up this Space** on the empty Home sets `active` again;
+**Open Review** or **Open brief** at the end sets `done`.
+
+**Progress.** Steps aren't stored; each is read from what is set up, so setup
+resumes after a restart or a visit to Settings. "Step {step} of {total}"
+names the first step not done. A done step shows a **Done** tag
+(`success`). When a step finishes, focus moves to the heading of the step
+that is now current.
+
+**Step 1: Choose a model.** Done when GTM has a valid model (the same choice
+as a run). Otherwise: "Research and drafts run on a model you choose: a local
+model such as Ollama, which needs no key, or a cloud provider with your own
+API key.", a **Model provider** `Select` starting on **Ollama (local)** and
+listing every provider except subscription ones, **Set up model**
+(`primary`), which opens the Settings `ModelConfigurationDialog` for that
+provider, and **Open Settings → Models** (`text`). Done reads "Using
+{model}." (provider name and model).
+
+**Step 2: Create your GTM Space.** With no current GTM Space: "A Space keeps
+one market’s accounts, drafts and settings together. Name it after the market
+or team you sell to.", **Space name** (placeholder "e.g. Acme EMEA", up to 100
+characters) and **Create Space** ("Creating…"). The Space is created in place
+as a blank Space and becomes current. An empty name or a placeholder name
+("Untitled Space", "New space") marks the field invalid with "Choose a more
+specific name, such as the market you sell to." and disables **Create
+Space**. With a current Space: "Space: {space}" and the Space's own GTM form in
+its `basics` variant (**Ideal customer profile** only, with `h4` group
+headings) and the description "Who you write to and what you offer. Brand
+voice and send policy start with defaults; change them any time in this
+Space’s GTM tab." Done when the settings are saved with **Who to write to**:
+"{space} writes to {persona}."
+
+**Step 3: Research your first account.** "Enter a company’s website.
+NorthGTM reads its public pages, writes a brief where every claim cites a
+page it opened, and drafts an email for your review." **Research account**
+(`primary`) opens the Research account dialog; it is disabled without a model,
+with "Set up a model in step 1 first." The newest run then shows with its
+status tag:
+
+| Run state | What shows                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| Running   | "Researching. This usually takes a few minutes; you can leave this page and come back."                     |
+| Completed | "The brief and draft are ready. The draft is waiting for you in Review." **Open Review** and **Open brief** |
+| Failed    | `Alert` (`error`) "Research didn’t finish: {message}" and **Research again**                                |
+| Cancelled | **Research again**                                                                                          |
+
+**States.**
+
+| State             | What shows                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Loading models    | `Skeleton`, `role="status"`, labelled "Checking your models"                                                                       |
+| Models not loaded | `Alert` (`error`) "Couldn’t load your models. Check that NorthGTM is running, then try again." with **Try again**                  |
+| Model invalid     | `Alert` (`warning`, `role="note"`) "Your saved model didn’t pass its check. Set it up again here, or fix it in Settings → Models." |
+| Create failed     | `Alert` (`error`, `role="alert"`) "Couldn’t create the Space: {message}"                                                           |
+
+**Accessibility.** The setup is a `section` labelled by **Set up GTM**. Steps
+are an ordered list; the current step carries `aria-current="step"`. Step
+headings are `h3` with `tabIndex={-1}`. The disabled **Research account**
+points to its reason with `aria-describedby`. Setup has the same polite
+run-state live region as Home.
 
 ## No Space group
 
@@ -167,7 +265,7 @@ One row per company domain, from that domain's newest run.
 
 **Components.** `DsText` description, `Button` (`variant="primary"`,
 `size="sm"`) for **Research account**, `Table`, `RunStatusTag` (`Tag`),
-`Skeleton`, `Alert`, `DsIcon` (`illustration` in the empty state).
+`Skeleton`, `Alert`, `HomeHubEmptyState` (`Building2`) for the empty state.
 
 **Copy.**
 
@@ -182,13 +280,13 @@ One row per company domain, from that domain's newest run.
 
 **States.**
 
-| State         | What shows                                                                                                                          |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Loading       | 3 skeleton rows, `role="status"`, labelled "Loading accounts"                                                                       |
-| Empty         | "No accounts yet" / "Research an account to get a brief with cited sources and a draft for review. Nothing is sent."                |
-| Error         | `Alert` (`error`): "Couldn’t load accounts: {message}" with **Try again**. The message is a short reason, never a raw response body |
-| Running       | Row status **Researching** with **Cancel**; the list refreshes every 3 seconds                                                      |
-| Cancel failed | `Alert` (`error`) above the table: "Couldn’t cancel the research: {message}"                                                        |
+| State         | What shows                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading       | 3 skeleton rows, `role="status"`, labelled "Loading accounts"                                                                                                                                           |
+| Empty         | "No accounts yet" / "Research an account to get a brief with cited sources and a draft for review. Nothing is sent." with **Research account** (`primary`); the header's **Research account** is hidden |
+| Error         | `Alert` (`error`): "Couldn’t load accounts: {message}" with **Try again**. The message is a short reason, never a raw response body                                                                     |
+| Running       | Row status **Researching** with **Cancel**; the list refreshes every 3 seconds                                                                                                                          |
+| Cancel failed | `Alert` (`error`) above the table: "Couldn’t cancel the research: {message}"                                                                                                                            |
 
 **Refresh.** Every 3 seconds while any run is researching, otherwise every
 15 seconds. Paused while the window is hidden; refreshes at once when the
@@ -301,16 +399,16 @@ accounts**, `Card`, `Tag`, `Alert`, `Skeleton`.
 
 **States.**
 
-| State         | What shows                                                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Loading       | 2 skeleton rows, `role="status"`                                                                                                                                              |
-| Error         | "Couldn’t load accounts: {message}" with **Try again**                                                                                                                        |
-| Not found     | "No research found for this account." Only after a successful load                                                                                                            |
-| Running       | `Card`: **Researching** / "Researching this account. This page updates when the brief is ready." and **Cancel research** (`outline`), "Cancelling…" while the request is open |
-| Cancelled     | `Card`: **Research cancelled** / "This research stopped before a draft was written. Research the account again to start over."                                                |
-| Cancel failed | `Alert` (`error`) in the running card: "Couldn’t cancel the research: {message}"                                                                                              |
-| Failed        | `Alert` (`error`): "Research didn’t finish", "Stopped at {step}" (`research` or `draft`), reason                                                                              |
-| Empty         | "This brief has no claims." / "No unknowns were recorded."                                                                                                                    |
+| State         | What shows                                                                                                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading       | 2 skeleton rows, `role="status"`                                                                                                                                                                                                                                                                  |
+| Error         | "Couldn’t load accounts: {message}" with **Try again**                                                                                                                                                                                                                                            |
+| Not found     | Only after a successful load: `HomeHubEmptyState` (`FileSearch`, `h3`) "No research found for this account." / "Research this account to get a brief with cited sources and a draft for review." with **Research account** (`primary`), which opens the dialog with **Company website** filled in |
+| Running       | `Card`: **Researching** / "Researching this account. This page updates when the brief is ready." and **Cancel research** (`outline`), "Cancelling…" while the request is open                                                                                                                     |
+| Cancelled     | `Card`: **Research cancelled** / "This research stopped before a draft was written. Research the account again to start over."                                                                                                                                                                    |
+| Cancel failed | `Alert` (`error`) in the running card: "Couldn’t cancel the research: {message}"                                                                                                                                                                                                                  |
+| Failed        | `Alert` (`error`): "Research didn’t finish", "Stopped at {step}" (`research` or `draft`), reason                                                                                                                                                                                                  |
+| Empty         | "This brief has no claims." / "No unknowns were recorded."                                                                                                                                                                                                                                        |
 
 A run cut off by a Brain restart is marked failed with the reason
 "interrupted by a Brain restart". A run that takes longer than 600 seconds is
@@ -372,14 +470,14 @@ show. The queue refreshes every 10 seconds while Review is open.
 
 **States.**
 
-| State    | What shows                                                                                                                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Loading  | 2 skeleton rows, `role="status"`, labelled "Loading review items"                                                                        |
-| Empty    | "Nothing waiting for review", "No approved drafts yet" or "No rejected drafts", with "Research an account to create a draft for review." |
-| Error    | "Couldn’t load review items: {message}" with **Try again**                                                                               |
-| Blocked  | **Approve** disabled with the reason right after it; **Reject draft** without a name shows its reason the same way                       |
-| Failed   | "Couldn’t record the decision: {message}" in the card                                                                                    |
-| No draft | "This item has no draft to show."                                                                                                        |
+| State    | What shows                                                                                                                                                                                                                    |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading  | 2 skeleton rows, `role="status"`, labelled "Loading review items"                                                                                                                                                             |
+| Empty    | `HomeHubEmptyState` (`Inbox`, `h2`): "Nothing waiting for review", "No approved drafts yet" or "No rejected drafts", with "Research an account to create a draft for review." **Pending** adds **Go to Accounts** (`primary`) |
+| Error    | "Couldn’t load review items: {message}" with **Try again**                                                                                                                                                                    |
+| Blocked  | **Approve** disabled with the reason right after it; **Reject draft** without a name shows its reason the same way                                                                                                            |
+| Failed   | "Couldn’t record the decision: {message}" in the card                                                                                                                                                                         |
+| No draft | "This item has no draft to show."                                                                                                                                                                                             |
 
 **Accessibility.** The filter is labelled "Review status". The disabled
 **Approve** and **Reject draft** point to their blocked reason with
@@ -421,15 +519,16 @@ next to them reads "You have unsaved changes." or the save result.
 
 **States.**
 
-| State      | What shows                                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Loading    | 3 skeletons, `role="status"`, labelled "Loading GTM settings"                                                                          |
-| Load error | "Couldn’t load GTM settings: {message}" with **Try again**                                                                             |
-| Saving     | The status next to the actions reads "Saving…"                                                                                         |
-| Saved      | "GTM settings saved. Drafts checked again: {rechecked}." Focus moves to it                                                             |
-| Save error | "Couldn’t save GTM settings: {message}. Your changes are still here."                                                                  |
-| Unsaved    | "You have unsaved changes."; leaving the tab asks **Discard unsaved GTM settings?** with **Keep editing** and **Discard changes**      |
-| Read-only  | Archived or legacy Space: `Alert` (`role="note"`) "This Space is read-only, so its GTM settings can’t be changed." and disabled fields |
+| State       | What shows                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Loading     | 3 skeletons, `role="status"`, labelled "Loading GTM settings"                                                                                                                                                            |
+| Load error  | "Couldn’t load GTM settings: {message}" with **Try again**                                                                                                                                                               |
+| Saving      | The status next to the actions reads "Saving…"                                                                                                                                                                           |
+| Saved       | "GTM settings saved. Drafts checked again: {rechecked}." Focus moves to it                                                                                                                                               |
+| Save error  | "Couldn’t save GTM settings: {message}. Your changes are still here."                                                                                                                                                    |
+| Unsaved     | "You have unsaved changes."; leaving the tab asks **Discard unsaved GTM settings?** with **Keep editing** and **Discard changes**                                                                                        |
+| Never saved | Active Space with nothing saved: an `h2` **Set who you write to** and "Research and drafts in this Space use these settings. Start with who you write to and your offer; the rest has defaults." replace the description |
+| Read-only   | Archived or legacy Space: `Alert` (`role="note"`) "This Space is read-only, so its GTM settings can’t be changed." and disabled fields                                                                                   |
 
 ## Account Sessions
 
@@ -439,7 +538,8 @@ Open-ended Sessions about one account, started and reopened from its page.
 labelled "Open a session for {domain}", has **New session for {domain}** and,
 when the account has linked Sessions, **Earlier sessions** with one
 "Continue: “{name}”" item per Session (name cut at 60 characters, full name
-in the tooltip), or "Continue the session from {time}" without a name.
+in the tooltip), or "Continue the session from {time}" without a name. With
+none, a muted label reads "No sessions for this account yet".
 Sessions in a deleted Space, or missing from a freshly loaded Space list, are
 left out. Opening one that is gone shows the toast "This session no longer
 exists. It may have been deleted."
@@ -478,8 +578,8 @@ tools; turning it off clears them. Researcher gets `search_toolkit`; Writer
 gets `file_write_toolkit`. The saved worker is an ordinary custom worker with
 `workerInfo.role` `researcher` or `writer`.
 
-## Planned screens
+## Later screens
 
-GTM onboarding and empty states are specified in the
-[UI build plan](./ui-build-plan.md#part-4-onboarding-and-empty-states). Order
-and later screens are in the [roadmap](../07-implementation/roadmap.md).
+Screens for later phases are in the
+[UI build plan](./ui-build-plan.md#screens-in-later-phases) and the
+[roadmap](../07-implementation/roadmap.md).

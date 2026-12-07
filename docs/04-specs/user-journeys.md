@@ -12,15 +12,15 @@ desktop app only.
 Founder, from first launch to a cited draft in Review. Stories US-01 to
 US-03, US-16, US-30, US-32, US-33.
 
-| #   | Step                                                                      | Today                                                                                                               |
-| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 1   | Finish the existing onboarding (language, profile, appearance).           | Works.                                                                                                              |
-| 2   | Choose a model in the GTM onboarding step.                                | Gap (Phase 2). The user must find **Settings** > **Models** unprompted.                                             |
-| 3   | Name the first GTM Space and who to write to.                             | Partly. Create a Space and set **Who to write to** on its **GTM** tab; onboarding doesn't ask yet (Phase 2 Part 4). |
-| 4   | Open **Research account**, enter website and contact, **Start research**. | Works from **Home**, with persona and offer filled in from the Space. With no model, the dialog says so.            |
-| 5   | Watch the run on Home as **Researching**.                                 | Works. The app opens on Home.                                                                                       |
-| 6   | Open the draft, see checks and evidence.                                  | Works from the account page or Review.                                                                              |
-| 7   | Enter **Reviewing as**, then approve or reject.                           | Works. Nothing is sent.                                                                                             |
+| #   | Step                                                                      | Today                                                                                                                            |
+| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Finish the existing onboarding (language, profile, appearance).           | Works.                                                                                                                           |
+| 2   | Choose a model in **Set up GTM** on Home.                                 | Works. **Set up model** opens the model dialog in place, starting on Ollama.                                                     |
+| 3   | Name the first GTM Space and who to write to.                             | Works. Step 2 creates the Space in place and saves **Who to write to**, **Target companies** and **Offer**.                      |
+| 4   | Open **Research account**, enter website and contact, **Start research**. | Works from step 3 of setup or from **Home**, with persona and offer filled in from the Space. With no model, the dialog says so. |
+| 5   | Watch the run on Home as **Researching**.                                 | Works. The app opens on Home.                                                                                                    |
+| 6   | Open the draft, see checks and evidence.                                  | Works from the account page or Review.                                                                                           |
+| 7   | Enter **Reviewing as**, then approve or reject.                           | Works. Nothing is sent.                                                                                                          |
 
 Other gaps: research fetches pages by URL only, so a first brief can be thin
 (Phase 3). Small local models can cite unopened pages; the checks block

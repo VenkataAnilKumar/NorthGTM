@@ -17,6 +17,19 @@ section shows up to 5 rows and links to **Review** or **Accounts**. **Research
 account** and **Account research and outreach** under **Start from a playbook**
 both open the research form.
 
+### Setup on Home
+
+When you have no GTM research yet, in any Space, **Home** shows **Set up
+GTM** with three steps: **Choose a model** (set one up in place, or open
+**Settings** > **Models**; **Ollama** is offered first), **Create your GTM
+Space** (name a Space, then save who it writes to, target companies and
+offer) and **Research your first account**, which ends at **Open Review** or
+**Open brief**. Each step checks what is already set up, so setup resumes
+where you left off. **Skip for now** leaves an empty Home with **Research
+account** and **Set up this Space**. Whether setup is finished is kept on
+this device only. See
+[Getting started](../guides/getting-started.md#set-up-gtm-on-home).
+
 ### Spaces and GTM settings
 
 GTM work belongs to a Space. The Space switcher at the top of the GTM sidebar

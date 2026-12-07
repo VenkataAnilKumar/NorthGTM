@@ -13,8 +13,9 @@ Desktop app only.
 3. Open the Space.
 4. Select the **GTM** tab.
 
-A Space with nothing saved shows the defaults: a **Word limit** of 90, no
-**Banned phrases**, and **Write by hand from** set to **VP**.
+An active Space with nothing saved shows **Set who you write to** at the top
+of the tab and the defaults: a **Word limit** of 90, no **Banned phrases**,
+and **Write by hand from** set to **VP**.
 
 ## Set who you write to
 

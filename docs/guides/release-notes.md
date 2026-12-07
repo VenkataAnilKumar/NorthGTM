@@ -5,11 +5,21 @@
 ### Added
 
 - **GTM area** with **Home**, **Accounts** and **Review**. Desktop app only.
-  [Getting started](getting-started.md#research-your-first-account)
+  [Getting started](getting-started.md#set-up-gtm-on-home)
 - **Home.** The desktop app opens on **Home**: drafts waiting for review,
   research in progress and recent accounts, up to 5 of each. **Review** in the
   GTM sidebar shows how many drafts are waiting, and **Sessions** opens the
-  Session area. [Getting started](getting-started.md#set-up-a-space-for-gtm)
+  Session area. [Getting started](getting-started.md#set-up-gtm-on-home)
+- **GTM setup on Home.** With no GTM research yet, **Home** shows three
+  steps: **Choose a model**, **Create your GTM Space** and **Research your
+  first account**, ending at **Open Review** or **Open brief**. **Skip for
+  now** leaves an empty Home with **Set up this Space** to resume.
+  [Getting started](getting-started.md#set-up-gtm-on-home)
+- **Empty states with a next step.** Empty **Home** and **Accounts** offer
+  **Research account**; an empty **Pending** list in **Review** offers **Go to
+  Accounts**; an account page with no research offers **Research account**
+  with the company filled in; a Space whose GTM settings were never saved
+  asks you to **Set who you write to**.
 - **Space GTM settings.** A **GTM** tab on each Space sets who to write to,
   target companies, offer, tone, an example email, and a send policy: word
   limit (10 to 500), banned phrases and **Write by hand from**. Saving checks

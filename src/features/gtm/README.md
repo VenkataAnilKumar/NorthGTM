@@ -25,11 +25,19 @@ feature owns its components, state and API calls.
   Settings → Models. Runs and review items are scoped to the current Space;
   `pages/Gtm.tsx` holds one runs list and one pending Review queue for that
   Space, shared by Home, Review and the sidebar count.
+- `onboarding.ts` — GTM setup on Home: the setup status (`new`, `active`,
+  `skipped`, `done`) kept on this device in `localStorage` under
+  `northgtm.gtm.onboarding`, each step's progress read from the model, the
+  Space's settings and the runs, the providers a GTM run can use, and
+  creating a named Space in place.
 - `spaceSettings.ts`, `spaceTab.tsx` — a Space's GTM settings form state and
   the GTM tab the Space page shows in the desktop app.
 - `accountSessions.ts`, `sessionContext.ts` — the Sessions linked to an
   account, and the first message of a Session started from an account page.
-- `components/` — Home, Accounts, the Account page with its Sessions menu,
-  Review, the Space GTM settings, the No Space group and the Space switcher. Nothing is sent from
-  any of them; Approve records a decision only.
+- `components/` — Home with its setup steps (`GtmOnboarding`) and empty
+  state, Accounts, the Account page with its Sessions menu, Review, the Space
+  GTM settings (full, or the `basics` variant used in setup), the No Space
+  group and the Space switcher. Empty Home, Accounts, account page and Review
+  use `HomeHubEmptyState`. Nothing
+  is sent from any of them; Approve records a decision only.
 - `mocks/fixtures.ts` — sample data for tests and `src/stories/gtm`.

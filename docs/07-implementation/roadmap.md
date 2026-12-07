@@ -10,7 +10,7 @@ No dates are set. Nothing has been released.
 | ----- | ----------------------------- | ------------------------------------ |
 | 0     | Base platform                 | Partial                              |
 | 1     | GTM core                      | Built, unreleased                    |
-| 2     | GTM-first UI (first release)  | In progress                          |
+| 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
 | 3     | Research depth                | Planned                              |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
@@ -57,8 +57,9 @@ Built, unreleased.
 ## Phase 2: GTM-first UI (first release)
 
 **Goal:** a new user reaches a reviewed draft from first launch, in a Space
-with GTM settings. **Status:** In progress: Parts 1 to 3 built, Part 4
-next. Built in four parts from the
+with GTM settings. **Status:** Built, exit criteria to verify: Parts 1 to 4
+are built; the criteria below that need a real machine haven't been checked.
+Built in four parts from the
 [UI build plan](../05-design/ui-build-plan.md); each part ships on its own.
 
 - Part 1: Home; app opens on Home; pending Review count in the sidebar.
@@ -66,8 +67,8 @@ next. Built in four parts from the
 - Part 2: Space GTM settings (ICP, offer, brand voice, send policy); runs,
   accounts and review items scoped to a Space. **Built.**
 - Part 3: account Sessions; Researcher and Writer presets. **Built.**
-- Part 4: GTM onboarding and empty states. Copy depends on
-  [decision 11](./open-decisions.md#11-first-target-segment).
+- Part 4: GTM setup on Home (model, GTM Space, first account) and empty
+  states for every GTM view. **Built.**
 
 **Exit criteria**
 
@@ -76,9 +77,9 @@ next. Built in four parts from the
   Spaces show different accounts and review items.
 - A Session started from an account page reopens from the same page.
 - A new user with Ollama running reaches a draft in Review in under 15 minutes
-  without leaving onboarding and Home.
+  without leaving onboarding and Home. Not yet verified on a real machine.
 - Every part passes the UI build plan's checks in light and dark themes, at
-  200% zoom and by keyboard.
+  200% zoom and by keyboard. Not yet verified in a browser.
 - Phase 0 exit criteria met.
 
 ## Phase 3: Research depth

@@ -8,12 +8,12 @@ the product working. Where a built part differs from its plan, its "As built"
 section records what was built. The screens that exist today are in
 [screens and interactions](./product-features-and-ui.md).
 
-| Part                                                   | Screen goal                                              | Status  | Blocked by              |
-| ------------------------------------------------------ | -------------------------------------------------------- | ------- | ----------------------- |
-| [1](#part-1-home)                                      | App opens on Home: what needs a decision, what's running | Built   | None                    |
-| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Built   | None                    |
-| [3](#part-3-sessions-with-gtm-framing-and-agent-roles) | Account Sessions with Researcher and Writer roles        | Built   | None                    |
-| [4](#part-4-onboarding-and-empty-states)               | First launch to a draft in Review                        | Planned | Open decision 11 (copy) |
+| Part                                                   | Screen goal                                              | Status | Blocked by |
+| ------------------------------------------------------ | -------------------------------------------------------- | ------ | ---------- |
+| [1](#part-1-home)                                      | App opens on Home: what needs a decision, what's running | Built  | None       |
+| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Built  | None       |
+| [3](#part-3-sessions-with-gtm-framing-and-agent-roles) | Account Sessions with Researcher and Writer roles        | Built  | None       |
+| [4](#part-4-onboarding-and-empty-states)               | First launch to a draft in Review                        | Built  | None       |
 
 ## Rules for every part
 
@@ -470,6 +470,60 @@ shows an empty state with one next action.
 The standard set; `npm run check:i18n` covers locale parity for the replaced
 onboarding strings.
 
+### 4.10 As built
+
+- **Where setup lives.** The three GTM steps are a setup panel on GTM Home
+  (`GtmOnboarding`), not new steps in `OnboardingSteps` or `Carousel`.
+  `OnboardingSteps` runs while the app installs its runtime, before the Brain
+  is ready, so it can't check a model, save Space settings or start a run;
+  `Carousel` isn't rendered anywhere. The three carousel strings
+  (`onboarding-dynamic-workforce`, `onboarding-pluggable-mcp`,
+  `onboarding-local-models`) still carry GTM copy, with the keys kept.
+- **Step 1.** **Set up model** opens the Settings `ModelConfigurationDialog`
+  for the provider picked in place, starting on Ollama; **Open Settings →
+  Models** is the alternative. Subscription providers aren't listed.
+- **Step 2.** The Space is created in place from a name (`useCreateGtmSpace`,
+  a blank Space made current), not through `NewSpaceDialog`. That dialog's
+  blank option names the Space "Untitled Space" and opens the Session
+  surface, and GTM hides unconfigured placeholder-named Spaces, so the user
+  would leave setup and the Space wouldn't show in GTM. Placeholder names are
+  refused. The Space's settings use `GtmSpaceSettings` in a `basics` variant
+  (who to write to, target companies, offer). The step is done when the
+  settings are saved with a persona.
+- **Step 3** opens `ResearchAccountDialog` and ends with **Open Review** or
+  **Open brief**; either finishes setup.
+- **Status.** Only `new`, `active`, `skipped` or `done` is stored, in the
+  browser's `localStorage` (key `northgtm.gtm.onboarding`) on this device, not
+  in a frontend settings store. Step progress is read from the model, the
+  Space's settings and the runs. Any GTM run in any Space, or in No Space,
+  marks a new device `done`. **Skip for now** leads to the empty Home, whose
+  **Set up this Space** resumes setup.
+- **Empty states.**
+
+  | View         | Empty-state title                    | Primary action                      |
+  | ------------ | ------------------------------------ | ----------------------------------- |
+  | Home         | Research your first account          | Research account; Set up this Space |
+  | Accounts     | No accounts yet                      | Research account                    |
+  | Review       | Nothing waiting for review (Pending) | Go to Accounts                      |
+  | Account page | No research found for this account.  | Research account, company filled in |
+  | Space GTM    | Set who you write to (never saved)   | Save GTM settings, the form's own   |
+  | Sessions     | No sessions for this account yet     | New session, in the same menu       |
+
+  The account Sessions empty state is a muted label in the **New session**
+  menu, not a separate tab. `HomeHubEmptyState` gained a description, a
+  `primary` action variant, a second action, a focusable heading
+  (`headingLevel`, `headingRef`) and an `announce` switch for
+  `role="status"`. The Space GTM empty state is a heading above the form, not
+  `HomeHubEmptyState`.
+
+- **Keys.** Beyond 4.6: `gtm-onboarding-description`,
+  `gtm-onboarding-step-title`, `gtm-onboarding-done`, the step 1 keys
+  (`gtm-onboarding-model-*`), the step 2 keys (`gtm-onboarding-space-*`), the
+  step 3 keys (`gtm-onboarding-research-*`, `gtm-onboarding-open-brief`),
+  `gtm-home-empty-set-up`, `gtm-account-empty-body`, `gtm-session-none`,
+  `gtm-space-basics-description`, `gtm-space-empty-title` and
+  `gtm-space-empty-body`.
+
 ## Screens in later phases
 
 | Screen                                                        | Phase   |
@@ -484,4 +538,5 @@ onboarding strings.
 
 Tracked in [open decisions](../07-implementation/open-decisions.md):
 4 what a campaign is. Decisions 1 (where Space GTM settings live), 2 (runs
-created before Space settings) and 3 (who lands on Home) are made.
+created before Space settings), 3 (who lands on Home) and 11 (first target
+segment) are made.
