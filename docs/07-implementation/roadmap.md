@@ -82,6 +82,37 @@ Built in four parts from the
   200% zoom and by keyboard. Not yet verified in a browser.
 - Phase 0 exit criteria met.
 
+## Phase 2.5: GTM shell
+
+**Goal:** every agent-platform surface reads and works as a GTM feature; none
+is removed. **Status:** In progress. Mapping:
+[platform to GTM map](../05-design/platform-to-gtm-map.md).
+
+- Part A, navigation: the app rail **Home** opens GTM Home; the Session
+  sidebar becomes **Agents** with account Sessions first; notifications for a
+  draft ready, a run failed and a run cancelled.
+- Part B, Sessions: GTM starters on the Session home; Researcher and Writer
+  as the default team; **Ask me first** for account Sessions; toolkits that
+  can send a message need a person's approval in account Sessions.
+- Part C, Settings and Spaces: a **GTM** group in Settings (Space GTM
+  settings, **Usage**); Sub Agents shown as **Agent roles**; GTM defaults in
+  General; Space folder options under **Advanced**; accounts and pending
+  drafts per Space on **All Spaces**.
+- Part D, GTM search and activity: global search finds accounts, claims and
+  drafts; the account page shows its runs, Sessions and review decisions in
+  one list; Review prefills the approver name from the local profile, still
+  typed by the person.
+
+**Exit criteria**
+
+- No feature is removed; every surface in the map's Phase 2.5 rows shows its
+  GTM version.
+- A fresh start and the app rail **Home** both open GTM Home.
+- In an account Session, a toolkit action that can send a message waits for
+  a person's approval; enforced in the Brain with tests.
+- Light and dark themes, 200% zoom and keyboard checks pass for every changed
+  surface.
+
 ## Phase 3: Research depth
 
 **Goal:** briefs built from search and browsing, not one fetched URL.
