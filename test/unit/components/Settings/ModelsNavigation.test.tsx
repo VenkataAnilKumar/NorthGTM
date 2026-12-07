@@ -284,6 +284,23 @@ describe('Models collections and configuration dialogs', () => {
     expect(screen.queryByText('Anthropic')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+  it('shows no hosted-model, credits or account card in local-only mode', async () => {
+    vi.stubEnv('VITE_USE_LOCAL_PROXY', 'true');
+    try {
+      renderPage();
+      expect(await screen.findByText('model-a')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'NorthGTM' })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Credits/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Manage account' })
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('shows all provider icons above a Memory-style default model selector', async () => {
     const user = userEvent.setup();
     renderPage();

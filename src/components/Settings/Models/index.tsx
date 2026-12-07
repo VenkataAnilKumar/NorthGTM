@@ -152,8 +152,9 @@ function ModelsContent() {
     Boolean(record.prefer);
   const cloudDefault = (id: string) =>
     auth.modelType === 'cloud' && effectiveCloud === id;
+  // Local-only builds have no hosted models, so no credits or account card.
   const groups = [
-    'northgtm',
+    ...(inventory.cloudAvailable ? ['northgtm'] : []),
     ...new Set(inventory.records.map((record) => record.provider_name)),
     ...(inventory.codexConnected ? ['codex-subscription'] : []),
   ];
