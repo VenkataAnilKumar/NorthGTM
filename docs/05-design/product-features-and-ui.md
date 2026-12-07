@@ -193,10 +193,10 @@ provider, and **Open Settings → Models** (`text`). Done reads "Using
 one market’s accounts, drafts and settings together. Name it after the market
 or team you sell to.", **Space name** (placeholder "e.g. Acme EMEA", up to 100
 characters) and **Create Space** ("Creating…"). The Space is created in place
-as a blank Space and becomes current. An empty name or a placeholder name
-("Untitled Space", "New space") marks the field invalid with "Choose a more
-specific name, such as the market you sell to." and disables **Create
-Space**. With a current Space: "Space: {space}" and the Space's own GTM form in
+as a blank Space and becomes current. **Create Space** stays disabled while the
+name is empty. A placeholder name ("Untitled Space", "New space") marks the
+field invalid with "Choose a more specific name, such as the market you sell
+to." and disables **Create Space**. With a current Space: "Space: {space}" and the Space's own GTM form in
 its `basics` variant (**Ideal customer profile** only, with `h4` group
 headings) and the description "Who you write to and what you offer. Brand
 voice and send policy start with defaults; change them any time in this

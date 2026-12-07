@@ -423,7 +423,10 @@ function SpaceStep({
 
   if (!space) {
     // GTM lists no blank Space with a placeholder name ("Untitled Space").
-    const placeholder = isPlaceholderSpaceNameStatic(name.trim());
+    // An empty field isn't an error yet; Create stays disabled until typed.
+    const trimmedName = name.trim();
+    const placeholder =
+      trimmedName !== '' && isPlaceholderSpaceNameStatic(trimmedName);
     const submit = async (event: FormEvent) => {
       event.preventDefault();
       if (!name.trim() || placeholder || creating) return;

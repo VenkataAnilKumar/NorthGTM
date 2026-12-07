@@ -291,6 +291,21 @@ describe('GtmOnboarding', () => {
       ).toBeDisabled();
     });
 
+    it('shows no name error before anything is typed', () => {
+      setup();
+      const name = screen.getByRole('textbox', { name: 'Space name' });
+      expect(name).not.toHaveAttribute('aria-invalid', 'true');
+      expect(name).not.toHaveAccessibleDescription();
+      expect(
+        screen.queryByText(
+          'Choose a more specific name, such as the market you sell to.'
+        )
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Create Space' })
+      ).toBeDisabled();
+    });
+
     it('ignores settings still held for another Space', () => {
       setup({
         space: SPACE,
