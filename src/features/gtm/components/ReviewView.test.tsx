@@ -295,3 +295,53 @@ describe('ReviewView', () => {
     expect(approve).toHaveFocus();
   });
 });
+
+describe('ReviewView empty state', () => {
+  it('sends the user to Accounts when nothing is waiting', async () => {
+    const user = userEvent.setup();
+    const onOpenAccounts = vi.fn();
+    render(
+      <ReviewView
+        status="pending"
+        onStatusChange={vi.fn()}
+        items={[]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onOpenAccounts={onOpenAccounts}
+      />
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Nothing waiting for review',
+      })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Go to Accounts' }));
+    expect(onOpenAccounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no action on an empty decided filter', () => {
+    render(
+      <ReviewView
+        status="rejected"
+        onStatusChange={vi.fn()}
+        items={[]}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+        onApprove={vi.fn()}
+        onReject={vi.fn()}
+        onOpenAccounts={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'No rejected drafts' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Go to Accounts' })
+    ).not.toBeInTheDocument();
+  });
+});

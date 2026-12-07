@@ -12,10 +12,10 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,6 +50,8 @@ interface ReviewViewProps {
   onRetry: () => void;
   onApprove: (id: string, reviewer: string) => Promise<unknown>;
   onReject: (id: string, reviewer: string, reason: string) => Promise<unknown>;
+  /** Go to Accounts, from the empty state. */
+  onOpenAccounts?: () => void;
 }
 
 /** The human review queue. Decisions are final and nothing is ever sent. */
@@ -62,6 +64,7 @@ export default function ReviewView({
   onRetry,
   onApprove,
   onReject,
+  onOpenAccounts,
 }: ReviewViewProps) {
   const { t } = useTranslation();
   const reviewer = useReviewerStore((state) => state.reviewer);
@@ -167,18 +170,21 @@ export default function ReviewView({
           <Skeleton className="h-ds-control-md w-full" />
         </div>
       ) : items.length === 0 && !error ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-ds-12 text-center">
-          <DsIcon icon={Inbox} recipe="illustration" aria-hidden />
-          {/* DsText does not forward refs, so the focusable heading wraps it. */}
-          <h2 ref={emptyHeading} tabIndex={-1} className="m-0 outline-none">
-            <DsText as="span" role="title" weight="semibold">
-              {t(`layout.gtm-review-empty-${status}`)}
-            </DsText>
-          </h2>
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-review-empty-body')}
-          </DsText>
-        </div>
+        <HomeHubEmptyState
+          icon={Inbox}
+          headingLevel="h2"
+          headingRef={emptyHeading}
+          title={t(`layout.gtm-review-empty-${status}`)}
+          description={t('layout.gtm-review-empty-body')}
+          actionLabel={
+            status === 'pending'
+              ? t('layout.gtm-review-empty-action')
+              : undefined
+          }
+          actionVariant="primary"
+          onAction={onOpenAccounts}
+          announce={false}
+        />
       ) : (
         <ul
           aria-label={t('layout.gtm-review')}

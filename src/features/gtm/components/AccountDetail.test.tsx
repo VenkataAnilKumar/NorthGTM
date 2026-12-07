@@ -12,7 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GtmApiError } from '../api';
@@ -58,7 +58,20 @@ describe('AccountDetail load states', () => {
 
   it('says not found only after a successful load with no matching run', () => {
     setup();
-    expect(screen.getByText(/No research found/)).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: /No research found/ })
+    ).toBeTruthy();
+  });
+
+  it('offers to research the account from its empty state', async () => {
+    const user = userEvent.setup();
+    setup({ onResearch: vi.fn(async () => undefined) });
+    await user.click(screen.getByRole('button', { name: 'Research account' }));
+    const dialog = await screen.findByRole('dialog');
+    // The company is filled in from the account page.
+    expect(within(dialog).getByLabelText(/Company website/)).toHaveValue(
+      'acme.example'
+    );
   });
 
   it('shows the research once the run is there', () => {

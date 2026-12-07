@@ -12,6 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
@@ -65,6 +66,8 @@ export default function AccountsView({
   const [dialogOpen, setDialogOpen] = useState(false);
   const accounts = useMemo(() => deriveAccounts(runs), [runs]);
   const researchLabel = t('layout.gtm-research-account');
+  const empty =
+    !(loading && runs.length === 0) && !error && accounts.length === 0;
   // Each row's account button, so focus has somewhere to go when the
   // row's Cancel button disappears.
   const accountButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -96,7 +99,8 @@ export default function AccountsView({
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-accounts-description')}
         </DsText>
-        {action}
+        {/* The empty state carries Research account instead. */}
+        {empty ? null : action}
       </div>
 
       {error ? (
@@ -129,15 +133,16 @@ export default function AccountsView({
           <Skeleton className="h-ds-control-md w-full" />
         </div>
       ) : accounts.length === 0 && !error ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-ds-12 text-center">
-          <DsIcon icon={Building2} recipe="illustration" aria-hidden />
-          <DsText as="h2" role="title" weight="semibold" className="m-0">
-            {t('layout.gtm-accounts-empty-title')}
-          </DsText>
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-accounts-empty-body')}
-          </DsText>
-        </div>
+        <HomeHubEmptyState
+          icon={Building2}
+          headingLevel="h2"
+          title={t('layout.gtm-accounts-empty-title')}
+          description={t('layout.gtm-accounts-empty-body')}
+          actionLabel={researchLabel}
+          actionVariant="primary"
+          onAction={() => setDialogOpen(true)}
+          announce={false}
+        />
       ) : accounts.length > 0 ? (
         <div className="scrollbar-always-visible min-h-0 flex-1 overflow-y-auto">
           <Table aria-label={t('layout.gtm-accounts')}>

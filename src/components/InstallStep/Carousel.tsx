@@ -80,19 +80,20 @@ export const CarouselStep: React.FC = () => {
   const carouselItems = [
     {
       title: t('layout.onboarding-dynamic-workforce', {
-        defaultValue: 'Dynamic Workforce breaks it down and gets the task done',
+        defaultValue: 'Research any account from its public website',
       }),
       image: dynamicWorkforceIllustration,
     },
     {
       title: t('layout.onboarding-pluggable-mcp', {
-        defaultValue: 'Add workers with pluggable MCP servers',
+        defaultValue:
+          'Every claim cites a page the agent opened, and every draft waits for your approval',
       }),
       image: addWorkerIllustration,
     },
     {
       title: t('layout.onboarding-local-models', {
-        defaultValue: 'Private and secure with local model settings',
+        defaultValue: 'Runs on a local model or your own API key',
       }),
       image: localModelIllustration,
     },

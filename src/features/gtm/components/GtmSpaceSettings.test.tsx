@@ -196,4 +196,67 @@ describe('GtmSpaceSettings', () => {
     );
     await expect(again).resolves.toBe(true);
   });
+
+  it('asks who to write to while the settings were never saved', async () => {
+    api.getSpaceSettings.mockResolvedValue(
+      record({ revision: 0, icp: { persona: '', target_companies: '' } })
+    );
+    render(<GtmSpaceSettings spaceId="space_a" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Set who you write to' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Save GTM settings' })
+    ).toBeDisabled();
+  });
+
+  it('shows the usual description once the settings are saved', async () => {
+    await loaded();
+    expect(
+      screen.queryByRole('heading', { name: 'Set who you write to' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('limits the basics variant to who to write to and the offer', async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    api.getSpaceSettings.mockResolvedValue(
+      record({ revision: 0, icp: { persona: '', target_companies: '' } })
+    );
+    api.saveSpaceSettings.mockImplementation(
+      async (_id: string, settings: SpaceSettings) => ({
+        ...record(settings),
+        revision: 1,
+        rechecked: 0,
+      })
+    );
+    render(
+      <GtmSpaceSettings
+        spaceId="space_a"
+        variant="basics"
+        groupHeadingLevel="h4"
+        onSaved={onSaved}
+      />
+    );
+    const persona = await screen.findByRole('textbox', {
+      name: 'Who to write to',
+    });
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Ideal customer profile' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Tone' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('spinbutton', { name: 'Word limit' })
+    ).not.toBeInTheDocument();
+
+    await user.type(persona, 'Head of Sales');
+    await user.click(screen.getByRole('button', { name: 'Save GTM settings' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    // Brand voice and send policy keep the values they had.
+    const saved = api.saveSpaceSettings.mock.calls[0][1] as SpaceSettings;
+    expect(saved.icp.persona).toBe('Head of Sales');
+    expect(saved.send_policy).toEqual(record().send_policy);
+  });
 });

@@ -59,8 +59,11 @@ interface ResearchAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (form: ResearchAccountForm) => Promise<unknown>;
-  /** The Space's persona and offer, filled in when the dialog opens. */
-  defaults?: { persona: string; angle: string };
+  /**
+   * The Space's persona and offer, filled in when the dialog opens, and the
+   * company when research starts from an account page.
+   */
+  defaults?: { persona: string; angle: string; companyDomain?: string };
 }
 
 /** Collects what the account-outreach playbook needs and starts a run. */
@@ -74,16 +77,20 @@ export default function ResearchAccountDialog({
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
   const defaultPersona = defaults?.persona ?? '';
   const defaultAngle = defaults?.angle ?? '';
+  const defaultDomain = defaults?.companyDomain ?? '';
 
   // Fields left empty start from the Space's settings each time it opens.
   useEffect(() => {
     if (!open) return;
     setForm((prev) => ({
       ...prev,
+      companyDomain: prev.companyDomain.trim()
+        ? prev.companyDomain
+        : defaultDomain,
       persona: prev.persona.trim() ? prev.persona : defaultPersona,
       angle: prev.angle.trim() ? prev.angle : defaultAngle,
     }));
-  }, [open, defaultPersona, defaultAngle]);
+  }, [open, defaultPersona, defaultAngle, defaultDomain]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

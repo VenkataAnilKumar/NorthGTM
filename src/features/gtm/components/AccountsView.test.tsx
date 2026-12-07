@@ -47,8 +47,18 @@ describe('AccountsView', () => {
 
   it('shows an empty state that says nothing is sent', () => {
     accounts();
-    expect(screen.getByText('No accounts yet')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'No accounts yet' })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Nothing is sent/)).toBeInTheDocument();
+  });
+
+  it('offers Research account once, in the empty state', async () => {
+    accounts();
+    const buttons = screen.getAllByRole('button', { name: 'Research account' });
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('shows the error with a retry', async () => {

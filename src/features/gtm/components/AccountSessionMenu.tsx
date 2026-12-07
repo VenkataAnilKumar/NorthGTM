@@ -105,7 +105,14 @@ export default function AccountSessionMenu({
                 </DropdownMenuItem>
               ))}
             </>
-          ) : null}
+          ) : (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="font-normal text-ds-ink-muted-default">
+                {t('layout.gtm-session-none')}
+              </DropdownMenuLabel>
+            </>
+          )}
         </SplitButton>
       </span>
       <AccountSessionDialog

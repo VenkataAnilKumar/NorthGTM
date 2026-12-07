@@ -76,6 +76,9 @@ describe('AccountSessionMenu', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       'New session for acme.example',
     ]);
+    expect(
+      screen.getByText('No sessions for this account yet')
+    ).toBeInTheDocument();
   });
 
   it('reopens an earlier Session from the menu', async () => {

@@ -21,20 +21,23 @@ import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
 import type { Space } from '@/store/spaceStore';
 import { Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
+import { listRuns } from '../api';
 import {
   useReviewItems,
   type GtmRunsState,
   type ReviewItemsState,
 } from '../hooks';
+import { useGtmOnboardingStore } from '../onboarding';
 import { useSpaceGtmSettings } from '../spaceSettings';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
 import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
-import GtmHome from './GtmHome';
+import GtmHome, { isHomeEmpty } from './GtmHome';
+import GtmOnboarding from './GtmOnboarding';
 import type { GtmView } from './GtmSidebar';
 import NoSpaceGroup from './NoSpaceGroup';
 import ResearchAccountDialog from './ResearchAccountDialog';
@@ -115,7 +118,49 @@ export default function GtmWorkspace({
       />
     </div>
   ) : null;
-  const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
+  // GTM setup: decided once, when the runs first load. Anyone who already
+  // has GTM work never sees the setup steps.
+  const onboarding = useGtmOnboardingStore((state) => state.status);
+  const resolveOnboarding = useGtmOnboardingStore((state) => state.resolve);
+  const startOnboarding = useGtmOnboardingStore((state) => state.start);
+  const skipOnboarding = useGtmOnboardingStore((state) => state.skip);
+  const finishOnboarding = useGtmOnboardingStore((state) => state.finish);
+  const runsLoaded = !runs.loading && !runs.error;
+  const hasRuns = runs.data.length > 0;
+  useEffect(() => {
+    if (onboarding !== 'new' || !runsLoaded) return;
+    // Without a Space the list already holds every run.
+    if (hasRuns || !spaceId) {
+      resolveOnboarding(hasRuns);
+      return;
+    }
+    // In a Space the list leaves out other Spaces: ask for any run at all.
+    let alive = true;
+    listRuns(1)
+      .then((all) => {
+        if (alive) resolveOnboarding(all.length > 0);
+      })
+      // Undecided for now; the next visit asks again.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [onboarding, runsLoaded, hasRuns, spaceId, resolveOnboarding]);
+  const showOnboarding = view === 'home' && onboarding === 'active';
+  const homeEmpty =
+    view === 'home' &&
+    noSpace.length === 0 &&
+    isHomeEmpty({
+      runs: inSpace,
+      runsLoading: runs.loading,
+      runsError: runs.error,
+      pendingReview: pendingReview.data,
+      pendingReviewLoading: pendingReview.loading,
+      pendingReviewError: pendingReview.error,
+    });
+  const headingRef = useFocusContentHeading(
+    `${view}:${account ?? ''}:${showOnboarding ? 'setup' : ''}`
+  );
   const accountDomain = account ? normalizeDomain(account) : '';
   const accountRuns = useMemo(
     // In a Space, the account page leaves out the account's No Space runs.
@@ -139,7 +184,8 @@ export default function GtmWorkspace({
           </h1>
         }
         actions={
-          view === 'home' ? (
+          // The setup steps and the empty state carry Research account.
+          view === 'home' && !showOnboarding && !homeEmpty ? (
             <Button
               type="button"
               variant="primary"
@@ -157,20 +203,38 @@ export default function GtmWorkspace({
         : null}
       {view === 'home' ? (
         <>
-          <GtmHome
-            runs={inSpace}
-            runsLoading={runs.loading}
-            runsError={runs.error}
-            onRetryRuns={() => void runs.refresh()}
-            pendingReview={pendingReview.data}
-            pendingReviewLoading={pendingReview.loading}
-            pendingReviewError={pendingReview.error}
-            onRetryPendingReview={() => void pendingReview.refresh()}
-            onStartResearch={() => setResearchOpen(true)}
-            onOpenReview={onOpenReview}
-            onOpenAccounts={() => onOpenAccount(null)}
-            onOpenAccount={onOpenAccount}
-          />
+          {showOnboarding ? (
+            <GtmOnboarding
+              space={space}
+              settings={settings}
+              runs={inSpace}
+              runsReady={!runs.loading}
+              onStartResearch={() => setResearchOpen(true)}
+              onSkip={skipOnboarding}
+              onFinish={(destination) => {
+                finishOnboarding();
+                if ('review' in destination) onOpenReview();
+                else onOpenAccount(destination.account);
+              }}
+            />
+          ) : (
+            <GtmHome
+              runs={inSpace}
+              runsLoading={runs.loading}
+              runsError={runs.error}
+              onRetryRuns={() => void runs.refresh()}
+              pendingReview={pendingReview.data}
+              pendingReviewLoading={pendingReview.loading}
+              pendingReviewError={pendingReview.error}
+              onRetryPendingReview={() => void pendingReview.refresh()}
+              onStartResearch={() => setResearchOpen(true)}
+              onOpenReview={onOpenReview}
+              onOpenAccounts={() => onOpenAccount(null)}
+              onOpenAccount={onOpenAccount}
+              onSetUp={startOnboarding}
+              hasOtherWork={noSpace.length > 0}
+            />
+          )}
           <ResearchAccountDialog
             // A new Space starts the form afresh with its defaults.
             key={spaceId ?? ''}
@@ -190,6 +254,7 @@ export default function GtmWorkspace({
           onRetry={() => void review.refresh()}
           onApprove={review.approve}
           onReject={review.reject}
+          onOpenAccounts={() => onOpenAccount(null)}
         />
       ) : account ? (
         <AccountDetail
@@ -204,6 +269,8 @@ export default function GtmWorkspace({
           onCancel={runs.cancel}
           onBack={() => onOpenAccount(null)}
           onOpenReview={onOpenReview}
+          onResearch={runs.research}
+          researchDefaults={researchDefaults}
         />
       ) : (
         <AccountsView

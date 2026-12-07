@@ -55,7 +55,7 @@ import {
   useSpaceGtmSettings,
   type SpaceSettingsForm,
 } from '../spaceSettings';
-import type { Seniority } from '../types';
+import type { Seniority, SpaceSettingsSaved } from '../types';
 
 const SENIORITIES: Seniority[] = [
   'individual',
@@ -67,13 +67,28 @@ const SENIORITIES: Seniority[] = [
 
 interface GtmSpaceSettingsProps {
   spaceId: string;
+  /**
+   * `basics` shows who to write to and the offer only, for GTM setup; brand
+   * voice and send policy keep their saved values (the defaults at first).
+   */
+  variant?: 'full' | 'basics';
+  /** Heading level of each group: 2 on the Space page, deeper when nested. */
+  groupHeadingLevel?: 'h2' | 'h4';
+  /** Called after a save succeeds. */
+  onSaved?: (saved: SpaceSettingsSaved) => void;
 }
 
 /**
  * The GTM tab of a Space: who the Space writes to, its offer, brand voice and
  * the send policy every draft in it is checked against.
  */
-export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
+export default function GtmSpaceSettings({
+  spaceId,
+  variant = 'full',
+  groupHeadingLevel = 'h2',
+  onSaved,
+}: GtmSpaceSettingsProps) {
+  const basics = variant === 'basics';
   const { t } = useTranslation();
   const space = useSpaceStore((state) => state.spaces[spaceId] ?? null);
   const readOnly =
@@ -152,6 +167,7 @@ export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
     try {
       const saved = await settings.save(fromForm(form));
       setStatus(t('layout.gtm-space-saved', { rechecked: saved.rechecked }));
+      onSaved?.(saved);
       // Save is now disabled; keep focus on the result instead of losing it.
       statusRef.current?.focus();
     } catch (caught) {
@@ -225,9 +241,25 @@ export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
       aria-label={t('layout.gtm-space-tab')}
       className="flex flex-col gap-ds-stack-section"
     >
-      <DsText role="base" className="m-0 text-ds-ink-muted-default">
-        {t('layout.gtm-space-description')}
-      </DsText>
+      {basics ? (
+        <DsText role="base" className="m-0 text-ds-ink-muted-default">
+          {t('layout.gtm-space-basics-description')}
+        </DsText>
+      ) : settings.data?.revision === 0 && !readOnly ? (
+        // Never saved: say what to do first.
+        <div className="flex flex-col gap-ds-4">
+          <DsText as="h2" role="title" weight="semibold" className="m-0">
+            {t('layout.gtm-space-empty-title')}
+          </DsText>
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-space-empty-body')}
+          </DsText>
+        </div>
+      ) : (
+        <DsText role="base" className="m-0 text-ds-ink-muted-default">
+          {t('layout.gtm-space-description')}
+        </DsText>
+      )}
 
       {readOnly ? (
         <Alert tone="information" role="note">
@@ -235,7 +267,11 @@ export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
         </Alert>
       ) : null}
 
-      <Group id={`${ids}-icp`} title={t('layout.gtm-space-icp')}>
+      <Group
+        id={`${ids}-icp`}
+        level={groupHeadingLevel}
+        title={t('layout.gtm-space-icp')}
+      >
         <Input
           title={t('layout.gtm-space-persona')}
           aria-label={t('layout.gtm-space-persona')}
@@ -266,107 +302,121 @@ export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
         />
       </Group>
 
-      <Group id={`${ids}-voice`} title={t('layout.gtm-space-brand-voice')}>
-        <Textarea
-          variant="outlined"
-          title={t('layout.gtm-space-tone')}
-          aria-label={t('layout.gtm-space-tone')}
-          value={form.tone}
-          maxLength={2000}
-          disabled={readOnly}
-          placeholder={t('layout.gtm-space-tone-placeholder')}
-          onChange={(event) => set('tone', event.target.value)}
-        />
-        <div className="flex flex-col gap-ds-4">
-          <Textarea
-            variant="outlined"
-            title={t('layout.gtm-space-example-email')}
-            aria-label={t('layout.gtm-space-example-email')}
-            aria-describedby={exampleNoteId}
-            value={form.exampleEmail}
-            maxLength={5000}
-            disabled={readOnly}
-            onChange={(event) => set('exampleEmail', event.target.value)}
-          />
-          <Note id={exampleNoteId}>
-            {t('layout.gtm-space-example-email-hint')}
-          </Note>
-        </div>
-      </Group>
+      {basics ? null : (
+        <>
+          <Group
+            id={`${ids}-voice`}
+            level={groupHeadingLevel}
+            title={t('layout.gtm-space-brand-voice')}
+          >
+            <Textarea
+              variant="outlined"
+              title={t('layout.gtm-space-tone')}
+              aria-label={t('layout.gtm-space-tone')}
+              value={form.tone}
+              maxLength={2000}
+              disabled={readOnly}
+              placeholder={t('layout.gtm-space-tone-placeholder')}
+              onChange={(event) => set('tone', event.target.value)}
+            />
+            <div className="flex flex-col gap-ds-4">
+              <Textarea
+                variant="outlined"
+                title={t('layout.gtm-space-example-email')}
+                aria-label={t('layout.gtm-space-example-email')}
+                aria-describedby={exampleNoteId}
+                value={form.exampleEmail}
+                maxLength={5000}
+                disabled={readOnly}
+                onChange={(event) => set('exampleEmail', event.target.value)}
+              />
+              <Note id={exampleNoteId}>
+                {t('layout.gtm-space-example-email-hint')}
+              </Note>
+            </div>
+          </Group>
 
-      <Group id={`${ids}-policy`} title={t('layout.gtm-space-send-policy')}>
-        <div className="flex flex-col gap-ds-4">
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={10}
-            max={500}
-            step={1}
-            title={t('layout.gtm-space-word-limit')}
-            aria-label={t('layout.gtm-space-word-limit')}
-            aria-invalid={!wordLimitValid}
-            aria-describedby={wordLimitNoteId}
-            state={wordLimitValid ? 'default' : 'error'}
-            value={form.wordLimit}
-            disabled={readOnly}
-            onChange={(event) => set('wordLimit', event.target.value)}
-          />
-          <Note id={wordLimitNoteId} error={!wordLimitValid}>
-            {wordLimitValid
-              ? t('layout.gtm-space-word-limit-hint')
-              : t('layout.gtm-space-word-limit-invalid')}
-          </Note>
-        </div>
-        <div className="flex flex-col gap-ds-4">
-          <Textarea
-            variant="outlined"
-            title={t('layout.gtm-space-banned-phrases')}
-            aria-label={t('layout.gtm-space-banned-phrases')}
-            aria-describedby={bannedNoteId}
-            value={form.bannedPhrases}
-            disabled={readOnly}
-            placeholder={t('layout.gtm-space-banned-phrases-placeholder')}
-            onChange={(event) => set('bannedPhrases', event.target.value)}
-          />
-          <Note id={bannedNoteId}>
-            {t('layout.gtm-space-banned-phrases-hint')}
-          </Note>
-        </div>
-        <div className="flex flex-col gap-ds-4">
-          <Label
-            htmlFor={handTriggerId}
-            className="font-bold text-ds-ink-default-default"
+          <Group
+            id={`${ids}-policy`}
+            level={groupHeadingLevel}
+            title={t('layout.gtm-space-send-policy')}
           >
-            {t('layout.gtm-space-human-owned-from')}
-          </Label>
-          <Select
-            value={form.humanOwnedFrom}
-            disabled={readOnly}
-            onValueChange={(value) => set('humanOwnedFrom', value as Seniority)}
-          >
-            <SelectTrigger id={handTriggerId} aria-describedby={handNoteId}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {SENIORITIES.map((level) => (
-                  <SelectItem key={level} value={level}>
-                    {t(`layout.gtm-seniority-${level}`)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Note id={handNoteId}>
-            {t('layout.gtm-space-human-owned-from-hint')}
-          </Note>
-        </div>
-        <Alert tone="information" role="note">
-          <AlertDescription>
-            {t('layout.gtm-space-policy-note')}
-          </AlertDescription>
-        </Alert>
-      </Group>
+            <div className="flex flex-col gap-ds-4">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={10}
+                max={500}
+                step={1}
+                title={t('layout.gtm-space-word-limit')}
+                aria-label={t('layout.gtm-space-word-limit')}
+                aria-invalid={!wordLimitValid}
+                aria-describedby={wordLimitNoteId}
+                state={wordLimitValid ? 'default' : 'error'}
+                value={form.wordLimit}
+                disabled={readOnly}
+                onChange={(event) => set('wordLimit', event.target.value)}
+              />
+              <Note id={wordLimitNoteId} error={!wordLimitValid}>
+                {wordLimitValid
+                  ? t('layout.gtm-space-word-limit-hint')
+                  : t('layout.gtm-space-word-limit-invalid')}
+              </Note>
+            </div>
+            <div className="flex flex-col gap-ds-4">
+              <Textarea
+                variant="outlined"
+                title={t('layout.gtm-space-banned-phrases')}
+                aria-label={t('layout.gtm-space-banned-phrases')}
+                aria-describedby={bannedNoteId}
+                value={form.bannedPhrases}
+                disabled={readOnly}
+                placeholder={t('layout.gtm-space-banned-phrases-placeholder')}
+                onChange={(event) => set('bannedPhrases', event.target.value)}
+              />
+              <Note id={bannedNoteId}>
+                {t('layout.gtm-space-banned-phrases-hint')}
+              </Note>
+            </div>
+            <div className="flex flex-col gap-ds-4">
+              <Label
+                htmlFor={handTriggerId}
+                className="font-bold text-ds-ink-default-default"
+              >
+                {t('layout.gtm-space-human-owned-from')}
+              </Label>
+              <Select
+                value={form.humanOwnedFrom}
+                disabled={readOnly}
+                onValueChange={(value) =>
+                  set('humanOwnedFrom', value as Seniority)
+                }
+              >
+                <SelectTrigger id={handTriggerId} aria-describedby={handNoteId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {SENIORITIES.map((level) => (
+                      <SelectItem key={level} value={level}>
+                        {t(`layout.gtm-seniority-${level}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <Note id={handNoteId}>
+                {t('layout.gtm-space-human-owned-from-hint')}
+              </Note>
+            </div>
+            <Alert tone="information" role="note">
+              <AlertDescription>
+                {t('layout.gtm-space-policy-note')}
+              </AlertDescription>
+            </Alert>
+          </Group>
+        </>
+      )}
 
       {saveError ? (
         <Alert tone="error" role="alert">
@@ -444,10 +494,12 @@ export default function GtmSpaceSettings({ spaceId }: GtmSpaceSettingsProps) {
 
 function Group({
   id,
+  level,
   title,
   children,
 }: {
   id: string;
+  level: 'h2' | 'h4';
   title: string;
   children: ReactNode;
 }) {
@@ -457,7 +509,7 @@ function Group({
       className="flex flex-col gap-ds-stack-related"
     >
       {/* The Space's name is the page's h1; each group is a section of it. */}
-      <DsText as="h2" id={id} role="title" weight="semibold" className="m-0">
+      <DsText as={level} id={id} role="title" weight="semibold" className="m-0">
         {title}
       </DsText>
       {children}

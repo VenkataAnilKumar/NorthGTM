@@ -12,6 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileSearch } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -29,6 +30,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GtmApiError } from '../api';
+import type { ResearchAccountForm } from '../hooks';
 import type { RunRecord } from '../types';
 import {
   BriefView,
@@ -37,6 +39,7 @@ import {
   RunStatusTag,
   useFormatTime,
 } from './Evidence';
+import ResearchAccountDialog from './ResearchAccountDialog';
 import { RunStateAnnouncer, useRunCancel } from './RunActivity';
 
 interface AccountDetailProps {
@@ -53,6 +56,10 @@ interface AccountDetailProps {
   onOpenReview: () => void;
   /** Header action for this account's Sessions, at the end of the row. */
   sessionAction?: ReactNode;
+  /** Start research; offered when the account has none yet. */
+  onResearch?: (form: ResearchAccountForm) => Promise<unknown>;
+  /** The Space's persona and offer, filled in when research starts. */
+  researchDefaults?: { persona: string; angle: string };
 }
 
 /** The latest research brief and draft for one account, with their evidence. */
@@ -66,8 +73,11 @@ export default function AccountDetail({
   onBack,
   onOpenReview,
   sessionAction,
+  onResearch,
+  researchDefaults,
 }: AccountDetailProps) {
   const { t } = useTranslation();
+  const [researchOpen, setResearchOpen] = useState(false);
   const formatTime = useFormatTime();
   const latest = runs[0];
   const result = latest?.result ?? null;
@@ -135,9 +145,18 @@ export default function AccountDetail({
             <Skeleton className="h-ds-control-md w-full" />
           </div>
         ) : error ? null : (
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-account-not-found')}
-          </DsText>
+          <HomeHubEmptyState
+            icon={FileSearch}
+            headingLevel="h3"
+            title={t('layout.gtm-account-not-found')}
+            description={t('layout.gtm-account-empty-body')}
+            actionLabel={
+              onResearch ? t('layout.gtm-research-account') : undefined
+            }
+            actionVariant="primary"
+            onAction={onResearch ? () => setResearchOpen(true) : undefined}
+            announce={false}
+          />
         )
       ) : latest.state === 'running' ? (
         <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
@@ -252,6 +271,21 @@ export default function AccountDetail({
             </div>
           </Card>
         </section>
+      ) : null}
+
+      {onResearch ? (
+        <ResearchAccountDialog
+          // Another account starts the form afresh with its own company.
+          key={domain}
+          open={researchOpen}
+          onOpenChange={setResearchOpen}
+          onSubmit={onResearch}
+          defaults={{
+            persona: researchDefaults?.persona ?? '',
+            angle: researchDefaults?.angle ?? '',
+            companyDomain: domain,
+          }}
+        />
       ) : null}
     </div>
   );

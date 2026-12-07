@@ -37,6 +37,15 @@ vi.mock('../modelSettings', async () => ({
   ...model,
 }));
 
+vi.mock('@/hooks/useConfiguredModels', () => ({
+  useConfiguredModels: () => ({
+    records: [],
+    loading: false,
+    error: false,
+    refresh: async () => undefined,
+  }),
+}));
+
 import type { Space } from '@/store/spaceStore';
 import { GtmApiError } from '../api';
 import {
@@ -46,11 +55,13 @@ import {
   useReviewItems,
 } from '../hooks';
 import { FAILING_CHECKS, sampleReviewView, sampleRun } from '../mocks/fixtures';
+import { useGtmOnboardingStore } from '../onboarding';
 import type { ReviewItemView, RunRecord, SpaceSettingsRecord } from '../types';
 import GtmHome, { HOME_LIST_LIMIT } from './GtmHome';
 import GtmWorkspace from './GtmWorkspace';
 
 beforeEach(() => {
+  useGtmOnboardingStore.setState({ status: 'new' });
   Object.values(api).forEach((mock) => mock.mockReset());
   model.resolveModelSettings.mockReset();
 });
@@ -84,6 +95,9 @@ const section = (name: RegExp | string) => screen.getByRole('region', { name });
 
 const running = (domain: string, created = '2026-12-03T08:00:00Z') =>
   sampleRun({ domain, state: 'running', result: null, created_at: created });
+
+/** A run without a company domain: Home has work but lists none of it. */
+const UNLISTED_RUN = sampleRun({ domain: '' });
 
 describe('GtmHome sections', () => {
   it('shows what needs a decision, what is researching and recent accounts', () => {
@@ -124,7 +138,7 @@ describe('GtmHome sections', () => {
   });
 
   it('uses one section heading level under the page title', () => {
-    home();
+    home({ runs: [UNLISTED_RUN] });
     const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
       'Needs review (0)',
@@ -155,7 +169,8 @@ describe('GtmHome sections', () => {
   });
 
   it('shows one line for each empty section', () => {
-    home();
+    // Some GTM work exists, but nothing any section lists.
+    home({ runs: [UNLISTED_RUN] });
     expect(
       within(section('Needs review (0)')).getByText(
         'Nothing waiting for review'
@@ -552,5 +567,130 @@ describe('GtmHome in a Space', () => {
     });
     // The Brain applies the Space's send policy; the UI never sends one.
     expect(body).not.toHaveProperty('send_policy');
+  });
+});
+
+describe('GtmHome empty state', () => {
+  it('shows one empty state for a brand-new Home', async () => {
+    const user = userEvent.setup();
+    const onSetUp = vi.fn();
+    const { props } = home({ onSetUp });
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Research your first account',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Research account' }));
+    expect(props.onStartResearch).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Set up this Space' }));
+    expect(onSetUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not a first run while runs in No Space exist', () => {
+    home({ hasOtherWork: true });
+    expect(
+      screen.queryByRole('heading', { name: 'Research your first account' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the sections while either list is loading or failed', () => {
+    const { unmount } = home({ runsLoading: true });
+    expect(
+      screen.queryByRole('heading', { name: 'Research your first account' })
+    ).not.toBeInTheDocument();
+    unmount();
+    home({ pendingReviewError: new GtmApiError('request', 'offline') });
+    expect(
+      screen.queryByRole('heading', { name: 'Research your first account' })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('GTM setup on Home', () => {
+  beforeEach(() => {
+    api.listReviewItems.mockResolvedValue([]);
+  });
+
+  it('shows the setup steps to a new user with no GTM work', async () => {
+    api.listRuns.mockResolvedValue([]);
+    render(<LiveHome />);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Set up GTM' })
+    ).toBeInTheDocument();
+    expect(useGtmOnboardingStore.getState().status).toBe('active');
+    // The steps carry Research account; the header does not repeat it.
+    expect(
+      screen.getAllByRole('button', { name: 'Research account' })
+    ).toHaveLength(1);
+  });
+
+  it('never shows the steps to a user who already has GTM work', async () => {
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    render(<LiveHome />);
+    await screen.findByRole('region', { name: 'Recent accounts' });
+    expect(useGtmOnboardingStore.getState().status).toBe('done');
+    expect(
+      screen.queryByRole('heading', { name: 'Set up GTM' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('counts GTM work in other Spaces as an experienced user', async () => {
+    const space = { id: 'space_b', name: 'Fresh' } as Space;
+    // The Space's own list is empty; another Space has a run.
+    api.listRuns.mockImplementation(async (limit: number) =>
+      limit === 1 ? [sampleRun()] : []
+    );
+    render(<LiveHome space={space} />);
+    await waitFor(() =>
+      expect(useGtmOnboardingStore.getState().status).toBe('done')
+    );
+    expect(
+      screen.queryByRole('heading', { name: 'Set up GTM' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('skips to the empty Home and resumes from it', async () => {
+    const user = userEvent.setup();
+    api.listRuns.mockResolvedValue([]);
+    render(<LiveHome />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Skip for now' })
+    );
+    expect(useGtmOnboardingStore.getState().status).toBe('skipped');
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Research your first account',
+        level: 2,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Home' })
+    ).toHaveFocus();
+    expect(
+      screen.getAllByRole('button', { name: 'Research account' })
+    ).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Set up this Space' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Set up GTM' })
+    ).toBeInTheDocument();
+    expect(useGtmOnboardingStore.getState().status).toBe('active');
+  });
+
+  it('keeps a skipped setup skipped on the next visit', async () => {
+    useGtmOnboardingStore.setState({ status: 'skipped' });
+    api.listRuns.mockResolvedValue([]);
+    render(<LiveHome />);
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Research your first account',
+        level: 2,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Set up GTM' })
+    ).not.toBeInTheDocument();
   });
 });
