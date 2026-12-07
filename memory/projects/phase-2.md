@@ -4,12 +4,12 @@
 **Spec:** [UI build plan](../../docs/05-design/ui-build-plan.md);
 [roadmap](../../docs/07-implementation/roadmap.md#phase-2-gtm-first-ui-first-release).
 
-| Part | Scope                                                                                     | Status        |
-| ---- | ----------------------------------------------------------------------------------------- | ------------- |
-| 1    | Home; app opens on Home; pending Review count in the sidebar                              | In progress   |
-| 2    | Space GTM settings; runs, accounts and review scoped to a Space; No Space group; ADR 0002 | In progress   |
-| 3    | Account Sessions; Researcher and Writer presets                                           | In progress   |
-| 4    | GTM onboarding and empty states                                                           | After 1 and 2 |
+| Part | Scope                                                                                     | Status           |
+| ---- | ----------------------------------------------------------------------------------------- | ---------------- |
+| 1    | Home; app opens on Home; pending Review count in the sidebar                              | Built 2026-12-07 |
+| 2    | Space GTM settings; runs, accounts and review scoped to a Space; No Space group; ADR 0002 | In progress      |
+| 3    | Account Sessions; Researcher and Writer presets                                           | In progress      |
+| 4    | GTM onboarding and empty states                                                           | After 1 and 2    |
 
 ## Exit criteria
 
