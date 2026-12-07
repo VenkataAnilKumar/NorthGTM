@@ -1,6 +1,6 @@
 # Phase 2: GTM-first UI (first release)
 
-**Status:** In progress since 2026-12-07.
+**Status:** All four parts built 2026-12-07; exit criteria not yet verified on a real machine.
 **Spec:** [UI build plan](../../docs/05-design/ui-build-plan.md);
 [roadmap](../../docs/07-implementation/roadmap.md#phase-2-gtm-first-ui-first-release).
 
@@ -9,7 +9,7 @@
 | 1    | Home; app opens on Home; pending Review count in the sidebar                              | Built 2026-12-07 |
 | 2    | Space GTM settings; runs, accounts and review scoped to a Space; No Space group; ADR 0002 | Built 2026-12-07 |
 | 3    | Account Sessions; Researcher and Writer presets                                           | Built 2026-12-07 |
-| 4    | GTM onboarding and empty states                                                           | In progress      |
+| 4    | GTM onboarding and empty states                                                           | Built 2026-12-07 |
 
 ## Exit criteria
 
@@ -34,7 +34,19 @@
   (ids `researcher`, `writer`); the Researcher has Search only.
 - Space settings: [ADR 0002](../../docs/architecture/0002-space-gtm-settings.md).
 
+## Part 4 notes
+
+- Setup lives on GTM Home (3 steps: model, Space basics, first research), not
+  in the install-time onboarding, which runs before the Brain is ready.
+- Only the status (`new`, `active`, `skipped`, `done`) is stored, in
+  localStorage `northgtm.gtm.onboarding`; progress is read from real state.
+
 ## Open
+
+- Verify the exit criteria on the owner's machine: Ollama to a draft in Review
+  in under 15 minutes; light, dark, 200% zoom and keyboard.
+- Drafts to C-level contacts can never be approved (nothing above C-level in
+  **Write by hand from**). Owner's call: keep, or add an "off" setting.
 
 - Should the app rail's Home open GTM Home? Today it opens Sessions. Owner's
   call.

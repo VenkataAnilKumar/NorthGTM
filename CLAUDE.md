@@ -79,6 +79,6 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 
 ## Current work
 
-Phase 2, the GTM-first UI (first release). Parts 1 to 3 are built; Part 4
-(onboarding) is in progress. Decisions 1, 2, 3 and 11 are made.
+Phase 2, the GTM-first UI (first release). All four parts are built; the exit
+criteria still need a run on a real machine with a local model. Decisions 1, 2, 3 and 11 are made.
 Status and open items: [memory/projects/phase-2.md](memory/projects/phase-2.md).
