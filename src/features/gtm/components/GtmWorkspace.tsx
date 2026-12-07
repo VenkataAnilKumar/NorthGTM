@@ -16,40 +16,64 @@ import ContentHeader, {
   CONTENT_HEADER_TITLE_CLASS,
   useFocusContentHeading,
 } from '@/components/Layout/ContentHeader';
+import { Button } from '@/components/ui/button';
+import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
-import { useGtmRuns, useReviewItems } from '../hooks';
+import {
+  useReviewItems,
+  type GtmRunsState,
+  type ReviewItemsState,
+} from '../hooks';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
 import AccountsView from './AccountsView';
+import GtmHome from './GtmHome';
 import type { GtmView } from './GtmSidebar';
+import ResearchAccountDialog from './ResearchAccountDialog';
 import ReviewView from './ReviewView';
 
 interface GtmWorkspaceProps {
   view: GtmView;
   /** Domain of the account page being shown, when one is open. */
   account: string | null;
+  /** Runs, shared with the rest of the GTM page. */
+  runs: GtmRunsState;
+  /** The pending Review queue, shared with the sidebar count. */
+  pendingReview: ReviewItemsState;
   onOpenAccount: (domain: string | null) => void;
   onOpenReview: () => void;
 }
+
+const TITLE_KEYS: Record<GtmView, string> = {
+  home: 'layout.gtm-home',
+  accounts: 'layout.gtm-accounts',
+  review: 'layout.gtm-review',
+};
 
 /** The GTM content pane: header plus the active view. */
 export default function GtmWorkspace({
   view,
   account,
+  runs,
+  pendingReview,
   onOpenAccount,
   onOpenReview,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
-  const runs = useGtmRuns();
-  const review = useReviewItems(status, view === 'review');
-  const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
-  const title = t(
-    view === 'review' ? 'layout.gtm-review' : 'layout.gtm-accounts'
+  const [researchOpen, setResearchOpen] = useState(false);
+  // Pending items come from the shared queue; the other filters load here.
+  const decided = useReviewItems(
+    status,
+    view === 'review' && status !== 'pending'
   );
+  const review = status === 'pending' ? pendingReview : decided;
+  const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
+  const title = t(TITLE_KEYS[view]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -65,8 +89,43 @@ export default function GtmWorkspace({
             {title}
           </h1>
         }
+        actions={
+          view === 'home' ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setResearchOpen(true)}
+            >
+              <DsIcon icon={Plus} aria-hidden />
+              {t('layout.gtm-research-account')}
+            </Button>
+          ) : undefined
+        }
       />
-      {view === 'review' ? (
+      {view === 'home' ? (
+        <>
+          <GtmHome
+            runs={runs.data}
+            runsLoading={runs.loading}
+            runsError={runs.error}
+            onRetryRuns={() => void runs.refresh()}
+            pendingReview={pendingReview.data}
+            pendingReviewLoading={pendingReview.loading}
+            pendingReviewError={pendingReview.error}
+            onRetryPendingReview={() => void pendingReview.refresh()}
+            onStartResearch={() => setResearchOpen(true)}
+            onOpenReview={onOpenReview}
+            onOpenAccounts={() => onOpenAccount(null)}
+            onOpenAccount={onOpenAccount}
+          />
+          <ResearchAccountDialog
+            open={researchOpen}
+            onOpenChange={setResearchOpen}
+            onSubmit={runs.research}
+          />
+        </>
+      ) : view === 'review' ? (
         <ReviewView
           status={status}
           onStatusChange={setStatus}

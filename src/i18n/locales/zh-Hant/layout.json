@@ -1787,5 +1787,21 @@
   "gtm-decided-approved": "{{name}} 已核准 · {{time}}",
   "gtm-decided-rejected": "{{name}} 已拒絕 · {{time}}",
   "gtm-decided-reason": "原因：{{reason}}",
-  "gtm-decision-failed": "無法記錄該決定：{{message}}"
+  "gtm-decision-failed": "無法記錄該決定：{{message}}",
+  "gtm-home": "首頁",
+  "gtm-home-needs-review": "待審核",
+  "gtm-home-researching": "調查中",
+  "gtm-home-recent-accounts": "最近的帳戶",
+  "gtm-home-section-count": "{{title}}（{{number}}）",
+  "gtm-home-open-review": "開啟審核",
+  "gtm-home-nothing-researching": "沒有進行中的調查",
+  "gtm-home-research-loading": "正在載入調查",
+  "gtm-home-research-error": "無法載入調查：{{message}}",
+  "gtm-home-checks-failed_other": "{{count}} 項檢查未通過",
+  "gtm-home-ready-to-approve": "可以核准",
+  "gtm-home-started": "開始於 {{time}}",
+  "gtm-home-account-counts": "論斷：{{claims}} · 未知項：{{unknowns}}",
+  "gtm-home-start-playbook": "從 Playbook 開始",
+  "gtm-playbook-account-outreach": "帳戶調查與觸達",
+  "gtm-review-pending-count_other": "{{count}} 份草稿待審核"
 }

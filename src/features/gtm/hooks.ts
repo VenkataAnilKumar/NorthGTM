@@ -191,8 +191,8 @@ export interface ResearchAccountForm {
  * Review items for one status, with final approve / reject decisions.
  *
  * Nothing is fetched while `enabled` is false. While enabled the queue is
- * refreshed on activation and then polled, so drafts from runs that finished
- * on another view show up.
+ * refreshed on activation and then polled while the window is visible, so
+ * drafts from runs that finished on another view show up.
  */
 export function useReviewItems(status: ReviewStatus, enabled = true) {
   const [state, setState] = useState<Loadable<ReviewItemView[]>>({
@@ -202,10 +202,13 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
   });
   const alive = useRef(true);
   const latest = useRef(0);
+  // Requests still open; polls wait for them instead of piling up.
+  const inFlight = useRef(0);
 
   const refresh = useCallback(async () => {
     const request = ++latest.current;
     const current = () => alive.current && request === latest.current;
+    inFlight.current += 1;
     try {
       const data = await listReviewItems(status);
       if (current()) setState({ data, loading: false, error: null });
@@ -217,6 +220,8 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
           error: asApiError(error),
         }));
       }
+    } finally {
+      inFlight.current -= 1;
     }
   }, [status]);
 
@@ -230,10 +235,21 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
     // A new filter must never show the previous filter's cards.
     setState({ data: [], loading: true, error: null });
     void refresh();
-    const timer = setInterval(() => void refresh(), REVIEW_POLL_INTERVAL_MS);
+    // Like runs, the queue is not polled while the window is hidden or a
+    // request is still open, and catches up when the window is shown or
+    // focused again.
+    const poll = () => {
+      if (inFlight.current > 0 || !pageVisible()) return;
+      void refresh();
+    };
+    const timer = setInterval(poll, REVIEW_POLL_INTERVAL_MS);
+    window.addEventListener('focus', poll);
+    document.addEventListener('visibilitychange', poll);
     return () => {
       alive.current = false;
       clearInterval(timer);
+      window.removeEventListener('focus', poll);
+      document.removeEventListener('visibilitychange', poll);
     };
   }, [refresh, enabled]);
 
@@ -257,3 +273,6 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
 
   return { ...state, refresh, approve, reject };
 }
+
+export type GtmRunsState = ReturnType<typeof useGtmRuns>;
+export type ReviewItemsState = ReturnType<typeof useReviewItems>;

@@ -1787,5 +1787,21 @@
   "gtm-decided-approved": "{{name}} が承認 · {{time}}",
   "gtm-decided-rejected": "{{name}} が却下 · {{time}}",
   "gtm-decided-reason": "理由: {{reason}}",
-  "gtm-decision-failed": "判断を記録できませんでした: {{message}}"
+  "gtm-decision-failed": "判断を記録できませんでした: {{message}}",
+  "gtm-home": "ホーム",
+  "gtm-home-needs-review": "レビュー待ち",
+  "gtm-home-researching": "調査中",
+  "gtm-home-recent-accounts": "最近のアカウント",
+  "gtm-home-section-count": "{{title}}（{{number}}）",
+  "gtm-home-open-review": "レビューを開く",
+  "gtm-home-nothing-researching": "実行中の調査はありません",
+  "gtm-home-research-loading": "調査を読み込み中",
+  "gtm-home-research-error": "調査を読み込めませんでした: {{message}}",
+  "gtm-home-checks-failed_other": "{{count}} 件のチェックが不合格",
+  "gtm-home-ready-to-approve": "承認できます",
+  "gtm-home-started": "開始 {{time}}",
+  "gtm-home-account-counts": "主張: {{claims}} · 不明点: {{unknowns}}",
+  "gtm-home-start-playbook": "プレイブックから始める",
+  "gtm-playbook-account-outreach": "アカウント調査とアウトリーチ",
+  "gtm-review-pending-count_other": "{{count}} 件の下書きがレビュー待ち"
 }

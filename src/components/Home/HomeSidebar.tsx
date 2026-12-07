@@ -798,7 +798,7 @@ function HomeSidebar() {
                 <NavTab
                   active={false}
                   onClick={() =>
-                    navigate('/gtm?view=accounts', {
+                    navigate('/gtm?view=home', {
                       // Same as Settings: remember where GTM was opened from,
                       // keeping Home's own origin when already in the shell.
                       state: isSettingsRoutePath(location.pathname)

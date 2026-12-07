@@ -21,6 +21,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { warnAuthClearedForEnvironment } from '@/lib/authEnvironment';
 import { SESSION_WINDOW_ROUTE } from '@/lib/sessionWindows';
+import FreshStartLanding, { freshStartTarget } from './FreshStartLanding';
 import {
   LegacyRouteRedirect,
   LegacySettingRedirect,
@@ -160,7 +161,10 @@ const ProtectedRoute = () => {
     return <Outlet />;
   }
 
-  const redirect = `${location.pathname}${location.search}`;
+  // A fresh start signs in and then opens on Home, as it would signed in.
+  const redirect =
+    freshStartTarget(location, isDesktop()) ??
+    `${location.pathname}${location.search}`;
   return (
     <Navigate to={`/login?redirect=${encodeURIComponent(redirect)}`} replace />
   );
@@ -198,33 +202,38 @@ const AppRoutes = () => {
       <Route element={<ProtectedRoute />}>
         {/* A Session in its own window: no app shell, sidebar or top bar. */}
         <Route path={SESSION_WINDOW_ROUTE} element={<SessionWindow />} />
-        <Route element={<Layout />}>
-          <Route
-            element={<WorkspaceSettingsRouteLayout workspace={<Workspace />} />}
-          >
-            <Route index element={null} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/gtm" element={<Gtm />} />
+        {/* A fresh start opens on Home; Sessions stay one click away. */}
+        <Route element={<FreshStartLanding />}>
+          <Route element={<Layout />}>
+            <Route
+              element={
+                <WorkspaceSettingsRouteLayout workspace={<Workspace />} />
+              }
+            >
+              <Route index element={null} />
+              <Route path="/home" element={<Home />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/gtm" element={<Gtm />} />
+            </Route>
+            <Route
+              path="/history"
+              element={<LegacyRouteRedirect kind="history" />}
+            />
+            <Route
+              path="/workspace-configuration"
+              element={<LegacyRouteRedirect kind="workspace-configuration" />}
+            />
+            <Route
+              path="/workspace-bundles/install"
+              element={<LegacyRouteRedirect kind="workspace-bundle-install" />}
+            />
+            <Route
+              path="/agent-plugins/import"
+              element={<LegacyRouteRedirect kind="agent-plugin-import" />}
+            />
+            <Route path="/setting" element={<LegacySettingRedirect />} />
+            <Route path="/setting/*" element={<LegacySettingRedirect />} />
           </Route>
-          <Route
-            path="/history"
-            element={<LegacyRouteRedirect kind="history" />}
-          />
-          <Route
-            path="/workspace-configuration"
-            element={<LegacyRouteRedirect kind="workspace-configuration" />}
-          />
-          <Route
-            path="/workspace-bundles/install"
-            element={<LegacyRouteRedirect kind="workspace-bundle-install" />}
-          />
-          <Route
-            path="/agent-plugins/import"
-            element={<LegacyRouteRedirect kind="agent-plugin-import" />}
-          />
-          <Route path="/setting" element={<LegacySettingRedirect />} />
-          <Route path="/setting/*" element={<LegacySettingRedirect />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />
