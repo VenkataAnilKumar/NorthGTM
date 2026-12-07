@@ -33,21 +33,21 @@ owner something already decided.
 
 ## Terms
 
-| Term                  | Meaning                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| **Brain**             | Local Python agent runtime in `backend/`                                                |
-| **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                      |
-| **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy)                    |
-| **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                           |
-| **Playbook**          | YAML in `content/playbooks/`; one ships: `account-outreach` (v2)                        |
-| **Run**               | One playbook execution; states running, completed, failed, cancelled                    |
-| **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                       |
-| **Supported**         | Claim cites a page the agent opened (not proof the page says it)                        |
-| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length |
-| **Review**            | Approve or reject a draft; failing checks block Approve                                 |
-| **Offer**             | Run input; backend name `angle`                                                         |
-| **Researcher/Writer** | Agent roles; backend agent ids `scout`/`outreach`                                       |
-| **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                            |
+| Term                  | Meaning                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| **Brain**             | Local Python agent runtime in `backend/`                                                 |
+| **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                       |
+| **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy) and scopes GTM work |
+| **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                            |
+| **Playbook**          | YAML in `content/playbooks/`; one ships: `account-outreach` (v2)                         |
+| **Run**               | One playbook execution; states running, completed, failed, cancelled                     |
+| **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                        |
+| **Supported**         | Claim cites a page the agent opened (not proof the page says it)                         |
+| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length  |
+| **Review**            | Approve or reject a draft; failing checks block Approve                                  |
+| **Offer**             | Run input; backend name `angle`                                                          |
+| **Researcher/Writer** | Agent roles; playbook agents `scout`/`outreach`, Session presets `researcher`/`writer`   |
+| **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                             |
 
 Full glossary: [memory/glossary.md](memory/glossary.md) and
 [docs/04-specs/glossary.md](docs/04-specs/glossary.md).
@@ -79,5 +79,6 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 
 ## Current work
 
-Phase 2, the GTM-first UI (first release). Decisions 1, 2, 3 and 11 are made.
+Phase 2, the GTM-first UI (first release). Parts 1 to 3 are built; Part 4
+(onboarding) is in progress. Decisions 1, 2, 3 and 11 are made.
 Status and open items: [memory/projects/phase-2.md](memory/projects/phase-2.md).

@@ -5,29 +5,31 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 
 ## Product terms
 
-| Term                      | Meaning                                                                                       | Backend name         |
-| ------------------------- | --------------------------------------------------------------------------------------------- | -------------------- |
-| Space                     | Workspace; owns GTM settings and, from Phase 2, runs and review items                         | `space_id`           |
-| No Space                  | Group for GTM items created before Spaces scoped GTM data (decision 2)                        | `space_id` null      |
-| Session                   | Open-ended agent workspace                                                                    | Project              |
-| Account                   | A company researched by GTM runs, keyed by domain                                             | `account_id`         |
-| Playbook                  | YAML steps run by the GTM runner                                                              | `content/playbooks`  |
-| Run                       | One playbook execution                                                                        | playbook run         |
-| Research brief            | Researcher output: claims, sources, unknowns                                                  | `research_brief`     |
-| Claim                     | One fact in a brief; cites sources                                                            | claim                |
-| Source                    | A web page the agent opened (`web`); other kinds are dropped as unknowns                      | source               |
-| Unknown                   | Something the agent looked for and couldn't establish                                         | unknown              |
-| Supported                 | Claim cites an opened page                                                                    |                      |
-| Draft                     | Writer output: email using only cited claims                                                  | `draft`              |
-| Draft checks              | Five checks that gate Approve                                                                 | `gtm-check-*` labels |
-| Send policy               | Banned phrases, max words, human-owned seniority threshold                                    | `SendPolicy`         |
-| Review                    | Approve or reject a draft with a typed reviewer name                                          | review item          |
-| Offer                     | What you're offering; shapes the draft                                                        | `angle`              |
-| Persona / Who to write to | Target role for the draft                                                                     | `persona`            |
-| Researcher                | Research agent role                                                                           | `scout`              |
-| Writer                    | Draft agent role                                                                              | `outreach`           |
-| Analyst                   | Planned role, Phase 8 only                                                                    |                      |
-| Approval mode             | Space setting gating Session tool calls: Read only, Ask me first, Approve for me, Full access | permission policy    |
+| Term                      | Meaning                                                                                       | Backend name                 |
+| ------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
+| Space                     | Workspace; owns GTM settings and, from Phase 2, runs and review items                         | `space_id`                   |
+| No Space                  | Group for GTM items created before Spaces scoped GTM data (decision 2)                        | `space_id` null              |
+| Session                   | Open-ended agent workspace                                                                    | Project                      |
+| Account                   | A company researched by GTM runs, keyed by domain                                             | `account_id`                 |
+| Playbook                  | YAML steps run by the GTM runner                                                              | `content/playbooks`          |
+| Run                       | One playbook execution                                                                        | playbook run                 |
+| Research brief            | Researcher output: claims, sources, unknowns                                                  | `research_brief`             |
+| Claim                     | One fact in a brief; cites sources                                                            | claim                        |
+| Source                    | A web page the agent opened (`web`); other kinds are dropped as unknowns                      | source                       |
+| Unknown                   | Something the agent looked for and couldn't establish                                         | unknown                      |
+| Supported                 | Claim cites an opened page                                                                    |                              |
+| Draft                     | Writer output: email using only cited claims                                                  | `draft`                      |
+| Draft checks              | Five checks that gate Approve                                                                 | `gtm-check-*` labels         |
+| Send policy               | Banned phrases, max words, human-owned seniority threshold                                    | `SendPolicy`                 |
+| Review                    | Approve or reject a draft with a typed reviewer name                                          | review item                  |
+| Offer                     | What you're offering; shapes the draft                                                        | `angle`                      |
+| Persona / Who to write to | Target role for the draft                                                                     | `persona`                    |
+| Researcher                | Research agent role (playbook) and Session preset                                             | `scout`; preset `researcher` |
+| Writer                    | Draft agent role (playbook) and Session preset                                                | `outreach`; preset `writer`  |
+| Home                      | GTM start page: Needs review, Researching, Recent accounts, playbooks                         | `/gtm?view=home`             |
+| Account Session           | Session started from an account page, seeded with its cited claims                            | `session_links`              |
+| Analyst                   | Planned role, Phase 8 only                                                                    |                              |
+| Approval mode             | Space setting gating Session tool calls: Read only, Ask me first, Approve for me, Full access | permission policy            |
 
 ## Code and infrastructure
 
