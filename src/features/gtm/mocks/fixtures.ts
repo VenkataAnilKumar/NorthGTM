@@ -69,6 +69,7 @@ export function sampleRun(
   return {
     id: `run-${domain}`,
     playbook_id: 'account-outreach',
+    space_id: null,
     state: 'completed',
     request: {
       playbook_id: 'account-outreach',
@@ -81,7 +82,11 @@ export function sampleRun(
         seniority: 'director',
         email: null,
       },
-      send_policy: {},
+      send_policy: {
+        max_words: 90,
+        banned_phrases: [],
+        human_owned_from: 'vp',
+      },
       model: {
         model_platform: 'openai',
         model_type: 'gpt-test',
@@ -133,6 +138,7 @@ export function sampleReviewView(
   const result = run.result!;
   return {
     run_id: run.id,
+    space_id: run.space_id,
     item: { ...result.review_item!, checks, ...overrides },
     draft: result.draft,
     brief: result.brief,

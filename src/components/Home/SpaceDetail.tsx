@@ -294,15 +294,24 @@ interface SpaceDetailProps {
    * which already has both, so it has no header and keeps the compact summary.
    */
   presentation?: 'home' | 'space-view';
+  /**
+   * The GTM tab's content. The page that shows this Space provides it (GTM
+   * is a feature above this layer); without it the GTM tab is hidden.
+   */
+  renderGtmTab?: (spaceId: string) => ReactNode;
 }
 
 export default function SpaceDetail({
   spaceId,
-  activeTab,
+  activeTab: requestedTab,
   onTabChange,
   onBack,
   presentation = 'home',
+  renderGtmTab,
 }: SpaceDetailProps) {
+  // A link to the GTM tab where it is not offered shows Sessions instead.
+  const activeTab: SpaceDetailTab =
+    requestedTab === 'gtm' && !renderGtmTab ? 'projects' : requestedTab;
   const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
   const data = useSpaceDetailData(spaceId);
@@ -453,6 +462,8 @@ export default function SpaceDetail({
             showScopeSelector={false}
           />
         );
+      case 'gtm':
+        return renderGtmTab ? renderGtmTab(spaceId) : null;
       case 'workspace-profile':
         return (
           <WorkspaceConfigurationEditor
@@ -614,6 +625,7 @@ export default function SpaceDetail({
                 activeTab={activeTab}
                 onChange={onTabChange}
                 className="min-w-0"
+                showGtmTab={Boolean(renderGtmTab)}
               />
             </div>
           </div>

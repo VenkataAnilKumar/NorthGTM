@@ -21,6 +21,7 @@ import {
   gtmErrorMessage,
   listReviewItems,
   listRuns,
+  moveRunsToSpace,
   rejectReviewItem,
   startRun,
 } from './api';
@@ -54,13 +55,29 @@ function asApiError(error: unknown): GtmApiError {
 const pageVisible = () =>
   typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
+const RUN_LIST_LIMIT = 200;
+
+function newestFirst(...lists: RunRecord[][]): RunRecord[] {
+  return lists
+    .flat()
+    .sort(
+      (a, b) =>
+        b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)
+    );
+}
+
 /**
  * Runs from the Brain, polled while mounted: every few seconds while a run is
  * working, more slowly otherwise. Polling pauses while the window is hidden
  * and catches up when the window is shown or focused again. A poll never
  * starts while the previous request is still open.
+ *
+ * With a `spaceId`, the list holds that Space's newest 200 runs and the
+ * newest 200 in No Space (`space_id` null); new research starts in the
+ * Space. Without one, the newest 200 runs of any Space are listed and new
+ * research starts in No Space.
  */
-export function useGtmRuns() {
+export function useGtmRuns(spaceId: string | null = null) {
   const [state, setState] = useState<Loadable<RunRecord[]>>({
     data: [],
     loading: true,
@@ -78,7 +95,16 @@ export function useGtmRuns() {
     const current = () => alive.current && request === latest.current;
     inFlight.current += 1;
     try {
-      const data = await listRuns();
+      // The Space's runs and the No Space runs each get their own limit, so
+      // many older No Space runs can't push the Space's accounts off the list.
+      const data = spaceId
+        ? newestFirst(
+            ...(await Promise.all([
+              listRuns(RUN_LIST_LIMIT, { spaceId, includeNoSpace: false }),
+              listRuns(RUN_LIST_LIMIT, { spaceId: null, noSpaceOnly: true }),
+            ]))
+          )
+        : await listRuns(RUN_LIST_LIMIT);
       if (current()) setState({ data, loading: false, error: null });
     } catch (error) {
       if (current()) {
@@ -91,7 +117,7 @@ export function useGtmRuns() {
     } finally {
       inFlight.current -= 1;
     }
-  }, []);
+  }, [spaceId]);
 
   const poll = useCallback(() => {
     if (!alive.current || inFlight.current > 0 || !pageVisible()) return;
@@ -100,6 +126,8 @@ export function useGtmRuns() {
 
   useEffect(() => {
     alive.current = true;
+    // Another Space must never show the previous Space's accounts.
+    setState({ data: [], loading: true, error: null });
     void refresh();
     return () => {
       alive.current = false;
@@ -143,13 +171,26 @@ export function useGtmRuns() {
           seniority: form.seniority,
           email: form.contactEmail.trim() || null,
         },
-        send_policy: {},
+        // The Brain applies the Space's send policy, brand voice and ideal
+        // customer profile; a run in No Space uses the default policy.
+        ...(spaceId ? { space_id: spaceId } : {}),
         model,
       });
       await refresh();
       return record;
     },
-    [refresh]
+    [refresh, spaceId]
+  );
+
+  /** Move runs in No Space, with their review items, into this Space. */
+  const moveToSpace = useCallback(
+    async (runIds: string[]) => {
+      if (!spaceId) throw new Error('No Space to move into');
+      const result = await moveRunsToSpace(spaceId, runIds);
+      await refresh();
+      return result;
+    },
+    [refresh, spaceId]
   );
 
   /**
@@ -174,7 +215,7 @@ export function useGtmRuns() {
     [refresh]
   );
 
-  return { ...state, refresh, research, cancel };
+  return { ...state, refresh, research, cancel, moveToSpace };
 }
 
 export interface ResearchAccountForm {
@@ -192,9 +233,15 @@ export interface ResearchAccountForm {
  *
  * Nothing is fetched while `enabled` is false. While enabled the queue is
  * refreshed on activation and then polled while the window is visible, so
- * drafts from runs that finished on another view show up.
+ * drafts from runs that finished on another view show up. With a `spaceId`,
+ * only that Space's items are listed; items in No Space are moved in from
+ * the No Space group first.
  */
-export function useReviewItems(status: ReviewStatus, enabled = true) {
+export function useReviewItems(
+  status: ReviewStatus,
+  enabled = true,
+  spaceId: string | null = null
+) {
   const [state, setState] = useState<Loadable<ReviewItemView[]>>({
     data: [],
     loading: true,
@@ -210,7 +257,10 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
     const current = () => alive.current && request === latest.current;
     inFlight.current += 1;
     try {
-      const data = await listReviewItems(status);
+      const data = await listReviewItems(status, {
+        spaceId,
+        includeNoSpace: false,
+      });
       if (current()) setState({ data, loading: false, error: null });
     } catch (error) {
       if (current()) {
@@ -223,7 +273,7 @@ export function useReviewItems(status: ReviewStatus, enabled = true) {
     } finally {
       inFlight.current -= 1;
     }
-  }, [status]);
+  }, [status, spaceId]);
 
   useEffect(() => {
     alive.current = true;

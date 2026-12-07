@@ -11,24 +11,40 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""SQLite persistence for GTM playbook runs and review items.
+"""SQLite persistence for GTM playbook runs, review items and Space settings.
 
 One file, separate from the RunJournal. Review decisions are made inside a
 single immediate transaction, so two reviewers cannot both decide an item,
 and a decision is final (the libs ``approve``/``reject`` reject re-decisions).
+
+Runs and their review items carry an optional ``space_id``. Rows stored
+before Spaces scoped GTM data have none (the "No Space" group) until they are
+moved into a Space. A pending item's checks always follow the send policy of
+its Space: they are checked again when the run finishes, when the Space's
+settings are saved and when the run is moved into a Space.
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
 
-from northgtm_gtm import PlaybookRun, ReviewItem, ReviewStatus
-from pydantic import BaseModel, Field
+from northgtm_gtm import (
+    Contact,
+    PlaybookRun,
+    ReviewItem,
+    ReviewStatus,
+    SendPolicy,
+    SpaceSettings,
+    recheck_draft,
+)
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS playbook_runs (
@@ -50,7 +66,26 @@ CREATE TABLE IF NOT EXISTS review_items (
     decided_at TEXT
 );
 CREATE INDEX IF NOT EXISTS review_items_status ON review_items(status);
+CREATE TABLE IF NOT EXISTS space_settings (
+    space_id TEXT PRIMARY KEY,
+    settings_json TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
+
+# Added after the first release: existing files gain the columns (as NULL,
+# "No Space") the first time a Brain with this code opens them.
+SPACE_COLUMNS = ("playbook_runs", "review_items")
+SPACE_INDEXES = """
+CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
+CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
+"""
+
+# Space ids are made by the app (``space_<id>``); the Brain does not know
+# which Spaces exist, so it only checks the id is a plain token.
+SPACE_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$"
+SpaceId = Annotated[str, StringConstraints(pattern=SPACE_ID_PATTERN)]
 
 
 class RunState(StrEnum):
@@ -68,6 +103,10 @@ class RunRecord(BaseModel):
 
     id: str
     playbook_id: str
+    space_id: str | None = Field(
+        default=None,
+        description="The Space the run belongs to; null for No Space.",
+    )
     state: RunState
     request: dict
     result: PlaybookRun | None = None
@@ -84,6 +123,7 @@ class RunRecord(BaseModel):
 
 class ReviewItemRecord(BaseModel):
     run_id: str
+    space_id: str | None = None
     item: ReviewItem
     created_at: datetime
 
@@ -104,6 +144,35 @@ class TooManyRunsError(RuntimeError):
     """The concurrent-run limit is reached; nothing was stored."""
 
 
+class RunInOtherSpaceError(ValueError):
+    """A run to move already belongs to another Space; nothing was moved."""
+
+
+class SpaceSettingsRecord(SpaceSettings):
+    """A Space's saved settings, or the defaults when nothing is saved."""
+
+    space_id: str
+    revision: int = Field(
+        default=0,
+        description="Increases on every save; 0 when nothing is saved.",
+    )
+    updated_at: datetime | None = None
+
+
+def _space_filter(
+    column: str, space_id: str | None, include_no_space: bool
+) -> tuple[str, list[object]]:
+    """SQL (with a leading ``AND``) for one Space, No Space, or both.
+    Neither means every row, as before Spaces scoped GTM data."""
+    if space_id is not None and include_no_space:
+        return f" AND ({column}=? OR {column} IS NULL)", [space_id]
+    if space_id is not None:
+        return f" AND {column}=?", [space_id]
+    if include_no_space:
+        return f" AND {column} IS NULL", []
+    return "", []
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -114,6 +183,24 @@ class GtmStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.executescript(SCHEMA)
+            self._add_space_columns(db)
+            db.executescript(SPACE_INDEXES)
+
+    @staticmethod
+    def _add_space_columns(db: sqlite3.Connection) -> None:
+        for table in SPACE_COLUMNS:
+            columns = {
+                row["name"]
+                for row in db.execute(f"PRAGMA table_info({table})")
+            }
+            if "space_id" in columns:
+                continue
+            try:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN space_id TEXT")
+            except sqlite3.OperationalError as error:
+                # Another process opened the same file and added it first.
+                if "duplicate column" not in str(error):
+                    raise
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -134,13 +221,12 @@ class GtmStore:
         request: dict,
         *,
         max_running: int | None = None,
+        space_id: str | None = None,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
         both slip under the limit; at the limit TooManyRunsError is raised
         and nothing is stored."""
-        import json
-
         now = _now().isoformat()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -153,9 +239,9 @@ class GtmStore:
                     db.execute("ROLLBACK")
                     raise TooManyRunsError(running)
             db.execute(
-                "INSERT INTO playbook_runs"
-                "(id, playbook_id, state, request_json, created_at, updated_at)"
-                " VALUES (?,?,?,?,?,?)",
+                "INSERT INTO playbook_runs(id, playbook_id, state,"
+                " request_json, created_at, updated_at, space_id)"
+                " VALUES (?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
@@ -163,6 +249,7 @@ class GtmStore:
                     json.dumps(request),
                     now,
                     now,
+                    space_id,
                 ),
             )
             db.execute("COMMIT")
@@ -180,7 +267,10 @@ class GtmStore:
         """Store a run result; a completed run also queues its pending item.
 
         Only a run that is still ``running`` changes: when the run was
-        cancelled (or failed) first, the result and its item are dropped."""
+        cancelled (or failed) first, the result and its item are dropped.
+        A run in a Space is checked against the Space's send policy as it is
+        now, in the same transaction, so a policy saved while the run was
+        researching still applies to its draft."""
         now = _now().isoformat()
         state = (
             RunState.COMPLETED
@@ -189,6 +279,17 @@ class GtmStore:
         )
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT request_json, space_id FROM playbook_runs"
+                " WHERE id=? AND state=?",
+                (run_id, RunState.RUNNING.value),
+            ).fetchone()
+            space_id = row["space_id"] if row is not None else None
+            if space_id is not None and result.review_item is not None:
+                contact = _contact_of(row["request_json"])
+                if contact is not None:
+                    policy = self._space_settings(db, space_id).send_policy
+                    result = recheck_draft(result, contact, policy)
             updated = db.execute(
                 "UPDATE playbook_runs SET state=?, result_json=?, updated_at=?"
                 " WHERE id=? AND state=?",
@@ -205,14 +306,15 @@ class GtmStore:
                     db.execute("ROLLBACK")
                     raise ValueError("a new review item must be pending")
                 db.execute(
-                    "INSERT OR IGNORE INTO review_items"
-                    "(id, run_id, status, item_json, created_at) VALUES (?,?,?,?,?)",
+                    "INSERT OR IGNORE INTO review_items(id, run_id, status,"
+                    " item_json, created_at, space_id) VALUES (?,?,?,?,?,?)",
                     (
                         result.review_item.id,
                         run_id,
                         ReviewStatus.PENDING.value,
                         result.review_item.model_dump_json(),
                         now,
+                        space_id,
                     ),
                 )
             db.execute("COMMIT")
@@ -276,11 +378,10 @@ class GtmStore:
 
     @staticmethod
     def _run_from_row(row: sqlite3.Row) -> RunRecord:
-        import json
-
         return RunRecord(
             id=row["id"],
             playbook_id=row["playbook_id"],
+            space_id=row["space_id"],
             state=RunState(row["state"]),
             request=json.loads(row["request_json"]),
             result=(
@@ -302,11 +403,21 @@ class GtmStore:
             raise RunNotFoundError(run_id)
         return self._run_from_row(row)
 
-    def list_runs(self, limit: int = 100) -> list[RunRecord]:
+    def list_runs(
+        self,
+        limit: int = 100,
+        *,
+        space_id: str | None = None,
+        include_no_space: bool = False,
+    ) -> list[RunRecord]:
+        """Newest runs first. With ``space_id`` only that Space's runs, with
+        ``include_no_space`` the runs that have no Space too (or alone)."""
+        where, args = _space_filter("space_id", space_id, include_no_space)
         with self._connect() as db:
             rows = db.execute(
-                "SELECT * FROM playbook_runs ORDER BY created_at DESC, id LIMIT ?",
-                (limit,),
+                f"SELECT * FROM playbook_runs WHERE 1=1{where}"
+                " ORDER BY created_at DESC, id LIMIT ?",
+                (*args, limit),
             ).fetchall()
         return [self._run_from_row(row) for row in rows]
 
@@ -315,6 +426,7 @@ class GtmStore:
     def _item_from_row(row: sqlite3.Row) -> ReviewItemRecord:
         return ReviewItemRecord(
             run_id=row["run_id"],
+            space_id=row["space_id"],
             item=ReviewItem.model_validate_json(row["item_json"]),
             created_at=datetime.fromisoformat(row["created_at"]),
         )
@@ -329,32 +441,51 @@ class GtmStore:
         return self._item_from_row(row)
 
     def list_review_items(
-        self, status: ReviewStatus | None = None, limit: int = 200
+        self,
+        status: ReviewStatus | None = None,
+        limit: int = 200,
+        *,
+        space_id: str | None = None,
+        include_no_space: bool = False,
     ) -> list[ReviewItemRecord]:
-        query = "SELECT * FROM review_items"
+        query = "SELECT * FROM review_items WHERE 1=1"
         args: list[object] = []
         if status is not None:
-            query += " WHERE status=?"
+            query += " AND status=?"
             args.append(status.value)
-        query += " ORDER BY created_at DESC, id LIMIT ?"
+        where, space_args = _space_filter(
+            "space_id", space_id, include_no_space
+        )
+        query += where + " ORDER BY created_at DESC, id LIMIT ?"
+        args.extend(space_args)
         args.append(limit)
         with self._connect() as db:
             rows = db.execute(query, args).fetchall()
         return [self._item_from_row(row) for row in rows]
 
     def list_review_views(
-        self, status: ReviewStatus | None = None, limit: int = 200
+        self,
+        status: ReviewStatus | None = None,
+        limit: int = 200,
+        *,
+        space_id: str | None = None,
+        include_no_space: bool = False,
     ) -> list[tuple[ReviewItemRecord, PlaybookRun | None]]:
         """Review items with their run's result, in one query (no N+1)."""
         query = (
-            "SELECT i.run_id, i.item_json, i.created_at, r.result_json "
-            "FROM review_items i LEFT JOIN playbook_runs r ON r.id = i.run_id"
+            "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
+            " r.result_json FROM review_items i"
+            " LEFT JOIN playbook_runs r ON r.id = i.run_id WHERE 1=1"
         )
         args: list[object] = []
         if status is not None:
-            query += " WHERE i.status=?"
+            query += " AND i.status=?"
             args.append(status.value)
-        query += " ORDER BY i.created_at DESC, i.id LIMIT ?"
+        where, space_args = _space_filter(
+            "i.space_id", space_id, include_no_space
+        )
+        query += where + " ORDER BY i.created_at DESC, i.id LIMIT ?"
+        args.extend(space_args)
         args.append(limit)
         with self._connect() as db:
             rows = db.execute(query, args).fetchall()
@@ -402,3 +533,169 @@ class GtmStore:
                 raise
             db.execute("COMMIT")
         return decided
+
+    # -- Space settings ------------------------------------------------
+    @staticmethod
+    def _space_settings(
+        db: sqlite3.Connection, space_id: str
+    ) -> SpaceSettingsRecord:
+        row = db.execute(
+            "SELECT * FROM space_settings WHERE space_id=?", (space_id,)
+        ).fetchone()
+        if row is None:
+            return SpaceSettingsRecord(space_id=space_id)
+        return SpaceSettingsRecord(
+            **json.loads(row["settings_json"]),
+            space_id=space_id,
+            revision=row["revision"],
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+        )
+
+    def get_space_settings(self, space_id: str) -> SpaceSettingsRecord:
+        """The Space's saved settings, or the defaults (revision 0)."""
+        with self._connect() as db:
+            return self._space_settings(db, space_id)
+
+    def save_space_settings(
+        self, space_id: str, settings: SpaceSettings
+    ) -> tuple[SpaceSettingsRecord, int]:
+        """Replace the Space's settings and check its pending items again
+        against the new send policy, in one transaction. Returns the saved
+        record and how many pending items were checked again."""
+        now = _now().isoformat()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute(
+                    "INSERT INTO space_settings"
+                    "(space_id, settings_json, revision, updated_at)"
+                    " VALUES (?,?,1,?) ON CONFLICT(space_id) DO UPDATE SET"
+                    " settings_json=excluded.settings_json,"
+                    " revision=space_settings.revision+1,"
+                    " updated_at=excluded.updated_at",
+                    (space_id, settings.model_dump_json(), now),
+                )
+                rechecked = self._recheck_pending(
+                    db, "i.space_id=?", [space_id], settings.send_policy
+                )
+                record = self._space_settings(db, space_id)
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        return record, rechecked
+
+    def move_runs(
+        self, space_id: str, run_ids: Sequence[str]
+    ) -> tuple[int, int]:
+        """Move runs that have no Space, with their review items, into a
+        Space, and check their pending items against its send policy.
+
+        All or nothing: an unknown run raises RunNotFoundError and a run in
+        another Space raises RunInOtherSpaceError, and then nothing moves.
+        Runs already in this Space are left as they are. Returns how many
+        runs moved and how many pending items were checked again."""
+        wanted = list(dict.fromkeys(run_ids))
+        if not wanted:
+            return 0, 0
+        marks = ",".join("?" * len(wanted))
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                rows = db.execute(
+                    f"SELECT id, space_id FROM playbook_runs WHERE id IN ({marks})",
+                    wanted,
+                ).fetchall()
+                found = {row["id"]: row["space_id"] for row in rows}
+                missing = [run_id for run_id in wanted if run_id not in found]
+                if missing:
+                    raise RunNotFoundError(missing[0])
+                elsewhere = [
+                    run_id
+                    for run_id, current in found.items()
+                    if current is not None and current != space_id
+                ]
+                if elsewhere:
+                    raise RunInOtherSpaceError(elsewhere[0])
+                moving = [
+                    run_id
+                    for run_id, current in found.items()
+                    if current is None
+                ]
+                rechecked = 0
+                if moving:
+                    moving_marks = ",".join("?" * len(moving))
+                    db.execute(
+                        "UPDATE playbook_runs SET space_id=?"
+                        f" WHERE id IN ({moving_marks})",
+                        [space_id, *moving],
+                    )
+                    db.execute(
+                        "UPDATE review_items SET space_id=?"
+                        f" WHERE run_id IN ({moving_marks})",
+                        [space_id, *moving],
+                    )
+                    policy = self._space_settings(db, space_id).send_policy
+                    rechecked = self._recheck_pending(
+                        db, f"i.run_id IN ({moving_marks})", moving, policy
+                    )
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        return len(moving), rechecked
+
+    @staticmethod
+    def _recheck_pending(
+        db: sqlite3.Connection,
+        where: str,
+        args: list[object],
+        policy: SendPolicy,
+    ) -> int:
+        """Check the matching pending items again against ``policy``, inside
+        the caller's transaction. Decided items keep the checks they were
+        decided with. Returns how many items were checked."""
+        rows = db.execute(
+            "SELECT i.id, i.item_json, r.id AS run_id, r.request_json,"
+            " r.result_json FROM review_items i"
+            " JOIN playbook_runs r ON r.id = i.run_id"
+            f" WHERE i.status=? AND r.result_json IS NOT NULL AND {where}",
+            [ReviewStatus.PENDING.value, *args],
+        ).fetchall()
+        checked = 0
+        for row in rows:
+            contact = _contact_of(row["request_json"])
+            if contact is None:
+                continue
+            item = ReviewItem.model_validate_json(row["item_json"])
+            result = PlaybookRun.model_validate_json(row["result_json"])
+            result = recheck_draft(
+                result.model_copy(update={"review_item": item}),
+                contact,
+                policy,
+            )
+            if result.review_item is None or result.draft is None:
+                continue
+            db.execute(
+                "UPDATE review_items SET item_json=? WHERE id=? AND status=?",
+                (
+                    result.review_item.model_dump_json(),
+                    row["id"],
+                    ReviewStatus.PENDING.value,
+                ),
+            )
+            db.execute(
+                "UPDATE playbook_runs SET result_json=? WHERE id=?",
+                (result.model_dump_json(), row["run_id"]),
+            )
+            checked += 1
+        return checked
+
+
+def _contact_of(request_json: str | None) -> Contact | None:
+    """The contact a run was started for; None for rows without one."""
+    try:
+        contact = json.loads(request_json or "{}").get("contact")
+        return Contact.model_validate(contact) if contact else None
+    except (ValueError, ValidationError):
+        return None

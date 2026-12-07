@@ -41,8 +41,15 @@ describe('GTM wire types match libs/contracts schemas', () => {
     ['Contact', 'contact.schema.json', undefined],
     ['ReviewItem', 'review-item.schema.json', undefined],
     ['PlaybookRunResult', 'playbook-run.schema.json', undefined],
+    ['SpaceSettings', 'space-settings.schema.json', undefined],
+    ['SendPolicy', 'send-policy.schema.json', undefined],
   ] as const)('%s', (name, file) => {
     expect(WIRE_KEYS[name]).toEqual(sorted(load(file).properties));
+  });
+
+  it.each(['IdealCustomerProfile', 'BrandVoice'] as const)('%s', (name) => {
+    const settings = load('space-settings.schema.json');
+    expect(WIRE_KEYS[name]).toEqual(sorted(settings.$defs?.[name]?.properties));
   });
 
   it.each(['Claim', 'Unknown', 'Source', 'Provenance', 'CheckResult'] as const)(

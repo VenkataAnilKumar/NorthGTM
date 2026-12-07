@@ -19,6 +19,7 @@ from northgtm_gtm import (
     reject,
     run_playbook,
 )
+from northgtm_gtm.runner import PROMPT_VERSION
 
 NOW = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
 
@@ -72,7 +73,8 @@ async def test_happy_path_queues_a_pending_item_with_passing_checks(
     assert result.brief.produced_by.agent == "scout"
     assert result.brief.produced_by.created_at == NOW
     assert result.brief.produced_by.context_versions == {
-        "playbook": f"account-outreach@{PLAYBOOK.version}"
+        "playbook": f"account-outreach@{PLAYBOOK.version}",
+        "prompt": PROMPT_VERSION,
     }
     # The draft prompt carries the brief, but not model-claimed provenance.
     draft_prompt = runner.calls[1][1]
@@ -317,7 +319,10 @@ async def test_draft_records_provenance_like_the_brief(
     assert made is not None
     assert made.agent == "outreach"  # the agent that really ran, not the claim
     assert made.agent_version == str(PLAYBOOK.version)
-    assert made.context_versions == {"playbook": f"account-outreach@{PLAYBOOK.version}"}
+    assert made.context_versions == {
+        "playbook": f"account-outreach@{PLAYBOOK.version}",
+        "prompt": PROMPT_VERSION,
+    }
     assert made.created_at == NOW
 
 

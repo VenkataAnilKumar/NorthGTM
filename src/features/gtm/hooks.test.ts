@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
   approveReviewItem: vi.fn(),
   rejectReviewItem: vi.fn(),
   cancelRun: vi.fn(),
+  moveRunsToSpace: vi.fn(),
 }));
 vi.mock('./api', async () => ({
   ...(await vi.importActual<typeof import('./api')>('./api')),
@@ -276,6 +277,108 @@ describe('useGtmRuns', () => {
     expect(body.model.model_platform).toBe('ollama');
   });
 
+  it('scopes runs to the Space and starts research in it', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.startRun.mockResolvedValue(sampleRun());
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'ollama',
+      model_type: 'llama',
+      api_key: '',
+      api_url: '',
+    });
+    const { result } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(api.listRuns).toHaveBeenCalledWith(200, {
+      spaceId: 'space_a',
+      includeNoSpace: false,
+    });
+    expect(api.listRuns).toHaveBeenCalledWith(200, {
+      spaceId: null,
+      noSpaceOnly: true,
+    });
+
+    await act(() =>
+      result.current.research({
+        companyDomain: 'acme.example',
+        persona: 'Head of Ops',
+        angle: '',
+        contactName: 'Dana Lee',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'vp',
+      })
+    );
+    const body = api.startRun.mock.calls[0][0];
+    // The Brain applies the Space's policy; the UI never sends one.
+    expect(body.space_id).toBe('space_a');
+    expect(body).not.toHaveProperty('send_policy');
+  });
+
+  it('starts research in No Space when there is no Space', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.startRun.mockResolvedValue(sampleRun());
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'ollama',
+      model_type: 'llama',
+      api_key: '',
+      api_url: '',
+    });
+    const { result } = renderHook(() => useGtmRuns(null));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() =>
+      result.current.research({
+        companyDomain: 'acme.example',
+        persona: 'Head of Ops',
+        angle: '',
+        contactName: 'Dana Lee',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'director',
+      })
+    );
+    const body = api.startRun.mock.calls[0][0];
+    expect(body).not.toHaveProperty('space_id');
+    expect(body).not.toHaveProperty('send_policy');
+  });
+
+  it('moves runs into the Space and reloads', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.moveRunsToSpace.mockResolvedValue({
+      space_id: 'space_a',
+      moved: 1,
+      rechecked: 1,
+    });
+    const { result } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() => result.current.moveToSpace(['run-1']));
+    expect(api.moveRunsToSpace).toHaveBeenCalledWith('space_a', ['run-1']);
+    expect(api.listRuns).toHaveBeenCalledTimes(4); // Space and No Space, twice
+  });
+
+  it('clears the previous Space runs when the Space changes', async () => {
+    let releaseB: (value: unknown) => void = () => undefined;
+    api.listRuns.mockImplementation(
+      (_limit: number, scope: { spaceId: string | null }) => {
+        if (scope.spaceId === 'space_b') {
+          return new Promise((resolve) => (releaseB = resolve));
+        }
+        return Promise.resolve(
+          scope.spaceId ? [sampleRun({ space_id: 'space_a' })] : []
+        );
+      }
+    );
+    const { result, rerender } = renderHook(
+      ({ spaceId }) => useGtmRuns(spaceId),
+      { initialProps: { spaceId: 'space_a' } }
+    );
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    rerender({ spaceId: 'space_b' });
+    await waitFor(() => expect(result.current.loading).toBe(true));
+    expect(result.current.data).toEqual([]);
+    await act(async () => releaseB([]));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+  });
+
   it('sends a normalised domain, not what the user typed', async () => {
     api.listRuns.mockResolvedValue([]);
     api.startRun.mockResolvedValue(sampleRun());
@@ -354,6 +457,17 @@ describe('useReviewItems', () => {
     expect(result.current.data).toHaveLength(0);
   });
 
+  it('lists only the Space review items', async () => {
+    api.listReviewItems.mockResolvedValue([]);
+    renderHook(() => useReviewItems('pending', true, 'space_a'));
+    await waitFor(() =>
+      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
+        spaceId: 'space_a',
+        includeNoSpace: false,
+      })
+    );
+  });
+
   it('refetches for the selected status', async () => {
     api.listReviewItems.mockResolvedValue([]);
     const { rerender } = renderHook(({ status }) => useReviewItems(status), {
@@ -361,12 +475,13 @@ describe('useReviewItems', () => {
         status: 'pending' | 'approved';
       },
     });
+    const scope = { spaceId: null, includeNoSpace: false };
     await waitFor(() =>
-      expect(api.listReviewItems).toHaveBeenCalledWith('pending')
+      expect(api.listReviewItems).toHaveBeenCalledWith('pending', scope)
     );
     rerender({ status: 'approved' });
     await waitFor(() =>
-      expect(api.listReviewItems).toHaveBeenCalledWith('approved')
+      expect(api.listReviewItems).toHaveBeenCalledWith('approved', scope)
     );
   });
 

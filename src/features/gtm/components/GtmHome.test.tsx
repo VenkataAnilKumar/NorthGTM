@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   approveReviewItem: vi.fn(),
   rejectReviewItem: vi.fn(),
   cancelRun: vi.fn(),
+  getSpaceSettings: vi.fn(),
 }));
 vi.mock('../api', async () => ({
   ...(await vi.importActual<typeof import('../api')>('../api')),
@@ -36,6 +37,7 @@ vi.mock('../modelSettings', async () => ({
   ...model,
 }));
 
+import type { Space } from '@/store/spaceStore';
 import { GtmApiError } from '../api';
 import {
   IDLE_POLL_INTERVAL_MS,
@@ -44,7 +46,7 @@ import {
   useReviewItems,
 } from '../hooks';
 import { FAILING_CHECKS, sampleReviewView, sampleRun } from '../mocks/fixtures';
-import type { ReviewItemView, RunRecord } from '../types';
+import type { ReviewItemView, RunRecord, SpaceSettingsRecord } from '../types';
 import GtmHome, { HOME_LIST_LIMIT } from './GtmHome';
 import GtmWorkspace from './GtmWorkspace';
 
@@ -306,12 +308,14 @@ describe('GtmHome run announcements', () => {
 });
 
 /** Home as the page wires it: real hooks against a mocked Brain. */
-function LiveHome() {
-  const runs = useGtmRuns();
-  const pendingReview = useReviewItems('pending');
+function LiveHome({ space = null }: { space?: Space | null }) {
+  const spaceId = space?.id ?? null;
+  const runs = useGtmRuns(spaceId);
+  const pendingReview = useReviewItems('pending', true, spaceId);
   return (
     <GtmWorkspace
       view="home"
+      space={space}
       account={null}
       runs={runs}
       pendingReview={pendingReview}
@@ -446,5 +450,107 @@ describe('GtmHome with live data', () => {
         screen.getByRole('region', { name: 'Researching (1)' })
       ).toBeInTheDocument()
     );
+  });
+});
+
+const SPACE: Space = {
+  id: 'space-1',
+  name: 'Acme Sales',
+  sourceType: 'folder',
+  rootPath: '/work/acme',
+  status: 'active',
+  schemaVersion: 1,
+  createdAt: 0,
+  updatedAt: 0,
+};
+
+const SPACE_SETTINGS: SpaceSettingsRecord = {
+  space_id: SPACE.id,
+  revision: 1,
+  updated_at: '2026-12-01T00:00:00Z',
+  icp: { persona: 'VP Revenue', target_companies: '' },
+  offer: 'Pipeline review in a week',
+  brand_voice: { tone: '', example_email: '' },
+  send_policy: { max_words: 120, banned_phrases: [], human_owned_from: 'vp' },
+};
+
+describe('GtmHome in a Space', () => {
+  it("lists only the Space's work and researches in the Space", async () => {
+    const user = userEvent.setup();
+    api.listRuns.mockImplementation(
+      async (_limit: number, scope?: { spaceId: string | null }) =>
+        scope?.spaceId === SPACE.id
+          ? [{ ...running('alpha.example'), space_id: SPACE.id }]
+          : [running('legacy.example')]
+    );
+    api.listReviewItems.mockResolvedValue([
+      { ...sampleReviewView(), space_id: SPACE.id },
+    ]);
+    api.getSpaceSettings.mockResolvedValue(SPACE_SETTINGS);
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'openai',
+      model_type: 'gpt-test',
+      api_key: 'k',
+      api_url: '',
+    });
+    api.startRun.mockResolvedValue({
+      ...running('beta.example'),
+      space_id: SPACE.id,
+    });
+
+    render(<LiveHome space={SPACE} />);
+    const researching = await screen.findByRole('region', {
+      name: 'Researching (1)',
+    });
+    // No Space runs are fetched for the No Space group, never shown on Home.
+    expect(within(researching).getByRole('listitem')).toHaveTextContent(
+      'alpha.example'
+    );
+    expect(screen.queryByText('legacy.example')).toBeNull();
+    expect(api.listRuns).toHaveBeenCalledWith(200, {
+      spaceId: SPACE.id,
+      includeNoSpace: false,
+    });
+    expect(api.listRuns).toHaveBeenCalledWith(200, {
+      spaceId: null,
+      noSpaceOnly: true,
+    });
+    // The pending queue holds the Space's own drafts only.
+    expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
+      spaceId: SPACE.id,
+      includeNoSpace: false,
+    });
+    expect(
+      await screen.findByRole('region', { name: 'Needs review (1)' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Research account' }));
+    const dialog = await screen.findByRole('dialog');
+    // The form starts from the Space's ideal customer profile and offer.
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(/Who to write to/)).toHaveValue(
+        'VP Revenue'
+      )
+    );
+    expect(within(dialog).getByLabelText(/Offer/)).toHaveValue(
+      'Pipeline review in a week'
+    );
+    await user.type(
+      within(dialog).getByLabelText(/Company website/),
+      'beta.example'
+    );
+    await user.type(within(dialog).getByLabelText(/Contact name/), 'Sam Lee');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Start research' })
+    );
+
+    await waitFor(() => expect(api.startRun).toHaveBeenCalledTimes(1));
+    const body = api.startRun.mock.calls[0][0];
+    expect(body).toMatchObject({
+      space_id: SPACE.id,
+      inputs: { persona: 'VP Revenue', angle: 'Pipeline review in a week' },
+    });
+    // The Brain applies the Space's send policy; the UI never sends one.
+    expect(body).not.toHaveProperty('send_policy');
   });
 });

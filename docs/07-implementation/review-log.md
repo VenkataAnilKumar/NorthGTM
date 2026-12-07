@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-06
+Status: Current · Updated: 2026-12-07
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -10,28 +10,26 @@ carrying review notes themselves.
 
 Code that doesn't match the product intent yet.
 
-| #   | Issue                                                                                                                                                                           | Where                                                | Needs                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------ |
-| 1   | GTM works only in the desktop app. In the web build `/gtm` returns 503 because local-control auth isn't configured.                                                             | `backend/app/controller/gtm_controller.py`           | Web auth for `/gtm`                              |
-| 3   | Nothing lets a user set the send policy; the UI sends an empty one, so defaults apply. Drafts to VP or C-level contacts fail "Recipient not human-owned" and can't be approved. | `src/features/gtm/hooks.ts`                          | Phase 2 Part 2 ([decision 1](open-decisions.md)) |
-| 4   | The send policy is meant to come from the Space, but runs, accounts and review items have no Space.                                                                             | `libs/gtm` `SendPolicy`                              | Phase 2 Part 2 ([decision 1](open-decisions.md)) |
-| 8   | Validation errors return HTTP 200 with `{code: 100}` instead of 422.                                                                                                            | App-wide `RequestValidationError` handler            | App-wide change                                  |
-| 17  | Accounts and Review are built from the newest 200 items (runs: server default 100, UI asks 200); older ones don't show.                                                         | `src/features/gtm/accounts.ts`, `/gtm/playbook-runs` | Server-side query                                |
-| 18  | `backend/app/gtm/service.py` imports CAMEL to build the model; the import contract covers `libs/` only.                                                                         | `backend/app/gtm/service.py`                         | Model construction behind `libs/engine`          |
-| 19  | "Supported" means the claim cites a page the agent opened, not that the page says it.                                                                                           | `libs/gtm` evidence                                  | Excerpt check or rename; accuracy audit          |
-| 20  | Provenance has no model identity or Space settings version; fetched pages aren't saved.                                                                                         | `libs/gtm`, `backend/app/gtm/fetch_tool.py`          | Provenance and snapshot fields                   |
-| 21  | Search toolkit needs Google or Querit keys or a cloud proxy; Exa is listed in server settings but disabled in code.                                                             | `backend/app` toolkits                               | Config cleanup                                   |
-| 22  | GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name `GITHUB_TOKEN`.                                                                                                | `backend/app` toolkits, `server/`                    | One name                                         |
-| 23  | Sign-up (`/api/v1/register`) and `/api/v1/login-by_stack` call endpoints `server/` doesn't have. `/v1/tasks` returns 501.                                                       | `src/api`, `server/`                                 | Remove or implement                              |
-| 24  | `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.                                                                                                              | `src/features/gtm`                                   | Playbook picker (Phase 4)                        |
-| 25  | `SECURITY.md` has no agent or GTM scope.                                                                                                                                        | `SECURITY.md`                                        | Add scope and links                              |
-| 29  | Provenance records the agent id, not the step; `created_at` is the run start.                                                                                                   | `libs/gtm` runner                                    | Per-output timestamps                            |
-| 30  | Token use per run is returned by `libs/engine` but not stored, so cost per run can't be measured.                                                                               | `libs/engine`, `backend/app/gtm`                     | Store usage                                      |
-| 31  | The GTM store has no delete path for runs, briefs or review items.                                                                                                              | `backend/app/gtm`                                    | PRD FR-15                                        |
-| 36  | Arabic ships as a locale but there is no document-level right-to-left handling.                                                                                                 | `src/`                                               | RTL support                                      |
-| 37  | The app calls `/api/v1/subscription` and `/api/v1/user/current_credits`, which `server/` doesn't serve; no decision covers the business model.                                  | `src/store/usageNoticeStore.ts`, `server/`           | Business-model decision                          |
-| 38  | `POSTGRES_PASSWORD` defaults to `123456` (PostgreSQL is on loopback only).                                                                                                      | `server/docker-compose.yml`                          | Require it, or generate one                      |
-| 39  | Source files carry an "@ NorthGTM.ai" copyright header, which reads as a hosted domain.                                                                                         | `server/`, `backend/`, `.storybook/`                 | Owner's call (licence, decision 9)               |
+| #   | Issue                                                                                                                                          | Where                                                | Needs                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------- |
+| 1   | GTM works only in the desktop app. In the web build `/gtm` returns 503 because local-control auth isn't configured.                            | `backend/app/controller/gtm_controller.py`           | Web auth for `/gtm`                     |
+| 8   | Validation errors return HTTP 200 with `{code: 100}` instead of 422.                                                                           | App-wide `RequestValidationError` handler            | App-wide change                         |
+| 17  | Accounts and Review are built from the newest 200 items (runs: server default 100, UI asks 200); older ones don't show.                        | `src/features/gtm/accounts.ts`, `/gtm/playbook-runs` | Server-side query                       |
+| 18  | `backend/app/gtm/service.py` imports CAMEL to build the model; the import contract covers `libs/` only.                                        | `backend/app/gtm/service.py`                         | Model construction behind `libs/engine` |
+| 19  | "Supported" means the claim cites a page the agent opened, not that the page says it.                                                          | `libs/gtm` evidence                                  | Excerpt check or rename; accuracy audit |
+| 20  | Provenance has no model identity; fetched pages aren't saved.                                                                                  | `libs/gtm`, `backend/app/gtm/fetch_tool.py`          | Provenance and snapshot fields          |
+| 21  | Search toolkit needs Google or Querit keys or a cloud proxy; Exa is listed in server settings but disabled in code.                            | `backend/app` toolkits                               | Config cleanup                          |
+| 22  | GitHub toolkit reads `GITHUB_ACCESS_TOKEN`; server settings name `GITHUB_TOKEN`.                                                               | `backend/app` toolkits, `server/`                    | One name                                |
+| 23  | Sign-up (`/api/v1/register`) and `/api/v1/login-by_stack` call endpoints `server/` doesn't have. `/v1/tasks` returns 501.                      | `src/api`, `server/`                                 | Remove or implement                     |
+| 24  | `GET /gtm/playbooks` exists but the UI hard-codes the playbook id.                                                                             | `src/features/gtm`                                   | Playbook picker (Phase 4)               |
+| 25  | `SECURITY.md` has no agent or GTM scope.                                                                                                       | `SECURITY.md`                                        | Add scope and links                     |
+| 29  | Provenance records the agent id, not the step; `created_at` is the run start.                                                                  | `libs/gtm` runner                                    | Per-output timestamps                   |
+| 30  | Token use per run is returned by `libs/engine` but not stored, so cost per run can't be measured.                                              | `libs/engine`, `backend/app/gtm`                     | Store usage                             |
+| 31  | The GTM store has no delete path for runs, briefs or review items.                                                                             | `backend/app/gtm`                                    | PRD FR-15                               |
+| 36  | Arabic ships as a locale but there is no document-level right-to-left handling.                                                                | `src/`                                               | RTL support                             |
+| 37  | The app calls `/api/v1/subscription` and `/api/v1/user/current_credits`, which `server/` doesn't serve; no decision covers the business model. | `src/store/usageNoticeStore.ts`, `server/`           | Business-model decision                 |
+| 38  | `POSTGRES_PASSWORD` defaults to `123456` (PostgreSQL is on loopback only).                                                                     | `server/docker-compose.yml`                          | Require it, or generate one             |
+| 39  | Source files carry an "@ NorthGTM.ai" copyright header, which reads as a hosted domain.                                                        | `server/`, `backend/`, `.storybook/`                 | Owner's call (licence, decision 9)      |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -176,3 +174,39 @@ icon checks, ruff and Prettier pass.
 **Not checked.** No run with a real model: installing Ollama in the build
 container was not permitted. Light, dark and 200% zoom were not looked at in a
 browser.
+
+## 2026-12-07: Space GTM settings
+
+**Done.** Phase 2 Part 2 ([ADR 0002](../architecture/0002-space-gtm-settings.md)).
+Closed issues 3 and 4; issue 20 now records the Space settings version.
+
+- Each Space has GTM settings (ICP, offer, brand voice, send policy) on a
+  **GTM** tab of the Space page, desktop app only.
+- Runs and review items carry a Space. Existing rows have none and appear in
+  a **No Space** group with **Move to** the current Space.
+- A run started in a Space uses its send policy; the UI no longer sends one.
+  Pending drafts are checked again when the policy is saved or the run is
+  moved.
+- A Space switcher sits at the top of the GTM sidebar.
+
+**Differences from the build plan.**
+
+- The plan says the switcher reuses `SpaceSwitchDropdown`. That component
+  lists no Spaces, so the GTM sidebar has its own switcher built on
+  `DropdownMenu` radio items.
+- The plan asks for `h3` group headings. The Space name is the page's only
+  heading above the tab, so the groups use `h2` to keep heading levels in
+  order.
+- Static notes on the settings screen use `Alert` with `role="note"`, as
+  Review and the account page do, because `Alert` defaults to `role="alert"`.
+
+**Checked.** Libs 97 passed, 1 skipped; contracts up to date. Backend GTM and
+all scripted end-to-end tests 128 passed, 2 skipped. Frontend GTM, Space page,
+Home, Workspace and pages tests 512 passed. Type check, ESLint, import
+boundaries, i18n parity, design-token check, ruff, import contracts and
+Prettier pass.
+
+**Not checked.** No run with a real model. Light, dark and 200% zoom were not
+looked at in a browser. Translations other than English were not reviewed by
+a native speaker. No Space runs without a company domain are not listed in
+the No Space group, so they can't be moved.

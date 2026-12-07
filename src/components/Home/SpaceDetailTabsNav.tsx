@@ -21,9 +21,16 @@ import {
   ListChecks,
   MessageCircle,
   Settings,
+  Target,
   type LucideIcon,
 } from 'lucide-react';
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const SPACE_DETAIL_TABS = [
@@ -32,6 +39,7 @@ export const SPACE_DETAIL_TABS = [
   'triggers',
   'context',
   'memory',
+  'gtm',
   'workspace-profile',
 ] as const;
 
@@ -88,6 +96,12 @@ const SPACE_DETAIL_TAB_OPTIONS: SpaceDetailTabConfig[] = [
     icon: Brain,
   },
   {
+    id: 'gtm',
+    labelKey: 'layout.gtm-space-tab',
+    defaultLabel: 'GTM',
+    icon: Target,
+  },
+  {
     id: 'workspace-profile',
     labelKey: 'layout.space-settings',
     defaultLabel: 'Space settings',
@@ -105,13 +119,25 @@ export type SpaceDetailTabsNavProps = {
   activeTab: SpaceDetailTab;
   onChange: (value: SpaceDetailTab) => void;
   className?: string;
+  /**
+   * Offer the GTM tab. Only a page that provides its content does; the web
+   * build has no local Brain for GTM settings.
+   */
+  showGtmTab?: boolean;
 };
 
 export function SpaceDetailTabsNav({
   activeTab,
   onChange,
   className,
+  showGtmTab = false,
 }: SpaceDetailTabsNavProps) {
+  const options = useMemo(
+    () =>
+      SPACE_DETAIL_TAB_OPTIONS.filter(({ id }) => showGtmTab || id !== 'gtm'),
+    [showGtmTab]
+  );
+  const visibleTabs = useMemo(() => options.map(({ id }) => id), [options]);
   const { t } = useTranslation();
   const navRef = useRef<HTMLDivElement>(null);
   const [hoveredTab, setHoveredTab] = useState<SpaceDetailTab | null>(null);
@@ -124,28 +150,27 @@ export function SpaceDetailTabsNav({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, tab: SpaceDetailTab) => {
-      const currentIndex = SPACE_DETAIL_TABS.indexOf(tab);
+      const currentIndex = visibleTabs.indexOf(tab);
+      const count = visibleTabs.length;
       let nextIndex: number | null = null;
 
       if (event.key === 'ArrowRight') {
-        nextIndex = (currentIndex + 1) % SPACE_DETAIL_TABS.length;
+        nextIndex = (currentIndex + 1) % count;
       } else if (event.key === 'ArrowLeft') {
-        nextIndex =
-          (currentIndex - 1 + SPACE_DETAIL_TABS.length) %
-          SPACE_DETAIL_TABS.length;
+        nextIndex = (currentIndex - 1 + count) % count;
       } else if (event.key === 'Home') {
         nextIndex = 0;
       } else if (event.key === 'End') {
-        nextIndex = SPACE_DETAIL_TABS.length - 1;
+        nextIndex = count - 1;
       }
 
       if (nextIndex === null) return;
       event.preventDefault();
-      const nextTab = SPACE_DETAIL_TABS[nextIndex];
+      const nextTab = visibleTabs[nextIndex];
       onChange(nextTab);
       requestAnimationFrame(() => findTab(nextTab)?.focus());
     },
-    [findTab, onChange]
+    [findTab, onChange, visibleTabs]
   );
 
   return (
@@ -162,63 +187,61 @@ export function SpaceDetailTabsNav({
       data-layout-movement="instant"
       onPointerLeave={() => setHoveredTab(null)}
     >
-      {SPACE_DETAIL_TAB_OPTIONS.map(
-        ({ id, labelKey, defaultLabel, icon: Icon }) => {
-          const label = t(labelKey, { defaultValue: defaultLabel });
-          const selected = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={getSpaceDetailTabId(id)}
-              aria-controls={getSpaceDetailPanelId(id)}
-              data-space-detail-tab={id}
-              aria-selected={selected}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => onChange(id)}
-              onKeyDown={(event) => handleKeyDown(event, id)}
-              onPointerDown={(event) => {
-                if (event.pointerType === 'touch') setHoveredTab(null);
-              }}
-              onPointerEnter={(event) => {
-                if (event.pointerType === 'touch') {
-                  setHoveredTab(null);
-                  return;
-                }
-                setHoveredTab(id);
-              }}
-              className={cn(
-                tabButtonClass,
-                selected
-                  ? 'text-ds-ink-default-default'
-                  : 'text-ds-ink-muted-default hover:text-ds-ink-default-default'
-              )}
-            >
-              {hoveredTab === id ? (
-                <span
-                  data-space-detail-tab-hover
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-ds-neutral-default-default shadow-sm ring-1 ring-ds-hairline-default-default"
-                />
-              ) : null}
-              {selected ? (
-                <span
-                  data-space-detail-tab-indicator
-                  aria-hidden
-                  className="pointer-events-none absolute top-[calc(100%+8px)] left-0 z-[11] h-0.5 w-full rounded-full bg-ds-accent-default-default"
-                />
-              ) : null}
-              <span className={iconSlotClass} aria-hidden>
-                <DsIcon icon={Icon} />
-              </span>
-              <span className="relative z-10 !text-ds-text-base font-bold">
-                {label}
-              </span>
-            </button>
-          );
-        }
-      )}
+      {options.map(({ id, labelKey, defaultLabel, icon: Icon }) => {
+        const label = t(labelKey, { defaultValue: defaultLabel });
+        const selected = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={getSpaceDetailTabId(id)}
+            aria-controls={getSpaceDetailPanelId(id)}
+            data-space-detail-tab={id}
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(id)}
+            onKeyDown={(event) => handleKeyDown(event, id)}
+            onPointerDown={(event) => {
+              if (event.pointerType === 'touch') setHoveredTab(null);
+            }}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'touch') {
+                setHoveredTab(null);
+                return;
+              }
+              setHoveredTab(id);
+            }}
+            className={cn(
+              tabButtonClass,
+              selected
+                ? 'text-ds-ink-default-default'
+                : 'text-ds-ink-muted-default hover:text-ds-ink-default-default'
+            )}
+          >
+            {hoveredTab === id ? (
+              <span
+                data-space-detail-tab-hover
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-full bg-ds-neutral-default-default shadow-sm ring-1 ring-ds-hairline-default-default"
+              />
+            ) : null}
+            {selected ? (
+              <span
+                data-space-detail-tab-indicator
+                aria-hidden
+                className="pointer-events-none absolute top-[calc(100%+8px)] left-0 z-[11] h-0.5 w-full rounded-full bg-ds-accent-default-default"
+              />
+            ) : null}
+            <span className={iconSlotClass} aria-hidden>
+              <DsIcon icon={Icon} />
+            </span>
+            <span className="relative z-10 !text-ds-text-base font-bold">
+              {label}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -23,11 +23,17 @@ from .accounts import Contact
 from .evidence import Provenance, ResearchBrief
 from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
 from .playbooks import Capability, InputType, OutputKind, Playbook, PlaybookStep
-from .review import ActionKind, ReviewItem
+from .review import ActionKind, ReviewItem, ReviewStatus
+from .space import BrandVoice, IdealCustomerProfile
 
 _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _NOT_PROVIDED = "not provided"
+
+# Version of the prompts this runner writes (not the playbook's instructions).
+# Bump it when the prompt text changes; provenance records it as "prompt".
+# 2: the ideal customer profile and the Space's brand voice reach the agents.
+PROMPT_VERSION = "2"
 
 _OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
     OutputKind.RESEARCH_BRIEF: ResearchBrief,
@@ -166,11 +172,40 @@ def _schema(model: type[BaseModel], *, omit: tuple[str, ...] = ()) -> str:
     return json.dumps(schema)
 
 
+def _icp_block(icp: IdealCustomerProfile | None) -> str:
+    if icp is None or not icp.target_companies:
+        return ""
+    return (
+        "Ideal customer profile (context for what matters; not a fact about "
+        f"this company):\n{icp.target_companies}\n\n"
+    )
+
+
+def _voice_block(voice: BrandVoice | None) -> str:
+    if voice is None or voice.is_empty:
+        return ""
+    lines = ["Brand voice:"]
+    if voice.tone:
+        lines.append(f"- Tone: {voice.tone}")
+    if voice.example_email:
+        lines.append(
+            "- Example email. Match its style and length only; never reuse "
+            "its facts, names or claims:\n"
+            f"<<<\n{voice.example_email}\n>>>"
+        )
+    return "\n".join(lines) + "\n\n"
+
+
 def _research_prompt(
-    playbook: Playbook, inputs: Mapping[str, str], contact: Contact, now: datetime
+    playbook: Playbook,
+    inputs: Mapping[str, str],
+    contact: Contact,
+    now: datetime,
+    icp: IdealCustomerProfile | None = None,
 ) -> str:
     return (
         f"{_inputs_block(playbook, inputs)}\n\n"
+        f"{_icp_block(icp)}"
         f"Use account_id exactly: {contact.account_id}\n"
         f"Current time (for retrieved_at): {now.isoformat()}\n"
         "Only list a source you actually opened. Put anything you could not "
@@ -187,10 +222,14 @@ def _draft_prompt(
     brief: ResearchBrief,
     policy: SendPolicy,
     draft_id: str,
+    icp: IdealCustomerProfile | None = None,
+    voice: BrandVoice | None = None,
 ) -> str:
     banned = ", ".join(policy.banned_phrases) or "none"
     return (
         f"{_inputs_block(playbook, inputs)}\n\n"
+        f"{_icp_block(icp)}"
+        f"{_voice_block(voice)}"
         f"Research brief (the only facts you may use):\n"
         f"{brief.model_dump_json(exclude={'produced_by'})}\n\n"
         f"Recipient: {contact.name}, {contact.title or contact.seniority.value}\n"
@@ -227,6 +266,9 @@ async def run_playbook(
     run_id: str | None = None,
     verify_brief: Callable[[ResearchBrief], ResearchBrief] | None = None,
     capabilities: Collection[Capability | str] = (),
+    icp: IdealCustomerProfile | None = None,
+    brand_voice: BrandVoice | None = None,
+    context_versions: Mapping[str, str] | None = None,
 ) -> PlaybookRun:
     """Run the playbook's research and draft steps and queue the result.
 
@@ -235,6 +277,11 @@ async def run_playbook(
     ``capabilities`` are what the host's runner really provides (for example
     ``web_fetch`` when it registers the fetch tool); every capability in the
     playbook's ``requires`` must be among them.
+
+    ``icp`` and ``brand_voice`` come from the Space: the target companies are
+    context for both steps, and the brand voice shapes the draft only.
+    ``context_versions`` adds what the host knows about that context (for
+    example the Space settings revision) to every step's provenance.
 
     Raises PlaybookInputError / PlaybookConfigError (including
     MissingCapabilityError) before running anything when the call itself is
@@ -264,7 +311,11 @@ async def run_playbook(
         return Provenance(
             agent=result.agent,
             agent_version=result.agent_version,
-            context_versions={"playbook": f"{playbook.id}@{playbook.version}"},
+            context_versions={
+                **(context_versions or {}),
+                "playbook": f"{playbook.id}@{playbook.version}",
+                "prompt": PROMPT_VERSION,
+            },
             created_at=now,
         )
 
@@ -278,7 +329,7 @@ async def run_playbook(
     try:
         research = await runner.run(
             spec(research_step),
-            _research_prompt(playbook, clean, contact, now),
+            _research_prompt(playbook, clean, contact, now, icp),
             ResearchBrief,
         )
     except EngineError as error:
@@ -313,7 +364,9 @@ async def run_playbook(
     try:
         written = await runner.run(
             spec(draft_step),
-            _draft_prompt(playbook, clean, contact, brief, policy, draft_id),
+            _draft_prompt(
+                playbook, clean, contact, brief, policy, draft_id, icp, brand_voice
+            ),
             Draft,
         )
     except EngineError as error:
@@ -337,3 +390,22 @@ async def run_playbook(
     return run.model_copy(
         update={"draft": draft, "checks": checks, "review_item": item}
     )
+
+
+def recheck_draft(
+    run: PlaybookRun, contact: Contact, policy: SendPolicy
+) -> PlaybookRun:
+    """Check a completed run's draft again, against ``policy``.
+
+    The host calls this when the send policy that applies to a pending draft
+    changes. Only the checks change: the draft, the brief and any decision
+    stay as they are, and a decided review item keeps the checks it was
+    decided with. A run without a draft or brief is returned unchanged.
+    """
+    if run.draft is None or run.brief is None:
+        return run
+    checks = check_draft(run.draft, run.brief, contact, policy)
+    item = run.review_item
+    if item is not None and item.status is ReviewStatus.PENDING:
+        item = item.model_copy(update={"checks": checks})
+    return run.model_copy(update={"checks": checks, "review_item": item})

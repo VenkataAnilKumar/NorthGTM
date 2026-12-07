@@ -20,6 +20,7 @@ import GtmSidebar, {
   parseGtmView,
   type GtmView,
 } from '@/features/gtm/components/GtmSidebar';
+import { useGtmSpace } from '@/features/gtm/components/GtmSpaceSwitcher';
 import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
 import { useGtmRuns, useReviewItems } from '@/features/gtm/hooks';
 import { APP_COMMAND } from '@/shared/appCommands';
@@ -48,9 +49,14 @@ function GtmPage() {
   const view = parseGtmView(searchParams.get('view'));
   const account = view === 'accounts' ? searchParams.get('account') : null;
   // Shared by every view: Home lists both, and the sidebar shows the
-  // pending count wherever GTM is open.
-  const runs = useGtmRuns();
-  const pendingReview = useReviewItems('pending');
+  // pending count wherever GTM is open. Both follow the current Space: runs
+  // hold the Space's and No Space's (for the No Space group), while the
+  // pending queue, Home and the count hold the Space's own drafts only;
+  // No Space drafts count once their runs are moved into the Space.
+  const space = useGtmSpace();
+  const spaceId = space?.id ?? null;
+  const runs = useGtmRuns(spaceId);
+  const pendingReview = useReviewItems('pending', true, spaceId);
   // The queue loads on mount and then polls; opening Home or Review fetches
   // it again so a draft decided elsewhere is not still offered.
   const { refresh: refreshPendingReview } = pendingReview;
@@ -97,6 +103,7 @@ function GtmPage() {
         <ContentHeaderFrame>
           <GtmWorkspace
             view={view}
+            space={space}
             account={account}
             runs={runs}
             pendingReview={pendingReview}

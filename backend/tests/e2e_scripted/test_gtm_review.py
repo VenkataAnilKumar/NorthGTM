@@ -97,11 +97,15 @@ DRAFT = json.dumps(
 
 
 def start_run(
-    brain: Brain, fake: FakeOpenAI, inputs: dict[str, str] | None = None
+    brain: Brain,
+    fake: FakeOpenAI,
+    inputs: dict[str, str] | None = None,
+    space_id: str | None = None,
 ) -> str:
     response = brain.client.post(
         "/gtm/playbook-runs",
         json={
+            **({"space_id": space_id} if space_id else {}),
             "playbook_id": "account-outreach",
             "inputs": inputs
             or {
@@ -183,7 +187,8 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     # The draft records which agent and playbook version wrote it.
     assert view["draft"]["produced_by"]["agent"] == "outreach"
     assert view["draft"]["produced_by"]["context_versions"] == {
-        "playbook": "account-outreach@2"
+        "playbook": "account-outreach@2",
+        "prompt": "2",
     }
     item_id = view["item"]["id"]
 
@@ -348,3 +353,47 @@ def test_the_offer_reaches_the_draft_model_call(
         f"Connect the offer, {offer}, to the cited claims" in text
         for text in draft_requests
     )
+
+
+def test_space_banned_phrase_blocks_approval_and_spaces_stay_apart(
+    brain: Brain, fake_model: FakeOpenAI, page: str
+):
+    saved = brain.client.put(
+        "/gtm/spaces/space_e2e_a/settings",
+        json={"send_policy": {"banned_phrases": ["hiring six"]}},
+    )
+    assert saved.status_code == 200, saved.text
+
+    script(fake_model, page, open_page=page)
+    in_a = start_run(brain, fake_model, space_id="space_e2e_a")
+    assert wait_done(brain, in_a)["state"] == "completed"
+    fake_model.reset()  # the first script's replies are used up
+    script(fake_model, page, open_page=page)
+    in_b = start_run(brain, fake_model, space_id="space_e2e_b")
+    assert wait_done(brain, in_b)["state"] == "completed"
+
+    def items(space_id: str) -> list[dict]:
+        response = brain.client.get(
+            "/gtm/review-items",
+            params={"status": "pending", "space_id": space_id},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    [view_a] = items("space_e2e_a")
+    [view_b] = items("space_e2e_b")
+    assert (view_a["run_id"], view_b["run_id"]) == (in_a, in_b)
+    banned = next(
+        c for c in view_a["item"]["checks"] if c["name"] == "no_banned_phrases"
+    )
+    assert not banned["passed"]
+    refused = brain.client.post(
+        f"/gtm/review-items/{view_a['item']['id']}/approve",
+        json={"reviewer": "Ana"},
+    )
+    assert refused.status_code == 409
+    approved = brain.client.post(
+        f"/gtm/review-items/{view_b['item']['id']}/approve",
+        json={"reviewer": "Ana"},
+    )
+    assert approved.status_code == 200, approved.text

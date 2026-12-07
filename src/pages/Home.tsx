@@ -29,6 +29,7 @@ import {
   AnimatedContentPane,
   useShellPaneMotion,
 } from '@/components/Layout/ShellPaneTransition';
+import { gtmSpaceTabRenderer } from '@/features/gtm/spaceTab';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import { LegacyRouteWorkflowDialog } from '@/routers/LegacyRouteCompatibility';
 import {
@@ -129,6 +130,7 @@ function HomePageContent() {
       activeTab={activeSpaceTab}
       onTabChange={handleSpaceTabChange}
       onBack={showSpaces}
+      renderGtmTab={gtmSpaceTabRenderer()}
     />
   ) : (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">

@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import GtmSpaceSwitcher from './GtmSpaceSwitcher';
 
 export type GtmView = 'home' | 'accounts' | 'review';
 
@@ -50,7 +51,7 @@ interface GtmSidebarProps {
   onOpenSessions: () => void;
 }
 
-/** GTM sidebar: Home, Accounts and Review, then Sessions. */
+/** GTM sidebar: the current Space, Home, Accounts and Review, then Sessions. */
 export default function GtmSidebar({
   view,
   onViewChange,
@@ -69,6 +70,9 @@ export default function GtmSidebar({
 
   return (
     <SidebarShell ariaLabel={t('layout.gtm-title')}>
+      <SidebarSection className="px-ds-8">
+        <GtmSpaceSwitcher />
+      </SidebarSection>
       <SidebarSection grow="fill">
         <SidebarScrollArea
           role="navigation"

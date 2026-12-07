@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
 import type { ResearchAccountForm } from '../hooks';
@@ -59,6 +59,8 @@ interface ResearchAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (form: ResearchAccountForm) => Promise<unknown>;
+  /** The Space's persona and offer, filled in when the dialog opens. */
+  defaults?: { persona: string; angle: string };
 }
 
 /** Collects what the account-outreach playbook needs and starts a run. */
@@ -66,9 +68,22 @@ export default function ResearchAccountDialog({
   open,
   onOpenChange,
   onSubmit,
+  defaults,
 }: ResearchAccountDialogProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
+  const defaultPersona = defaults?.persona ?? '';
+  const defaultAngle = defaults?.angle ?? '';
+
+  // Fields left empty start from the Space's settings each time it opens.
+  useEffect(() => {
+    if (!open) return;
+    setForm((prev) => ({
+      ...prev,
+      persona: prev.persona.trim() ? prev.persona : defaultPersona,
+      angle: prev.angle.trim() ? prev.angle : defaultAngle,
+    }));
+  }, [open, defaultPersona, defaultAngle]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

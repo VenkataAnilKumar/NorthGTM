@@ -45,6 +45,8 @@ interface AccountsViewProps {
   /** Stop a running run; rejects with the reason when it cannot. */
   onCancel: (runId: string) => Promise<unknown>;
   onOpenAccount: (domain: string) => void;
+  /** The Space's persona and offer, filled in when research starts. */
+  researchDefaults?: { persona: string; angle: string };
 }
 
 /** One row per company, derived from the runs the Brain has stored. */
@@ -56,6 +58,7 @@ export default function AccountsView({
   onResearch,
   onCancel,
   onOpenAccount,
+  researchDefaults,
 }: AccountsViewProps) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -224,6 +227,7 @@ export default function AccountsView({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSubmit={onResearch}
+        defaults={researchDefaults}
       />
     </div>
   );

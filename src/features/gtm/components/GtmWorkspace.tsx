@@ -19,6 +19,7 @@ import ContentHeader, {
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
+import type { Space } from '@/store/spaceStore';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,17 +29,21 @@ import {
   type GtmRunsState,
   type ReviewItemsState,
 } from '../hooks';
+import { useSpaceGtmSettings } from '../spaceSettings';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
 import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
 import GtmHome from './GtmHome';
 import type { GtmView } from './GtmSidebar';
+import NoSpaceGroup from './NoSpaceGroup';
 import ResearchAccountDialog from './ResearchAccountDialog';
 import ReviewView from './ReviewView';
 
 interface GtmWorkspaceProps {
   view: GtmView;
+  /** The current Space for GTM; null when no Space is set up yet. */
+  space: Space | null;
   /** Domain of the account page being shown, when one is open. */
   account: string | null;
   /** Runs, shared with the rest of the GTM page. */
@@ -55,9 +60,16 @@ const TITLE_KEYS: Record<GtmView, string> = {
   review: 'layout.gtm-review',
 };
 
-/** The GTM content pane: header plus the active view. */
+/**
+ * The GTM content pane: header plus the active view, scoped to the current
+ * Space. Home, Accounts, the account page and Review show only the Space's
+ * work. Runs that belong to no Space are listed in their own group on
+ * Accounts and Review, with an action to move them into the Space; their
+ * drafts are reviewed and counted once moved.
+ */
 export default function GtmWorkspace({
   view,
+  space,
   account,
   runs,
   pendingReview,
@@ -67,17 +79,48 @@ export default function GtmWorkspace({
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [researchOpen, setResearchOpen] = useState(false);
+  const spaceId = space?.id ?? null;
   // Pending items come from the shared queue; the other filters load here.
   const decided = useReviewItems(
     status,
-    view === 'review' && status !== 'pending'
+    view === 'review' && status !== 'pending',
+    spaceId
   );
   const review = status === 'pending' ? pendingReview : decided;
+  const settings = useSpaceGtmSettings(spaceId);
+  const { inSpace, noSpace } = useMemo(
+    () => ({
+      inSpace: spaceId
+        ? runs.data.filter((run) => run.space_id === spaceId)
+        : runs.data,
+      noSpace: spaceId ? runs.data.filter((run) => run.space_id === null) : [],
+    }),
+    [runs.data, spaceId]
+  );
+  const researchDefaults = settings.data
+    ? { persona: settings.data.icp.persona, angle: settings.data.offer }
+    : undefined;
+  // Kept mounted while there is a Space so its move announcement is read
+  // even after the last account leaves the group.
+  const noSpaceGroup = space ? (
+    <div className={noSpace.length > 0 ? 'px-ds-16 pt-ds-16' : undefined}>
+      <NoSpaceGroup
+        runs={noSpace}
+        spaceName={space.name.trim() || t('layout.spaces-untitled')}
+        onMove={async (runIds) => {
+          await runs.moveToSpace(runIds);
+          void pendingReview.refresh();
+          if (status !== 'pending') void decided.refresh();
+        }}
+      />
+    </div>
+  ) : null;
   const headingRef = useFocusContentHeading(`${view}:${account ?? ''}`);
   const accountDomain = account ? normalizeDomain(account) : '';
   const accountRuns = useMemo(
-    () => (accountDomain ? runsForAccount(runs.data, accountDomain) : []),
-    [runs.data, accountDomain]
+    // In a Space, the account page leaves out the account's No Space runs.
+    () => (accountDomain ? runsForAccount(inSpace, accountDomain) : []),
+    [inSpace, accountDomain]
   );
   const title = t(TITLE_KEYS[view]);
 
@@ -109,10 +152,13 @@ export default function GtmWorkspace({
           ) : undefined
         }
       />
+      {view === 'review' || (view === 'accounts' && !account)
+        ? noSpaceGroup
+        : null}
       {view === 'home' ? (
         <>
           <GtmHome
-            runs={runs.data}
+            runs={inSpace}
             runsLoading={runs.loading}
             runsError={runs.error}
             onRetryRuns={() => void runs.refresh()}
@@ -126,9 +172,12 @@ export default function GtmWorkspace({
             onOpenAccount={onOpenAccount}
           />
           <ResearchAccountDialog
+            // A new Space starts the form afresh with its defaults.
+            key={spaceId ?? ''}
             open={researchOpen}
             onOpenChange={setResearchOpen}
             onSubmit={runs.research}
+            defaults={researchDefaults}
           />
         </>
       ) : view === 'review' ? (
@@ -158,7 +207,10 @@ export default function GtmWorkspace({
         />
       ) : (
         <AccountsView
-          runs={runs.data}
+          // A new Space starts the Research form afresh with its defaults.
+          key={spaceId ?? ''}
+          runs={inSpace}
+          researchDefaults={researchDefaults}
           loading={runs.loading}
           error={runs.error}
           onRetry={() => void runs.refresh()}

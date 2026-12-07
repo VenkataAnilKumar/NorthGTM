@@ -12,9 +12,9 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const platform = vi.hoisted(() => ({ desktop: true }));
 vi.mock('@/client/platform', async (importOriginal) => ({
@@ -33,24 +33,61 @@ vi.mock('@/components/Layout/AppCommandProvider', () => ({
   useAppCommand: () => vi.fn(),
 }));
 vi.mock('@/components/Layout/AppShellLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  default: ({
+    sidebar,
+    children,
+  }: {
+    sidebar: React.ReactNode;
+    children: React.ReactNode;
+  }) => (
+    <>
+      {sidebar}
+      {children}
+    </>
+  ),
 }));
 vi.mock('@/components/Layout/ContentHeader', () => ({
   ContentHeaderFrame: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
 }));
+const shown = vi.hoisted(() => ({
+  spaceId: undefined as string | null | undefined,
+  pendingReviewCount: undefined as number | null | undefined,
+}));
 vi.mock('@/features/gtm/components/GtmWorkspace', () => ({
-  default: () => <div>gtm workspace</div>,
+  default: ({ space }: { space: { id: string } | null }) => {
+    shown.spaceId = space?.id ?? null;
+    return <div>gtm workspace</div>;
+  },
 }));
 vi.mock('@/features/gtm/components/GtmSidebar', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/features/gtm/components/GtmSidebar')
   >()),
-  default: () => null,
+  default: ({ pendingReviewCount }: { pendingReviewCount: number | null }) => {
+    shown.pendingReviewCount = pendingReviewCount;
+    return null;
+  },
 }));
 
+import { sampleReviewView } from '@/features/gtm/mocks/fixtures';
+import type { ReviewItemView } from '@/features/gtm/types';
 import Gtm from '@/pages/Gtm';
+import { useSpaceStore, type Space } from '@/store/spaceStore';
+
+function space(id: string, name: string): Space {
+  return {
+    id,
+    name,
+    sourceType: 'folder',
+    rootPath: `/work/${id}`,
+    status: 'active',
+    schemaVersion: 1,
+    createdAt: 0,
+    updatedAt: 0,
+  };
+}
 
 function renderGtm() {
   render(
@@ -74,7 +111,12 @@ describe('GTM route by platform', () => {
     renderGtm();
     expect(screen.getByText('gtm workspace')).toBeInTheDocument();
     await waitFor(() => expect(api.listRuns).toHaveBeenCalled());
-    expect(api.listReviewItems).toHaveBeenCalledWith('pending');
+    // No Space is set up: the queue and runs are not scoped.
+    expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
+      spaceId: null,
+      includeNoSpace: false,
+    });
+    expect(shown.spaceId).toBeNull();
   });
 
   it('sends the web build to Home, where every /gtm call would fail', () => {
@@ -85,5 +127,78 @@ describe('GTM route by platform', () => {
     // No GTM request is made from the web build.
     expect(api.listRuns).not.toHaveBeenCalled();
     expect(api.listReviewItems).not.toHaveBeenCalled();
+  });
+
+  describe('in a Space', () => {
+    const initial = useSpaceStore.getState();
+    const items: Record<string, ReviewItemView[]> = {
+      'space-a': [
+        { ...sampleReviewView(), space_id: 'space-a' },
+        {
+          ...sampleReviewView(undefined, { id: 'item-2' }),
+          space_id: 'space-a',
+        },
+      ],
+      'space-b': [{ ...sampleReviewView(), space_id: 'space-b' }],
+    };
+
+    beforeEach(() => {
+      useSpaceStore.setState({
+        spaces: {
+          'space-a': space('space-a', 'Alpha'),
+          'space-b': space('space-b', 'Beta'),
+        },
+        activeSpaceId: 'space-a',
+      });
+      api.listReviewItems.mockImplementation(
+        (async (_status: string, scope?: { spaceId: string | null }) =>
+          items[scope?.spaceId ?? ''] ?? []) as never
+      );
+    });
+    afterEach(() => {
+      useSpaceStore.setState(initial, true);
+      api.listReviewItems.mockImplementation(async () => []);
+    });
+
+    it("counts the current Space's pending drafts and follows a switch", async () => {
+      renderGtm();
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(2));
+      expect(shown.spaceId).toBe('space-a');
+      // Home, Review and the count share one queue: the Space's own drafts,
+      // never No Space ones.
+      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
+        spaceId: 'space-a',
+        includeNoSpace: false,
+      });
+      expect(api.listRuns).toHaveBeenCalledWith(200, {
+        spaceId: 'space-a',
+        includeNoSpace: false,
+      });
+      expect(api.listRuns).toHaveBeenCalledWith(200, {
+        spaceId: null,
+        noSpaceOnly: true,
+      });
+
+      act(() => useSpaceStore.setState({ activeSpaceId: 'space-b' }));
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(1));
+      expect(shown.spaceId).toBe('space-b');
+      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
+        spaceId: 'space-b',
+        includeNoSpace: false,
+      });
+    });
+
+    it('falls back to the first usable Space when the active one is archived', async () => {
+      useSpaceStore.setState((state) => ({
+        spaces: {
+          ...state.spaces,
+          'space-b': { ...state.spaces['space-b'], status: 'archived' },
+        },
+        activeSpaceId: 'space-b',
+      }));
+      renderGtm();
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(2));
+      expect(shown.spaceId).toBe('space-a');
+    });
   });
 });

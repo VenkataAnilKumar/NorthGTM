@@ -264,9 +264,11 @@ export function SpaceDetailTabSkeleton({ tab }: { tab: SpaceDetailTab }) {
             ? t('layout.files-tab', { defaultValue: 'Files' })
             : tab === 'memory'
               ? t('setting.memory', { defaultValue: 'Memory' })
-              : t('layout.workspace-settings', {
-                  defaultValue: 'Workspace settings',
-                });
+              : tab === 'gtm'
+                ? t('layout.gtm-space-tab', { defaultValue: 'GTM' })
+                : t('layout.workspace-settings', {
+                    defaultValue: 'Workspace settings',
+                  });
   const content =
     tab === 'projects' ? (
       <SpaceDetailListSkeleton kind="project" />

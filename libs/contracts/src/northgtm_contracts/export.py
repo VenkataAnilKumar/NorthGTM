@@ -27,6 +27,7 @@ from northgtm_gtm import (
     ReviewItem,
     SendPolicy,
     Signal,
+    SpaceSettings,
 )
 
 CONTRACTS: dict[str, type[BaseModel]] = {
@@ -38,6 +39,7 @@ CONTRACTS: dict[str, type[BaseModel]] = {
     "research-brief": ResearchBrief,
     "review-item": ReviewItem,
     "send-policy": SendPolicy,
+    "space-settings": SpaceSettings,
     "signal": Signal,
 }
 

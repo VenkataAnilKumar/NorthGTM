@@ -12,9 +12,10 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { useSpaceStore } from '@/store/spaceStore';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import GtmSidebar, { parseGtmView } from './GtmSidebar';
 
 type SidebarProps = Parameters<typeof GtmSidebar>[0];
@@ -103,5 +104,37 @@ describe('parseGtmView', () => {
     ['review', 'review'],
   ])('reads %s as %s', (value, view) => {
     expect(parseGtmView(value)).toBe(view);
+  });
+
+  describe('with a Space set up', () => {
+    const initial = useSpaceStore.getState();
+    afterEach(() => useSpaceStore.setState(initial, true));
+
+    it('puts the Space switcher above the views, with no Back header', () => {
+      useSpaceStore.setState({
+        spaces: {
+          'space-a': {
+            id: 'space-a',
+            name: 'Alpha',
+            sourceType: 'folder',
+            rootPath: '/work/alpha',
+            status: 'active',
+            schemaVersion: 1,
+            createdAt: 0,
+            updatedAt: 0,
+          },
+        },
+        activeSpaceId: 'space-a',
+      });
+      const { nav } = sidebar();
+      const switcher = screen.getByRole('button', {
+        name: 'Space: Alpha. Switch Space',
+      });
+      expect(nav).not.toContainElement(switcher);
+      expect(
+        switcher.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /back/i })).toBeNull();
+    });
   });
 });
