@@ -1,7 +1,7 @@
 # GTM feature
 
-Home of the GTM screens (Accounts, Account page and Review; Home, Space GTM
-settings and Playbooks are planned),
+Home of the GTM screens (Accounts, Account page, Review and the Space GTM
+settings tab; Home and Playbooks are planned),
 following the feature-folder layout in
 [ADR 0001](../../../docs/architecture/0001-repository-structure.md): each
 feature owns its components, state and API calls.
@@ -22,7 +22,10 @@ feature owns its components, state and API calls.
 - `accounts.ts` — one Account row per company domain, derived from runs.
 - `hooks.ts`, `reviewerStore.ts`, `modelSettings.ts` — run polling, the review
   queue, the reviewer name kept on this device, and the model taken from
-  Settings → Models.
-- `components/` — Accounts, the Account page, and Review. Nothing is sent from
+  Settings → Models. Runs and review items are scoped to the current Space.
+- `spaceSettings.ts`, `spaceTab.tsx` — a Space's GTM settings form state and
+  the GTM tab the Space page shows in the desktop app.
+- `components/` — Accounts, the Account page, Review, the Space GTM settings,
+  the No Space group and the Space switcher. Nothing is sent from
   any of them; Approve records a decision only.
 - `mocks/fixtures.ts` — sample data for tests and `src/stories/gtm`.

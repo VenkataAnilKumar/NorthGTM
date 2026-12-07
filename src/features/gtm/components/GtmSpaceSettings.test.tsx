@@ -1,0 +1,199 @@
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+
+import { registerWorkspaceConfigurationNavigationGuard } from '@/lib/workspaceConfigurationNavigationGuard';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SpaceSettings, SpaceSettingsRecord } from '../types';
+import GtmSpaceSettings from './GtmSpaceSettings';
+
+const api = vi.hoisted(() => ({
+  getSpaceSettings: vi.fn(),
+  saveSpaceSettings: vi.fn(),
+}));
+vi.mock('../api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api')>()),
+  ...api,
+}));
+
+const spaces = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}));
+vi.mock('@/store/spaceStore', () => ({
+  useSpaceStore: (select: (state: { spaces: unknown }) => unknown) =>
+    select({ spaces: spaces.current }),
+}));
+
+vi.mock('@/lib/workspaceConfigurationNavigationGuard', () => ({
+  registerWorkspaceConfigurationNavigationGuard: vi.fn(() => () => undefined),
+}));
+
+function record(
+  overrides: Partial<SpaceSettingsRecord> = {}
+): SpaceSettingsRecord {
+  return {
+    space_id: 'space_a',
+    revision: 1,
+    updated_at: '2026-12-01T00:00:00Z',
+    icp: { persona: 'Head of Ops', target_companies: '' },
+    offer: '',
+    brand_voice: { tone: '', example_email: '' },
+    send_policy: {
+      max_words: 120,
+      banned_phrases: ['synergy'],
+      human_owned_from: 'vp',
+    },
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  api.getSpaceSettings.mockReset();
+  api.saveSpaceSettings.mockReset();
+  vi.mocked(registerWorkspaceConfigurationNavigationGuard).mockClear();
+  spaces.current = {
+    space_a: { id: 'space_a', status: 'active', sourceType: 'blank' },
+  };
+});
+
+async function loaded() {
+  api.getSpaceSettings.mockResolvedValue(record());
+  render(<GtmSpaceSettings spaceId="space_a" />);
+  return screen.findByRole('textbox', { name: 'Who to write to' });
+}
+
+describe('GtmSpaceSettings', () => {
+  it('shows a retry when the settings cannot load', async () => {
+    const user = userEvent.setup();
+    api.getSpaceSettings.mockRejectedValueOnce(new Error('Brain offline'));
+    api.getSpaceSettings.mockResolvedValueOnce(record());
+    render(<GtmSpaceSettings spaceId="space_a" />);
+    expect(
+      screen.getByRole('status', { name: 'Loading GTM settings' })
+    ).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Who to write to' })
+    ).toHaveValue('Head of Ops');
+  });
+
+  it('saves only after a change and reports the drafts checked again', async () => {
+    const user = userEvent.setup();
+    await loaded();
+    const save = screen.getByRole('button', { name: 'Save GTM settings' });
+    expect(save).toBeDisabled();
+
+    const banned = screen.getByRole('textbox', { name: 'Banned phrases' });
+    await user.type(banned, '{Enter}circle back');
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+    api.saveSpaceSettings.mockImplementation(
+      async (_id: string, settings: SpaceSettings) => ({
+        ...record({ revision: 2, ...settings }),
+        rechecked: 3,
+      })
+    );
+    await user.click(save);
+
+    expect(api.saveSpaceSettings).toHaveBeenCalledWith(
+      'space_a',
+      expect.objectContaining({
+        send_policy: {
+          max_words: 120,
+          banned_phrases: ['synergy', 'circle back'],
+          human_owned_from: 'vp',
+        },
+      })
+    );
+    expect(
+      await screen.findByText('GTM settings saved. Drafts checked again: 3.')
+    ).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    expect(
+      screen.getByText('GTM settings saved. Drafts checked again: 3.')
+        .parentElement
+    ).toHaveFocus();
+  });
+
+  it('marks an out-of-range word limit and blocks saving', async () => {
+    const user = userEvent.setup();
+    await loaded();
+    const limit = screen.getByRole('spinbutton', { name: 'Word limit' });
+    await user.clear(limit);
+    await user.type(limit, '5');
+    expect(limit).toHaveAttribute('aria-invalid', 'true');
+    expect(limit).toHaveAccessibleDescription(
+      'Enter a whole number from 10 to 500.'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Save GTM settings' })
+    ).toBeDisabled();
+  });
+
+  it('keeps the edits when saving fails', async () => {
+    const user = userEvent.setup();
+    const persona = await loaded();
+    await user.clear(persona);
+    await user.type(persona, 'CFO');
+    api.saveSpaceSettings.mockRejectedValue(new Error('disk full'));
+    await user.click(screen.getByRole('button', { name: 'Save GTM settings' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
+    expect(persona).toHaveValue('CFO');
+  });
+
+  it('discards edits back to the saved settings', async () => {
+    const user = userEvent.setup();
+    const persona = await loaded();
+    await user.type(persona, ' team');
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(persona).toHaveValue('Head of Ops');
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled();
+    expect(persona).toHaveFocus();
+  });
+
+  it('is read-only in an archived Space', async () => {
+    spaces.current = {
+      space_a: { id: 'space_a', status: 'archived', sourceType: 'blank' },
+    };
+    const persona = await loaded();
+    expect(persona).toBeDisabled();
+    expect(
+      screen.getByText(
+        'This Space is read-only, so its GTM settings can’t be changed.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('asks before leaving with unsaved changes', async () => {
+    const user = userEvent.setup();
+    const persona = await loaded();
+    const guard = vi.mocked(registerWorkspaceConfigurationNavigationGuard).mock
+      .calls[0][0];
+    expect(guard.hasPendingChanges()).toBe(false);
+    await user.type(persona, '!');
+    await waitFor(() => expect(guard.hasPendingChanges()).toBe(true));
+
+    const leaving = guard.flushSave();
+    await user.click(
+      await screen.findByRole('button', { name: 'Keep editing' })
+    );
+    await expect(leaving).resolves.toBe(false);
+
+    const again = guard.flushSave();
+    await user.click(
+      await screen.findByRole('button', { name: 'Discard changes' })
+    );
+    await expect(again).resolves.toBe(true);
+  });
+});

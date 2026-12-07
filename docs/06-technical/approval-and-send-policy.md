@@ -44,10 +44,17 @@ this order, which is also the order Review shows them. Each result has a
 
 Schema: [`send-policy.schema.json`](../../libs/contracts/schemas/send-policy.schema.json).
 
-> The desktop app sends `"send_policy": {}` on every run, so the defaults
-> always apply. Drafts to VP and C-level contacts fail **Recipient not
-> human-owned** and can only be rejected. API callers can pass their own
-> policy.
+Each Space saves its own send policy on the **GTM** tab of the Space page
+(desktop app only). There the word limit is 10 to 500, and banned phrases are
+up to 100, each up to 200 characters. A run started in a Space uses that
+Space's policy, and a request that names a Space and also sends
+`send_policy` is refused. A run without a Space uses the policy in its
+request.
+
+A pending draft is checked again against its Space's current policy when the
+policy is saved and when the run is moved into the Space. Approved and
+rejected items keep the checks they were decided on. Details:
+[ADR 0002](../architecture/0002-space-gtm-settings.md).
 
 The Writer's prompt also states the word limit and banned phrases, but the
 checks run on the draft the model returns.

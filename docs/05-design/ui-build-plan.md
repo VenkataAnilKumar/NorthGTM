@@ -1,6 +1,6 @@
 # GTM-first UI build plan
 
-Status: Plan · Updated: 2026-12-06
+Status: Plan · Updated: 2026-12-07
 
 Build plan for Phase 2 of the [roadmap](../07-implementation/roadmap.md), the
 first release. Four parts, built in order; each ships on its own and leaves
@@ -10,7 +10,7 @@ the product working. The screens that exist today are in
 | Part                                                   | Screen goal                                              | Status  | Blocked by                                                |
 | ------------------------------------------------------ | -------------------------------------------------------- | ------- | --------------------------------------------------------- |
 | [1](#part-1-home)                                      | App opens on Home: what needs a decision, what's running | Planned | [Open decision](../07-implementation/open-decisions.md) 3 |
-| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Planned | Open decisions 1, 2                                       |
+| [2](#part-2-space-as-a-gtm-workspace)                  | ICP, offer, brand voice and send policy per Space        | Built   | None                                                      |
 | [3](#part-3-sessions-with-gtm-framing-and-agent-roles) | Account Sessions with Researcher and Writer roles        | Planned | None                                                      |
 | [4](#part-4-onboarding-and-empty-states)               | First launch to a draft in Review                        | Planned | Open decision 11 (copy)                                   |
 

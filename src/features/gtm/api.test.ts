@@ -14,17 +14,24 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const http = vi.hoisted(() => ({ fetchGet: vi.fn(), fetchPost: vi.fn() }));
+const http = vi.hoisted(() => ({
+  fetchGet: vi.fn(),
+  fetchPost: vi.fn(),
+  fetchPut: vi.fn(),
+}));
 vi.mock('@/api/http', () => http);
 
 import {
   approveReviewItem,
   cancelRun,
+  getSpaceSettings,
   GtmApiError,
   gtmErrorMessage,
   listReviewItems,
   listRuns,
+  moveRunsToSpace,
   rejectReviewItem,
+  saveSpaceSettings,
   startRun,
 } from './api';
 import { sampleRun } from './mocks/fixtures';
@@ -32,6 +39,7 @@ import { sampleRun } from './mocks/fixtures';
 beforeEach(() => {
   http.fetchGet.mockReset();
   http.fetchPost.mockReset();
+  http.fetchPut.mockReset();
 });
 
 describe('gtm api', () => {
@@ -42,6 +50,74 @@ describe('gtm api', () => {
     expect(http.fetchGet).toHaveBeenCalledWith('/gtm/playbook-runs', {
       limit: 50,
     });
+  });
+
+  it('lists a Space and No Space, or every run without a Space', async () => {
+    http.fetchGet.mockResolvedValue([]);
+    await listRuns(50, { spaceId: 'space_a' });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/playbook-runs', {
+      limit: 50,
+      space_id: 'space_a',
+      no_space: true,
+    });
+    await listRuns(50, { spaceId: null });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/playbook-runs', {
+      limit: 50,
+    });
+    await listRuns(50, { spaceId: null, noSpaceOnly: true });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/playbook-runs', {
+      limit: 50,
+      no_space: true,
+    });
+    await listReviewItems('pending', {
+      spaceId: 'space_a',
+      includeNoSpace: false,
+    });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/review-items', {
+      status: 'pending',
+      space_id: 'space_a',
+    });
+  });
+
+  it('reads, saves and moves into a Space', async () => {
+    http.fetchGet.mockResolvedValue({ space_id: 'a b', revision: 0 });
+    await getSpaceSettings('a b');
+    expect(http.fetchGet).toHaveBeenCalledWith('/gtm/spaces/a%20b/settings');
+
+    const settings = {
+      icp: { persona: 'Ops', target_companies: '' },
+      offer: '',
+      brand_voice: { tone: '', example_email: '' },
+      send_policy: {
+        max_words: 90,
+        banned_phrases: ['synergy'],
+        human_owned_from: 'vp' as const,
+      },
+    };
+    http.fetchPut.mockResolvedValue({ ...settings, rechecked: 2 });
+    const saved = await saveSpaceSettings('space_a', settings);
+    expect(saved.rechecked).toBe(2);
+    expect(http.fetchPut).toHaveBeenCalledWith(
+      '/gtm/spaces/space_a/settings',
+      settings
+    );
+
+    http.fetchPost.mockResolvedValue({ space_id: 'space_a', moved: 1 });
+    await moveRunsToSpace('space_a', ['r1']);
+    expect(http.fetchPost).toHaveBeenCalledWith(
+      '/gtm/spaces/space_a/runs/move',
+      { run_ids: ['r1'] }
+    );
+  });
+
+  it('explains a move refused because the run is in another Space', () => {
+    const error = Object.assign(new Error('conflict'), {
+      status: 409,
+      response: { data: { detail: 'Run belongs to another Space' } },
+    });
+    expect(gtmErrorMessage(error)).toBe(
+      'This research already belongs to another Space.'
+    );
   });
 
   it('filters review items by status', async () => {

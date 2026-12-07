@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "BrandVoice": {
+      "description": "How drafts in the Space should sound.",
+      "properties": {
+        "example_email": {
+          "default": "",
+          "description": "An email whose style drafts follow; never its facts.",
+          "maxLength": 5000,
+          "title": "Example Email",
+          "type": "string"
+        },
+        "tone": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Tone",
+          "type": "string"
+        }
+      },
+      "title": "BrandVoice",
+      "type": "object"
+    },
+    "IdealCustomerProfile": {
+      "description": "Who the Space writes to and which companies it targets.",
+      "properties": {
+        "persona": {
+          "default": "",
+          "description": "Who to write to, for example a job title.",
+          "maxLength": 200,
+          "title": "Persona",
+          "type": "string"
+        },
+        "target_companies": {
+          "default": "",
+          "description": "The kind of company the Space targets.",
+          "maxLength": 2000,
+          "title": "Target Companies",
+          "type": "string"
+        }
+      },
+      "title": "IdealCustomerProfile",
+      "type": "object"
+    },
+    "SendPolicy": {
+      "description": "Rules every draft is checked against. Values come from Space context.",
+      "properties": {
+        "banned_phrases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Banned Phrases",
+          "type": "array"
+        },
+        "human_owned_from": {
+          "$ref": "#/$defs/Seniority",
+          "default": "vp",
+          "description": "Recipients at or above this seniority are human-written."
+        },
+        "max_words": {
+          "default": 90,
+          "exclusiveMinimum": 0,
+          "title": "Max Words",
+          "type": "integer"
+        }
+      },
+      "title": "SendPolicy",
+      "type": "object"
+    },
+    "Seniority": {
+      "description": "Ordered from most junior to most senior.",
+      "enum": [
+        "individual",
+        "manager",
+        "director",
+        "vp",
+        "c_level"
+      ],
+      "title": "Seniority",
+      "type": "string"
+    }
+  },
+  "description": "Everything a Space sets for its GTM runs, review items and drafts.",
+  "properties": {
+    "brand_voice": {
+      "$ref": "#/$defs/BrandVoice"
+    },
+    "icp": {
+      "$ref": "#/$defs/IdealCustomerProfile"
+    },
+    "offer": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Offer",
+      "type": "string"
+    },
+    "send_policy": {
+      "$ref": "#/$defs/SendPolicy"
+    }
+  },
+  "title": "SpaceSettings",
+  "type": "object"
+}

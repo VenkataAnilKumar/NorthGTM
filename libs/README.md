@@ -32,7 +32,7 @@ uv run northgtm-contracts --check   # what CI runs
 
 `CamelRunner(model_factory, tools)` is the CAMEL adapter: callers inject how
 models are built and which tools exist, so the local runtime can pass its own
-model configuration. `northgtm_gtm.run_playbook(playbook, inputs, runner, policy=, contact=, now=)`
+model configuration. `northgtm_gtm.run_playbook(playbook, inputs, runner, policy=, contact=, now=, icp=, brand_voice=)`
 runs the `account-outreach` shape (a research step, then a draft step) through
 any `AgentRunner`, checks the draft and returns a `PlaybookRun`. A completed run
 holds a _pending_ `ReviewItem`, which may carry failing checks and then cannot

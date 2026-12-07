@@ -61,6 +61,7 @@ import Session from '@/components/Session';
 import { PreviewBrowserLayer } from '@/components/Session/PreviewPanel/tabs/browser/PreviewBrowserLayer';
 import { SessionSplitView } from '@/components/Session/SplitView';
 import { SessionInOwnWindow } from '@/components/SessionWindow/SessionInOwnWindow';
+import { gtmSpaceTabRenderer } from '@/features/gtm/spaceTab';
 import { useSessionSplitFocusTracking } from '@/hooks/useSessionSplitView';
 import { useMainWindowSessionWindows } from '@/hooks/useSessionWindows';
 import { useSessionWindowsStore } from '@/store/sessionWindowsStore';
@@ -478,7 +479,7 @@ export default function WorkspacePage() {
         return (
           <div className={mainPanelContentClass}>
             <Suspense fallback={null}>
-              <SpaceWorkspacePage />
+              <SpaceWorkspacePage renderGtmTab={gtmSpaceTabRenderer()} />
             </Suspense>
           </div>
         );

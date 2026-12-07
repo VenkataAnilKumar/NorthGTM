@@ -160,6 +160,23 @@ describe('SpaceDetailTabsNav', () => {
     expect(indicator.style.height).toBe('');
   });
 
+  it('offers the GTM tab only when the page provides it', () => {
+    const { rerender } = render(
+      <SpaceDetailTabsNav activeTab="projects" onChange={vi.fn()} />
+    );
+    expect(screen.queryByRole('tab', { name: 'GTM' })).not.toBeInTheDocument();
+
+    const onChange = vi.fn();
+    rerender(
+      <SpaceDetailTabsNav activeTab="projects" onChange={onChange} showGtmTab />
+    );
+    expect(screen.getAllByRole('tab')).toHaveLength(7);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Memory' }), {
+      key: 'ArrowRight',
+    });
+    expect(onChange).toHaveBeenLastCalledWith('gtm');
+  });
+
   it('does not expose shared-layout animation state', () => {
     render(<TabsHarness />);
 

@@ -23,6 +23,7 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Building2, ClipboardCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import GtmSpaceSwitcher from './GtmSpaceSwitcher';
 
 export type GtmView = 'accounts' | 'review';
 
@@ -32,7 +33,7 @@ interface GtmSidebarProps {
   onBack: () => void;
 }
 
-/** GTM sidebar: the Accounts and Review views. */
+/** GTM sidebar: the current Space, and the Accounts and Review views. */
 export default function GtmSidebar({
   view,
   onViewChange,
@@ -46,6 +47,9 @@ export default function GtmSidebar({
   return (
     <SidebarShell ariaLabel={t('layout.gtm-title')} className="pt-0">
       <SidebarBackHeader onBack={onBack} />
+      <SidebarSection className="px-ds-8 pt-ds-4">
+        <GtmSpaceSwitcher />
+      </SidebarSection>
       <SidebarSection grow="fill">
         <SidebarScrollArea
           role="navigation"

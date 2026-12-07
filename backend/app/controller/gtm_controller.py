@@ -11,7 +11,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Authenticated local GTM API: playbook runs and the human review queue.
+"""Authenticated local GTM API: playbook runs, the human review queue and
+each Space's GTM settings.
 
 Nothing here sends anything. Approving a review item records a decision by a
 named reviewer; items whose checks fail cannot be approved.
@@ -20,9 +21,10 @@ named reviewer; items whose checks fail cannot be approved.
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.concurrency import run_in_threadpool
 from northgtm_gtm import (
     CheckResult,
@@ -33,8 +35,9 @@ from northgtm_gtm import (
     ReviewError,
     ReviewItem,
     ReviewStatus,
+    SpaceSettings,
 )
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.auth import require_local_control_principal
 from app.gtm import StartRunRequest, get_gtm_service
@@ -44,10 +47,13 @@ from app.gtm.service import (
     UnknownPlaybookError,
 )
 from app.gtm.store import (
+    SPACE_ID_PATTERN,
     ReviewItemNotFoundError,
+    RunInOtherSpaceError,
     RunNotFoundError,
     RunNotRunningError,
     RunRecord,
+    SpaceSettingsRecord,
     TooManyRunsError,
 )
 
@@ -60,6 +66,7 @@ class ReviewItemView(BaseModel):
     """A review item with the draft and research a reviewer needs to judge it."""
 
     run_id: str
+    space_id: str | None = None
     item: ReviewItem
     draft: Draft | None = None
     brief: ResearchBrief | None = None
@@ -85,6 +92,45 @@ class RejectBody(ApproveBody):
     reason: RejectReason
 
 
+SpacePath = Annotated[str, Path(pattern=SPACE_ID_PATTERN)]
+SpaceQuery = Annotated[
+    str | None,
+    Query(
+        pattern=SPACE_ID_PATTERN,
+        description="Only this Space's items.",
+    ),
+]
+NoSpaceQuery = Annotated[
+    bool,
+    Query(
+        description=(
+            "Include items that have no Space (alone, or with space_id). "
+            "With neither parameter every item is listed."
+        ),
+    ),
+]
+
+
+class SpaceSettingsSaved(SpaceSettingsRecord):
+    rechecked: int = Field(
+        description="Pending drafts in the Space checked again on save."
+    )
+
+
+class MoveRunsBody(BaseModel):
+    run_ids: list[Annotated[str, StringConstraints(min_length=1)]] = Field(
+        min_length=1, max_length=500
+    )
+
+
+class MoveRunsResult(BaseModel):
+    space_id: str
+    moved: int = Field(description="Runs moved from No Space into the Space.")
+    rechecked: int = Field(
+        description="Pending drafts checked against the Space's send policy."
+    )
+
+
 @router.get("/playbooks", response_model=list[Playbook])
 async def list_playbooks():
     return await run_in_threadpool(get_gtm_service().playbooks)
@@ -107,8 +153,19 @@ async def start_playbook_run(body: StartRunRequest):
 
 
 @router.get("/playbook-runs", response_model=list[RunRecord])
-async def list_playbook_runs(limit: int = Query(100, ge=1, le=500)):
-    return await run_in_threadpool(get_gtm_service().store.list_runs, limit)
+async def list_playbook_runs(
+    limit: int = Query(100, ge=1, le=500),
+    space_id: SpaceQuery = None,
+    no_space: NoSpaceQuery = False,
+):
+    return await run_in_threadpool(
+        partial(
+            get_gtm_service().store.list_runs,
+            limit,
+            space_id=space_id,
+            include_no_space=no_space,
+        )
+    )
 
 
 @router.get("/playbook-runs/{run_id}", response_model=RunRecord)
@@ -133,12 +190,22 @@ async def cancel_playbook_run(run_id: str):
 @router.get("/review-items", response_model=list[ReviewItemView])
 async def list_review_items(
     status: Literal["pending", "approved", "rejected"] | None = None,
+    space_id: SpaceQuery = None,
+    no_space: NoSpaceQuery = False,
 ):
     wanted = ReviewStatus(status) if status else None
-    rows = await run_in_threadpool(get_gtm_service().review_views, wanted)
+    rows = await run_in_threadpool(
+        partial(
+            get_gtm_service().review_views,
+            wanted,
+            space_id=space_id,
+            include_no_space=no_space,
+        )
+    )
     return [
         ReviewItemView(
             run_id=record.run_id,
+            space_id=record.space_id,
             item=record.item,
             draft=result.draft if result else None,
             brief=result.brief if result else None,
@@ -193,3 +260,36 @@ async def reject_review_item(item_id: str, body: RejectBody):
         raise HTTPException(404, "review item not found") from error
     except ReviewError as error:
         raise await _conflict(item_id, error) from error
+
+
+@router.get("/spaces/{space_id}/settings", response_model=SpaceSettingsRecord)
+async def get_space_settings(space_id: SpacePath):
+    """The Space's GTM settings; the defaults (revision 0) when none are
+    saved. The Brain does not check that the Space exists."""
+    return await run_in_threadpool(get_gtm_service().space_settings, space_id)
+
+
+@router.put("/spaces/{space_id}/settings", response_model=SpaceSettingsSaved)
+async def put_space_settings(space_id: SpacePath, body: SpaceSettings):
+    """Replace the Space's GTM settings. Pending drafts in the Space are
+    checked again against the new send policy in the same transaction;
+    approved and rejected items keep the checks they were decided with."""
+    record, rechecked = await run_in_threadpool(
+        get_gtm_service().save_space_settings, space_id, body
+    )
+    return SpaceSettingsSaved(**record.model_dump(), rechecked=rechecked)
+
+
+@router.post("/spaces/{space_id}/runs/move", response_model=MoveRunsResult)
+async def move_runs_into_space(space_id: SpacePath, body: MoveRunsBody):
+    """Move runs from No Space, with their review items, into this Space.
+    All or nothing: 404 for an unknown run, 409 for a run in another Space."""
+    try:
+        moved, rechecked = await run_in_threadpool(
+            get_gtm_service().move_runs, space_id, body.run_ids
+        )
+    except RunNotFoundError as error:
+        raise HTTPException(404, "run not found") from error
+    except RunInOtherSpaceError as error:
+        raise HTTPException(409, "Run belongs to another Space") from error
+    return MoveRunsResult(space_id=space_id, moved=moved, rechecked=rechecked)

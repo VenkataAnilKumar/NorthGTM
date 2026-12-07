@@ -120,17 +120,69 @@ export interface ModelSettings {
   api_url: string;
 }
 
+export interface SendPolicy {
+  max_words: number;
+  banned_phrases: string[];
+  /** Recipients at or above this seniority are written by hand. */
+  human_owned_from: Seniority;
+}
+
+export interface IdealCustomerProfile {
+  persona: string;
+  target_companies: string;
+}
+
+export interface BrandVoice {
+  tone: string;
+  example_email: string;
+}
+
+/** A Space's GTM settings (`libs/contracts/schemas/space-settings`). */
+export interface SpaceSettings {
+  icp: IdealCustomerProfile;
+  offer: string;
+  brand_voice: BrandVoice;
+  send_policy: SendPolicy;
+}
+
+/** What the Brain returns for a Space: the defaults at revision 0. */
+export interface SpaceSettingsRecord extends SpaceSettings {
+  space_id: string;
+  revision: number;
+  updated_at: string | null;
+}
+
+export interface SpaceSettingsSaved extends SpaceSettingsRecord {
+  /** Pending drafts in the Space checked again against the new policy. */
+  rechecked: number;
+}
+
+export interface MoveRunsResult {
+  space_id: string;
+  moved: number;
+  rechecked: number;
+}
+
+/** Word limits a Space may set, as `northgtm_gtm.space` enforces them. */
+export const MIN_WORD_LIMIT = 10;
+export const MAX_WORD_LIMIT = 500;
+
 export interface StartRunRequest {
   playbook_id: string;
   inputs: Record<string, string>;
   contact: Contact;
-  send_policy: Record<string, unknown>;
+  /** The Space whose settings apply; absent for a run in No Space. */
+  space_id?: string | null;
+  /** Only for runs without a Space; the Brain refuses it with `space_id`. */
+  send_policy?: SendPolicy | null;
   model: ModelSettings;
 }
 
 export interface RunRecord {
   id: string;
   playbook_id: string;
+  /** Null for runs in No Space. */
+  space_id: string | null;
   state: RunState;
   request: StartRunRequest;
   result: PlaybookRunResult | null;
@@ -141,6 +193,8 @@ export interface RunRecord {
 
 export interface ReviewItemView {
   run_id: string;
+  /** Null for items in No Space. */
+  space_id: string | null;
   item: ReviewItem;
   draft: Draft | null;
   brief: ResearchBrief | null;
@@ -235,4 +289,20 @@ export const WIRE_KEYS = {
     checks: true,
     review_item: true,
   }),
+  SpaceSettings: keysOf<SpaceSettings>({
+    icp: true,
+    offer: true,
+    brand_voice: true,
+    send_policy: true,
+  }),
+  SendPolicy: keysOf<SendPolicy>({
+    max_words: true,
+    banned_phrases: true,
+    human_owned_from: true,
+  }),
+  IdealCustomerProfile: keysOf<IdealCustomerProfile>({
+    persona: true,
+    target_companies: true,
+  }),
+  BrandVoice: keysOf<BrandVoice>({ tone: true, example_email: true }),
 } as const;

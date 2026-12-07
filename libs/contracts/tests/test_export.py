@@ -61,3 +61,15 @@ def test_draft_provenance_is_an_optional_additive_field() -> None:
 def test_playbook_capabilities_include_web_fetch() -> None:
     schema = json.loads(render(CONTRACTS["playbook"]))
     assert "web_fetch" in schema["$defs"]["Capability"]["enum"]
+
+
+def test_space_settings_has_every_group_with_defaults() -> None:
+    """A Space with nothing saved is valid: every group is optional."""
+    schema = json.loads(render(CONTRACTS["space-settings"]))
+    assert sorted(schema["properties"]) == [
+        "brand_voice",
+        "icp",
+        "offer",
+        "send_policy",
+    ]
+    assert "required" not in schema

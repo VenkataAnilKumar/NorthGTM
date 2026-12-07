@@ -12,15 +12,19 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { fetchGet, fetchPost } from '@/api/http';
+import { fetchGet, fetchPost, fetchPut } from '@/api/http';
 import i18next from 'i18next';
 import type {
   CheckResult,
   ModelSettings,
+  MoveRunsResult,
   ReviewItem,
   ReviewItemView,
   ReviewStatus,
   RunRecord,
+  SpaceSettings,
+  SpaceSettingsRecord,
+  SpaceSettingsSaved,
   StartRunRequest,
 } from './types';
 
@@ -147,6 +151,9 @@ function statusOf(error: unknown): number | null {
     : null;
 }
 
+/** The Brain's 409 detail when a run to move is already in another Space. */
+const RUN_IN_OTHER_SPACE_DETAIL = 'Run belongs to another Space';
+
 /**
  * Replies whose meaning the UI knows better than the Brain's English detail:
  * too many runs at once (429), and cancelling a run that already ended (409
@@ -158,6 +165,9 @@ function knownStatusMessage(error: unknown): string | null {
   if (status === 409) {
     const response = isRecord(error) ? error.response : null;
     const data = isRecord(response) ? response.data : null;
+    if (isRecord(data) && data.detail === RUN_IN_OTHER_SPACE_DETAIL) {
+      return i18next.t('layout.gtm-error-run-in-other-space');
+    }
     if (isRecord(data) && typeof data.detail === 'string') {
       return i18next.t('layout.gtm-error-run-not-running');
     }
@@ -256,9 +266,36 @@ const asObject =
   (data: unknown): data is T =>
     isRecord(data);
 
-export async function listRuns(limit = 200): Promise<RunRecord[]> {
+/**
+ * Which runs and review items a list returns. With a Space: that Space's
+ * items and the ones in No Space (`space_id` null), which the screens show
+ * as their own group. Without one (no Space exists yet): every item.
+ */
+/**
+ * Which items a list returns: one Space (optionally with No Space), only
+ * No Space (`spaceId: null, noSpaceOnly: true`), or everything.
+ */
+export interface GtmScope {
+  spaceId: string | null;
+  /** With a Space, also list items in No Space. Default true. */
+  includeNoSpace?: boolean;
+  /** Without a Space, list only items in No Space. */
+  noSpaceOnly?: boolean;
+}
+
+function scopeParams(scope?: GtmScope): Record<string, string | boolean> {
+  if (!scope?.spaceId) return scope?.noSpaceOnly ? { no_space: true } : {};
+  return scope.includeNoSpace === false
+    ? { space_id: scope.spaceId }
+    : { space_id: scope.spaceId, no_space: true };
+}
+
+export async function listRuns(
+  limit = 200,
+  scope?: GtmScope
+): Promise<RunRecord[]> {
   return call(
-    () => fetchGet('/gtm/playbook-runs', { limit }),
+    () => fetchGet('/gtm/playbook-runs', { limit, ...scopeParams(scope) }),
     asList<RunRecord>()
   );
 }
@@ -279,11 +316,52 @@ export async function cancelRun(runId: string): Promise<RunRecord> {
 }
 
 export async function listReviewItems(
-  status?: ReviewStatus
+  status?: ReviewStatus,
+  scope?: GtmScope
 ): Promise<ReviewItemView[]> {
+  const params = { ...(status ? { status } : {}), ...scopeParams(scope) };
   return call(
-    () => fetchGet('/gtm/review-items', status ? { status } : undefined),
+    () =>
+      fetchGet(
+        '/gtm/review-items',
+        Object.keys(params).length ? params : undefined
+      ),
     asList<ReviewItemView>()
+  );
+}
+
+const spacePath = (spaceId: string) =>
+  `/gtm/spaces/${encodeURIComponent(spaceId)}`;
+
+/** A Space's GTM settings; the defaults (revision 0) when none are saved. */
+export async function getSpaceSettings(
+  spaceId: string
+): Promise<SpaceSettingsRecord> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/settings`),
+    asObject<SpaceSettingsRecord>()
+  );
+}
+
+/** Replace a Space's GTM settings; its pending drafts are checked again. */
+export async function saveSpaceSettings(
+  spaceId: string,
+  settings: SpaceSettings
+): Promise<SpaceSettingsSaved> {
+  return call(
+    () => fetchPut(`${spacePath(spaceId)}/settings`, settings),
+    asObject<SpaceSettingsSaved>()
+  );
+}
+
+/** Move runs in No Space, with their review items, into a Space. */
+export async function moveRunsToSpace(
+  spaceId: string,
+  runIds: string[]
+): Promise<MoveRunsResult> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/runs/move`, { run_ids: runIds }),
+    asObject<MoveRunsResult>()
   );
 }
 

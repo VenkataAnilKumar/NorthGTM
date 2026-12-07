@@ -43,26 +43,26 @@ to US-14, US-16.
 | 8   | Review past decisions under **Approved** or **Rejected**. | Works.                                                                       |
 | 9   | Send the approved draft.                                  | Gap (Phase 5). Copy the draft into your mail client.                         |
 
-Other gaps: the queue is global, not per Space (Phase 2). Drafts to VP or
-C-level contacts can't be approved, because the UI sends an empty send policy.
+In a Space, the queue lists only that Space's drafts, checked against its
+send policy.
 
 ## Journey 3: Setting up a Space
 
 Admin or founder making every run in a Space follow the team's ICP, voice and
 send policy. Stories US-20 to US-24. All of it is Phase 2 unless noted;
-storage is [open decision 1](../07-implementation/open-decisions.md#1-where-space-gtm-settings-live).
+storage is [ADR 0002](../architecture/0002-space-gtm-settings.md).
 
-| #   | Step                                                                                 | Today                                                                                                                                           |
-| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Create a Space.                                                                      | Works.                                                                                                                                          |
-| 2   | Open the Space's **GTM** tab and see the defaults (90 words, no banned phrases, VP). | Gap. No GTM tab.                                                                                                                                |
-| 3   | Set who to write to, target companies and offer.                                     | Gap.                                                                                                                                            |
-| 4   | Set tone and an example email.                                                       | Gap.                                                                                                                                            |
-| 5   | Set word limit (10 to 500), banned phrases and human-owned seniority.                | Gap. Checks use the defaults on every run.                                                                                                      |
-| 6   | Connect a CRM and mailbox through **Connectors**.                                    | Gap (Phases 5 and 6). Connectors exist for Sessions only.                                                                                       |
-| 7   | Start a run in the Space with persona and offer filled in.                           | Gap. Runs have no `space_id`; older runs follow [open decision 2](../07-implementation/open-decisions.md#2-runs-created-before-space-settings). |
-| 8   | See **No banned phrases** fail on a draft that uses a Space's banned phrase.         | Gap. The check works; nothing sets the phrases.                                                                                                 |
-| 9   | Switch Space and see only that Space's accounts and review items.                    | Gap.                                                                                                                                            |
+| #   | Step                                                                                 | Today                                                                     |
+| --- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| 1   | Create a Space.                                                                      | Works.                                                                    |
+| 2   | Open the Space's **GTM** tab and see the defaults (90 words, no banned phrases, VP). | Works. Desktop app only.                                                  |
+| 3   | Set who to write to, target companies and offer.                                     | Works.                                                                    |
+| 4   | Set tone and an example email.                                                       | Works.                                                                    |
+| 5   | Set word limit (10 to 500), banned phrases and human-owned seniority.                | Works. Saving checks pending drafts again.                                |
+| 6   | Connect a CRM and mailbox through **Connectors**.                                    | Gap (Phases 5 and 6). Connectors exist for Sessions only.                 |
+| 7   | Start a run in the Space with persona and offer filled in.                           | Works. Older runs are in a **No Space** group with **Move to** the Space. |
+| 8   | See **No banned phrases** fail on a draft that uses a Space's banned phrase.         | Works.                                                                    |
+| 9   | Switch Space and see only that Space's accounts and review items.                    | Works. The switcher is at the top of the GTM sidebar.                     |
 
 ## Journey 4: Campaign over a list of accounts
 

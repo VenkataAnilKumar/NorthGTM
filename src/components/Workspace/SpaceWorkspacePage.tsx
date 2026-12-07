@@ -14,11 +14,24 @@
 
 import HomeHubRoot from '@/components/Home';
 import SpaceDetail from '@/components/Home/SpaceDetail';
-import { isSpaceDetailTab } from '@/components/Home/SpaceDetailTabsNav';
+import {
+  isSpaceDetailTab,
+  type SpaceDetailTab,
+} from '@/components/Home/SpaceDetailTabsNav';
+import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import { WorkspaceTab, usePageTabStore } from '@/store/pageTabStore';
 import { useSpaceStore } from '@/store/spaceStore';
+import type { ReactNode } from 'react';
 
-function ActiveSpaceWorkspace({ spaceId }: { spaceId: string }) {
+interface SpaceWorkspacePageProps {
+  /** The Space page's GTM tab, provided by the page that shows it. */
+  renderGtmTab?: (spaceId: string) => ReactNode;
+}
+
+function ActiveSpaceWorkspace({
+  spaceId,
+  renderGtmTab,
+}: SpaceWorkspacePageProps & { spaceId: string }) {
   const setActiveWorkspaceTab = usePageTabStore(
     (state) => state.setActiveWorkspaceTab
   );
@@ -31,9 +44,13 @@ function ActiveSpaceWorkspace({ spaceId }: { spaceId: string }) {
     <SpaceDetail
       spaceId={spaceId}
       activeTab={tab}
-      onTabChange={setTab}
+      // A tab with unsaved changes (Space settings, GTM) is asked first.
+      onTabChange={(next: SpaceDetailTab) =>
+        void runAfterWorkspaceConfigurationSave(() => setTab(next))
+      }
       onBack={() => setActiveWorkspaceTab(WorkspaceTab.Workforce)}
       presentation="space-view"
+      renderGtmTab={renderGtmTab}
     />
   );
 }
@@ -42,12 +59,18 @@ function ActiveSpaceWorkspace({ spaceId }: { spaceId: string }) {
  * The active Space's Workspace page in the Space view: the same overview
  * Home shows for a Space, opened from the sidebar's settings button or ⌘1.
  */
-export function SpaceWorkspacePage() {
+export function SpaceWorkspacePage({
+  renderGtmTab,
+}: SpaceWorkspacePageProps = {}) {
   const activeSpaceId = useSpaceStore((state) => state.activeSpaceId);
   if (!activeSpaceId) return null;
   return (
     <HomeHubRoot>
-      <ActiveSpaceWorkspace key={activeSpaceId} spaceId={activeSpaceId} />
+      <ActiveSpaceWorkspace
+        key={activeSpaceId}
+        spaceId={activeSpaceId}
+        renderGtmTab={renderGtmTab}
+      />
     </HomeHubRoot>
   );
 }

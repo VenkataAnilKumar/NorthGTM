@@ -24,6 +24,7 @@ from northgtm_gtm import (
     ReviewStatus,
     Seniority,
 )
+from northgtm_gtm.runner import PROMPT_VERSION
 
 from app.gtm import service as service_module
 from app.gtm.service import (
@@ -305,7 +306,8 @@ async def test_stored_draft_records_provenance(make):
     assert made is not None and made.agent == "outreach"
     assert made.agent_version == str(result.playbook_version)
     assert made.context_versions == {
-        "playbook": f"account-outreach@{result.playbook_version}"
+        "playbook": f"account-outreach@{result.playbook_version}",
+        "prompt": PROMPT_VERSION,
     }
     assert result.brief.produced_by.context_versions == made.context_versions
 

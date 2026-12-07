@@ -28,8 +28,10 @@ from camel.types import ModelPlatformType
 from northgtm_engine import AgentSpec, EngineError, RunResult
 from northgtm_engine.camel_adapter import CamelRunner
 from northgtm_gtm import (
+    BrandVoice,
     Capability,
     Contact,
+    IdealCustomerProfile,
     Playbook,
     PlaybookInputError,
     PlaybookRun,
@@ -37,6 +39,7 @@ from northgtm_gtm import (
     ReviewItem,
     ReviewStatus,
     SendPolicy,
+    SpaceSettings,
     approve,
     check_capabilities,
     reject,
@@ -44,11 +47,17 @@ from northgtm_gtm import (
     run_playbook,
     scan_playbooks,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.component.environment import env
 from app.gtm.fetch_tool import OpenedUrls, build_fetch_tool
-from app.gtm.store import GtmStore, ReviewItemRecord, RunRecord
+from app.gtm.store import (
+    GtmStore,
+    ReviewItemRecord,
+    RunRecord,
+    SpaceId,
+    SpaceSettingsRecord,
+)
 
 logger = logging.getLogger("gtm")
 
@@ -134,8 +143,43 @@ class StartRunRequest(BaseModel):
     playbook_id: str
     inputs: dict[str, str] = Field(default_factory=dict)
     contact: Contact
-    send_policy: SendPolicy = Field(default_factory=SendPolicy)
+    space_id: SpaceId | None = Field(
+        default=None,
+        description=(
+            "Run in this Space: its send policy, ideal customer profile, "
+            "offer and brand voice apply, and the run and its review item "
+            "belong to it. Without one the run is in No Space."
+        ),
+    )
+    send_policy: SendPolicy | None = Field(
+        default=None,
+        description=(
+            "Only for runs without a Space; defaults apply when omitted. "
+            "A run in a Space always uses the Space's send policy."
+        ),
+    )
     model: ModelSettings
+
+    @model_validator(mode="after")
+    def _one_policy_source(self) -> StartRunRequest:
+        if self.space_id is not None and self.send_policy is not None:
+            raise ValueError(
+                "send_policy cannot be combined with space_id: "
+                "the Space's send policy applies"
+            )
+        return self
+
+
+# Space settings that fill a playbook input the caller left empty.
+SPACE_INPUT_DEFAULTS = {"persona": "persona", "angle": "offer"}
+
+
+class RunContext(BaseModel):
+    """What a run uses beyond its request: the Space's context."""
+
+    icp: IdealCustomerProfile | None = None
+    brand_voice: BrandVoice | None = None
+    context_versions: dict[str, str] = Field(default_factory=dict)
 
 
 class UnknownPlaybookError(KeyError):
@@ -252,12 +296,50 @@ class GtmService:
         launch()
         return record
 
+    def _apply_space(
+        self, playbook: Playbook, request: StartRunRequest
+    ) -> tuple[StartRunRequest, RunContext]:
+        """The request as it will run: a Space's send policy, and its persona
+        and offer for inputs the caller left empty; without a Space, the
+        request's policy or the defaults."""
+        if request.space_id is None:
+            policy = request.send_policy or SendPolicy()
+            return request.model_copy(
+                update={"send_policy": policy}
+            ), RunContext()
+        settings = self.store.get_space_settings(request.space_id)
+        from_space = {
+            "persona": settings.icp.persona,
+            "offer": settings.offer,
+        }
+        declared = {item.name for item in playbook.inputs}
+        inputs = dict(request.inputs)
+        for name, field in SPACE_INPUT_DEFAULTS.items():
+            if (
+                name in declared
+                and not inputs.get(name, "").strip()
+                and from_space[field]
+            ):
+                inputs[name] = from_space[field]
+        effective = request.model_copy(
+            update={"inputs": inputs, "send_policy": settings.send_policy}
+        )
+        context = RunContext(
+            icp=settings.icp,
+            brand_voice=settings.brand_voice,
+            context_versions={
+                "space_settings": f"{request.space_id}@{settings.revision}"
+            },
+        )
+        return effective, context
+
     def _prepare_run(self, request: StartRunRequest):
         """Blocking half of start_run: returns the stored record and a
         ``launch`` callable that must run on the event loop."""
         from northgtm_gtm.runner import validate_inputs
 
         playbook = self.playbook(request.playbook_id)
+        request, context = self._apply_space(playbook, request)
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
         # MissingCapabilityError, before storing
         check_capabilities(playbook, PROVIDED_CAPABILITIES)
@@ -273,11 +355,12 @@ class GtmService:
             playbook.id,
             stored,
             max_running=gtm_max_concurrent_runs(),
+            space_id=request.space_id,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:
             task = asyncio.get_running_loop().create_task(
-                self._execute(run_id, playbook, request, model)
+                self._execute(run_id, playbook, request, model, context)
             )
             self._tasks.add(task)
             self._run_tasks[run_id] = task
@@ -312,7 +395,9 @@ class GtmService:
         playbook: Playbook,
         request: StartRunRequest,
         model: BaseModelBackend,
+        context: RunContext | None = None,
     ) -> None:
+        context = context or RunContext()
         opened = OpenedUrls()
         runner = _ResearchTools(
             CamelRunner(
@@ -333,7 +418,7 @@ class GtmService:
                     playbook,
                     request.inputs,
                     runner,
-                    policy=request.send_policy,
+                    policy=request.send_policy or SendPolicy(),
                     contact=request.contact,
                     now=datetime.now(UTC),
                     run_id=run_id,
@@ -341,6 +426,9 @@ class GtmService:
                         brief, opened.urls
                     ),
                     capabilities=PROVIDED_CAPABILITIES,
+                    icp=context.icp,
+                    brand_voice=context.brand_voice,
+                    context_versions=context.context_versions,
                 )
             await asyncio.to_thread(self.store.finish_run, run_id, result)
         except TimeoutError as error:
@@ -364,12 +452,39 @@ class GtmService:
 
     # -- review --------------------------------------------------------
     def review_items(
-        self, status: ReviewStatus | None
+        self,
+        status: ReviewStatus | None,
+        *,
+        space_id: str | None = None,
+        include_no_space: bool = False,
     ) -> list[ReviewItemRecord]:
-        return self.store.list_review_items(status)
+        return self.store.list_review_items(
+            status, space_id=space_id, include_no_space=include_no_space
+        )
 
-    def review_views(self, status: ReviewStatus | None):
-        return self.store.list_review_views(status)
+    def review_views(
+        self,
+        status: ReviewStatus | None,
+        *,
+        space_id: str | None = None,
+        include_no_space: bool = False,
+    ):
+        return self.store.list_review_views(
+            status, space_id=space_id, include_no_space=include_no_space
+        )
+
+    # -- Spaces --------------------------------------------------------
+    def space_settings(self, space_id: str) -> SpaceSettingsRecord:
+        return self.store.get_space_settings(space_id)
+
+    def save_space_settings(
+        self, space_id: str, settings: SpaceSettings
+    ) -> tuple[SpaceSettingsRecord, int]:
+        """Save, and check the Space's pending drafts again (see GtmStore)."""
+        return self.store.save_space_settings(space_id, settings)
+
+    def move_runs(self, space_id: str, run_ids: list[str]) -> tuple[int, int]:
+        return self.store.move_runs(space_id, run_ids)
 
     def approve(self, item_id: str, reviewer: str) -> ReviewItem:
         return self.store.decide(

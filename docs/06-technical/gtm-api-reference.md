@@ -1,9 +1,10 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-06
+Status: Reference · Updated: 2026-12-07
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
-runs, cancels running runs, and records review decisions. It has no send
+runs, cancels running runs, records review decisions, and keeps each Space's
+GTM settings. It has no send
 endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
@@ -21,6 +22,9 @@ serves its OpenAPI document at `/docs`.
 | `GET`  | [`/gtm/review-items`](#list-review-items)                       |
 | `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
 | `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
+| `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
+| `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
+| `POST` | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
 
 ## Base URL
 
@@ -47,6 +51,7 @@ app.
 | -------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
 | 200 with `code: 100` | `{"code": 100, "error": [...]}`                          | Request body or query fails validation                     |
 | 404                  | `{"detail": "..."}`                                      | Unknown playbook, run or review item                       |
+| 409                  | `{"detail": "..."}`                                      | Move a run that belongs to another Space                   |
 | 404                  | FastAPI default                                          | Any `/gtm` path when the GTM libraries aren't installed    |
 | 409                  | `{"detail": {"message": "...", "failed_checks": [...]}}` | Review decision not allowed                                |
 | 409                  | `{"detail": "..."}`                                      | Cancel a run that isn't running                            |
@@ -166,11 +171,15 @@ Both settings take a positive integer; any other value uses the default.
 | `playbook_id` | string                                                               | Yes      | An id from `GET /gtm/playbooks`                                                                                                      |
 | `inputs`      | object, string to string                                             | No       | Default `{}`. Must match the playbook's inputs                                                                                       |
 | `contact`     | [`Contact`](../../libs/contracts/schemas/contact.schema.json)        | Yes      | `id`, `account_id`, `name`, `seniority` required; `title`, `email` optional. `account_id` becomes the brief's and draft's account id |
-| `send_policy` | [`SendPolicy`](../../libs/contracts/schemas/send-policy.schema.json) | No       | Defaults `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                                              |
+| `space_id`    | string or `null`                                                     | No       | The Space the run belongs to. Its send policy applies, and its persona and offer fill empty `persona` and `angle` inputs             |
+| `send_policy` | [`SendPolicy`](../../libs/contracts/schemas/send-policy.schema.json) | No       | Only without `space_id`. Defaults `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                     |
 | `model`       | `ModelSettings`                                                      | Yes      | `model_platform` (a CAMEL platform, for example `ollama`), `model_type`, optional `api_key`, optional `api_url`                      |
 
 `seniority` is one of `individual`, `manager`, `director`, `vp`, `c_level`.
-`model.api_key` is never stored.
+`model.api_key` is never stored. With `space_id`, the stored `request` holds
+the Space's send policy and filled inputs, and the run's `produced_by`
+records `space_settings` as `<space_id>@<revision>`. The draft's checks follow
+the Space's policy as saved when the run finishes.
 
 ```json
 {
@@ -199,6 +208,7 @@ Both settings take a positive integer; any other value uses the default.
 | Status               | `detail`                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------- |
 | 200 with `code: 100` | Body fails validation, for example a missing `contact` or unknown `seniority`                     |
+| 200 with `code: 100` | `send_policy` sent with `space_id`, or a `space_id` that isn't a valid Space id                   |
 | 404                  | `unknown playbook '<id>'`                                                                         |
 | 422                  | `playbook '<id>' is invalid: <file>: <reason>`                                                    |
 | 422                  | `playbook '<id>' requires capabilities this host does not provide: <names> (provided: web_fetch)` |
@@ -212,15 +222,22 @@ Both settings take a positive integer; any other value uses the default.
 
 Returns stored runs, newest first.
 
-| Query   | Type           | Default |
-| ------- | -------------- | ------- |
-| `limit` | integer, 1–500 | 100     |
+| Query      | Type           | Default |
+| ---------- | -------------- | ------- |
+| `limit`    | integer, 1–500 | 100     |
+| `space_id` | Space id       | None    |
+| `no_space` | boolean        | `false` |
+
+With neither filter, runs of every Space and of No Space are listed.
+`space_id` lists that Space's runs, `no_space=true` the runs without a Space,
+and both together the two combined.
 
 **Response 200:** array of [`RunRecord`](#get-a-playbook-run). Out-of-range
 `limit` returns 200 with `code: 100`.
 
-> The desktop app requests `limit=200` and builds **Accounts** from that
-> window. Older runs don't show.
+> In a Space, the desktop app requests the newest 200 of the Space's runs
+> and, separately, the newest 200 in No Space, and builds **Accounts** from
+> them. Older runs don't show.
 
 ## Get a playbook run
 
@@ -232,6 +249,7 @@ Returns stored runs, newest first.
 | -------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                       | string                                                                           | 12 hex characters                                                                                                                                         |
 | `playbook_id`              | string                                                                           |                                                                                                                                                           |
+| `space_id`                 | string or `null`                                                                 | `null` for a run in No Space                                                                                                                              |
 | `state`                    | `running`, `completed`, `failed`, `cancelled`                                    |                                                                                                                                                           |
 | `request`                  | object                                                                           | The start request without `model.api_key`                                                                                                                 |
 | `result`                   | [`PlaybookRun`](../../libs/contracts/schemas/playbook-run.schema.json) or `null` | Set when the playbook finished                                                                                                                            |
@@ -363,9 +381,13 @@ A run that ended first keeps its state; the call returns 409.
 Returns review items, newest first, each with the draft and brief from its
 run. Returns at most 200 items, with no paging; older items don't show.
 
-| Query    | Type                              | Default |
-| -------- | --------------------------------- | ------- |
-| `status` | `pending`, `approved`, `rejected` | All     |
+| Query      | Type                              | Default |
+| ---------- | --------------------------------- | ------- |
+| `status`   | `pending`, `approved`, `rejected` | All     |
+| `space_id` | Space id                          | None    |
+| `no_space` | boolean                           | `false` |
+
+`space_id` and `no_space` filter as in [list playbook runs](#list-playbook-runs).
 
 **Response 200:** array of `ReviewItemView`. Another `status` value returns
 200 with `code: 100`.
@@ -373,6 +395,7 @@ run. Returns at most 200 items, with no paging; older items don't show.
 | Field        | Type                                                                                 | Notes                               |
 | ------------ | ------------------------------------------------------------------------------------ | ----------------------------------- |
 | `run_id`     | string                                                                               |                                     |
+| `space_id`   | string or `null`                                                                     | `null` for an item in No Space      |
 | `item`       | [`ReviewItem`](../../libs/contracts/schemas/review-item.schema.json)                 | Current decision state              |
 | `draft`      | [`Draft`](../../libs/contracts/schemas/draft.schema.json) or `null`                  | From the run result                 |
 | `brief`      | [`ResearchBrief`](../../libs/contracts/schemas/research-brief.schema.json) or `null` | The restricted brief the draft used |
@@ -482,12 +505,90 @@ with failing checks can be rejected.
 | 404                  | `review item not found`                                             |
 | 409                  | `message`: `review item '<id>' is already rejected` (or `approved`) |
 
+## Get Space GTM settings
+
+`GET /gtm/spaces/{space_id}/settings`
+
+Returns the Space's GTM settings. A Space with nothing saved returns the
+defaults at `revision` 0. The Brain doesn't check that the Space exists.
+
+A Space id is 1 to 200 letters, digits, `_`, `.`, `:` or `-`, starting with a
+letter or digit. Another id returns 200 with `code: 100`.
+
+**Response 200:**
+[`SpaceSettings`](../../libs/contracts/schemas/space-settings.schema.json)
+plus `space_id`, `revision` and `updated_at` (`null` until first saved).
+
+```json
+{
+  "icp": {
+    "persona": "Head of Revenue Operations",
+    "target_companies": "Mid-market logistics, 200 to 2,000 people"
+  },
+  "offer": "Faster dispatch planning",
+  "brand_voice": { "tone": "Plain, specific, no hype", "example_email": "" },
+  "send_policy": {
+    "max_words": 90,
+    "banned_phrases": ["synergy"],
+    "human_owned_from": "vp"
+  },
+  "space_id": "space_a",
+  "revision": 3,
+  "updated_at": "2026-12-07T10:00:00Z"
+}
+```
+
+## Save Space GTM settings
+
+`PUT /gtm/spaces/{space_id}/settings`
+
+Replaces the Space's settings and adds 1 to `revision`. Every pending draft in
+the Space is checked again against the new send policy in the same
+transaction. Approved and rejected items keep their checks. ICP, offer and
+brand voice apply to new runs only.
+
+**Request body:** `SpaceSettings`. Every field is optional and defaults as in
+the schema.
+
+| Field                        | Limit                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `icp.persona`                | Up to 200 characters                                                                  |
+| `icp.target_companies`       | Up to 2,000 characters                                                                |
+| `offer`                      | Up to 500 characters                                                                  |
+| `brand_voice.tone`           | Up to 2,000 characters                                                                |
+| `brand_voice.example_email`  | Up to 5,000 characters                                                                |
+| `send_policy.max_words`      | 10 to 500                                                                             |
+| `send_policy.banned_phrases` | Up to 100, each up to 200 characters; spaces collapsed, repeats dropped ignoring case |
+
+**Response 200:** the saved settings, as in
+[get Space GTM settings](#get-space-gtm-settings), plus `rechecked`, the
+number of pending drafts checked again. A body outside these limits returns
+200 with `code: 100`.
+
+## Move runs into a Space
+
+`POST /gtm/spaces/{space_id}/runs/move`
+
+Moves runs and their review items from No Space into the Space, and checks
+their pending drafts against the Space's send policy. All or nothing. Runs
+already in the Space are left as they are.
+
+**Request body:** `{"run_ids": ["3f9c2a1b7d4e"]}`, 1 to 500 ids.
+
+**Response 200:** `{"space_id": "space_a", "moved": 1, "rechecked": 1}`.
+
+| Status               | `detail`                       |
+| -------------------- | ------------------------------ |
+| 200 with `code: 100` | Empty or too long `run_ids`    |
+| 404                  | `run not found`                |
+| 409                  | `Run belongs to another Space` |
+
 ## Storage
 
 | Item      | Value                                                                              |
 | --------- | ---------------------------------------------------------------------------------- |
 | Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`          |
-| Tables    | `playbook_runs`, `review_items`; WAL journal                                       |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`; WAL journal                     |
 | Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins |
 | Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay     |
-| Scope     | Not tied to a Space or Session: no `space_id` or `project_id` column               |
+| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`   |
