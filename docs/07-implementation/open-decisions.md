@@ -42,7 +42,7 @@ appear once Spaces scope GTM data?
 
 **Unblocks.** Phase 2 Part 2 migration; US-22.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-07: B. Items without a Space appear in a "No Space" group with an action to move them into a Space. **Status.** Decided.
 
 ## 3. Does everyone land on Home, or only with a GTM Space?
 
