@@ -1,0 +1,83 @@
+# NorthGTM
+
+@AGENTS.md
+
+NorthGTM is a local-first GTM agent platform for founders and small B2B sales
+teams. It researches an account from real web pages, writes a brief where every
+claim cites a page the agent opened, and drafts outreach that a person must
+approve. It never sends anything itself. Positioning:
+[product overview](docs/02-product/product-overview.md).
+
+Deep memory lives in [`memory/`](memory/README.md). Check it before asking the
+owner something already decided.
+
+## Standing rules from the owner
+
+- **Agent framework: CAMEL-AI only.** GTM library code reaches it only through
+  `libs/engine`.
+- **No upstream references.** Never add the name, links or copyright of any
+  project this code came from. The owner will choose the licence.
+- **Local-first, no hosted domain.** Links point to
+  `github.com/VenkataAnilKumar/NorthGTM`. Don't describe NorthGTM as a hosted
+  service.
+- **Free and open-source dependencies only.** Prefer none.
+- **Use agents and skills** for multi-part work. Give agents disjoint files, or
+  give each its own worktree and merge.
+- **Docs follow [writing rules](docs/writing-rules.md).** Product docs describe
+  only what works. Review notes go only in the
+  [review log](docs/07-implementation/review-log.md).
+- **No pull request unless asked.** Commit only verified work, and say what
+  wasn't checked.
+- **Never send.** GTM has no send path; approval is a person's typed name.
+  Keep it that way until Phase 5.
+
+## Terms
+
+| Term                  | Meaning                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| **Brain**             | Local Python agent runtime in `backend/`                                                |
+| **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                      |
+| **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy)                    |
+| **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                           |
+| **Playbook**          | YAML in `content/playbooks/`; one ships: `account-outreach` (v2)                        |
+| **Run**               | One playbook execution; states running, completed, failed, cancelled                    |
+| **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                       |
+| **Supported**         | Claim cites a page the agent opened (not proof the page says it)                        |
+| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length |
+| **Review**            | Approve or reject a draft; failing checks block Approve                                 |
+| **Offer**             | Run input; backend name `angle`                                                         |
+| **Researcher/Writer** | Agent roles; backend agent ids `scout`/`outreach`                                       |
+| **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                            |
+
+Full glossary: [memory/glossary.md](memory/glossary.md) and
+[docs/04-specs/glossary.md](docs/04-specs/glossary.md).
+
+## Repo map
+
+| Path                                                          | What                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `libs/gtm`, `libs/engine`                                     | GTM logic (evidence, checks, review, runner); CAMEL adapter  |
+| `libs/contracts`                                              | JSON schemas; regenerate with `uv run northgtm-contracts`    |
+| `backend/app/gtm`, `backend/app/controller/gtm_controller.py` | GTM store, service, fetch tool, `/gtm` API                   |
+| `src/features/gtm`                                            | GTM UI (Accounts, account page, Review)                      |
+| `src/components/ui`                                           | Design-system primitives                                     |
+| `server/`                                                     | Platform server (accounts, models, Sessions history)         |
+| `docs/`                                                       | Product, reference and planning docs; index `docs/README.md` |
+
+## Checks
+
+- Libs: `cd libs && uv run pytest -q`, `uv run ruff check .`,
+  `uv run lint-imports`, `uv run northgtm-contracts --check`.
+- Backend: `cd backend && uv run pytest tests/app/gtm tests/e2e_scripted -q`
+  (full suite about 13 minutes; no `-n auto`, xdist isn't installed),
+  `uv run ruff check`, `uv run lint-imports`.
+- Frontend: `npx vitest run <paths>`, `npm run type-check`,
+  `npm run check:boundaries`, `npm run check:i18n`,
+  `npm run check:design-tokens`, `npx eslint <files>`.
+- Docs: `npx prettier --check "docs/**/*.md"`,
+  `npx --yes markdownlint-cli2 "docs/**/*.md"`, `git diff --check`.
+
+## Current work
+
+Phase 2, the GTM-first UI (first release). Decisions 1, 2, 3 and 11 are made.
+Status and open items: [memory/projects/phase-2.md](memory/projects/phase-2.md).
