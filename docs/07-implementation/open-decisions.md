@@ -1,6 +1,6 @@
 # NorthGTM open decisions
 
-Status: Draft · Updated: 2026-12-06
+Status: Draft · Updated: 2026-12-07
 
 Product and technical decisions not yet made. The owner is the product owner
 unless stated. When a decision is made, record the choice and date here and
@@ -25,7 +25,7 @@ stored?
 **Unblocks.** Phase 2 Part 2; US-20 to US-23; the empty send policy the UI
 sends today.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-07: C. Settings go in the GTM SQLite store keyed by `space_id`, with a schema in `libs/contracts`; bundle export and import come later. **Status.** Decided.
 
 ## 2. Runs created before Space settings
 
@@ -59,7 +59,7 @@ appear once Spaces scope GTM data?
 
 **Unblocks.** Phase 2 Part 1 routing; US-16, US-28.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-07: A. Everyone lands on Home; Sessions stay in the sidebar. **Status.** Decided.
 
 ## 4. What a campaign is
 
@@ -216,7 +216,7 @@ measuring first-run completion and approval rate.
 **Unblocks.** Phase 2 onboarding copy and empty states; decision 8; metric
 targets.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-07: A. Founders and small B2B sales teams who research and write their own outreach. **Status.** Decided.
 
 ## 12. How to measure success in a local-first product
 
