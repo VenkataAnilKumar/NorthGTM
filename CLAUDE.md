@@ -28,6 +28,8 @@ owner something already decided.
   [review log](docs/07-implementation/review-log.md).
 - **No pull request unless asked.** Commit only verified work, and say what
   wasn't checked.
+- **Turn, don't remove.** Every agent-platform feature becomes a GTM feature;
+  none is removed. Map: [platform to GTM map](docs/05-design/platform-to-gtm-map.md).
 - **Never send.** GTM has no send path; approval is a person's typed name.
   Keep it that way until Phase 5.
 

@@ -29,6 +29,15 @@ providers, CRM), 9 (licence), 10 (packaging), 12 (measuring success). No
 decision yet covers the business model; the app calls credit and subscription
 endpoints that `server/` doesn't serve.
 
+## Product direction (2026-12-07)
+
+- No agent-platform feature is removed; each becomes a GTM feature. The
+  mapping and phases are in `docs/05-design/platform-to-gtm-map.md`
+  (proposed phase 2.5 for the GTM shell).
+- Settings → Models hides the hosted-model, credits and account card in
+  local-only builds (commit 387f6c3); the code stays and the card becomes
+  local **Usage** in phase 2.5.
+
 ## Engineering decisions
 
 - Platform server API, Postgres and Redis bind to `127.0.0.1`
