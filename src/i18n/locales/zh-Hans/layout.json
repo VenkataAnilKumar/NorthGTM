@@ -1787,5 +1787,21 @@
   "gtm-decided-approved": "{{name}} 已批准 · {{time}}",
   "gtm-decided-rejected": "{{name}} 已拒绝 · {{time}}",
   "gtm-decided-reason": "原因：{{reason}}",
-  "gtm-decision-failed": "无法记录该决定：{{message}}"
+  "gtm-decision-failed": "无法记录该决定：{{message}}",
+  "gtm-home": "首页",
+  "gtm-home-needs-review": "待审核",
+  "gtm-home-researching": "调研中",
+  "gtm-home-recent-accounts": "最近的账户",
+  "gtm-home-section-count": "{{title}}（{{number}}）",
+  "gtm-home-open-review": "打开审核",
+  "gtm-home-nothing-researching": "没有正在进行的调研",
+  "gtm-home-research-loading": "正在加载调研",
+  "gtm-home-research-error": "无法加载调研：{{message}}",
+  "gtm-home-checks-failed_other": "{{count}} 项检查未通过",
+  "gtm-home-ready-to-approve": "可以批准",
+  "gtm-home-started": "开始于 {{time}}",
+  "gtm-home-account-counts": "论断：{{claims}} · 未知项：{{unknowns}}",
+  "gtm-home-start-playbook": "从 Playbook 开始",
+  "gtm-playbook-account-outreach": "账户调研与触达",
+  "gtm-review-pending-count_other": "{{count}} 份草稿待审核"
 }

@@ -23,6 +23,7 @@ import ContentHeader, {
 } from '@/components/Layout/ContentHeader';
 import AccountDetail from '@/features/gtm/components/AccountDetail';
 import AccountsView from '@/features/gtm/components/AccountsView';
+import GtmHome from '@/features/gtm/components/GtmHome';
 import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
 import ReviewView from '@/features/gtm/components/ReviewView';
 import {
@@ -48,6 +49,7 @@ function applyTheme(mode: 'light' | 'dark') {
 }
 
 type Screen =
+  | 'home'
   | 'accounts'
   | 'account'
   | 'account-running'
@@ -96,10 +98,35 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
   useEffect(() => applyTheme(mode), [mode]);
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const view: GtmView =
-    screen === 'review' || screen === 'review-blocked' ? 'review' : 'accounts';
+    screen === 'home'
+      ? 'home'
+      : screen === 'review' || screen === 'review-blocked'
+        ? 'review'
+        : 'accounts';
+  const pendingReview = [
+    sampleReviewView(FAILING_CHECKS),
+    sampleReviewView(undefined, { id: 'item-2' }),
+  ];
 
   let content: ReactNode;
-  if (screen === 'accounts') {
+  if (screen === 'home') {
+    content = (
+      <GtmHome
+        runs={RUNS}
+        runsLoading={false}
+        runsError={null}
+        onRetryRuns={noop}
+        pendingReview={pendingReview}
+        pendingReviewLoading={false}
+        pendingReviewError={null}
+        onRetryPendingReview={noop}
+        onStartResearch={noop}
+        onOpenReview={noop}
+        onOpenAccounts={noop}
+        onOpenAccount={noop}
+      />
+    );
+  } else if (screen === 'accounts') {
     content = (
       <AccountsView
         runs={RUNS}
@@ -147,7 +174,12 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
   return (
     <div className="fixed inset-0 flex bg-ds-neutral-default-default text-ds-ink-default-default">
       <div className="w-64 shrink-0">
-        <GtmSidebar view={view} onViewChange={noop} onBack={noop} />
+        <GtmSidebar
+          view={view}
+          onViewChange={noop}
+          pendingReviewCount={pendingReview.length}
+          onOpenSessions={noop}
+        />
       </div>
       <main className="flex min-w-0 flex-1 flex-col">
         <ContentHeader
@@ -155,7 +187,11 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
           titleAsChild
           title={
             <h1 className={CONTENT_HEADER_TITLE_CLASS}>
-              {view === 'review' ? 'Review' : 'Accounts'}
+              {view === 'home'
+                ? 'Home'
+                : view === 'review'
+                  ? 'Review'
+                  : 'Accounts'}
             </h1>
           }
         />
@@ -174,6 +210,8 @@ const meta: Meta<typeof Frame> = {
 export default meta;
 type Story = StoryObj<typeof Frame>;
 
+export const Home: Story = { args: { mode: 'light', screen: 'home' } };
+export const HomeDark: Story = { args: { mode: 'dark', screen: 'home' } };
 export const Accounts: Story = { args: { mode: 'light', screen: 'accounts' } };
 export const AccountPage: Story = {
   args: { mode: 'light', screen: 'account' },

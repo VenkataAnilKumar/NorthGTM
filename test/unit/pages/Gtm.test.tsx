@@ -15,8 +15,22 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const commands = vi.hoisted(() => ({ execute: vi.fn() }));
+const review = vi.hoisted(() => ({ refresh: vi.fn(async () => undefined) }));
+vi.mock('@/components/Layout/AppCommandProvider', () => ({
+  useAppCommand: () => commands.execute,
+}));
+vi.mock('@/features/gtm/hooks', () => ({
+  useGtmRuns: () => ({ data: [], loading: false, error: null }),
+  useReviewItems: () => ({
+    data: [{ item: { id: 'a' } }, { item: { id: 'b' } }],
+    loading: false,
+    error: null,
+    refresh: review.refresh,
+  }),
+}));
 vi.mock('@/components/Layout/AppShellLayout', () => ({
   default: ({
     sidebar,
@@ -41,13 +55,29 @@ vi.mock('@/features/gtm/components/GtmWorkspace', () => ({
     <div>{`workspace:${view}:${account ?? ''}`}</div>
   ),
 }));
-vi.mock('@/features/gtm/components/GtmSidebar', () => ({
-  default: ({ onBack }: { onBack: () => void }) => (
-    <button onClick={onBack}>Back</button>
+vi.mock('@/features/gtm/components/GtmSidebar', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/gtm/components/GtmSidebar')
+  >()),
+  default: ({
+    onOpenSessions,
+    onViewChange,
+    pendingReviewCount,
+  }: {
+    onOpenSessions: () => void;
+    onViewChange: (view: string) => void;
+    pendingReviewCount: number | null;
+  }) => (
+    <div>
+      <button onClick={onOpenSessions}>Sessions</button>
+      <button onClick={() => onViewChange('review')}>Review</button>
+      <output>{`pending:${pendingReviewCount}`}</output>
+    </div>
   ),
 }));
 
 import Gtm from '@/pages/Gtm';
+import { APP_COMMAND } from '@/shared/appCommands';
 
 function Where() {
   const location = useLocation();
@@ -56,29 +86,58 @@ function Where() {
   );
 }
 
-function renderAt(state?: unknown) {
+function renderAt(search: string) {
   render(
-    <MemoryRouter
-      initialEntries={[{ pathname: '/gtm', search: '?view=accounts', state }]}
-    >
+    <MemoryRouter initialEntries={[{ pathname: '/gtm', search }]}>
       <Routes>
-        <Route path="/gtm" element={<Gtm />} />
+        <Route
+          path="/gtm"
+          element={
+            <>
+              <Gtm />
+              <Where />
+            </>
+          }
+        />
         <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>
   );
 }
 
-describe('GTM page Back', () => {
-  it('returns to the page GTM was opened from', async () => {
-    renderAt({ from: '/?space=s1' });
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByTestId('where').textContent).toBe('/?space=s1');
+describe('GTM page', () => {
+  beforeEach(() => {
+    commands.execute.mockClear();
+    review.refresh.mockClear();
   });
 
-  it('falls back to Home when the origin is unknown or not an internal route', async () => {
-    renderAt({ from: 'https://evil.example/' });
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByTestId('where').textContent).toBe('/home');
+  it.each([
+    ['', 'workspace:home:'],
+    ['?view=unknown', 'workspace:home:'],
+    ['?view=home', 'workspace:home:'],
+    ['?view=review', 'workspace:review:'],
+    ['?view=accounts&account=acme.example', 'workspace:accounts:acme.example'],
+  ])('opens %s as %s', (search, shown) => {
+    renderAt(search);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
+  it('shows the pending Review count in the sidebar', () => {
+    renderAt('?view=home');
+    expect(screen.getByText('pending:2')).toBeInTheDocument();
+  });
+
+  it('switches views through the URL', async () => {
+    renderAt('?view=home');
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(screen.getByTestId('where').textContent).toBe('/gtm?view=review');
+    // Opening Review fetches the pending queue again.
+    expect(review.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the Session surface from Sessions', async () => {
+    renderAt('?view=home');
+    await userEvent.click(screen.getByRole('button', { name: 'Sessions' }));
+    expect(commands.execute).toHaveBeenCalledWith(APP_COMMAND.navigateHome);
   });
 });

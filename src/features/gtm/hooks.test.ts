@@ -435,4 +435,43 @@ describe('useReviewItems', () => {
     });
     expect(api.listReviewItems).toHaveBeenCalledTimes(2);
   });
+
+  it('skips polls while the window is hidden and catches up when shown', async () => {
+    vi.useFakeTimers();
+    api.listReviewItems.mockResolvedValue([]);
+    renderHook(() => useReviewItems('pending'));
+    await flush();
+    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+
+    setVisibility('hidden');
+    await flush(REVIEW_POLL_INTERVAL_MS * 3);
+    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+
+    setVisibility('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not start a poll while a request is still open, and polls on focus', async () => {
+    vi.useFakeTimers();
+    let release: (value: unknown) => void = () => undefined;
+    api.listReviewItems
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (release = resolve))
+      )
+      .mockResolvedValue([]);
+    renderHook(() => useReviewItems('pending'));
+    await flush(REVIEW_POLL_INTERVAL_MS * 2);
+    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      release([]);
+    });
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
+  });
 });

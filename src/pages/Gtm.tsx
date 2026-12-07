@@ -13,39 +13,53 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { isDesktop } from '@/client/platform';
+import { useAppCommand } from '@/components/Layout/AppCommandProvider';
 import AppShellLayout from '@/components/Layout/AppShellLayout';
 import { ContentHeaderFrame } from '@/components/Layout/ContentHeader';
-import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
+import GtmSidebar, {
+  parseGtmView,
+  type GtmView,
+} from '@/features/gtm/components/GtmSidebar';
 import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
-import { shellDetailBackTarget } from '@/service/orchestration/shellRoutes';
+import { useGtmRuns, useReviewItems } from '@/features/gtm/hooks';
+import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore } from '@/store/pageTabStore';
-import { useCallback } from 'react';
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { useCallback, useEffect, useRef } from 'react';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 
 /**
- * GTM: Accounts and Review, at `/gtm?view=accounts|review&account=<domain>`.
- * Desktop app only: the web build has no local Brain for `/gtm` (every call
- * answers 503), so the route sends a web visitor to Home instead.
+ * GTM: Home, Accounts and Review, at
+ * `/gtm?view=home|accounts|review&account=<domain>`; a missing or unknown
+ * `view` opens Home. Desktop app only: the web build has no local Brain for
+ * `/gtm` (every call answers 503), so the route sends a web visitor to the
+ * Home page instead.
  */
 export default function Gtm() {
   return isDesktop() ? <GtmPage /> : <Navigate to="/home" replace />;
 }
 
 function GtmPage() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const executeAppCommand = useAppCommand();
   const sidebarHidden = usePageTabStore(
     (state) => state.workspaceSidebarHidden
   );
-  const view: GtmView =
-    searchParams.get('view') === 'review' ? 'review' : 'accounts';
+  const view = parseGtmView(searchParams.get('view'));
   const account = view === 'accounts' ? searchParams.get('account') : null;
+  // Shared by every view: Home lists both, and the sidebar shows the
+  // pending count wherever GTM is open.
+  const runs = useGtmRuns();
+  const pendingReview = useReviewItems('pending');
+  // The queue loads on mount and then polls; opening Home or Review fetches
+  // it again so a draft decided elsewhere is not still offered.
+  const { refresh: refreshPendingReview } = pendingReview;
+  const shownView = useRef(view);
+  useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    if (view !== 'accounts') void refreshPendingReview();
+  }, [view, refreshPendingReview]);
 
   const openView = useCallback(
     (next: GtmView) =>
@@ -61,20 +75,20 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
+  const pendingReviewCount =
+    pendingReview.loading && pendingReview.data.length === 0
+      ? null
+      : pendingReview.data.length;
+
   return (
     <AppShellLayout
       sidebar={
         <GtmSidebar
           view={view}
           onViewChange={openView}
-          // Back returns to where GTM was opened from (Home when unknown).
-          onBack={() =>
-            navigate(
-              shellDetailBackTarget(
-                location.state as Record<string, unknown> | null
-              ) ?? '/home'
-            )
-          }
+          pendingReviewCount={pendingReviewCount}
+          // The Session surface, keeping an open Session or New session.
+          onOpenSessions={() => executeAppCommand(APP_COMMAND.navigateHome)}
         />
       }
       sidebarHidden={sidebarHidden}
@@ -84,6 +98,8 @@ function GtmPage() {
           <GtmWorkspace
             view={view}
             account={account}
+            runs={runs}
+            pendingReview={pendingReview}
             onOpenAccount={openAccount}
             onOpenReview={() => openView('review')}
           />
