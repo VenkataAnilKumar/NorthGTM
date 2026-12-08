@@ -128,6 +128,8 @@
 
 - Switching Space in **Space GTM settings** with unsaved changes asks first
   instead of dropping them.
+- When a Session started from an account page doesn't start, the app goes
+  back to the Space you were in instead of staying in the Space you chose.
 
 - A brief can no longer rely on CRM, file or person sources that no tool
   verified. NorthGTM removes them and lists each under **Unknowns**.

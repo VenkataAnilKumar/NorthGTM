@@ -34,7 +34,6 @@ Code that doesn't match the product intent yet.
 | 42  | Home's playbook button takes its name from the locale key `gtm-playbook-account-outreach`, not from `GET /gtm/playbooks`.                                                                                                               | `src/features/gtm/components/GtmHome.tsx`                                              | Playbook picker (Phase 4)                   |
 | 43  | The app loads `GET /gtm/session-links` once without filters, so it sees only the newest 500 links.                                                                                                                                      | `src/store/sessionLinkStore.ts`                                                        | Per-account or paged query                  |
 | 44  | Once **Search** is removed from a Researcher agent, it can't be added back by hand in **Add agent**.                                                                                                                                    | `src/components/AddWorker`, `src/lib/agentRolePresets.ts`                              | List local toolkits in the picker           |
-| 45  | Starting an account Session switches the app to the chosen Space before the Session is created; if creation fails, the Space stays switched.                                                                                            | `src/features/gtm/components/AccountSessionDialog.tsx`                                 | Switch after create, or switch back         |
 | 46  | No Space runs without a company domain aren't listed in the No Space group, so they can't be moved.                                                                                                                                     | `src/features/gtm/components/NoSpaceGroup.tsx`                                         | List or move them by run                    |
 | 47  | An archived Space's GTM settings are read-only in the UI only; `PUT /gtm/spaces/{space_id}/settings` and the move endpoint accept any Space id.                                                                                         | `backend/app/controller/gtm_controller.py`                                             | Space status check in the Brain             |
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                     | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers |
@@ -376,3 +375,23 @@ missing OAuth keys file. Backend `tests/app/permission_policy` and
 pass.
 
 **Not checked.** The server was not run against a live Gmail account.
+
+## 2026-12-08: account Session Space switch
+
+**Done.** Closed issue 45. When the account Session dialog switches to the
+chosen Space and the Session never opens, it switches back to the Space and
+Session that were active before, unless something else has moved the app
+since. Switching only after the Session is created wasn't used: the new
+Session opens before the server confirms it, and a Session the server refuses
+leaves its message in that Space's **New session**, so both need the Space
+active. The researching-accounts guide and the release notes say so.
+
+**Checked.** Three new `AccountSessionDialog` tests: the Space stays switched
+once the Session opens, switches back when it never opens, and stays put when
+something else moved it. The switch-back test fails without the fix. Frontend
+`src/features/gtm`: 283 passed (31 files). Type check, ESLint on the changed
+files, import boundaries and Prettier pass.
+
+**Not checked.** Not tried in the running app. A Session that the server
+creates but that never opens (its chat has no first task) is still left in the
+chosen Space, unlinked, while the app switches back.

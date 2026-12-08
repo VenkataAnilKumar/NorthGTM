@@ -50,6 +50,7 @@ vi.mock('@/hooks/useNewSessionModelQuota', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { warning: mocks.toastWarning } }));
 
+import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore, type Space } from '@/store/spaceStore';
 import AccountSessionDialog from './AccountSessionDialog';
 
@@ -87,7 +88,41 @@ beforeEach(() => {
     },
     projectIdIndex: {},
   });
+  useProjectRuntimeStore.setState({ activeProjectId: null });
+  // As the real one does on success: the Space becomes active.
+  mocks.switchToSpace.mockImplementation(async (spaceId: string) => {
+    useSpaceStore.setState({ activeSpaceId: spaceId });
+    return true;
+  });
 });
+
+/**
+ * The user is in an archived Space, which can't hold a new Session, so the
+ * dialog picks Partners, the newest Space that can, and switches to it.
+ */
+function inArchivedSpace() {
+  useSpaceStore.setState((state) => ({
+    activeSpaceId: 'space-old',
+    spaces: {
+      ...state.spaces,
+      'space-old': { ...space('space-old', 'Old', 3), status: 'archived' },
+    },
+  }));
+  useProjectRuntimeStore.setState({ activeProjectId: 'session-old' });
+}
+
+async function startWith(
+  user: ReturnType<typeof userEvent.setup>,
+  request: string
+) {
+  await user.type(
+    screen.getByRole('textbox', {
+      name: 'What should this session work on?',
+    }),
+    request
+  );
+  await user.click(screen.getByRole('button', { name: 'Start session' }));
+}
 
 function setup(brief = true) {
   const user = userEvent.setup();
@@ -217,5 +252,52 @@ describe('AccountSessionDialog', () => {
         }) as HTMLTextAreaElement
       ).value
     ).toBe('Plan outreach');
+  });
+
+  it('switches to the chosen Space and stays there once the Session opens', async () => {
+    inArchivedSpace();
+    const { user } = setup();
+    await startWith(user, 'Find their pricing');
+    await waitFor(() => expect(mocks.startTask).toHaveBeenCalled());
+    expect(mocks.switchToSpace).toHaveBeenCalledTimes(1);
+    expect(mocks.switchToSpace).toHaveBeenCalledWith('space-b', {
+      project: null,
+      tab: null,
+      hydrate: false,
+    });
+    expect(mocks.startSessionInSpace.mock.calls[0][0].spaceId).toBe('space-b');
+    expect(mocks.showSession).toHaveBeenCalledWith('space-b');
+  });
+
+  it('switches back to the previous Space and Session when the Session never opened', async () => {
+    inArchivedSpace();
+    mocks.startSessionInSpace.mockRejectedValue(new Error('No model'));
+    const { user, onOpenChange } = setup();
+    await startWith(user, 'Plan outreach');
+    expect(
+      await screen.findByText('The session didn’t start: No model')
+    ).toBeTruthy();
+    expect(mocks.switchToSpace).toHaveBeenCalledTimes(2);
+    expect(mocks.switchToSpace).toHaveBeenLastCalledWith('space-old', {
+      project: 'session-old',
+      tab: null,
+    });
+    expect(useSpaceStore.getState().activeSpaceId).toBe('space-old');
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('does not switch back when something else moved the app meanwhile', async () => {
+    inArchivedSpace();
+    mocks.startSessionInSpace.mockImplementation(async () => {
+      useSpaceStore.setState({ activeSpaceId: 'space-a' });
+      throw new Error('No model');
+    });
+    const { user } = setup();
+    await startWith(user, 'Plan outreach');
+    expect(
+      await screen.findByText('The session didn’t start: No model')
+    ).toBeTruthy();
+    expect(mocks.switchToSpace).toHaveBeenCalledTimes(1);
+    expect(useSpaceStore.getState().activeSpaceId).toBe('space-a');
   });
 });
