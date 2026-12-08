@@ -45,8 +45,8 @@
   account**, **Prepare for a call**, **Answer a reply** and **Compare a
   competitor**, each a prompt to edit and send.
 - **GTM in Settings.** A **GTM** group holds **Space GTM settings** and
-  **Usage**: accounts, runs by state and drafts by status per Space, counted
-  on this device. [Set up a Space for GTM](space-gtm-settings.md)
+  **Usage**: accounts, runs by state and drafts by status per Space, plus
+  research outside any Space, counted on this device. [Set up a Space for GTM](space-gtm-settings.md)
 - **GTM defaults for new Spaces** in **Settings** > **General** fill **Who to
   write to** and **Offer** in a Space that was never saved.
   [Set up a Space for GTM](space-gtm-settings.md#set-gtm-defaults-for-new-spaces)
@@ -118,7 +118,16 @@
 - Resuming a Session that is already running now reports a conflict instead of
   starting a second run.
 
+- The new-Session home is headed "Who are we selling to today?" instead of a
+  time-of-day greeting.
+- **Reviewing as** remembers the name you last decided with on this device.
+- **Remote agents** in **Agent roles** says the task runs on the provider's
+  servers and the task text leaves this device.
+
 ### Fixed
+
+- Switching Space in **Space GTM settings** with unsaved changes asks first
+  instead of dropping them.
 
 - A brief can no longer rely on CRM, file or person sources that no tool
   verified. NorthGTM removes them and lists each under **Unknowns**.

@@ -472,10 +472,11 @@ Your name is attached to every decision you make here.
 `CheckList` and `BriefView`.
 
 **Reviewer.** **Reviewing as** is a typed name, not a signed-in user. It is
-kept on this device and required before any decision. When it is empty, Review
-fills it once per visit with the signed-in profile's username, never the
-email; the person can change or clear it. The desktop app's automatic local
-sign-in gives no username, so there the field starts empty. The field is
+required before any decision. When it is empty, Review fills it once per
+visit with the signed-in profile's username, or else the name the last
+decision on this device was recorded with (local storage
+`northgtm.gtm.reviewer-name`), never the email; the person can change or clear
+it. The field is
 limited to `max-w-sm`; the hint under it spans the pane.
 
 **Filter.** **Pending** (default), **Approved**, **Rejected**. Changing the
@@ -639,7 +640,8 @@ grouping) with every other Session. A pinned account Session stays in
 
 ## Session home
 
-The new-Session composer (`Workspace`). Its placeholder reads "Name an
+The new-Session composer (`Workspace`), headed "Who are we selling to
+today?". Its placeholder reads "Name an
 account, a call or a reply to work on, or describe any task...". Under it,
 **Try a use case** shows four GTM starters (`UseCaseCards`) on every new
 Session:
@@ -709,7 +711,9 @@ GTM settings or usage."
   `GET /gtm/spaces/{space_id}/usage`: **Accounts**; **Runs** with "Total:
   {count}", **Completed**, **Running**, **Failed** and **Cancelled**;
   **Drafts** with "Total: {count}", **Pending review**, **Approved** and
-  **Rejected**.
+  **Rejected**. After the Spaces, a **No Space** section counts runs that
+  aren't in a Space, from `GET /gtm/usage/no-space`, shown only when it has
+  runs.
 
 | Usage state | What shows                                                            |
 | ----------- | --------------------------------------------------------------------- |
