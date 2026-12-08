@@ -35,7 +35,7 @@ feature.
 
 ## Open
 
-- Review log issues 51 to 57 (remote-agent wording, empty approver prefill in
+- Review log issues 51 to 58 (remote-agent wording, empty approver prefill in
   local mode, Space switch drops edits, greeting, duplicate poll, unused
-  `SpacesHub`, Gmail tool names unchecked live).
+  `SpacesHub`, Gmail tool names unchecked live, No Space runs missing from Usage).
 - Themes, 200% zoom, keyboard; live-data check with a model.
