@@ -299,7 +299,8 @@ describe('Workspace delegates current Space model validation to launch', () => {
         [],
         undefined,
         'new-session',
-        'single-agent',
+        // A new Session starts as the Researcher and Writer team.
+        'workforce',
         { awaitAdmission: true }
       );
       expect(openSettings).not.toHaveBeenCalled();

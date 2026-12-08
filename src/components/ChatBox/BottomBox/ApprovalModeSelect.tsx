@@ -70,6 +70,11 @@ export interface ApprovalModeSelectProps {
   readOnly?: boolean;
   /** When true, shows only the mode icon: no label, no chevron (narrow footer). */
   compact?: boolean;
+  /**
+   * The Session is about an account. The Brain runs it in Ask me first (or
+   * Read only, when the Space is), so the mode shows here without a menu.
+   */
+  accountSession?: boolean;
   className?: string;
 }
 
@@ -78,6 +83,7 @@ export function ApprovalModeSelect({
   disabled,
   readOnly = false,
   compact = false,
+  accountSession = false,
   className,
 }: ApprovalModeSelectProps) {
   const { t } = useTranslation();
@@ -86,7 +92,8 @@ export function ApprovalModeSelect({
       value: 'read_only',
       label: t('chat.approval-mode-read-only', { defaultValue: 'Read only' }),
       description: t('chat.approval-mode-read-only-description', {
-        defaultValue: 'NorthGTM can read your files but cannot change anything.',
+        defaultValue:
+          'NorthGTM can read your files but cannot change anything.',
       }),
       icon: Eye,
     },
@@ -207,8 +214,11 @@ export function ApprovalModeSelect({
     }
   };
 
+  // An account Session never runs with more access than Ask me first.
+  const shownValue: PermissionProfileName =
+    accountSession && value !== 'read_only' ? 'request_approval' : value;
   const current =
-    approvalOptions.find((o) => o.value === value) ?? approvalOptions[0];
+    approvalOptions.find((o) => o.value === shownValue) ?? approvalOptions[0];
   const CurrentIcon = current.icon;
   /** Names the control as well as its value, so the label stands alone. */
   const accessibleLabel = t('chat.approval-mode-current', {
@@ -216,15 +226,29 @@ export function ApprovalModeSelect({
     defaultValue: 'Approval mode: {{value}}',
   });
 
-  if (readOnly) {
+  const accountSessionNote = accountSession
+    ? t('chat.approval-mode-account-session', {
+        defaultValue:
+          'Account Sessions always ask first. A message to another person waits for your approval.',
+      })
+    : null;
+
+  if (readOnly || accountSession) {
     return (
       <div
         role="status"
-        title={current.label}
-        aria-label={accessibleLabel}
+        title={accountSessionNote ?? current.label}
+        aria-label={
+          accountSessionNote
+            ? `${accessibleLabel}. ${accountSessionNote}`
+            : accessibleLabel
+        }
+        data-account-session={accountSession || undefined}
         className={cn(
           triggerShellClass,
-          'pointer-events-none bg-transparent',
+          'bg-transparent',
+          // The account-Session note shows as a tooltip on hover.
+          !accountSession && 'pointer-events-none',
           { 'opacity-50': disabled || loading },
           compact && FOOTER_COMPACT_TRIGGER_CLASS,
           className

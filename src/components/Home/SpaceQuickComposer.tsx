@@ -14,11 +14,13 @@
 
 import BottomBox, { type FileAttachment } from '@/components/ChatBox/BottomBox';
 import { setWorkspaceSendRecovery } from '@/components/Workspace/sendRecovery';
+import { useDefaultTeam } from '@/hooks/useDefaultTeam';
 import { useModelConfigCheck } from '@/hooks/useModelConfigCheck';
 import { useNewSessionModelQuota } from '@/hooks/useNewSessionModelQuota';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { useUsageIncidentBanner } from '@/hooks/useUsageIncidentBanner';
 import { useHost } from '@/host';
+import { DEFAULT_NEW_SESSION_MODE } from '@/lib/agentRolePresets';
 import { startSessionInSpace } from '@/lib/startSessionInSpace';
 import { cn } from '@/lib/utils';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
@@ -31,7 +33,7 @@ import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
 import { openSettings, useSettingsStore } from '@/store/settingsStore';
 import { useSpaceStore } from '@/store/spaceStore';
-import { SessionMode, type SessionModeType } from '@/types/constants';
+import { type SessionModeType } from '@/types/constants';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -63,9 +65,10 @@ export function SpaceQuickComposer({
   const [message, setMessage] = useState('');
   const [files, setFiles] = useState<FileAttachment[]>([]);
   const [sessionMode, setSessionMode] = useState<SessionModeType>(
-    SessionMode.SINGLE_AGENT
+    DEFAULT_NEW_SESSION_MODE
   );
   const [sending, setSending] = useState(false);
+  useDefaultTeam();
   const textareaRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   useEffect(() => {

@@ -181,7 +181,8 @@ describe('SpaceQuickComposer', () => {
       layout: 'inline',
       state: 'input',
       footerSpaceId: 'space-1',
-      sessionMode: 'single-agent',
+      // A new Session starts as the Researcher and Writer team.
+      sessionMode: 'workforce',
       sessionModeSelectInteractive: true,
       noModelOverlay: false,
       usageLimitBanner: null,
@@ -189,7 +190,8 @@ describe('SpaceQuickComposer', () => {
     expect(mocks.bottomBoxProps?.inputProps).toMatchObject({
       allowDragDrop: true,
       disabled: false,
-      placeholder: 'Describe what you want to accomplish...',
+      placeholder:
+        'Name an account, a call or a reply to work on, or describe any task...',
     });
   });
 

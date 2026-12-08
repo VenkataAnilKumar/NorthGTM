@@ -31,9 +31,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useDefaultTeam } from '@/hooks/useDefaultTeam';
 import { useModelConfigCheck } from '@/hooks/useModelConfigCheck';
 import { useNewSessionModelQuota } from '@/hooks/useNewSessionModelQuota';
 import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
+import { DEFAULT_NEW_SESSION_MODE } from '@/lib/agentRolePresets';
 import { startSessionInSpace } from '@/lib/startSessionInSpace';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import {
@@ -49,7 +51,6 @@ import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
 import type { SessionLink } from '@/store/sessionLinkStore';
 import { openSettings } from '@/store/settingsStore';
 import { useSpaceStore } from '@/store/spaceStore';
-import { SessionMode } from '@/types/constants';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -76,9 +77,10 @@ interface AccountSessionDialogProps {
 /**
  * Starts an open-ended Session about one account: the request becomes its
  * first message, with the account's research brief as context, and the
- * Session is linked to the account so its page can reopen it. The Session
- * runs as a team, so agents added from the Researcher and Writer presets
- * can take part.
+ * Session is linked to the account before its first task starts, so its
+ * page can reopen it and the Brain runs it in Ask me first, holding every
+ * message to another person for approval. The Session runs as a team with
+ * the Researcher and Writer.
  */
 export default function AccountSessionDialog({
   open,
@@ -109,6 +111,7 @@ export default function AccountSessionDialog({
   const [request, setRequest] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useDefaultTeam();
 
   // Each time the dialog opens, start in the active Space when it can hold
   // a new Session, else the most recently updated one.
@@ -192,13 +195,14 @@ export default function AccountSessionDialog({
           spaceId: targetSpaceId,
           message,
           files: [],
-          sessionMode: SessionMode.WORKFORCE,
+          sessionMode: DEFAULT_NEW_SESSION_MODE,
           onOpened: (projectId) => {
             opened = true;
             const linkedSpaceId =
               useSpaceStore.getState().projectIdIndex[projectId] ??
               targetSpaceId;
-            // The Session is open either way; only its label depends on this.
+            // The link makes this an account Session: the Brain runs it in
+            // Ask me first and holds every message to a person for approval.
             linking = linkSessionToAccount(
               linkedSpaceId,
               projectId,
@@ -218,6 +222,14 @@ export default function AccountSessionDialog({
             setSubmitting(false);
             onOpenChange(false);
             showSession(linkedSpaceId);
+          },
+          // The first task starts only once the Session is linked, so no
+          // tool runs before the Brain knows it is an account Session.
+          beforeStart: async () => {
+            if (!(await linking)) {
+              // The toast above says why; the message waits in the Session.
+              throw new Error('Session link not saved');
+            }
           },
           onRejected: () => {
             // The Session never existed, so neither does its link.

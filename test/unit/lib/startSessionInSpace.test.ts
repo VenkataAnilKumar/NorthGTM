@@ -203,4 +203,49 @@ describe('startSessionInSpace', () => {
     ).rejects.toThrow('No active Project chat available');
     expect(onOpened).not.toHaveBeenCalled();
   });
+  it('starts the first task only after beforeStart settles', async () => {
+    const order: string[] = [];
+    mocks.chat.startTask.mockImplementation(async () => {
+      order.push('start');
+    });
+
+    await startSessionInSpace({
+      spaceId: 'space-1',
+      message: 'Research acme.example',
+      files: [],
+      sessionMode: 'workforce',
+      onOpened: () => order.push('opened'),
+      onRejected: vi.fn(),
+      beforeStart: async (projectId) => {
+        order.push(`before:${projectId}`);
+      },
+    });
+
+    expect(order).toEqual(['opened', 'before:new-session', 'start']);
+  });
+
+  it('never starts the first task when beforeStart fails', async () => {
+    await expect(
+      startSessionInSpace({
+        spaceId: 'space-1',
+        message: 'Research acme.example',
+        files: [],
+        sessionMode: 'workforce',
+        onOpened: vi.fn(),
+        onRejected: vi.fn(),
+        beforeStart: async () => {
+          throw new Error('Session link not saved');
+        },
+      })
+    ).rejects.toThrow('Session link not saved');
+
+    expect(mocks.chat.startTask).not.toHaveBeenCalled();
+    const key = sessionDraftKey(
+      getAccountEnvironmentKey(getAuthStore()),
+      'new-session'
+    );
+    expect(useSessionDraftStore.getState().drafts[key]?.text).toBe(
+      'Research acme.example'
+    );
+  });
 });

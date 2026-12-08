@@ -132,6 +132,16 @@ class SessionLinkStore:
             )
             return cursor.rowcount > 0
 
+    def is_account_session(self, *, space_id: str, project_id: str) -> bool:
+        """True when this Session is linked to at least one account."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT 1 FROM session_links WHERE space_id=? AND project_id=?"
+                " AND kind='account' LIMIT 1",
+                (space_id, project_id),
+            ).fetchone()
+        return row is not None
+
     def list_links(
         self,
         *,
@@ -173,3 +183,15 @@ def get_session_link_store() -> SessionLinkStore:
 
             _store = SessionLinkStore(default_db_path())
         return _store
+
+
+def is_account_session(*, space_id: str, project_id: str) -> bool:
+    """True when the Session (backend: Project) is about an account.
+
+    The Brain's permission gate calls this for every tool call, so an
+    account Session runs in **Ask me first** and its send-capable tools wait
+    for a person. Errors propagate: the caller decides how to fail closed.
+    """
+    return get_session_link_store().is_account_session(
+        space_id=space_id, project_id=project_id
+    )

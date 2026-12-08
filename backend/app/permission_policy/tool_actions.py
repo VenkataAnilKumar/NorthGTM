@@ -23,6 +23,11 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from app.permission_policy.account_session import (
+    ACCOUNT_SESSION_SEND_TAG,
+    ACCOUNT_SESSION_TAG,
+    is_send_capable_tool,
+)
 from app.permission_policy.models import ActionDescriptor
 from app.run_policy import ToolSafetyClass
 from app.workspace_config import canonical_json
@@ -232,6 +237,7 @@ def build_tool_action_descriptor(
     environment_spec_digest: str,
     idempotency_key: str | None,
     workspace_root: str | Path | None = None,
+    account_session: bool = False,
 ) -> ActionDescriptor:
     operation = operation_for_tool(
         tool_name, safety_class, toolkit_name=toolkit_name
@@ -258,6 +264,16 @@ def build_tool_action_descriptor(
         arguments=arguments,
         workspace_root=workspace_root,
     )
+    if account_session:
+        tags = {ACCOUNT_SESSION_TAG, *risk_tags}
+        if is_send_capable_tool(
+            tool_name,
+            safety_class=safety_class,
+            operation=operation,
+            risk_tags=risk_tags,
+        ):
+            tags.update({ACCOUNT_SESSION_SEND_TAG, "external_send"})
+        risk_tags = tuple(sorted(tags))
     return ActionDescriptor(
         action_id=action_id,
         tool_name=tool_name,

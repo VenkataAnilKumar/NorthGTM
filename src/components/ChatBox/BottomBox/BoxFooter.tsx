@@ -16,6 +16,7 @@ import { ProjectModeToggle } from '@/components/Workspace/ProjectModeToggle';
 import { useIsCompactWidth } from '@/hooks/useIsCompactWidth';
 import { cn } from '@/lib/utils';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
+import { useSessionAccountRef } from '@/store/sessionLinkStore';
 import { useSpaceStore } from '@/store/spaceStore';
 import {
   normalizeThinkingEffort,
@@ -109,6 +110,7 @@ export function BoxFooter({
       ? undefined
       : normalizeThinkingEffort(storedProjectEffort)
     : composerThinkingEffort;
+  const accountRef = useSessionAccountRef(projectId);
   const spaceId = useSpaceStore((state) =>
     projectId
       ? (state.projectIdIndex[projectId] ?? state.activeSpaceId)
@@ -137,6 +139,7 @@ export function BoxFooter({
           spaceId={spaceId}
           disabled={disabled}
           compact={compact}
+          accountSession={accountRef !== null}
           className={cn('shrink-0', RECEDING_CONTROL_CLASS)}
         />
       </div>

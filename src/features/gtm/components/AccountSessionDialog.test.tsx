@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   switchToSpace: vi.fn(),
   toastWarning: vi.fn(),
   beforeCreate: vi.fn(),
+  startTask: vi.fn(),
 }));
 vi.mock('@/lib/startSessionInSpace', () => ({
   startSessionInSpace: mocks.startSessionInSpace,
@@ -69,10 +70,15 @@ beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
   mocks.beforeCreate.mockResolvedValue(undefined);
   mocks.linkSessionToAccount.mockResolvedValue({});
-  mocks.startSessionInSpace.mockImplementation(async ({ onOpened }) => {
-    onOpened(PROJECT_ID);
-    return PROJECT_ID;
-  });
+  // As the real one does: open, run beforeStart, then start the first task.
+  mocks.startSessionInSpace.mockImplementation(
+    async ({ onOpened, beforeStart }) => {
+      onOpened(PROJECT_ID);
+      await beforeStart?.(PROJECT_ID);
+      mocks.startTask(PROJECT_ID);
+      return PROJECT_ID;
+    }
+  );
   useSpaceStore.setState({
     activeSpaceId: 'space-a',
     spaces: {
@@ -133,6 +139,12 @@ describe('AccountSessionDialog', () => {
     );
     expect(mocks.showSession).toHaveBeenCalledWith('space-a');
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    // Linked before the first task, so the Brain treats it as an account
+    // Session from its first tool call.
+    await waitFor(() => expect(mocks.startTask).toHaveBeenCalled());
+    expect(mocks.linkSessionToAccount.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.startTask.mock.invocationCallOrder[0]
+    );
   });
 
   it('removes the link when the server refuses the Session after it opened', async () => {
@@ -157,7 +169,7 @@ describe('AccountSessionDialog', () => {
     await waitFor(() => expect(mocks.unlinkSession).toHaveBeenCalledWith(link));
   });
 
-  it('opens the Session and says so when the link is not saved', async () => {
+  it('does not start the first task when the link is not saved', async () => {
     mocks.linkSessionToAccount.mockRejectedValue(new Error('Brain down'));
     const { user } = setup();
     await user.type(
@@ -170,8 +182,14 @@ describe('AccountSessionDialog', () => {
     await waitFor(() => expect(mocks.toastWarning).toHaveBeenCalled());
     expect(mocks.showSession).toHaveBeenCalled();
     expect(mocks.toastWarning.mock.calls[0][0]).toMatch(
-      /couldn’t be linked to acme\.example/
+      /couldn’t be linked to acme\.example, so its first message wasn’t sent/
     );
+    await waitFor(() =>
+      expect(mocks.startSessionInSpace.mock.results[0]?.value).rejects.toThrow(
+        'Session link not saved'
+      )
+    );
+    expect(mocks.startTask).not.toHaveBeenCalled();
   });
 
   it('keeps the request and shows the error when the Session never opened', async () => {

@@ -307,10 +307,12 @@ vi.mock('@/components/ChatBox/BottomBox', () => ({
 vi.mock('@/components/AddWorker', () => ({
   AddWorker: () => null,
 }));
+// Most cases here start a single-agent Session; a new Session's own default
+// (the Researcher and Writer team) has its own test below.
 const renderWorkspace = (props: ComponentProps<typeof Workspace> = {}) =>
   render(
     <MemoryRouter>
-      <Workspace {...props} />
+      <Workspace sessionMode="single-agent" {...props} />
     </MemoryRouter>
   );
 
@@ -453,7 +455,7 @@ describe('Workspace', () => {
     mocks.pageState.workspaceChatFocusRequestId += 1;
     view.rerender(
       <MemoryRouter>
-        <Workspace variant="new-project" />
+        <Workspace variant="new-project" sessionMode="single-agent" />
       </MemoryRouter>
     );
     fireEvent.change(screen.getByLabelText('workspace-message'), {
@@ -1179,7 +1181,7 @@ describe('Workspace', () => {
     );
   });
 
-  it('fills the composer from a starter use case below it', () => {
+  it('fills the composer from a GTM starter below it, without sending', () => {
     const { container } = renderWorkspace();
 
     const useCases = container.querySelector('[data-workspace-use-cases]');
@@ -1190,72 +1192,52 @@ describe('Workspace', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Explore this folder/ })
+      screen.getByRole('button', { name: /Research an account/ })
     );
     expect(screen.getByLabelText('workspace-message')).toHaveValue(
-      'Go through the files in this folder and tell me what we could work on together.'
+      'Research [company website]. Read the company’s own pages and tell me what they sell, who they sell to and any recent news. Cite the page for each finding, and say what you couldn’t find.'
     );
+    expect(mocks.newStartTask).not.toHaveBeenCalled();
   });
 
-  it('shows starter use cases only while the user has at most one Space', () => {
-    const spaces = mocks.spaceState.spaces as Record<string, unknown>;
-    const second = {
+  it('shows GTM starters on every new Session unless hidden for testing', () => {
+    const state = mocks.spaceState;
+    const spaces = state.spaces as Record<string, unknown>;
+    spaces['space-2'] = {
       id: 'space-2',
       sourceType: 'blank',
       rootPath: undefined,
-      status: 'archived',
+      status: 'active',
     };
-    spaces['space-2'] = second;
-    try {
-      const archivedView = renderWorkspace();
-      expect(
-        archivedView.container.querySelector('[data-workspace-use-cases]')
-      ).not.toBeNull();
-      archivedView.unmount();
-
-      second.status = 'active';
-      const { container } = renderWorkspace();
-      expect(container.querySelector('[data-workspace-use-cases]')).toBeNull();
-
-      window.localStorage.setItem('northgtm.starterUseCases', 'show');
-      const forced = renderWorkspace();
-      expect(
-        forced.container.querySelector('[data-workspace-use-cases]')
-      ).not.toBeNull();
-    } finally {
-      window.localStorage.removeItem('northgtm.starterUseCases');
-      delete spaces['space-2'];
-    }
-  });
-
-  it('shows starter use cases only to a user with no Session yet', () => {
-    const state = mocks.spaceState;
     try {
       state.projectIdIndex = { 'project-old': 'space-1' };
       const returning = renderWorkspace();
       expect(
         returning.container.querySelector('[data-workspace-use-cases]')
-      ).toBeNull();
+      ).not.toBeNull();
       returning.unmount();
 
-      // Until the Space's Sessions load, nobody is known to be new.
-      state.projectIdIndex = {};
-      state.projectsSyncedAt = {};
-      const loading = renderWorkspace();
+      window.localStorage.setItem('northgtm.starterUseCases', 'hide');
+      const hidden = renderWorkspace();
       expect(
-        loading.container.querySelector('[data-workspace-use-cases]')
+        hidden.container.querySelector('[data-workspace-use-cases]')
       ).toBeNull();
-      loading.unmount();
-
-      state.projectsSyncedAt = { 'space-1': 1 };
-      const { container } = renderWorkspace();
-      expect(
-        container.querySelector('[data-workspace-use-cases]')
-      ).not.toBeNull();
     } finally {
+      window.localStorage.removeItem('northgtm.starterUseCases');
+      delete spaces['space-2'];
       state.projectIdIndex = {};
-      state.projectsSyncedAt = { 'space-1': 1 };
     }
+  });
+
+  it('starts a new Session as the team unless a mode is chosen', () => {
+    render(
+      <MemoryRouter>
+        <Workspace />
+      </MemoryRouter>
+    );
+    expect(
+      document.querySelector('[data-workforce-agents-trigger]')
+    ).not.toBeNull();
   });
 
   it('hides "View more" while no use-case website is configured', () => {

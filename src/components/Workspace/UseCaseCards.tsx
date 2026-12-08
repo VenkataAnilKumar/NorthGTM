@@ -16,13 +16,19 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DS_FOCUS_RING } from '@/components/ui/semanticProps';
 import { cn } from '@/lib/utils';
-import { FolderSearch, Globe, Scale, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  PhoneCall,
+  Reply,
+  Scale,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 /**
  * Testing override for when the starter use cases show, set from DevTools:
- * `localStorage.setItem('northgtm.starterUseCases', 'show')` (or `'hide'`);
- * remove it to go back to the new-user rule.
+ * `localStorage.setItem('northgtm.starterUseCases', 'hide')` (or `'show'`);
+ * remove it to show them again, as every new Session does.
  */
 export const STARTER_USE_CASES_OVERRIDE_KEY = 'northgtm.starterUseCases';
 
@@ -42,8 +48,9 @@ export function readStarterUseCasesOverride(): 'show' | 'hide' | null {
 export const USE_CASES_URL: string | null = null;
 
 /**
- * Preview tint per card: the agent identity roles (document, browser,
- * workforce) at 5%, only to tell the cards apart. Icons keep full colour.
+ * Preview tint per card: the agent identity roles (browser, document,
+ * workforce, terminal) at 5%, only to tell the cards apart. Icons keep full
+ * colour.
  */
 const TONE_CLASSES = {
   document: {
@@ -58,6 +65,10 @@ const TONE_CLASSES = {
     tile: 'bg-ds-bg-workforce-subtle-default/5',
     icon: 'text-ds-icon-workforce-default-default',
   },
+  terminal: {
+    tile: 'bg-ds-bg-terminal-subtle-default/5',
+    icon: 'text-ds-icon-terminal-default-default',
+  },
 } as const;
 
 interface UseCase {
@@ -68,24 +79,34 @@ interface UseCase {
   key: string;
 }
 
+/**
+ * GTM starters. Each one only fills the composer with an editable prompt;
+ * nothing runs until the person sends it.
+ */
 export const STARTER_USE_CASES: readonly UseCase[] = [
   {
-    id: 'explore-folder',
-    icon: FolderSearch,
-    tone: 'document',
-    key: 'layout.use-case-explore-folder',
-  },
-  {
-    id: 'meet-northgtm',
-    icon: Globe,
+    id: 'research-account',
+    icon: Building2,
     tone: 'browser',
-    key: 'layout.use-case-meet-northgtm',
+    key: 'layout.use-case-research-account',
   },
   {
-    id: 'choose-model',
-    icon: Scale,
+    id: 'prepare-call',
+    icon: PhoneCall,
+    tone: 'document',
+    key: 'layout.use-case-prepare-call',
+  },
+  {
+    id: 'answer-reply',
+    icon: Reply,
     tone: 'workforce',
-    key: 'layout.use-case-choose-model',
+    key: 'layout.use-case-answer-reply',
+  },
+  {
+    id: 'compare-competitor',
+    icon: Scale,
+    tone: 'terminal',
+    key: 'layout.use-case-compare-competitor',
   },
 ];
 
@@ -100,10 +121,11 @@ export interface UseCaseCardsProps {
 }
 
 /**
- * Starter tasks under the new-session composer: three cards that each fill
- * the composer with a ready-made prompt, and "View more" for every use case
- * on the website when one is configured. From 36rem of column width the cards sit in a row with a
- * preview tile; narrower, they become compact rows of icon and name.
+ * GTM starters under the new-session composer: four cards that each fill the
+ * composer with a ready-made prompt to edit, and "View more" for every use
+ * case on the website when one is configured. From 36rem of column width the
+ * cards sit two by two with a preview tile; narrower, they become compact
+ * rows of icon and name.
  */
 export function UseCaseCards({
   onSelectPrompt,
@@ -143,9 +165,9 @@ export function UseCaseCards({
         ) : null}
       </div>
 
-      {/* Narrow column: three compact rows (icon tile + name). From 36rem:
-          three cards in a row with a preview tile and a description. */}
-      <ul className="m-0 grid list-none grid-cols-1 gap-ds-8 p-0 @min-[36rem]:grid-cols-3 @min-[36rem]:gap-ds-12">
+      {/* Narrow column: four compact rows (icon tile + name). From 36rem:
+          two cards by two with a preview tile and a description. */}
+      <ul className="m-0 grid list-none grid-cols-1 gap-ds-8 p-0 @min-[36rem]:grid-cols-2 @min-[36rem]:gap-ds-12">
         {STARTER_USE_CASES.map((useCase) => {
           const tone = TONE_CLASSES[useCase.tone];
           const title = t(`${useCase.key}-title`);

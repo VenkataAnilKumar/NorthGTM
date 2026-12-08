@@ -305,6 +305,7 @@
   "approval-mode-approve-for-me-description": "NorthGTM 會批准常規步驟，僅在有風險時詢問你。",
   "approval-mode-ask-first": "先詢問我",
   "approval-mode-ask-first-description": "NorthGTM 會在進行任何更改前請求你的批准。",
+  "approval-mode-account-session": "客戶工作階段總是先詢問。傳給他人的訊息會等待你的批准。",
   "approval-mode-current": "批准模式：{{value}}",
   "approval-mode-full-access": "完全訪問權限",
   "approval-mode-full-access-confirmation": "完全訪問權限允許 NorthGTM 無需事先詢問即可執行操作，包括修改檔案或傳送訊息。要繼續嗎？",

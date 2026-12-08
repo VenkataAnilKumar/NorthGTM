@@ -44,6 +44,12 @@ export interface StartSessionInSpaceInput {
    * Nothing was sent; the caller decides where the message goes back to.
    */
   onRejected: (projectId: string) => void;
+  /**
+   * Runs after the Session exists and before its first task starts. A
+   * rejection stops the task from starting; the message stays in the
+   * Session's composer.
+   */
+  beforeStart?: (projectId: string) => Promise<void>;
 }
 
 /**
@@ -62,6 +68,7 @@ export async function startSessionInSpace({
   sessionMode,
   onOpened,
   onRejected,
+  beforeStart,
 }: StartSessionInSpaceInput): Promise<string> {
   const accountKey = getAccountEnvironmentKey(getAuthStore());
   const projectStore = useProjectRuntimeStore.getState();
@@ -104,6 +111,7 @@ export async function startSessionInSpace({
       },
     });
     useSpaceStore.getState().setActiveSpace(synced.spaceId);
+    await beforeStart?.(synced.projectId);
 
     const chat = useProjectRuntimeStore
       .getState()

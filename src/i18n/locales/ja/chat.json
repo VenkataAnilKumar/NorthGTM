@@ -305,6 +305,7 @@
   "approval-mode-approve-for-me-description": "通常の手順は NorthGTM が承認し、リスクのある操作だけ確認します。",
   "approval-mode-ask-first": "先に確認する",
   "approval-mode-ask-first-description": "変更を行う前に、NorthGTM が承認を求めます。",
+  "approval-mode-account-session": "アカウントセッションは常に先に確認します。他の人へのメッセージはあなたの承認を待ちます。",
   "approval-mode-current": "承認モード：{{value}}",
   "approval-mode-full-access": "フルアクセス",
   "approval-mode-full-access-confirmation": "フルアクセスでは、ファイルの変更やメッセージ送信を含む操作を、事前確認なしで NorthGTM が実行できます。続行しますか？",

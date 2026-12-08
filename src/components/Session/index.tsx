@@ -27,6 +27,7 @@ import {
   useIsFocusedSessionPane,
   useSessionProjectId,
 } from '@/hooks/useSessionProjectId';
+import { DEFAULT_NEW_SESSION_MODE } from '@/lib/agentRolePresets';
 import { inferSessionModeFromTask } from '@/lib/sessionMode';
 import { cn } from '@/lib/utils';
 import { isProjectAchieved } from '@/service/orchestration/projectAchievement';
@@ -177,7 +178,7 @@ function SessionContent({
   );
   const updateProjectMeta = useSpaceStore((s) => s.updateProjectMeta);
   const [draftSessionMode, setDraftSessionMode] = useState<SessionModeType>(
-    SessionMode.SINGLE_AGENT
+    DEFAULT_NEW_SESSION_MODE
   );
   const activeTask = chatStore?.activeTaskId
     ? chatStore.tasks[chatStore.activeTaskId]
@@ -309,7 +310,7 @@ function SessionContent({
 
   useEffect(() => {
     if (!isNewProject) return;
-    setDraftSessionMode(activeProjectMeta?.mode ?? SessionMode.SINGLE_AGENT);
+    setDraftSessionMode(activeProjectMeta?.mode ?? DEFAULT_NEW_SESSION_MODE);
   }, [activeProjectId, activeProjectMeta?.mode, isNewProject]);
 
   const handleNewProjectSessionModeChange = useCallback(
@@ -324,8 +325,9 @@ function SessionContent({
 
   // Nullable "display" form of the Project mode. `null` while a saved Project
   // is still loading — the side panel renders empty rather than defaulting and
-  // flickering once the real mode resolves. Fresh Projects default to single
-  // agent until the Project mode toggle writes a value.
+  // flickering once the real mode resolves. Fresh Projects default to the
+  // team (DEFAULT_NEW_SESSION_MODE) until the Project mode toggle writes a
+  // value.
   const displaySessionMode: SessionModeType | null = isNewProject
     ? (activeProjectMeta?.mode ?? draftSessionMode)
     : (activeProjectMeta?.mode ??

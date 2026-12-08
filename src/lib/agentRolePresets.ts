@@ -21,10 +21,19 @@
  * The description becomes the worker's instructions, so it carries the GTM
  * rules: cite only research, never send. Tools are existing toolkits only;
  * neither preset gets a connector that can send. Connectors a Session uses
- * stay gated by the Space's approval mode.
+ * stay gated by the Space's approval mode; in an account Session the Brain
+ * also holds every message to another person for a person's approval.
  */
 
+import { SessionMode, type SessionModeType } from '@/types/constants';
+
 export type AgentRoleId = 'researcher' | 'writer';
+
+/**
+ * A new Session starts as a team so the Researcher and Writer take part.
+ * Single agent stays one click away in the composer's mode toggle.
+ */
+export const DEFAULT_NEW_SESSION_MODE: SessionModeType = SessionMode.WORKFORCE;
 
 /** A local toolkit, in the shape the Add agent tool picker selects. */
 export interface AgentRoleTool {
@@ -106,4 +115,94 @@ export function sessionAgentRoles(
   return AGENT_ROLE_PRESETS.map((preset) => preset.id).filter((id) =>
     worked.has(id)
   );
+}
+
+/** A worker made from a preset, as Add agent saves one. */
+export function agentRoleWorker(
+  preset: AgentRolePreset,
+  t: (key: string) => string
+): Agent {
+  const name = t(preset.nameKey);
+  const selectedTools = agentRoleSelectedTools(preset);
+  return {
+    tasks: [],
+    agent_id: name,
+    name,
+    type: name as AgentNameType,
+    log: [],
+    tools: selectedTools.map((tool) => tool.name),
+    activeWebviewIds: [],
+    workerInfo: {
+      name,
+      description: t(preset.descriptionKey),
+      tools: preset.tools.map((tool) => tool.toolkit),
+      mcp_tools: { mcpServers: {} },
+      selectedTools,
+      role: preset.id,
+    },
+  };
+}
+
+/**
+ * The workers with the Researcher and Writer added, as the default team.
+ * Returns null when nothing is missing: a role already present, under any
+ * name, or a worker that already has the role's name, is left as it is.
+ */
+export function workersWithDefaultTeam(
+  workers: readonly Agent[],
+  t: (key: string) => string
+): Agent[] | null {
+  const roles = new Set(workers.map((worker) => worker.workerInfo?.role));
+  const names = new Set(workers.map((worker) => worker.name));
+  const added = AGENT_ROLE_PRESETS.filter(
+    (preset) => !roles.has(preset.id) && !names.has(t(preset.nameKey))
+  ).map((preset) => agentRoleWorker(preset, t));
+  return added.length > 0 ? [...workers, ...added] : null;
+}
+
+const DEFAULT_TEAM_ADDED_KEY = 'northgtm.defaultTeamAdded';
+
+/**
+ * Whether the default team was already added for this account. It is added
+ * once, so a role the person removes stays removed; they can add it again
+ * from the presets in Add agent.
+ */
+export function defaultTeamAdded(account: string): boolean {
+  try {
+    const raw = window.localStorage.getItem(DEFAULT_TEAM_ADDED_KEY);
+    const accounts: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(accounts) && accounts.includes(account);
+  } catch {
+    return false;
+  }
+}
+
+export function markDefaultTeamAdded(account: string): void {
+  try {
+    const raw = window.localStorage.getItem(DEFAULT_TEAM_ADDED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const accounts = Array.isArray(parsed) ? parsed : [];
+    if (accounts.includes(account)) return;
+    window.localStorage.setItem(
+      DEFAULT_TEAM_ADDED_KEY,
+      JSON.stringify([...accounts, account])
+    );
+  } catch {
+    // Without storage the team is offered again next time; harmless.
+  }
+}
+
+/**
+ * Adds the Researcher and Writer to the account's workers the first time it
+ * opens a new Session. Returns the new list, or null when nothing changed.
+ */
+export function addDefaultTeamOnce(
+  account: string | null | undefined,
+  workers: readonly Agent[],
+  t: (key: string) => string
+): Agent[] | null {
+  if (!account || defaultTeamAdded(account)) return null;
+  const next = workersWithDefaultTeam(workers, t);
+  markDefaultTeamAdded(account);
+  return next;
 }
