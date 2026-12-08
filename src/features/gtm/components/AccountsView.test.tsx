@@ -20,6 +20,13 @@ import { sampleRun } from '../mocks/fixtures';
 import AccountDetail from './AccountDetail';
 import AccountsView from './AccountsView';
 
+// The account page loads its review decisions and linked Sessions; the
+// local Brain is not running in tests.
+vi.mock('@/api/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/http')>()),
+  fetchGet: vi.fn(async () => []),
+}));
+
 const noop = vi.fn();
 
 function accounts(overrides: Partial<Parameters<typeof AccountsView>[0]> = {}) {
@@ -301,7 +308,8 @@ describe('AccountDetail', () => {
     expect(
       screen.queryByRole('button', { name: 'Cancel research' })
     ).toBeNull();
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    // In the header and in the account's activity.
+    expect(screen.getAllByText('Cancelled')).toHaveLength(2);
   });
 
   it('tags a pending draft and an unsupported claim with information, not warning', () => {

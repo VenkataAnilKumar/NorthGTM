@@ -16,6 +16,7 @@ import {
   GLOBAL_SEARCH_RECENT_LIMIT,
   searchGlobalItems,
   stepGlobalSearchType,
+  visibleGlobalSearchTypes,
   type GlobalSearchItem,
 } from '@/components/GlobalSearch/searchModel';
 import { describe, expect, it } from 'vitest';
@@ -83,8 +84,49 @@ describe('global search model', () => {
   });
 
   it('steps through types and wraps at the ends', () => {
-    expect(stepGlobalSearchType('all', 1)).toBe('spaces');
+    expect(stepGlobalSearchType('all', 1)).toBe('accounts');
     expect(stepGlobalSearchType('all', -1)).toBe('dispatch');
     expect(stepGlobalSearchType('dispatch', 1)).toBe('all');
+  });
+
+  it('offers source types only while a source has them', () => {
+    const builtIn = visibleGlobalSearchTypes(new Set());
+    expect(builtIn).toEqual([
+      'all',
+      'spaces',
+      'sessions',
+      'tasks',
+      'files',
+      'automations',
+      'dispatch',
+    ]);
+    expect(stepGlobalSearchType('all', 1, builtIn)).toBe('spaces');
+    expect(
+      visibleGlobalSearchTypes(new Set(['accounts', 'claims', 'drafts']))
+    ).toEqual([
+      'all',
+      'accounts',
+      'claims',
+      'drafts',
+      'spaces',
+      'sessions',
+      'tasks',
+      'files',
+      'automations',
+      'dispatch',
+    ]);
+  });
+
+  it('matches hidden keywords, such as a draft body', () => {
+    const draft: GlobalSearchItem = {
+      id: 'g1',
+      type: 'drafts',
+      title: 'Faster dispatch',
+      keywords: 'Worth a short chat?',
+      time: 0,
+    };
+    expect(ids(searchGlobalItems([draft], 'all', 'short chat'))).toEqual([
+      'g1',
+    ]);
   });
 });

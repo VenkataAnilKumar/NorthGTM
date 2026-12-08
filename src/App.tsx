@@ -12,6 +12,8 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { registerGlobalSearchSource } from '@/components/GlobalSearch/globalSearchStore';
+import { gtmGlobalSearchSource } from '@/features/gtm/globalSearch';
 import { useHost } from '@/host';
 import { queryClient } from '@/lib/queryClient';
 import AppRoutes from '@/routers/index';
@@ -35,6 +37,9 @@ import { useInstallationStore } from './store/installationStore';
 import { useUsageNotices } from '@/hooks/useUsageNotices';
 
 const HAS_STACK_KEYS = hasStackKeys();
+
+// Global search lives below features, so the app adds GTM's rows to it here.
+registerGlobalSearchSource(gtmGlobalSearchSource);
 
 /** Work the app starts on its own; only one window runs it. */
 function BackgroundWork({

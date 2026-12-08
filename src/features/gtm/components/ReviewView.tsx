@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useAuthStore } from '@/store/authStore';
 import { Inbox } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,6 +71,15 @@ export default function ReviewView({
   const reviewer = useReviewerStore((state) => state.reviewer);
   const setReviewer = useReviewerStore((state) => state.setReviewer);
   const reviewerName = reviewer.trim();
+  // The local profile's name fills an empty field once per visit; the person
+  // can change or clear it. Only the name is used, never the email.
+  const profileName = useAuthStore((state) => state.username)?.trim() ?? '';
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !profileName) return;
+    prefilled.current = true;
+    if (!useReviewerStore.getState().reviewer.trim()) setReviewer(profileName);
+  }, [profileName, setReviewer]);
 
   // Focus after a decision: when the decided card leaves the list, its
   // neighbour's heading (next, else previous) or the empty-state heading

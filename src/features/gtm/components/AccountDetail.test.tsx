@@ -12,14 +12,40 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { render, screen, within } from '@testing-library/react';
+import { fetchGet } from '@/api/http';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AccountSession } from '../accountSessions';
 import { GtmApiError } from '../api';
-import { sampleRun } from '../mocks/fixtures';
-import type { Source } from '../types';
+import { sampleReviewView, sampleRun } from '../mocks/fixtures';
+import type { ReviewItemView, Source } from '../types';
 import AccountDetail from './AccountDetail';
 import { isSafeHttpUrl } from './Evidence';
+
+const mocks = vi.hoisted(() => ({
+  sessions: [] as AccountSession[],
+  openLinkedSession: vi.fn(),
+}));
+
+// The local Brain is not running in tests.
+vi.mock('@/api/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/http')>()),
+  fetchGet: vi.fn(async () => []),
+}));
+vi.mock('../accountSessions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../accountSessions')>()),
+  useAccountSessions: () => mocks.sessions,
+  useOpenLinkedSession: () => mocks.openLinkedSession,
+}));
+
+beforeEach(() => {
+  mocks.sessions = [];
+  mocks.openLinkedSession.mockReset();
+  vi.mocked(fetchGet).mockReset();
+  vi.mocked(fetchGet).mockResolvedValue([]);
+});
 
 function setup(props: Partial<Parameters<typeof AccountDetail>[0]> = {}) {
   const onRetry = vi.fn();
@@ -124,5 +150,141 @@ describe('AccountDetail Session action', () => {
       sessionAction: <button type="button">New session</button>,
     });
     expect(screen.getByRole('button', { name: 'New session' })).toBeTruthy();
+  });
+});
+
+describe('AccountDetail activity', () => {
+  const run = sampleRun({ created_at: '2026-12-01T09:30:00Z' });
+  const older = sampleRun({
+    id: 'run-older',
+    state: 'failed',
+    result: null,
+    error: 'The website could not be fetched.',
+    created_at: '2026-11-20T09:30:00Z',
+  });
+  const approved: ReviewItemView = sampleReviewView(undefined, {
+    status: 'approved',
+    decided_by: 'Sam Reviewer',
+    decided_at: '2026-12-02T10:00:00Z',
+  });
+
+  const activityRows = () =>
+    within(screen.getByRole('list', { name: 'Activity' })).getAllByRole(
+      'listitem'
+    );
+
+  it('lists runs, Sessions and decisions together, newest first', async () => {
+    const user = userEvent.setup();
+    mocks.sessions = [
+      {
+        link: {
+          space_id: 'space-1',
+          project_id: 'session-1',
+          kind: 'account',
+          ref: 'acme.example',
+          created_at: '2026-12-01T12:00:00Z',
+        },
+        name: 'Call prep',
+      },
+    ];
+    mocks.openLinkedSession.mockResolvedValue('opened');
+    render(
+      <MemoryRouter>
+        <AccountDetail
+          domain="acme.example"
+          runs={[run, older]}
+          loading={false}
+          error={null}
+          onRetry={vi.fn()}
+          onCancel={vi.fn()}
+          onBack={vi.fn()}
+          onOpenReview={vi.fn()}
+          reviewDecisions={[approved]}
+        />
+      </MemoryRouter>
+    );
+
+    const rows = activityRows();
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Draft approved by Sam Reviewer'),
+      expect.stringContaining('Call prep'),
+      expect.stringContaining('Research for Dana Lee'),
+      expect.stringContaining('Research for Dana Lee'),
+    ]);
+    expect(within(rows[2]).getByText('Completed')).toBeInTheDocument();
+    expect(within(rows[3]).getByText('Failed')).toBeInTheDocument();
+    // The draft's tag follows the decision, not the item as it was queued.
+    const draft = screen.getByRole('region', { name: 'Draft' });
+    expect(within(draft).getByText('Approved')).toBeInTheDocument();
+
+    await user.click(
+      within(rows[1]).getByRole('button', { name: 'Open session Call prep' })
+    );
+    expect(mocks.openLinkedSession).toHaveBeenCalledWith(
+      mocks.sessions[0].link
+    );
+  });
+
+  it("loads the approved and rejected items of the account's Space", async () => {
+    const inSpace = { ...run, space_id: 'space-1' };
+    const rejected = sampleReviewView(undefined, {
+      id: 'item-2',
+      status: 'rejected',
+      decided_by: 'Sam Reviewer',
+      decided_at: '2026-12-03T10:00:00Z',
+      reason: 'Too long.',
+    });
+    const otherRun: ReviewItemView = {
+      ...sampleReviewView(undefined, {
+        id: 'item-3',
+        status: 'approved',
+        decided_by: 'Someone',
+        decided_at: '2026-12-04T10:00:00Z',
+      }),
+      run_id: 'run-other',
+    };
+    vi.mocked(fetchGet).mockImplementation(async (_url, params) =>
+      (params as { status?: string } | undefined)?.status === 'rejected'
+        ? [rejected, otherRun]
+        : []
+    );
+    setup({ runs: [inSpace] });
+
+    expect(
+      await screen.findByText('Draft rejected by Sam Reviewer')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Reason: Too long.')).toBeInTheDocument();
+    // Another account's decision is not listed.
+    expect(screen.queryByText(/by Someone/)).toBeNull();
+    expect(fetchGet).toHaveBeenCalledWith('/gtm/review-items', {
+      status: 'approved',
+      space_id: 'space-1',
+    });
+    expect(fetchGet).toHaveBeenCalledWith('/gtm/review-items', {
+      status: 'rejected',
+      space_id: 'space-1',
+    });
+  });
+
+  it('keeps the runs listed when decisions fail to load, with Try again', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchGet).mockRejectedValue(new Error('Brain down'));
+    setup({ runs: [run] });
+    expect(
+      await screen.findByText(/Review decisions could not be loaded/)
+    ).toBeInTheDocument();
+    expect(activityRows()).toHaveLength(1);
+
+    vi.mocked(fetchGet).mockResolvedValue([approved]);
+    const section = screen.getByRole('region', { name: 'Activity' });
+    await user.click(
+      within(section).getByRole('button', { name: 'Try again' })
+    );
+    await waitFor(() => expect(activityRows()).toHaveLength(2));
+  });
+
+  it('shows no activity before the account has a run', () => {
+    setup();
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
   });
 });

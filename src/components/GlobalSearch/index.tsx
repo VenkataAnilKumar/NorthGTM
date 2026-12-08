@@ -54,11 +54,14 @@ import {
 import { useTriggerStore } from '@/store/triggerStore';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
+  Building2,
   Cast,
   File,
   ListChecks,
   MessageCircle,
+  PenLine,
   Plus,
+  Quote,
   Search,
   X,
   type LucideIcon,
@@ -73,11 +76,14 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useGlobalSearchStore } from './globalSearchStore';
 import {
-  GLOBAL_SEARCH_TYPES,
+  useGlobalSearchStore,
+  type GlobalSearchSource,
+} from './globalSearchStore';
+import {
   searchGlobalItems,
   stepGlobalSearchType,
+  visibleGlobalSearchTypes,
   type GlobalSearchItem,
   type GlobalSearchItemType,
   type GlobalSearchType,
@@ -85,6 +91,9 @@ import {
 
 const TYPE_LABEL_KEYS: Record<GlobalSearchType, string> = {
   all: 'layout.global-search-all',
+  accounts: 'layout.gtm-accounts',
+  claims: 'layout.gtm-claims-title',
+  drafts: 'layout.global-search-drafts',
   spaces: 'layout.spaces',
   sessions: 'layout.sessions-heading',
   tasks: 'layout.tasks-heading',
@@ -97,16 +106,15 @@ const TYPE_ICONS: Record<
   Exclude<GlobalSearchItemType, 'spaces'>,
   LucideIcon
 > = {
+  accounts: Building2,
+  claims: Quote,
+  drafts: PenLine,
   sessions: MessageCircle,
   tasks: ListChecks,
   files: File,
   automations: AUTOMATION_ICON,
   dispatch: Cast,
 };
-
-const ITEM_TYPES = GLOBAL_SEARCH_TYPES.filter(
-  (type): type is GlobalSearchItemType => type !== 'all'
-);
 
 const timeOf = (value?: string | null) => {
   const time = value ? parseServerTimestamp(value) : Number.NaN;
@@ -269,6 +277,49 @@ function useSearchItems(): GlobalSearchItem[] {
   ]);
 }
 
+/**
+ * The sources that can answer here, with the rows each has loaded. Each
+ * source's loader is mounted while the dialog is open.
+ */
+function useSourceItems(): {
+  sources: GlobalSearchSource[];
+  items: GlobalSearchItem[];
+  loaders: ReactNode;
+} {
+  const registered = useGlobalSearchStore((state) => state.sources);
+  const sources = useMemo(
+    () => registered.filter((source) => source.available()),
+    [registered]
+  );
+  const [bySource, setBySource] = useState<Record<string, GlobalSearchItem[]>>(
+    {}
+  );
+  const setters = useMemo(
+    () =>
+      Object.fromEntries(
+        sources.map((source) => [
+          source.id,
+          (rows: GlobalSearchItem[]) =>
+            setBySource((current) => ({ ...current, [source.id]: rows })),
+        ])
+      ),
+    [sources]
+  );
+  const items = useMemo(
+    () =>
+      sources.flatMap((source) =>
+        (bySource[source.id] ?? []).filter((item) =>
+          source.types.includes(item.type)
+        )
+      ),
+    [bySource, sources]
+  );
+  const loaders = sources.map(({ id, Loader }) => (
+    <Loader key={id} onItems={setters[id]} />
+  ));
+  return { sources, items, loaders };
+}
+
 /** Opens what a result points at, staying in Home or the Space view. */
 function useOpenSearchItem() {
   const navigate = useNavigate();
@@ -281,6 +332,14 @@ function useOpenSearchItem() {
     (item: GlobalSearchItem) => {
       if (item.type === 'spaces') {
         if (item.spaceId) openSpaceView(item.spaceId);
+        return;
+      }
+      const { path } = item;
+      if (path) {
+        void runAfterWorkspaceConfigurationSave(() => {
+          closeSettings();
+          navigate(path);
+        });
         return;
       }
       void runAfterWorkspaceConfigurationSave(async () => {
@@ -385,16 +444,33 @@ function GlobalSearchDialog() {
   const { t } = useTranslation();
   const setOpen = useGlobalSearchStore((state) => state.setOpen);
   const executeAppCommand = useAppCommand();
-  const items = useSearchItems();
+  const ownItems = useSearchItems();
+  const source = useSourceItems();
   const openItem = useOpenSearchItem();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<GlobalSearchType>('all');
+  const types = useMemo(
+    () =>
+      visibleGlobalSearchTypes(
+        new Set(source.sources.flatMap((entry) => entry.types))
+      ),
+    [source.sources]
+  );
+  const itemTypes = types.filter(
+    (option): option is GlobalSearchItemType => option !== 'all'
+  );
+  const items = useMemo(
+    () => [...source.items, ...ownItems],
+    [ownItems, source.items]
+  );
+  // A type whose source has gone shows All instead of an empty list.
+  const shownType = types.includes(type) ? type : 'all';
   const results = useMemo(
-    () => searchGlobalItems(items, type, query),
-    [items, query, type]
+    () => searchGlobalItems(items, shownType, query),
+    [items, query, shownType]
   );
   const searching = query.trim().length > 0;
-  const showRecents = type === 'all' && !searching;
+  const showRecents = shownType === 'all' && !searching;
 
   const close = () => setOpen(false);
   const select = (item: GlobalSearchItem) => {
@@ -413,11 +489,15 @@ function GlobalSearchDialog() {
     if (!atEdge) return;
     event.preventDefault();
     setType((current) =>
-      stepGlobalSearchType(current, event.key === 'ArrowLeft' ? -1 : 1)
+      stepGlobalSearchType(
+        types.includes(current) ? current : 'all',
+        event.key === 'ArrowLeft' ? -1 : 1,
+        types
+      )
     );
   };
 
-  const groupsForAll = ITEM_TYPES.flatMap((itemType) => {
+  const groupsForAll = itemTypes.flatMap((itemType) => {
     const rows = results.filter((item) => item.type === itemType);
     return rows.length > 0 ? [{ itemType, rows }] : [];
   });
@@ -433,6 +513,7 @@ function GlobalSearchDialog() {
         <DialogTitle className="sr-only">
           {t('layout.global-search')}
         </DialogTitle>
+        {source.loaders}
         <Command shouldFilter={false} className="bg-transparent">
           <div className="flex items-center gap-ds-8 px-ds-16 pt-ds-12">
             <CommandPrimitive.Input
@@ -457,15 +538,15 @@ function GlobalSearchDialog() {
             aria-label={t('layout.global-search')}
             className="flex flex-wrap items-center gap-ds-2 border-x-0 border-t-0 border-b border-solid border-ds-hairline-subtle-default px-ds-12 py-ds-8"
           >
-            {GLOBAL_SEARCH_TYPES.map((option) => (
+            {types.map((option) => (
               <button
                 key={option}
                 type="button"
-                aria-pressed={option === type}
+                aria-pressed={option === shownType}
                 onClick={() => setType(option)}
                 className={cn(
                   'h-ds-control-sm cursor-pointer rounded-ds-compact-control border-0 border-x-0 border-y-0 px-ds-8 text-ds-text-base text-ds-ink-default-default outline-none hover:bg-ds-neutral-default-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus',
-                  option === type
+                  option === shownType
                     ? 'bg-ds-neutral-muted-default'
                     : 'bg-transparent'
                 )}
@@ -509,7 +590,7 @@ function GlobalSearchDialog() {
                   </CommandItem>
                 </CommandGroup>
               </>
-            ) : type === 'all' ? (
+            ) : shownType === 'all' ? (
               groupsForAll.map(({ itemType, rows }) => (
                 <CommandGroup
                   key={itemType}

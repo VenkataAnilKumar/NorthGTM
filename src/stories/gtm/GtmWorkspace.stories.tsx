@@ -86,6 +86,14 @@ const RUNS = [
     created_at: '2026-11-27T11:00:00Z',
   }),
 ];
+// The account page lists review decisions with its runs.
+const DECISIONS = [
+  sampleReviewView(undefined, {
+    status: 'approved',
+    decided_by: 'Sam Reviewer',
+    decided_at: '2026-12-02T11:00:00Z',
+  }),
+];
 const runOf = (domain: string) =>
   RUNS.find((run) => run.request.inputs.company_domain === domain)!;
 const ACCOUNT_RUNS: Partial<Record<Screen, typeof RUNS>> = {
@@ -150,6 +158,7 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         onCancel={asyncNoop}
         onBack={noop}
         onOpenReview={noop}
+        reviewDecisions={screen === 'account' ? DECISIONS : []}
       />
     );
   } else {

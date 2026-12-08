@@ -20,13 +20,17 @@ import {
   GlobalSearchButton,
   GlobalSearchHost,
 } from '@/components/GlobalSearch';
-import { useGlobalSearchStore } from '@/components/GlobalSearch/globalSearchStore';
+import {
+  registerGlobalSearchSource,
+  useGlobalSearchStore,
+  type GlobalSearchSourceProps,
+} from '@/components/GlobalSearch/globalSearchStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore, type Space } from '@/store/spaceStore';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -101,11 +105,47 @@ const space = (id: string, name: string): Space => ({
   updatedAt: 1,
 });
 
+function Location() {
+  const location = useLocation();
+  return (
+    <output data-testid="location">
+      {location.pathname + location.search}
+    </output>
+  );
+}
+
+function GtmRows({ onItems }: GlobalSearchSourceProps) {
+  useEffect(() => {
+    onItems([
+      {
+        id: 'gtm-account:acme.example',
+        type: 'accounts',
+        title: 'acme.example',
+        time: 3,
+        path: '/gtm?view=accounts&account=acme.example',
+      },
+      {
+        id: 'gtm-draft:item-1',
+        type: 'drafts',
+        title: 'Faster dispatch at Acme',
+        detail: 'acme.example',
+        keywords: 'Worth a short chat?',
+        time: 2,
+        path: '/gtm?view=review',
+      },
+      // A row of a type the source does not declare is left out.
+      { id: 'stray', type: 'spaces', title: 'Stray Space', time: 1 },
+    ]);
+  }, [onItems]);
+  return null;
+}
+
 function renderSearch() {
   return render(
     <MemoryRouter>
       <GlobalSearchButton />
       <GlobalSearchHost />
+      <Location />
     </MemoryRouter>
   );
 }
@@ -286,5 +326,85 @@ describe('global search', () => {
     await user.click(within(reopened).getByRole('button', { name: 'Spaces' }));
     await user.click(within(reopened).getByText('Ops'));
     expect(mocks.openSpaceView).toHaveBeenCalledWith('space-ops');
+  });
+
+  describe('with a source such as GTM', () => {
+    let available = true;
+    // The returned removal runs after each test.
+    beforeEach(() => {
+      available = true;
+      return registerGlobalSearchSource({
+        id: 'gtm-test',
+        types: ['accounts', 'claims', 'drafts'],
+        available: () => available,
+        Loader: GtmRows,
+      });
+    });
+
+    it('adds its types after All and finds its rows', async () => {
+      const user = userEvent.setup();
+      act(() => useGlobalSearchStore.setState({ open: true }));
+      renderSearch();
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(within(dialog).getByRole('group', { name: 'Search' }))
+          .getAllByRole('button')
+          .map((button) => button.textContent)
+      ).toEqual([
+        'All',
+        'Accounts',
+        'Claims',
+        'Drafts',
+        'Spaces',
+        'Sessions',
+        'Tasks',
+        'Files',
+        'Automations',
+        'Dispatch',
+      ]);
+
+      await user.type(within(dialog).getByRole('combobox'), 'short chat');
+      expect(within(dialog).getByText('Faster dispatch at Acme')).toBeVisible();
+      expect(within(dialog).queryByText('Stray Space')).toBeNull();
+
+      await user.click(within(dialog).getByText('Faster dispatch at Acme'));
+      await vi.waitFor(() =>
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          '/gtm?view=review'
+        )
+      );
+      expect(useGlobalSearchStore.getState().open).toBe(false);
+    });
+
+    it('opens an account page from an account row', async () => {
+      const user = userEvent.setup();
+      act(() => useGlobalSearchStore.setState({ open: true }));
+      renderSearch();
+      const dialog = await screen.findByRole('dialog');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Accounts' })
+      );
+      await user.click(await within(dialog).findByText('acme.example'));
+      await vi.waitFor(() =>
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          '/gtm?view=accounts&account=acme.example'
+        )
+      );
+      expect(mocks.switchToSpace).not.toHaveBeenCalled();
+    });
+
+    it('shows none of it where the source is not available', async () => {
+      available = false;
+      act(() => useGlobalSearchStore.setState({ open: true }));
+      renderSearch();
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).queryByRole('button', { name: 'Accounts' })
+      ).toBeNull();
+      await userEvent
+        .setup()
+        .type(within(dialog).getByRole('combobox'), 'acme');
+      expect(within(dialog).queryByText('acme.example')).toBeNull();
+    });
   });
 });
