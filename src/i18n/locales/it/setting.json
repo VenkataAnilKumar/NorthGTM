@@ -560,5 +560,10 @@
     "removed": "Impostazioni rimosse",
     "saved": "Impostazioni salvate",
     "loading": "Caricamento"
-  }
+  },
+  "agent-roles": "Ruoli agente",
+  "agent-roles-presets": "Ruoli",
+  "agent-roles-intro": "Modelli per il team di una Session. Scegline uno in Aggiungi agente in una Session; compila nome, istruzioni e strumenti dell’agente.",
+  "agent-roles-tools": "Strumenti: {{tools}}",
+  "agent-roles-remote": "Agenti remoti"
 }

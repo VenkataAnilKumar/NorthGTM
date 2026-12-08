@@ -557,5 +557,10 @@
     "removed": "设置已移除",
     "saved": "设置已保存",
     "loading": "加载中"
-  }
+  },
+  "agent-roles": "智能体角色",
+  "agent-roles-presets": "角色",
+  "agent-roles-intro": "Session 团队的预设。在 Session 的“添加智能体”中选择一个，会填入智能体的名称、指令和工具。",
+  "agent-roles-tools": "工具：{{tools}}",
+  "agent-roles-remote": "远程智能体"
 }

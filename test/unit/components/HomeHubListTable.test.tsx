@@ -34,7 +34,10 @@ describe('HomeHubListTable', () => {
     expect(screen.getByText('Tasks')).toBeVisible();
     expect(screen.queryByText('TASKS')).not.toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Spaces' })).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+    // Accounts and pending drafts sit after Automations.
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9);
+    expect(screen.getByText('Accounts')).toBeVisible();
+    expect(screen.getByText('Pending drafts')).toBeVisible();
   });
 
   it('removes the redundant Space column in Space detail', () => {

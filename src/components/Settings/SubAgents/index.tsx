@@ -25,6 +25,7 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Switch } from '@/components/ui/switch';
+import { AGENT_ROLE_PRESETS } from '@/lib/agentRolePresets';
 import {
   GEMINI_REMOTE_SUB_AGENT_PROVIDER,
   hasRemoteSubAgentSettings,
@@ -40,9 +41,10 @@ import {
 } from '@/shared/modelProviderImages';
 import { useAuthStore } from '@/store/authStore';
 import { LoaderCircle, MoreHorizontal } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { SettingsRow, SettingsRowGroup } from '../SettingsRowGroup';
 import SettingsSectionPage from '../SettingsSectionPage';
 import {
   checkRemoteSubAgentConnection,
@@ -55,8 +57,48 @@ import { SubAgentConfigurationDialog } from './SubAgentConfigurationDialog';
 const detailRowClass =
   'flex min-h-[var(--ds-row-comfortable-min-height)] items-center justify-between gap-ds-12 px-ds-12 py-ds-12';
 
+/**
+ * The GTM agent roles a Session's team starts from. Read-only here: a role
+ * is picked in Add agent, which fills the agent's name, instructions and
+ * tools.
+ */
+function AgentRolePresets({ headingId }: { headingId: string }) {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-ds-stack-related"
+      data-agent-role-presets
+    >
+      <DsText as="h2" id={headingId} role="title" weight="semibold">
+        {t('setting.agent-roles-presets')}
+      </DsText>
+      <DsText className="text-ds-ink-muted-default">
+        {t('setting.agent-roles-intro')}
+      </DsText>
+      <SettingsRowGroup>
+        {AGENT_ROLE_PRESETS.map((preset) => (
+          <SettingsRow
+            key={preset.id}
+            title={t(preset.nameKey)}
+            description={t(preset.descriptionKey)}
+            action={
+              <DsText role="meta" className="text-ds-ink-muted-default">
+                {t('setting.agent-roles-tools', {
+                  tools: preset.tools.map((tool) => tool.name).join(', '),
+                })}
+              </DsText>
+            }
+          />
+        ))}
+      </SettingsRowGroup>
+    </section>
+  );
+}
+
 export default function SubAgents() {
   const { t } = useTranslation();
+  const headingIds = useId();
   const appearance = useAuthStore((state) => state.appearance);
   const [forms, setForms] = useState(() =>
     normalizeRemoteSubAgentProviders([])
@@ -219,6 +261,15 @@ export default function SubAgents() {
   return (
     <>
       <SettingsSectionPage className="gap-ds-24 py-ds-24">
+        <AgentRolePresets headingId={`${headingIds}-roles`} />
+        <DsText
+          as="h2"
+          id={`${headingIds}-remote`}
+          role="title"
+          weight="semibold"
+        >
+          {t('setting.agent-roles-remote')}
+        </DsText>
         <DsText className="text-ds-ink-muted-default">
           {t('setting.sub-agent-list.intro')}
         </DsText>
@@ -251,7 +302,7 @@ export default function SubAgents() {
                   <div className="flex min-w-0 items-center gap-ds-control-gap">
                     {logo(id)}
                     <div className="flex min-w-0 flex-wrap items-center gap-ds-8">
-                      <DsText as="h2" role="body-large" weight="semibold">
+                      <DsText as="h3" role="body-large" weight="semibold">
                         {name}
                       </DsText>
                       {status(form)}

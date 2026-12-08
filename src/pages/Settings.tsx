@@ -20,6 +20,7 @@ import {
   useShellPaneMotion,
 } from '@/components/Layout/ShellPaneTransition';
 import {
+  SettingsGtmProvider,
   SettingsHeader,
   SettingsHeaderProvider,
   SettingsSectionContent,
@@ -30,6 +31,7 @@ import { ConnectorsNavigationProvider } from '@/components/Settings/Connectors/C
 import SkillDetail from '@/components/Settings/Skills/components/SkillDetail';
 import SkillDetailSidebar from '@/components/Settings/Skills/components/SkillDetailSidebar';
 import { SkillsProvider } from '@/components/Settings/Skills/SkillsProvider';
+import { gtmSettingsSections } from '@/features/gtm/settingsSections';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import {
   isSettingsSection,
@@ -240,31 +242,33 @@ function SettingsPageContent() {
   );
 
   return (
-    <SkillsProvider active={activeSection === 'skills'}>
-      <ConnectorsNavigationProvider>
-        <AppShellLayout sidebar={sidebar} sidebarHidden={sidebarHidden}>
-          <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-            <ContentHeaderFrame>
-              <div className="relative min-h-0 flex-1">
-                <AnimatePresence
-                  initial={false}
-                  mode="sync"
-                  custom={navigationMotionContext}
-                >
-                  <AnimatedContentPane
-                    key={pane}
-                    pane={pane}
-                    motionContext={navigationMotionContext}
+    <SettingsGtmProvider value={gtmSettingsSections()}>
+      <SkillsProvider active={activeSection === 'skills'}>
+        <ConnectorsNavigationProvider>
+          <AppShellLayout sidebar={sidebar} sidebarHidden={sidebarHidden}>
+            <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+              <ContentHeaderFrame>
+                <div className="relative min-h-0 flex-1">
+                  <AnimatePresence
+                    initial={false}
+                    mode="sync"
+                    custom={navigationMotionContext}
                   >
-                    {content}
-                  </AnimatedContentPane>
-                </AnimatePresence>
-              </div>
-            </ContentHeaderFrame>
-          </main>
-        </AppShellLayout>
-      </ConnectorsNavigationProvider>
-    </SkillsProvider>
+                    <AnimatedContentPane
+                      key={pane}
+                      pane={pane}
+                      motionContext={navigationMotionContext}
+                    >
+                      {content}
+                    </AnimatedContentPane>
+                  </AnimatePresence>
+                </div>
+              </ContentHeaderFrame>
+            </main>
+          </AppShellLayout>
+        </ConnectorsNavigationProvider>
+      </SkillsProvider>
+    </SettingsGtmProvider>
   );
 }
 

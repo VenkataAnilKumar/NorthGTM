@@ -78,6 +78,7 @@ function SpaceItemContent({
   taskCount,
   triggerCount,
   layout,
+  gtm,
 }: HomeHubSpaceItemProps) {
   const { t } = useTranslation();
   const { openSpace, openWorkspace } = useHomeHubNavigation();
@@ -209,6 +210,16 @@ function SpaceItemContent({
                   align: 'right',
                 },
                 {
+                  id: 'accounts',
+                  content: gtm ? formatCompactCount(gtm.accounts) : '—',
+                  align: 'right',
+                },
+                {
+                  id: 'drafts',
+                  content: gtm ? formatCompactCount(gtm.pendingDrafts) : '—',
+                  align: 'right',
+                },
+                {
                   id: 'created',
                   content: formatHubRelativeAgo(space.createdAt, t) || '—',
                   align: 'right',
@@ -233,6 +244,7 @@ function SpaceItemContent({
             triggerCount={triggerCount}
             status={space.status}
             menuItems={menuItems}
+            gtm={gtm}
           />
         ) : (
           <>
@@ -246,6 +258,7 @@ function SpaceItemContent({
               updatedAt={space.updatedAt}
               menuItems={menuItems}
               footerAction={openWorkspaceButton}
+              gtm={gtm}
             />
           </>
         )}

@@ -48,6 +48,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
 import {
+  prefillSpaceDefaults,
+  useGtmSpaceDefaultsStore,
+} from '../spaceDefaults';
+import {
   fromForm,
   isValidWordLimit,
   sameSettings,
@@ -99,6 +103,8 @@ export default function GtmSpaceSettings({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  // The GTM defaults from Settings > General filled an unsaved Space.
+  const [prefilled, setPrefilled] = useState(false);
   const [leaving, setLeaving] = useState<((leave: boolean) => void) | null>(
     null
   );
@@ -113,8 +119,18 @@ export default function GtmSpaceSettings({
   useEffect(() => {
     if (!settings.data) return;
     const loaded = toForm(settings.data);
+    // A Space never saved takes the GTM defaults as unsaved edits: the
+    // person still reviews and saves them.
+    const start = readOnly
+      ? loaded
+      : prefillSpaceDefaults(
+          loaded,
+          settings.data.revision,
+          useGtmSpaceDefaultsStore.getState()
+        );
     setBaseline(loaded);
-    setForm(loaded);
+    setForm(start);
+    setPrefilled(start !== loaded);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- revision names the data
   }, [revision]);
 
@@ -167,6 +183,7 @@ export default function GtmSpaceSettings({
     try {
       const saved = await settings.save(fromForm(form));
       setStatus(t('layout.gtm-space-saved', { rechecked: saved.rechecked }));
+      setPrefilled(false);
       onSaved?.(saved);
       // Save is now disabled; keep focus on the result instead of losing it.
       statusRef.current?.focus();
@@ -182,6 +199,7 @@ export default function GtmSpaceSettings({
 
   const discard = () => {
     setForm(baseline);
+    setPrefilled(false);
     setSaveError(null);
     setStatus('');
     // Discard is now disabled; return focus to the first field.
@@ -260,6 +278,14 @@ export default function GtmSpaceSettings({
           {t('layout.gtm-space-description')}
         </DsText>
       )}
+
+      {prefilled && dirty ? (
+        <Alert tone="information" role="note">
+          <AlertDescription>
+            {t('layout.gtm-space-defaults-prefilled')}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {readOnly ? (
         <Alert tone="information" role="note">

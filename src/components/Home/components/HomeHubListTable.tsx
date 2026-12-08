@@ -34,6 +34,12 @@ const LIST_COLUMNS: Record<HomeHubItemKind, HomeHubListColumn[]> = {
     { id: 'projects', labelKey: 'layout.projects', align: 'right' },
     { id: 'tasks', labelKey: 'layout.tasks-heading', align: 'right' },
     { id: 'triggers', labelKey: 'layout.triggers', align: 'right' },
+    { id: 'accounts', labelKey: 'layout.home-list-accounts', align: 'right' },
+    {
+      id: 'drafts',
+      labelKey: 'layout.home-list-pending-drafts',
+      align: 'right',
+    },
     { id: 'created', labelKey: 'layout.home-list-created', align: 'right' },
     { id: 'action', align: 'right' },
   ],
@@ -59,7 +65,7 @@ const LIST_COLUMNS: Record<HomeHubItemKind, HomeHubListColumn[]> = {
 };
 
 const LIST_MIN_WIDTH_CLASS: Record<HomeHubItemKind, string> = {
-  space: 'min-w-[720px]',
+  space: 'min-w-[900px]',
   project: 'min-w-[560px]',
   task: 'min-w-[420px]',
   trigger: 'min-w-[560px]',

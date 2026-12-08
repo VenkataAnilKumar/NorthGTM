@@ -546,5 +546,10 @@
     "removed": "設定を削除しました",
     "saved": "設定を保存しました",
     "loading": "読み込み中"
-  }
+  },
+  "agent-roles": "エージェントの役割",
+  "agent-roles-presets": "役割",
+  "agent-roles-intro": "Session のチーム用のプリセットです。Session の「エージェントを追加」で選ぶと、エージェントの名前、指示、ツールが入力されます。",
+  "agent-roles-tools": "ツール: {{tools}}",
+  "agent-roles-remote": "リモートエージェント"
 }

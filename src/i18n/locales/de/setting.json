@@ -555,5 +555,10 @@
     "removed": "Einstellungen entfernt",
     "saved": "Einstellungen gespeichert",
     "loading": "Wird geladen"
-  }
+  },
+  "agent-roles": "Agent-Rollen",
+  "agent-roles-presets": "Rollen",
+  "agent-roles-intro": "Vorlagen für das Team einer Session. Wähle eine unter „Agent hinzufügen“ in einer Session; sie füllt Name, Anweisungen und Tools des Agents aus.",
+  "agent-roles-tools": "Tools: {{tools}}",
+  "agent-roles-remote": "Remote-Agents"
 }

@@ -564,5 +564,10 @@
     "removed": "Configuración quitada",
     "saved": "Configuración guardada",
     "loading": "Cargando"
-  }
+  },
+  "agent-roles": "Roles de agente",
+  "agent-roles-presets": "Roles",
+  "agent-roles-intro": "Plantillas para el equipo de una Session. Elige una en Añadir agente dentro de una Session; rellena el nombre, las instrucciones y las herramientas del agente.",
+  "agent-roles-tools": "Herramientas: {{tools}}",
+  "agent-roles-remote": "Agentes remotos"
 }

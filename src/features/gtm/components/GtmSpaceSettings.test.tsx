@@ -16,6 +16,7 @@ import { registerWorkspaceConfigurationNavigationGuard } from '@/lib/workspaceCo
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGtmSpaceDefaultsStore } from '../spaceDefaults';
 import type { SpaceSettings, SpaceSettingsRecord } from '../types';
 import GtmSpaceSettings from './GtmSpaceSettings';
 
@@ -63,6 +64,7 @@ beforeEach(() => {
   api.getSpaceSettings.mockReset();
   api.saveSpaceSettings.mockReset();
   vi.mocked(registerWorkspaceConfigurationNavigationGuard).mockClear();
+  useGtmSpaceDefaultsStore.setState({ persona: '', offer: '' });
   spaces.current = {
     space_a: { id: 'space_a', status: 'active', sourceType: 'blank' },
   };
@@ -124,6 +126,70 @@ describe('GtmSpaceSettings', () => {
       screen.getByText('GTM settings saved. Drafts checked again: 3.')
         .parentElement
     ).toHaveFocus();
+  });
+
+  it('prefills a Space never saved with the GTM defaults, for the person to save', async () => {
+    const user = userEvent.setup();
+    useGtmSpaceDefaultsStore.setState({
+      persona: 'Head of RevOps',
+      offer: 'A two-week pilot',
+    });
+    api.getSpaceSettings.mockResolvedValue(
+      record({
+        revision: 0,
+        updated_at: null,
+        icp: { persona: '', target_companies: '' },
+      })
+    );
+    render(<GtmSpaceSettings spaceId="space_a" />);
+    expect(
+      await screen.findByRole('textbox', { name: 'Who to write to' })
+    ).toHaveValue('Head of RevOps');
+    expect(screen.getByRole('textbox', { name: 'Offer' })).toHaveValue(
+      'A two-week pilot'
+    );
+    // Prefilled, not saved: Save is on and nothing went to the Brain.
+    expect(
+      screen.getByText(
+        'Your GTM defaults filled in who to write to and the offer. Save to keep them.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+    expect(api.saveSpaceSettings).not.toHaveBeenCalled();
+    api.saveSpaceSettings.mockImplementation(
+      async (_id: string, settings: SpaceSettings) => ({
+        ...record({ revision: 1, ...settings }),
+        rechecked: 0,
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save GTM settings' }));
+    expect(api.saveSpaceSettings).toHaveBeenCalledWith(
+      'space_a',
+      expect.objectContaining({
+        icp: { persona: 'Head of RevOps', target_companies: '' },
+        offer: 'A two-week pilot',
+      })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/Your GTM defaults filled in/)
+      ).not.toBeInTheDocument()
+    );
+  });
+
+  it('never prefills a Space that was saved', async () => {
+    useGtmSpaceDefaultsStore.setState({ persona: 'CFO', offer: 'Pilot' });
+    api.getSpaceSettings.mockResolvedValue(
+      record({ icp: { persona: '', target_companies: '' } })
+    );
+    render(<GtmSpaceSettings spaceId="space_a" />);
+    expect(
+      await screen.findByRole('textbox', { name: 'Who to write to' })
+    ).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Offer' })).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: 'Save GTM settings' })
+    ).toBeDisabled();
   });
 
   it('marks an out-of-range word limit and blocks saving', async () => {

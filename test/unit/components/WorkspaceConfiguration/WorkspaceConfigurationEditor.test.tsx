@@ -502,7 +502,7 @@ describe('WorkspaceConfigurationEditor', () => {
     const environmentGroup = environmentSection?.querySelector(
       '[data-settings-row-group]'
     );
-    expect(settingsGroups).toHaveLength(11);
+    expect(settingsGroups).toHaveLength(12);
     expect(modelGroup).toBeInTheDocument();
     expect(environmentGroup).toBeInTheDocument();
     expect(modelGroup).not.toBe(environmentGroup);
@@ -513,7 +513,7 @@ describe('WorkspaceConfigurationEditor', () => {
     );
     expect(
       container.querySelectorAll('[data-settings-row-divider]')
-    ).toHaveLength(11);
+    ).toHaveLength(9);
     expect(
       within(modelSection as HTMLElement).getByRole('button', {
         name: 'Add profile',
@@ -629,10 +629,10 @@ describe('WorkspaceConfigurationEditor', () => {
     ).not.toBeInTheDocument();
     expect(
       identityGroup.querySelectorAll('[data-workspace-setting-row]')
-    ).toHaveLength(4);
+    ).toHaveLength(2);
     expect(
       identityGroup.querySelectorAll('[data-settings-row-divider]')
-    ).toHaveLength(3);
+    ).toHaveLength(1);
     expect(
       profileStatusGroup.querySelectorAll('[data-workspace-setting-row]')
     ).toHaveLength(2);
@@ -676,7 +676,26 @@ describe('WorkspaceConfigurationEditor', () => {
     const permissionSelect = within(identitySection).getByRole('combobox', {
       name: 'Approval mode',
     });
-    const remotePolicySelect = within(identitySection).getByRole('combobox', {
+    // Folder and version options sit under Advanced, closed at first.
+    expect(
+      within(identitySection).queryByRole('combobox', { name: 'Remote policy' })
+    ).toBeNull();
+    const advancedSection = container.querySelector(
+      '[data-workspace-advanced-section]'
+    ) as HTMLElement;
+    expect(
+      identitySection.compareDocumentPosition(advancedSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      within(advancedSection).queryByRole('switch', {
+        name: 'Track this Space in Git',
+      })
+    ).toBeNull();
+    fireEvent.click(
+      within(advancedSection).getByRole('button', { name: 'Advanced' })
+    );
+    const remotePolicySelect = within(advancedSection).getByRole('combobox', {
       name: 'Remote policy',
     });
     expect(bundleNameInput).toHaveValue('Research Bundle');
@@ -686,7 +705,7 @@ describe('WorkspaceConfigurationEditor', () => {
     expect(permissionSelect).toHaveClass('bg-ds-neutral-subtle-default');
     expect(remotePolicySelect).toHaveClass('bg-ds-neutral-subtle-default');
     expect(
-      within(identitySection).getByRole('switch', {
+      within(advancedSection).getByRole('switch', {
         name: 'Track this Space in Git',
       })
     ).toBeChecked();

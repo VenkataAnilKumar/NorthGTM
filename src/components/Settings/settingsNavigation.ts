@@ -15,8 +15,10 @@
 import type { SettingsScope, SettingsSectionId } from '@/store/settingsStore';
 import type { LucideIcon } from 'lucide-react';
 import {
+  BarChart3,
   Bot,
   Brain,
+  Building2,
   Cable,
   Cookie,
   Globe,
@@ -54,8 +56,8 @@ export const SETTINGS_NAVIGATION: SettingsNavigationGroup[] = [
       },
       {
         id: 'sub-agents',
-        labelKey: 'setting.sub-agents',
-        defaultLabel: 'Sub-agents',
+        labelKey: 'setting.agent-roles',
+        defaultLabel: 'Agent roles',
         icon: Bot,
       },
       {
@@ -81,6 +83,24 @@ export const SETTINGS_NAVIGATION: SettingsNavigationGroup[] = [
         labelKey: 'agents.memory',
         defaultLabel: 'Memory',
         icon: Brain,
+      },
+    ],
+  },
+  {
+    scope: 'gtm',
+    label: { key: 'layout.gtm-settings-group', defaultValue: 'GTM' },
+    items: [
+      {
+        id: 'gtm-space',
+        labelKey: 'layout.gtm-settings-space',
+        defaultLabel: 'Space GTM settings',
+        icon: Building2,
+      },
+      {
+        id: 'usage',
+        labelKey: 'layout.gtm-settings-usage',
+        defaultLabel: 'Usage',
+        icon: BarChart3,
       },
     ],
   },

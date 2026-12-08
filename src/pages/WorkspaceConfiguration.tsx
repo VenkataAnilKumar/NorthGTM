@@ -22,6 +22,12 @@ import {
   SettingsRowGroup,
 } from '@/components/Settings/SettingsRowGroup';
 import SettingsSectionPage from '@/components/Settings/SettingsSectionPage';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -1042,10 +1048,7 @@ export function WorkspaceConfigurationEditor({
                 </h1>
               ) : null}
               <span className="mt-2 max-w-2xl text-ds-text-base text-ds-ink-muted-default">
-                {t('layout.workspace-configuration-description', {
-                  defaultValue:
-                    'Configure the context, tools, agents, permissions, and versioning that every task in this Space inherits.',
-                })}
+                {t('layout.workspace-configuration-description-gtm')}
               </span>
             </div>
           </header>
@@ -1323,89 +1326,130 @@ export function WorkspaceConfigurationEditor({
                     </SelectContent>
                   </Select>
                 </SettingRow>
-                <SettingRow
-                  label={t('layout.workspace-configuration-git-enabled', {
-                    defaultValue: 'Track this Space in Git',
-                  })}
-                  description={t(
-                    'layout.workspace-configuration-git-enabled-description',
-                    {
-                      defaultValue:
-                        "Save this Space's files to its selected branch. Each agent works in isolation until its changes are merged.",
-                    }
-                  )}
-                >
-                  <div className="flex min-h-10 items-center justify-end">
-                    <Switch
-                      aria-label={t(
-                        'layout.workspace-configuration-git-enabled',
-                        { defaultValue: 'Track this Space in Git' }
-                      )}
-                      checked={document.spec.git.enabled}
-                      onCheckedChange={(checked) =>
-                        update((next) => {
-                          next.spec.git.enabled = checked;
-                        })
-                      }
-                    />
-                  </div>
-                </SettingRow>
-                <SettingRow
-                  label={t('layout.workspace-configuration-remote-policy', {
-                    defaultValue: 'Remote policy',
-                  })}
-                  description={t(
-                    'layout.workspace-configuration-remote-policy-description',
-                    {
-                      defaultValue:
-                        'Choose when NorthGTM may push to or pull from a remote.',
-                    }
-                  )}
-                >
-                  <Select
-                    value={document.spec.git.remotePolicy}
-                    onValueChange={(value) =>
-                      update((next) => {
-                        next.spec.git.remotePolicy = value as
-                          'deny' | 'prompt' | 'allow';
-                      })
-                    }
+              </SettingsRowGroup>
+            </section>
+
+            {/* Folder and version options: kept, but out of the way of a
+                Space that is a market or team rather than a code folder. */}
+            <section data-workspace-advanced-section>
+              <SettingsRowGroup
+                data-testid="advanced-settings-group"
+                className="w-full"
+              >
+                <Accordion type="single" collapsible>
+                  <AccordionItem
+                    value="advanced"
+                    className="border-x-0 border-y-0"
                   >
-                    <SelectTrigger
-                      variant="secondary"
-                      aria-label={t(
-                        'layout.workspace-configuration-remote-policy',
-                        { defaultValue: 'Remote policy' }
-                      )}
-                      wrapperClassName="w-full"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="deny">
-                          {t(
-                            'layout.workspace-configuration-remote-policy-deny',
-                            { defaultValue: 'Deny' }
+                    <AccordionTrigger className="px-4 py-3 text-ds-text-base font-bold text-ds-ink-default-default hover:no-underline">
+                      {t('layout.workspace-configuration-advanced')}
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <p className="m-0 px-4 pb-2 text-ds-text-meta text-ds-ink-muted-default">
+                        {t(
+                          'layout.workspace-configuration-advanced-description'
+                        )}
+                      </p>
+                      <SettingsRowGroup className="w-full">
+                        <SettingRow
+                          label={t(
+                            'layout.workspace-configuration-git-enabled',
+                            {
+                              defaultValue: 'Track this Space in Git',
+                            }
                           )}
-                        </SelectItem>
-                        <SelectItem value="prompt">
-                          {t(
-                            'layout.workspace-configuration-remote-policy-prompt',
-                            { defaultValue: 'Ask before remote operations' }
+                          description={t(
+                            'layout.workspace-configuration-git-enabled-description',
+                            {
+                              defaultValue:
+                                "Save this Space's files to its selected branch. Each agent works in isolation until its changes are merged.",
+                            }
                           )}
-                        </SelectItem>
-                        <SelectItem value="allow">
-                          {t(
-                            'layout.workspace-configuration-remote-policy-allow',
-                            { defaultValue: 'Allow according to approval mode' }
+                        >
+                          <div className="flex min-h-10 items-center justify-end">
+                            <Switch
+                              aria-label={t(
+                                'layout.workspace-configuration-git-enabled',
+                                { defaultValue: 'Track this Space in Git' }
+                              )}
+                              checked={document.spec.git.enabled}
+                              onCheckedChange={(checked) =>
+                                update((next) => {
+                                  next.spec.git.enabled = checked;
+                                })
+                              }
+                            />
+                          </div>
+                        </SettingRow>
+                        <SettingRow
+                          label={t(
+                            'layout.workspace-configuration-remote-policy',
+                            {
+                              defaultValue: 'Remote policy',
+                            }
                           )}
-                        </SelectItem>
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </SettingRow>
+                          description={t(
+                            'layout.workspace-configuration-remote-policy-description',
+                            {
+                              defaultValue:
+                                'Choose when NorthGTM may push to or pull from a remote.',
+                            }
+                          )}
+                        >
+                          <Select
+                            value={document.spec.git.remotePolicy}
+                            onValueChange={(value) =>
+                              update((next) => {
+                                next.spec.git.remotePolicy = value as
+                                  'deny' | 'prompt' | 'allow';
+                              })
+                            }
+                          >
+                            <SelectTrigger
+                              variant="secondary"
+                              aria-label={t(
+                                'layout.workspace-configuration-remote-policy',
+                                { defaultValue: 'Remote policy' }
+                              )}
+                              wrapperClassName="w-full"
+                              className="w-full"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectGroup>
+                                <SelectItem value="deny">
+                                  {t(
+                                    'layout.workspace-configuration-remote-policy-deny',
+                                    { defaultValue: 'Deny' }
+                                  )}
+                                </SelectItem>
+                                <SelectItem value="prompt">
+                                  {t(
+                                    'layout.workspace-configuration-remote-policy-prompt',
+                                    {
+                                      defaultValue:
+                                        'Ask before remote operations',
+                                    }
+                                  )}
+                                </SelectItem>
+                                <SelectItem value="allow">
+                                  {t(
+                                    'layout.workspace-configuration-remote-policy-allow',
+                                    {
+                                      defaultValue:
+                                        'Allow according to approval mode',
+                                    }
+                                  )}
+                                </SelectItem>
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
+                        </SettingRow>
+                      </SettingsRowGroup>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               </SettingsRowGroup>
             </section>
 

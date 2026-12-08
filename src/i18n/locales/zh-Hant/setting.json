@@ -546,5 +546,10 @@
     "removed": "設定已移除",
     "saved": "設定已儲存",
     "loading": "載入中"
-  }
+  },
+  "agent-roles": "代理角色",
+  "agent-roles-presets": "角色",
+  "agent-roles-intro": "Session 團隊的預設。在 Session 的「新增代理」中選擇一個，會填入代理的名稱、指示和工具。",
+  "agent-roles-tools": "工具：{{tools}}",
+  "agent-roles-remote": "遠端代理"
 }
