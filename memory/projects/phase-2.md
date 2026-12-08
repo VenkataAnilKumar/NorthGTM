@@ -49,4 +49,8 @@
   **Write by hand from**). Owner's call: keep, or add an "off" setting.
 
 - App rail Home opens GTM Home since Phase 2.5 (decided 2026-12-08).
-- No in-app, real-model, theme or zoom check yet; needs the owner's machine.
+- Ollama test in a CPU-only container, 2026-12-08: setup to a draft in Review
+  works (3B: 1 min 46 s per run; 7B: 3 min 27 s with longer limits). Fixed
+  the engine so Ollama can call tools with a structured output. Not reached:
+  a brief citing live pages (container fetch blocked, issue 62) or Approve.
+  Issues 60 to 64. Themes, zoom and keyboard still unchecked.

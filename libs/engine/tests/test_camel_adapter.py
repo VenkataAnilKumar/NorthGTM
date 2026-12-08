@@ -201,3 +201,68 @@ async def test_empty_answer_is_a_clear_engine_error(server):
     runner = CamelRunner(lambda s: _model(server.url))
     with pytest.raises(EngineError, match="produced no answer"):
         await runner.run(SPEC, "x", Brief)
+
+
+def _lookup_tool(calls: list[str]) -> FunctionTool:
+    def lookup_company(name: str) -> str:
+        """Look up a company by name.
+
+        Args:
+            name (str): Company name.
+        """
+        calls.append(name)
+        return "6 SDR roles open"
+
+    return FunctionTool(lookup_company)
+
+
+async def test_agent_without_tools_asks_for_structured_output(server):
+    server.replies.append(
+        {"role": "assistant", "content": '{"company": "Ledgerline", "signals": []}'}
+    )
+    runner = CamelRunner(lambda s: _model(server.url))
+    await runner.run(SPEC, "x", Brief)
+    assert "response_format" in server.requests[0]
+
+
+async def test_tool_turn_sends_no_response_format(server):
+    # Ollama and other llama.cpp servers constrain the whole reply to a
+    # response_format schema, which rules out tool calls: the tool turn asks
+    # for JSON in the prompt instead.
+    server.replies.append(
+        {"role": "assistant", "content": '{"company": "Ledgerline", "signals": []}'}
+    )
+    spec = SPEC.model_copy(update={"tools": ["lookup_company"]})
+    runner = CamelRunner(
+        lambda s: _model(server.url), tools={"lookup_company": _lookup_tool([])}
+    )
+    result = await runner.run(spec, "Research Ledgerline", Brief)
+
+    assert result.output.company == "Ledgerline"
+    assert len(server.requests) == 1
+    request = server.requests[0]
+    assert "response_format" not in request and request["tools"]
+    assert '"signals"' in str(request["messages"][-1]["content"])
+
+
+async def test_tool_turn_answer_that_is_not_valid_gets_one_formatting_call(server):
+    server.replies.extend(
+        [
+            {"role": "assistant", "content": "Ledgerline has 6 SDR roles open."},
+            {
+                "role": "assistant",
+                "content": '{"company": "Ledgerline", "signals": ["6 SDR roles"]}',
+            },
+        ]
+    )
+    spec = SPEC.model_copy(update={"tools": ["lookup_company"]})
+    runner = CamelRunner(
+        lambda s: _model(server.url), tools={"lookup_company": _lookup_tool([])}
+    )
+    result = await runner.run(spec, "Research Ledgerline", Brief)
+
+    assert result.output.signals == ["6 SDR roles"]
+    assert len(server.requests) == 2
+    assert "response_format" not in server.requests[0]
+    assert "response_format" in server.requests[1]
+    assert (result.usage.input_tokens, result.usage.output_tokens) == (22, 14)

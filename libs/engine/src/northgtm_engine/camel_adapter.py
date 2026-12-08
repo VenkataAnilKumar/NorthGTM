@@ -10,6 +10,7 @@ desktop runtime can pass its own model configuration.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -58,19 +59,65 @@ class CamelRunner:
         prompt: str,
         output_type: type[OutputT],
     ) -> RunResult[OutputT]:
+        tools = self._tools_for(agent)
         chat = ChatAgent(
             system_message=agent.instructions,
             model=self._model_factory(agent),
-            tools=self._tools_for(agent),
+            tools=tools,
             max_iteration=self._max_iteration,
         )
         try:
-            response = await chat.astep(prompt, response_format=output_type)
+            if tools:
+                output, info = await self._run_with_tools(
+                    chat, agent, prompt, output_type
+                )
+            else:
+                response = await chat.astep(prompt, response_format=output_type)
+                output = self._parse(response, agent, output_type)
+                info = [response.info]
+        except EngineError:
+            raise
         except Exception as error:  # the framework raises many types
             raise EngineError(
                 f"{agent.name}@{agent.version} failed: {error}"
             ) from error
 
+        return RunResult[output_type](
+            output=output,
+            agent=agent.name,
+            agent_version=agent.version,
+            usage=_usage(*info),
+        )
+
+    async def _run_with_tools(
+        self,
+        chat: ChatAgent,
+        agent: AgentSpec,
+        prompt: str,
+        output_type: type[OutputT],
+    ) -> tuple[OutputT, list[Mapping[str, Any] | None]]:
+        """Use tools first, then format the answer.
+
+        A structured ``response_format`` sent with the tools stops some
+        servers (Ollama and other llama.cpp-based ones) from calling any tool:
+        they constrain the whole reply to the schema, so the agent answers
+        from memory. The tool turn therefore asks for JSON in the prompt
+        only; if that answer is not valid, one more call formats it.
+        """
+        schema = json.dumps(output_type.model_json_schema())
+        response = await chat.astep(f"{prompt}\n\n{_ANSWER_AS_JSON}{schema}")
+        try:
+            return self._parse(response, agent, output_type), [response.info]
+        except EngineError:
+            formatted = await chat.astep(_FORMAT_ANSWER, response_format=output_type)
+            return (
+                self._parse(formatted, agent, output_type),
+                [response.info, formatted.info],
+            )
+
+    def _parse(
+        self, response: Any, agent: AgentSpec, output_type: type[OutputT]
+    ) -> OutputT:
         message = response.msgs[0] if response.msgs else None
         if message is None or (
             message.parsed is None and not (message.content or "").strip()
@@ -88,14 +135,17 @@ class CamelRunner:
         )
         if hasattr(raw, "model_dump"):
             raw = raw.model_dump(mode="json")
-        output = validate_output(raw, output_type, agent)
-        return RunResult[output_type](
-            output=output,
-            agent=agent.name,
-            agent_version=agent.version,
-            usage=_usage(response.info),
-        )
+        return validate_output(raw, output_type, agent)
 
+
+_ANSWER_AS_JSON = (
+    "Use your tools first. When you are done, reply with only a JSON object "
+    "that matches this JSON schema: "
+)
+_FORMAT_ANSWER = (
+    "Give your final answer now as a JSON object that matches the required "
+    "format, using only what you found above."
+)
 
 _FENCE = re.compile(r"^\s*```[a-zA-Z]*\s*\n(.*?)\n\s*```\s*$", re.S)
 
@@ -106,9 +156,10 @@ def _strip_fence(text: str) -> str:
     return match.group(1) if match else text
 
 
-def _usage(info: Mapping[str, Any] | None) -> Usage:
-    usage = (info or {}).get("usage") or {}
-    return Usage(
-        input_tokens=int(usage.get("prompt_tokens") or 0),
-        output_tokens=int(usage.get("completion_tokens") or 0),
-    )
+def _usage(*infos: Mapping[str, Any] | None) -> Usage:
+    input_tokens = output_tokens = 0
+    for info in infos:
+        usage = (info or {}).get("usage") or {}
+        input_tokens += int(usage.get("prompt_tokens") or 0)
+        output_tokens += int(usage.get("completion_tokens") or 0)
+    return Usage(input_tokens=input_tokens, output_tokens=output_tokens)
