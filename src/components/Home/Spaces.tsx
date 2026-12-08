@@ -12,7 +12,6 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { useSpaceGtmSummaries } from '@/components/SpacesHub/useSpaceGtmSummaries';
 import { pathBasename } from '@/lib/pathBasename';
 import {
   isLegacySpace,
@@ -33,6 +32,7 @@ import HomeHubGrid from './components/HomeHubGrid';
 import HomeHubListItem from './components/HomeHubListItem';
 import HomeHubListTable from './components/HomeHubListTable';
 import { useHomeHub } from './context';
+import { useSpaceGtmSummaries } from './hooks/useSpaceGtmSummaries';
 import {
   compareHubByName,
   compareHubByTimestamp,

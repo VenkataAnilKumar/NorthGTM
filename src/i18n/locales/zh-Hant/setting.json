@@ -517,7 +517,7 @@
   "models-add-api-key-tooltip": "新增 API key 以載入模型類型",
   "models-connection-failed": "無法載入模型。請檢查網路連線和 API 位址，然後再次點擊重新整理。",
   "sub-agent-list": {
-    "intro": "讓智慧體把合適的任務交給託管智慧體，在它自己的雲端沙箱中完成。同一時間只能開啟一個提供方。",
+    "intro": "把 Session 中的研究或寫作任務交給你有金鑰的外部智慧體服務。任務在該提供方的伺服器上執行，而不是在本裝置上，因此任務文字（包括其中的連結和備註）會離開本裝置。同一時間只能開啟一個提供方。",
     "modelark-name": "ModelArk 託管智慧體",
     "gemini-description": "把任務交給 Gemini Agents API 上的智慧體。",
     "modelark-description": "把任務交給 BytePlus ModelArk 託管智慧體。同一工作階段中的後續任務會繼續使用同一個遠端沙箱。",

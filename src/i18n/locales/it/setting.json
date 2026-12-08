@@ -531,7 +531,7 @@
   "models-add-api-key-tooltip": "Aggiungi una chiave API per caricare il tipo di modello",
   "models-connection-failed": "Impossibile caricare i modelli. Controlla la connessione e l’host API, poi fai di nuovo clic su Aggiorna.",
   "sub-agent-list": {
-    "intro": "Lascia che l'agente affidi le attività adatte a un agente ospitato che lavora nella propria sandbox cloud. Può essere attivo un solo provider alla volta.",
+    "intro": "Affida attività di ricerca o di scrittura di una Session a un servizio di agenti esterno per cui hai una chiave. L’attività viene eseguita sui server di quel provider, non su questo dispositivo, quindi il testo dell’attività, con eventuali link o note, lascia questo dispositivo. Può essere attivo un solo provider alla volta.",
     "modelark-name": "ModelArk Managed Agents",
     "gemini-description": "Affida attività a un agente dell'API Gemini Agents.",
     "modelark-description": "Affida attività a un agente gestito BytePlus ModelArk. I follow-up nella stessa sessione continuano a usare la stessa sandbox remota.",

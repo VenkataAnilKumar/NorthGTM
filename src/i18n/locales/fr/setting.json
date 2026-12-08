@@ -527,7 +527,7 @@
   "models-add-api-key-tooltip": "Ajoutez une clé API pour charger le type de modèle",
   "models-connection-failed": "Impossible de charger les modèles. Vérifiez votre connexion et l’hôte API, puis cliquez à nouveau sur Actualiser.",
   "sub-agent-list": {
-    "intro": "Laissez l'agent confier les tâches adaptées à un agent hébergé qui travaille dans son propre bac à sable cloud. Un seul fournisseur peut être actif à la fois.",
+    "intro": "Confiez des tâches de recherche ou de rédaction d’une Session à un service d’agents externe pour lequel vous avez une clé. La tâche s’exécute sur les serveurs de ce fournisseur, pas sur cet appareil : le texte de la tâche, avec les liens ou notes qu’il contient, quitte donc cet appareil. Un seul fournisseur peut être actif à la fois.",
     "modelark-name": "ModelArk Managed Agents",
     "gemini-description": "Confier des tâches à un agent de l'API Gemini Agents.",
     "modelark-description": "Confier des tâches à un agent géré BytePlus ModelArk. Les suites dans la même session continuent d'utiliser le même bac à sable distant.",

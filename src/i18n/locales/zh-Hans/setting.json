@@ -528,7 +528,7 @@
   "models-add-api-key-tooltip": "添加 API key 以加载模型类型",
   "models-connection-failed": "无法加载模型。请检查网络连接和 API 地址，然后再次点击刷新。",
   "sub-agent-list": {
-    "intro": "让智能体把合适的任务交给托管智能体，在它自己的云端沙箱中完成。同一时间只能开启一个提供方。",
+    "intro": "把 Session 中的调研或写作任务交给你有密钥的外部智能体服务。任务在该提供方的服务器上运行，而不是在本设备上，因此任务文本（包括其中的链接和备注）会离开本设备。同一时间只能开启一个提供方。",
     "modelark-name": "ModelArk 托管智能体",
     "gemini-description": "把任务交给 Gemini Agents API 上的智能体。",
     "modelark-description": "把任务交给 BytePlus ModelArk 托管智能体。同一会话中的后续任务会继续使用同一个远程沙箱。",
