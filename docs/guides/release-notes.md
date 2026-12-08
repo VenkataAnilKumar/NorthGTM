@@ -137,6 +137,14 @@
   that the first load can take a few minutes.
 - **Research again** after a run fills in the company and contact from that
   run.
+- With a local model, research has more time: up to 30 minutes per run and
+  10 minutes per model call. Answers are capped at 2,048 tokens, so a run
+  can't hang writing one answer.
+- Research opens the company's homepage first and can cite it, trying the
+  `www.` and `http` forms of the address if needed.
+- A brief no longer describes your offer as something the company sells, and
+  a draft no longer cites claim ids that aren't in the brief. Small local
+  models can still mix up the two companies, so read each draft.
 
 - A brief can no longer rely on CRM, file or person sources that no tool
   verified. NorthGTM removes them and lists each under **Unknowns**.

@@ -348,3 +348,75 @@ def test_a_redirect_carrying_private_inputs_is_refused(site, monkeypatch):
         opened, allow_private=True, withheld=["careers"]
     ).func(f"{base}/jump")  # /jump redirects to /careers
     assert result.startswith("Refused") and opened.urls == []
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        (
+            "acme.example",
+            [
+                "https://acme.example",
+                "https://www.acme.example",
+                "http://acme.example",
+                "http://www.acme.example",
+            ],
+        ),
+        (
+            "https://www.acme.example/about",
+            [
+                "https://www.acme.example/about",
+                "http://www.acme.example/about",
+            ],
+        ),
+        (
+            "http://acme.example",
+            ["http://acme.example", "http://www.acme.example"],
+        ),
+        (
+            "https://127.0.0.1:8099",
+            ["https://127.0.0.1:8099", "http://127.0.0.1:8099"],
+        ),
+    ],
+)
+def test_candidate_urls(url, expected):
+    assert fetch_tool.candidate_urls(url) == expected
+
+
+def test_falls_back_to_plain_http_when_https_fails(site):
+    base, _ = site  # serves plain HTTP only
+    host = base.removeprefix("http://")
+    opened = OpenedUrls()
+    text = fetch_tool.fetch_with_fallbacks(
+        f"https://{host}/careers", opened, allow_private=True
+    )
+    assert text.startswith(f"URL: {base}/careers")
+    assert opened.urls == [f"{base}/careers"]
+
+
+def test_a_refusal_does_not_try_other_addresses(monkeypatch):
+    tried = []
+
+    def refuse(url, opened, **kwargs):
+        tried.append(url)
+        raise FetchRefused("private and local addresses cannot be fetched")
+
+    monkeypatch.setattr(fetch_tool, "fetch_page", refuse)
+    with pytest.raises(FetchRefused):
+        fetch_tool.fetch_with_fallbacks("acme.example", OpenedUrls())
+    assert tried == ["https://acme.example"]
+
+
+def test_an_unknown_host_tries_the_www_form(monkeypatch):
+    tried = []
+
+    def fetch(url, opened, **kwargs):
+        tried.append(url)
+        if "www." not in url:
+            raise fetch_tool.FetchUnresolved("cannot resolve acme.example")
+        return f"URL: {url}\n\nhello"
+
+    monkeypatch.setattr(fetch_tool, "fetch_page", fetch)
+    text = fetch_tool.fetch_with_fallbacks("acme.example", OpenedUrls())
+    assert tried == ["https://acme.example", "https://www.acme.example"]
+    assert text.endswith("hello")

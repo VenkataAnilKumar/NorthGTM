@@ -188,7 +188,7 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     assert view["draft"]["produced_by"]["agent"] == "outreach"
     assert view["draft"]["produced_by"]["context_versions"] == {
         "playbook": "account-outreach@2",
-        "prompt": "2",
+        "prompt": "3",
     }
     item_id = view["item"]["id"]
 

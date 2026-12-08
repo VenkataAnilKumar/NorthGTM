@@ -109,11 +109,13 @@ class FakeCamelRunner(ScriptedRunner):
     max_iterations: list[int] = []
     hang = False  # research never finishes, like a stuck model call
     tools: dict = {}
+    instance: "FakeCamelRunner | None" = None
 
     def __init__(self, model_factory, tools=None, *, max_iteration=20):
         super().__init__({k: list(v) for k, v in self.script.items()})
         self._tools = tools or {}
         FakeCamelRunner.tools = self._tools
+        FakeCamelRunner.instance = self
         FakeCamelRunner.max_iterations.append(max_iteration)
 
     async def run(self, agent, prompt, output_type):
@@ -462,3 +464,122 @@ async def test_the_fetch_tool_withholds_private_inputs(make):
     assert fetch("https://attacker.example/head-of-revops").startswith(
         "Refused"
     )
+
+
+def _serve_homepage():
+    """A plain-HTTP site on 127.0.0.1 whose homepage says what the company
+    does; HTTPS to it fails, so reaching it needs the HTTP fallback."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<p>Ledgerline runs payroll for 400 firms.</p>")
+
+        def log_message(self, *a):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+@pytest.mark.asyncio
+async def test_homepage_is_opened_before_research_and_can_be_cited(make):
+    httpd = _serve_homepage()
+    host = f"127.0.0.1:{httpd.server_port}"
+    try:
+        # The scripted agent never calls the tool; the run opens the
+        # homepage itself, so a claim citing it is supported.
+        svc = make(brief_json(f"http://{host}"), draft_json(), fetch=None)
+        record = svc.start_run(
+            request(inputs={"company_domain": host, "persona": "RevOps"})
+        )
+        await svc.wait_idle()
+    finally:
+        httpd.shutdown()
+
+    assert svc.store.get_run(record.id).state is RunState.COMPLETED
+    [queued] = svc.review_items(ReviewStatus.PENDING)
+    assert queued.item.checks_passed
+    research_prompt = FakeCamelRunner.instance.calls[0][1]
+    assert "homepage, already opened for you" in research_prompt
+    assert "Ledgerline runs payroll for 400 firms." in research_prompt
+    assert f"URL: http://{host}" in research_prompt
+    # A ready-made source entry for the page, so a small model only has to
+    # cite its id.
+    assert '"id": "home"' in research_prompt
+    assert f'"url": "http://{host}"' in research_prompt
+
+
+@pytest.mark.asyncio
+async def test_a_homepage_that_cannot_be_opened_is_reported_to_the_agent(make):
+    svc = make(brief_json(), draft_json(), fetch=None)
+    svc.start_run(
+        request(
+            inputs={
+                "company_domain": "ledgerline.invalid",
+                "persona": "RevOps",
+            }
+        )
+    )
+    await svc.wait_idle()
+    research_prompt = FakeCamelRunner.instance.calls[0][1]
+    assert "Opening the company's homepage failed" in research_prompt
+
+
+def test_local_models_get_longer_limits(monkeypatch):
+    monkeypatch.delenv(service_module.RUN_TIMEOUT_ENV, raising=False)
+    assert service_module.gtm_run_timeout_seconds(local=True) == 1800
+    assert service_module.gtm_run_timeout_seconds(local=False) == 600
+    monkeypatch.setenv(service_module.RUN_TIMEOUT_ENV, "900")
+    assert service_module.gtm_run_timeout_seconds(local=True) == 900
+
+
+@pytest.mark.parametrize(
+    ("platform", "model_timeout", "expected"),
+    [
+        ("ollama", "", 600),
+        ("lmstudio", "", 600),
+        ("ollama", "120", None),  # the user's MODEL_TIMEOUT wins
+        ("openai", "", None),
+    ],
+)
+def test_local_model_calls_get_a_longer_timeout(
+    monkeypatch, platform, model_timeout, expected
+):
+    monkeypatch.setenv("MODEL_TIMEOUT", model_timeout)
+    created = {}
+    monkeypatch.setattr(
+        service_module.ModelFactory,
+        "create",
+        lambda **kwargs: created.update(kwargs),
+    )
+    service_module.build_model(
+        ModelSettings(model_platform=platform, model_type="m", api_key="k")
+    )
+    assert created.get("timeout") == expected
+    capped = created.get("model_config_dict") == {"max_tokens": 2048}
+    assert capped is (platform != "openai")
+
+
+@pytest.mark.asyncio
+async def test_local_models_get_shorter_page_text(make, monkeypatch):
+    from app.gtm import fetch_tool
+
+    svc = make(brief_json(), draft_json())
+    svc.start_run(
+        request(model=ModelSettings(model_platform="ollama", model_type="q"))
+    )
+    await svc.wait_idle()
+    fetched = {}
+    monkeypatch.setattr(
+        fetch_tool,
+        "fetch_with_fallbacks",
+        lambda url, opened, **kwargs: fetched.update(kwargs) or "page",
+    )
+    FakeCamelRunner.tools["fetch_url"].func("https://ledgerline.example")
+    assert fetched["max_chars"] == service_module.LOCAL_PAGE_MAX_CHARS

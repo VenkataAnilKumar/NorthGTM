@@ -266,3 +266,19 @@ async def test_tool_turn_answer_that_is_not_valid_gets_one_formatting_call(serve
     assert "response_format" not in server.requests[0]
     assert "response_format" in server.requests[1]
     assert (result.usage.input_tokens, result.usage.output_tokens) == (22, 14)
+
+
+async def test_schema_already_in_the_prompt_is_not_sent_twice(server):
+    server.replies.append(
+        {"role": "assistant", "content": '{"company": "Ledgerline", "signals": []}'}
+    )
+    spec = SPEC.model_copy(update={"tools": ["lookup_company"]})
+    runner = CamelRunner(
+        lambda s: _model(server.url), tools={"lookup_company": _lookup_tool([])}
+    )
+    schema = json.dumps(Brief.model_json_schema())
+    await runner.run(spec, f"Research Ledgerline. Schema: {schema}", Brief)
+
+    sent = str(server.requests[0]["messages"][-1]["content"])
+    assert sent.count(schema) == 1
+    assert "matches the JSON schema above" in sent

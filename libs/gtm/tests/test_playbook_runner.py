@@ -123,8 +123,9 @@ async def test_the_offer_reaches_the_draft_agent(brief, draft, contact, policy) 
         f"Connect the offer, {offer}, to the cited claims" in draft_agent.instructions
     )
     assert f"Offer (angle): {offer}" in draft_prompt
-    # Every input reaches every step.
-    assert f"Offer (angle): {offer}" in runner.calls[0][1]
+    # Research never sees the offer: small models report it as the prospect's.
+    assert offer not in runner.calls[0][1]
+    assert "Offer (angle)" not in runner.calls[0][1]
     assert "Who to write to (persona): Head of RevOps" in draft_prompt
 
 
@@ -371,3 +372,41 @@ async def test_every_required_capability_must_be_provided(
         )
     assert "web_fetch" not in str(caught.value).split("(provided")[0]
     assert runner.calls == []
+
+
+async def test_the_draft_is_told_the_offer_is_the_senders(
+    brief, draft, contact, policy
+) -> None:
+    # Small models wrote "ledgerline.example's build cache" for our offer.
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy)
+    draft_prompt = runner.calls[1][1]
+    assert "The offer is the sender's own product or service, not " in draft_prompt
+    assert "ledgerline.example is the prospect" in draft_prompt
+
+
+async def test_the_brief_is_asked_to_stay_short(brief, draft, contact, policy) -> None:
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy)
+    assert "at most 8 claims and 5 unknowns" in runner.calls[0][1]
+
+
+async def test_research_claims_come_from_pages_not_the_offer(
+    brief, draft, contact, policy
+) -> None:
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy)
+    research_prompt = runner.calls[0][1]
+    assert "Offer (angle)" not in research_prompt
+    assert "a fact about ledgerline.example taken from a page you opened" in (
+        research_prompt
+    )
+
+
+async def test_draft_lists_the_claim_ids_it_may_cite(
+    brief, draft, contact, policy
+) -> None:
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy)
+    ids = ", ".join(c.id for c in brief.claims if c.source_ids)
+    assert f"claim_ids may only contain these ids: {ids}." in runner.calls[1][1]

@@ -33,7 +33,10 @@ _NOT_PROVIDED = "not provided"
 # Version of the prompts this runner writes (not the playbook's instructions).
 # Bump it when the prompt text changes; provenance records it as "prompt".
 # 2: the ideal customer profile and the Space's brand voice reach the agents.
-PROMPT_VERSION = "2"
+# 3: a brief is capped in length; research no longer sees the offer and its
+# claims must come from opened pages; the draft is told the offer is the
+# sender's and which claim ids exist.
+PROMPT_VERSION = "3"
 
 _OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
     OutputKind.RESEARCH_BRIEF: ResearchBrief,
@@ -133,10 +136,18 @@ def render_instructions(step: PlaybookStep, inputs: Mapping[str, str]) -> str:
     return " ".join(kept)
 
 
-def _inputs_block(playbook: Playbook, inputs: Mapping[str, str]) -> str:
-    """Every declared input with its label, so each step sees all of them."""
+def _inputs_block(
+    playbook: Playbook, inputs: Mapping[str, str], step: PlaybookStep
+) -> str:
+    """The required inputs and any optional one the step's instructions use.
+
+    The research step never sees the offer: small local models then report
+    the offer as something the prospect sells.
+    """
     lines = []
     for item in playbook.inputs:
+        if not item.required and f"{{{item.name}}}" not in step.instructions:
+            continue
         value = inputs.get(item.name, "").strip() or f"({_NOT_PROVIDED})"
         lines.append(f"- {item.label} ({item.name}): {value}")
     return "Inputs:\n" + "\n".join(lines)
@@ -198,25 +209,59 @@ def _voice_block(voice: BrandVoice | None) -> str:
 
 def _research_prompt(
     playbook: Playbook,
+    step: PlaybookStep,
     inputs: Mapping[str, str],
     contact: Contact,
     now: datetime,
     icp: IdealCustomerProfile | None = None,
 ) -> str:
     return (
-        f"{_inputs_block(playbook, inputs)}\n\n"
+        f"{_inputs_block(playbook, inputs, step)}\n\n"
         f"{_icp_block(icp)}"
+        f"{_company_facts_line(inputs)}"
         f"Use account_id exactly: {contact.account_id}\n"
         f"Current time (for retrieved_at): {now.isoformat()}\n"
         "Only list a source you actually opened. Put anything you could not "
         "establish in `unknowns`. Every claim needs source_ids from `sources`.\n"
+        f"Keep it short: at most {MAX_BRIEF_CLAIMS} claims and "
+        f"{MAX_BRIEF_UNKNOWNS} unknowns, one sentence each.\n"
         "Return one JSON object matching this schema:\n"
         f"{_schema(ResearchBrief)}"
     )
 
 
+# Long briefs cost minutes per call on a CPU-only local model.
+MAX_BRIEF_CLAIMS = 8
+MAX_BRIEF_UNKNOWNS = 5
+
+
+def _company_facts_line(inputs: Mapping[str, str]) -> str:
+    company = inputs.get("company_domain", "").strip() or "the company"
+    return (
+        f"Every claim must be a fact about {company} taken from a page you "
+        "opened, never from these instructions.\n"
+    )
+
+
+def _offer_owner_line(inputs: Mapping[str, str]) -> str:
+    """Small models mix up whose product the offer is: say it plainly."""
+    company = inputs.get("company_domain", "").strip() or "the company"
+    return (
+        "The offer is the sender's own product or service, not "
+        f"{company}'s. {company} is the prospect: never describe the offer "
+        f"as something {company} makes, sells or offers.\n"
+    )
+
+
+def _claim_ids_line(brief: ResearchBrief) -> str:
+    """Small models invent ids like c10001: list the real ones."""
+    ids = ", ".join(c.id for c in brief.claims if c.source_ids) or "none"
+    return f"claim_ids may only contain these ids: {ids}.\n"
+
+
 def _draft_prompt(
     playbook: Playbook,
+    step: PlaybookStep,
     inputs: Mapping[str, str],
     contact: Contact,
     brief: ResearchBrief,
@@ -227,18 +272,20 @@ def _draft_prompt(
 ) -> str:
     banned = ", ".join(policy.banned_phrases) or "none"
     return (
-        f"{_inputs_block(playbook, inputs)}\n\n"
+        f"{_inputs_block(playbook, inputs, step)}\n\n"
         f"{_icp_block(icp)}"
         f"{_voice_block(voice)}"
         f"Research brief (the only facts you may use):\n"
         f"{brief.model_dump_json(exclude={'produced_by'})}\n\n"
         f"Recipient: {contact.name}, {contact.title or contact.seniority.value}\n"
+        f"{_offer_owner_line(inputs)}"
         f"Use exactly: id={draft_id} account_id={contact.account_id} "
         f"contact_id={contact.id}\n"
         f"Channel: email. At most {policy.max_words} words. "
         f"Never use these phrases: {banned}.\n"
         "List the ids of the claims you used in claim_ids; use only claims "
         "that have sources.\n"
+        f"{_claim_ids_line(brief)}"
         "Return one JSON object matching this schema:\n"
         f"{_schema(Draft, omit=('produced_by',))}"
     )
@@ -329,7 +376,7 @@ async def run_playbook(
     try:
         research = await runner.run(
             spec(research_step),
-            _research_prompt(playbook, clean, contact, now, icp),
+            _research_prompt(playbook, research_step, clean, contact, now, icp),
             ResearchBrief,
         )
     except EngineError as error:
@@ -365,7 +412,15 @@ async def run_playbook(
         written = await runner.run(
             spec(draft_step),
             _draft_prompt(
-                playbook, clean, contact, brief, policy, draft_id, icp, brand_voice
+                playbook,
+                draft_step,
+                clean,
+                contact,
+                brief,
+                policy,
+                draft_id,
+                icp,
+                brand_voice,
             ),
             Draft,
         )

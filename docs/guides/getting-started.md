@@ -202,10 +202,19 @@ GTM runs use the model marked **Set as default**, or the first valid model if
 the default isn't valid. Models offered through a NorthGTM account can't be
 used for GTM research.
 
-> **Small local models fail more often.** In testing, `qwen2.5:3b` wrote valid
-> drafts but cited claims it had no source for, so more drafts failed checks.
-> Use the largest model your machine runs well. See
+> **Small local models make more mistakes.** In testing, `qwen2.5:3b`
+> finished a run in about 3 minutes on a 4-core CPU without a GPU, but
+> sometimes described the prospect's products as yours. Use the largest model
+> your machine runs well and read each draft. See
 > [model capabilities](../model-capabilities.md).
+
+With a local model, a run may take up to 30 minutes. Ollama's default context
+is 4,096 tokens and it cuts longer prompts without warning. To give research
+more room, start Ollama with a larger context:
+
+```bash
+OLLAMA_CONTEXT_LENGTH=8192 ollama serve
+```
 
 ## Next steps
 

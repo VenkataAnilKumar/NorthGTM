@@ -105,7 +105,10 @@ class CamelRunner:
         only; if that answer is not valid, one more call formats it.
         """
         schema = json.dumps(output_type.model_json_schema())
-        response = await chat.astep(f"{prompt}\n\n{_ANSWER_AS_JSON}{schema}")
+        # Callers often put the schema in the prompt already; a second copy
+        # costs hundreds of tokens, which a small local context can't spare.
+        ask = _ANSWER_AS_JSON_ABOVE if schema in prompt else _ANSWER_AS_JSON + schema
+        response = await chat.astep(f"{prompt}\n\n{ask}")
         try:
             return self._parse(response, agent, output_type), [response.info]
         except EngineError:
@@ -141,6 +144,10 @@ class CamelRunner:
 _ANSWER_AS_JSON = (
     "Use your tools first. When you are done, reply with only a JSON object "
     "that matches this JSON schema: "
+)
+_ANSWER_AS_JSON_ABOVE = (
+    "Use your tools first. When you are done, reply with only a JSON object "
+    "that matches the JSON schema above."
 )
 _FORMAT_ANSWER = (
     "Give your final answer now as a JSON object that matches the required "

@@ -16,9 +16,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import threading
 import uuid
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -50,7 +52,7 @@ from northgtm_gtm import (
 from pydantic import BaseModel, Field, model_validator
 
 from app.component.environment import env
-from app.gtm.fetch_tool import OpenedUrls, build_fetch_tool
+from app.gtm.fetch_tool import OpenedUrls, build_fetch_tool, safe_fetch
 from app.gtm.store import (
     GtmStore,
     ReviewItemRecord,
@@ -74,6 +76,15 @@ MAX_ITERATIONS_ENV = "NORTHGTM_GTM_MAX_ITERATIONS"
 DEFAULT_MAX_ITERATIONS = 20
 RUN_TIMEOUT_ENV = "NORTHGTM_GTM_RUN_TIMEOUT_SECONDS"
 DEFAULT_RUN_TIMEOUT_SECONDS = 600
+# Local servers (Ollama and the like) often run on a CPU: a 7B model there
+# writes a few tokens a second, so a brief needs minutes per model call.
+LOCAL_MODEL_PLATFORMS = frozenset({"ollama", "lmstudio", "vllm", "sglang"})
+LOCAL_RUN_TIMEOUT_SECONDS = 1800
+LOCAL_MODEL_CALL_TIMEOUT_SECONDS = 600
+LOCAL_MAX_OUTPUT_TOKENS = 2048
+# Ollama's default context is 4,096 tokens; a 12,000-character page would
+# nearly fill it and the server drops the overflow without saying so.
+LOCAL_PAGE_MAX_CHARS = 3000
 MAX_CONCURRENT_RUNS_ENV = "NORTHGTM_GTM_MAX_CONCURRENT_RUNS"
 DEFAULT_MAX_CONCURRENT_RUNS = 2
 
@@ -105,9 +116,17 @@ def gtm_max_iterations() -> int:
     return _positive_int_env(MAX_ITERATIONS_ENV, DEFAULT_MAX_ITERATIONS)
 
 
-def gtm_run_timeout_seconds() -> int:
-    """Wall-clock limit for one run (NORTHGTM_GTM_RUN_TIMEOUT_SECONDS)."""
-    return _positive_int_env(RUN_TIMEOUT_ENV, DEFAULT_RUN_TIMEOUT_SECONDS)
+def is_local_model(settings: ModelSettings) -> bool:
+    return settings.model_platform.strip().lower() in LOCAL_MODEL_PLATFORMS
+
+
+def gtm_run_timeout_seconds(local: bool = False) -> int:
+    """Wall-clock limit for one run (NORTHGTM_GTM_RUN_TIMEOUT_SECONDS);
+    longer by default for a local model."""
+    default = (
+        LOCAL_RUN_TIMEOUT_SECONDS if local else DEFAULT_RUN_TIMEOUT_SECONDS
+    )
+    return _positive_int_env(RUN_TIMEOUT_ENV, default)
 
 
 def gtm_max_concurrent_runs() -> int:
@@ -213,26 +232,100 @@ def build_model(settings: ModelSettings) -> BaseModelBackend:
         raise ValueError(
             f"unknown model_platform {settings.model_platform!r}"
         ) from error
+    extra: dict = {}
+    if is_local_model(settings):
+        # A MODEL_TIMEOUT set by the user wins; otherwise local models get
+        # longer than the framework's 180 s per call.
+        if not str(env("MODEL_TIMEOUT", "") or ""):
+            extra["timeout"] = LOCAL_MODEL_CALL_TIMEOUT_SECONDS
+        # Under a JSON format a small model sometimes never stops; the cap
+        # ends that in minutes. A brief takes about 1,000 tokens.
+        extra["model_config_dict"] = {"max_tokens": LOCAL_MAX_OUTPUT_TOKENS}
     return ModelFactory.create(
         model_platform=platform,
         model_type=settings.model_type,
         api_key=settings.api_key or None,
         url=settings.api_url or None,
+        **extra,
     )
 
 
 class _ResearchTools:
-    """Gives the research step (and only it) the read-only fetch tool."""
+    """Gives the research step (and only it) the read-only fetch tool, and
+    opens the company's homepage for it first.
 
-    def __init__(self, inner: CamelRunner) -> None:
+    Small models often give up after one failed fetch, or never call the
+    tool. Opening the homepage before the agent starts gives every brief at
+    least one page it can cite; it is recorded as opened like any other.
+    """
+
+    def __init__(
+        self,
+        inner: CamelRunner,
+        *,
+        homepage: Callable[[], tuple[str, bool]] | None = None,
+    ) -> None:
         self._inner = inner
+        self._homepage = homepage
 
     async def run(
         self, agent: AgentSpec, prompt: str, output_type: type
     ) -> RunResult:
         if output_type is ResearchBrief:
             agent = agent.model_copy(update={"tools": [FETCH_TOOL]})
+            if self._homepage is not None:
+                page, opened = await asyncio.to_thread(self._homepage)
+                prompt = homepage_block(page, opened) + prompt
         return await self._inner.run(agent, prompt, output_type)
+
+
+HOMEPAGE_SOURCE_ID = "home"
+
+
+def homepage_block(page: str, opened: bool) -> str:
+    """The prompt text that hands the agent the company's homepage."""
+    if not opened:
+        return (
+            "Opening the company's homepage failed:\n"
+            f"{page}\n\n"
+            f"Try other pages of the company's site with {FETCH_TOOL}.\n\n"
+        )
+    first = page.split("\n", 1)[0]
+    url = (
+        first.removeprefix("URL: ").strip()
+        if first.startswith("URL: ")
+        else ""
+    )
+    source = json.dumps(
+        {
+            "id": HOMEPAGE_SOURCE_ID,
+            "title": "Homepage",
+            "origin": "web",
+            "url": url,
+            "retrieved_at": datetime.now(UTC).isoformat(),
+        }
+    )
+    return (
+        "The company's homepage, already opened for you. Put this entry in "
+        f'`sources` as it is, and list "{HOMEPAGE_SOURCE_ID}" in the '
+        "source_ids of every claim you take from the page:\n"
+        f"{source}\n"
+        f"Open more pages with {FETCH_TOOL} if you need them.\n\n"
+        f"{page}\n\n"
+    )
+
+
+def open_homepage(
+    domain: str,
+    opened: OpenedUrls,
+    *,
+    withheld: Iterable[str] = (),
+    max_chars: int | None = None,
+) -> tuple[str, bool]:
+    """The homepage text (or why it failed), and whether a page opened."""
+    before = len(opened.urls)
+    page = safe_fetch(domain, opened, withheld=withheld, max_chars=max_chars)
+    return page, len(opened.urls) > before
 
 
 class GtmService:
@@ -400,18 +493,31 @@ class GtmService:
     ) -> None:
         context = context or RunContext()
         opened = OpenedUrls()
+        local = is_local_model(request.model)
+        max_chars = LOCAL_PAGE_MAX_CHARS if local else None
+        withheld = withheld_inputs(request.inputs)
+        domain = request.inputs.get("company_domain", "").strip()
         runner = _ResearchTools(
             CamelRunner(
                 lambda _spec: model,
                 tools={
                     FETCH_TOOL: build_fetch_tool(
-                        opened, withheld=withheld_inputs(request.inputs)
+                        opened, withheld=withheld, max_chars=max_chars
                     )
                 },
                 max_iteration=gtm_max_iterations(),
-            )
+            ),
+            homepage=(
+                (
+                    lambda: open_homepage(
+                        domain, opened, withheld=withheld, max_chars=max_chars
+                    )
+                )
+                if domain
+                else None
+            ),
         )
-        limit = gtm_run_timeout_seconds()
+        limit = gtm_run_timeout_seconds(local)
         deadline = asyncio.timeout(limit)
         try:
             async with deadline:

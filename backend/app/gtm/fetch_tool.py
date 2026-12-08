@@ -51,6 +51,10 @@ class FetchRefused(ValueError):
     """The URL is not allowed to be fetched."""
 
 
+class FetchUnresolved(FetchRefused):
+    """The host name has no address. Another form of the address may work."""
+
+
 def allow_private_hosts() -> bool:
     """Test-only escape hatch for loopback fixtures, read from the process
     environment only (never from run-scoped or user env files)."""
@@ -90,10 +94,10 @@ def resolve_and_vet(url: str, *, allow_private: bool = False) -> str:
             parts.hostname, port, type=socket.SOCK_STREAM
         )
     except (socket.gaierror, UnicodeError) as error:
-        raise FetchRefused(f"cannot resolve {parts.hostname}") from error
+        raise FetchUnresolved(f"cannot resolve {parts.hostname}") from error
     addresses = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos]
     if not addresses:
-        raise FetchRefused(f"cannot resolve {parts.hostname}")
+        raise FetchUnresolved(f"cannot resolve {parts.hostname}")
     if not allow_private and not all(_is_public(ip) for ip in addresses):
         raise FetchRefused("private and local addresses cannot be fetched")
     return str(addresses[0])
@@ -237,6 +241,7 @@ def fetch_page(
     *,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
+    max_chars: int | None = None,
 ) -> str:
     """Fetch ``url`` with GET, following a few redirects, and return its text.
 
@@ -295,8 +300,68 @@ def fetch_page(
             )
             opened.add(requested)
             opened.add(current)
-            return f"URL: {current}\n\n{text[:MAX_CHARS]}"
+            return f"URL: {current}\n\n{text[: max_chars or MAX_CHARS]}"
     return f"Could not open {url}: too many redirects"
+
+
+def candidate_urls(url: str) -> list[str]:
+    """``url``, then the forms a site is often served at instead: with
+    ``www.`` added, then over plain HTTP. Small models tend to stop after one
+    failed address, so the tool tries these itself."""
+    url = url.strip()
+    if "://" not in url:
+        url = f"https://{url}"
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    hosts = [parts.netloc]
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if host and literal is None and not host.startswith("www."):
+        hosts.append("www." + parts.netloc)
+    schemes = [parts.scheme] + (["http"] if parts.scheme == "https" else [])
+    seen: list[str] = []
+    for scheme in schemes:
+        for netloc in hosts:
+            candidate = parts._replace(scheme=scheme, netloc=netloc).geturl()
+            if candidate not in seen:
+                seen.append(candidate)
+    return seen
+
+
+def fetch_with_fallbacks(
+    url: str,
+    opened: OpenedUrls,
+    *,
+    allow_private: bool | None = None,
+    withheld: Iterable[str] = (),
+    max_chars: int | None = None,
+) -> str:
+    """``fetch_page`` on each of ``candidate_urls(url)`` until one opens.
+
+    A refusal (private address, private input in the URL, wrong scheme)
+    stops at once: only connection failures and unknown host names move on
+    to the next form of the address."""
+    withheld = tuple(withheld)
+    last: Exception | None = None
+    for candidate in candidate_urls(url):
+        try:
+            return fetch_page(
+                candidate,
+                opened,
+                allow_private=allow_private,
+                withheld=withheld,
+                max_chars=max_chars,
+            )
+        except FetchUnresolved as error:
+            last = error
+        except FetchRefused:
+            raise
+        except (httpx.TransportError, OSError) as error:
+            last = error
+    assert last is not None
+    raise last
 
 
 def build_fetch_tool(
@@ -304,6 +369,7 @@ def build_fetch_tool(
     *,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
+    max_chars: int | None = None,
 ) -> FunctionTool:
     """A read-only ``fetch_url`` tool that records every page it opens.
 
@@ -322,13 +388,36 @@ def build_fetch_tool(
         Args:
             url (str): The full page URL, for example https://example.com/about.
         """
-        try:
-            return fetch_page(
-                url, opened, allow_private=allow_private, withheld=private
-            )
-        except FetchRefused as error:
-            return f"Refused to open {url}: {error}"
-        except Exception as error:  # a tool must never raise into the agent
-            return f"Could not open {url}: {type(error).__name__}: {error}"
+        return safe_fetch(
+            url,
+            opened,
+            allow_private=allow_private,
+            withheld=private,
+            max_chars=max_chars,
+        )
 
     return FunctionTool(fetch_url)
+
+
+def safe_fetch(
+    url: str,
+    opened: OpenedUrls,
+    *,
+    allow_private: bool | None = None,
+    withheld: Iterable[str] = (),
+    max_chars: int | None = None,
+) -> str:
+    """``fetch_with_fallbacks`` that reports failures as text, never raising:
+    the result goes to an agent. A page was opened only if ``opened`` grew."""
+    try:
+        return fetch_with_fallbacks(
+            url,
+            opened,
+            allow_private=allow_private,
+            withheld=withheld,
+            max_chars=max_chars,
+        )
+    except FetchRefused as error:
+        return f"Refused to open {url}: {error}"
+    except Exception as error:  # a tool must never raise into the agent
+        return f"Could not open {url}: {type(error).__name__}: {error}"
