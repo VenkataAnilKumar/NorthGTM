@@ -253,6 +253,9 @@ export async function startBackend(
         HTTPS_PROXY: proxyUrl,
         http_proxy: proxyUrl,
         https_proxy: proxyUrl,
+        // Opt-in proxy for GTM research page fetches; the Brain ignores
+        // inherited proxy variables for those.
+        NORTHGTM_GTM_FETCH_PROXY: proxyUrl,
       }
     : {};
 

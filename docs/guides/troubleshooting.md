@@ -100,10 +100,10 @@ parent company or `www.` form of the domain.
 
 **Fix:** start a new run. If it repeats, use a more capable model.
 
-### "Timed out after 600 seconds"
+### "Timed out after 600 seconds" or "Timed out after 1800 seconds"
 
-**Cause:** the run took longer than 10 minutes, usually because of a slow
-model or slow websites.
+**Cause:** the run took longer than 10 minutes, or 30 minutes with a local
+model, usually because of a slow model or slow websites.
 
 **Fix:** start a new run, or use a faster model. To change the limit, set
 `NORTHGTM_GTM_RUN_TIMEOUT_SECONDS` to a whole number of seconds above 0 in
@@ -123,6 +123,24 @@ endpoint is unreachable, the key is wrong, or you hit a rate limit.
 
 **Fix:** check the model under **Settings** > **Models** and your provider's
 status page, then start a new run.
+
+### "… failed: Could not parse response content as the length limit was reached"
+
+**Cause:** the model kept writing until it reached the 2,048-token answer
+limit for local models. Small local models sometimes repeat themselves
+writing the draft.
+
+**Fix:** start a new run, or use a larger model.
+
+### The brief says pages couldn't be opened
+
+**Cause:** your network reaches the web only through a proxy, and NorthGTM
+connects directly unless you set one. The brief has few or no sources.
+
+**Fix:** open **Settings** > **General**, enter the proxy under **Network
+Proxy**, such as `http://127.0.0.1:7890`, and select **Save**. Restart
+NorthGTM. Research accepts an `http` or `https` proxy, not SOCKS. See
+[Security and privacy](security-and-privacy.md#what-websites-see).
 
 ### The run stays on Researching
 

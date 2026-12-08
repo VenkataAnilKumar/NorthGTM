@@ -58,7 +58,7 @@ NorthGTM doesn't send anything.
 The research agent can open a page only by its address. It usually starts at
 the company website and follows links. It can't search the web or read your
 CRM. Each step is capped at 20 model calls. A run that takes longer than 10
-minutes fails. Up to 2 runs research at once; start another when one finishes
+minutes fails, or 30 minutes with a local model. Up to 2 runs research at once; start another when one finishes
 or after you cancel one.
 
 Researching the same company again starts a new run. The account shows the

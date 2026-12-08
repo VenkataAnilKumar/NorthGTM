@@ -58,5 +58,8 @@
 - Same day, later: issue 61 closed (local limits: 30 min run, 10 min call,
   2,048 tokens, homepage opened first). 3B run against a local homepage copy:
   about 3 min, 4 of 5 claims real, all checks pass. Issue 63 open: small
-  models still mix up prospect and offer. 7B not rerun. Issue 62 (proxy)
-  waits for the owner: A direct only, B opt-in proxy setting, C always proxy.
+  models still mix up prospect and offer. 7B not rerun.
+- Issue 62 closed with owner's choice B (2026-12-08): research uses the
+  Settings > General > Network Proxy value (`NORTHGTM_GTM_FETCH_PROXY`), else
+  connects directly. Live 3B run on sentry.io cited the real page; draft hit
+  the 2,048-token cap (issue 65).

@@ -420,3 +420,107 @@ def test_an_unknown_host_tries_the_www_form(monkeypatch):
     text = fetch_tool.fetch_with_fallbacks("acme.example", OpenedUrls())
     assert tried == ["https://acme.example", "https://www.acme.example"]
     assert text.endswith("hello")
+
+
+@pytest.fixture
+def proxy():
+    """A forward proxy for plain-HTTP targets: records each request line and
+    answers from PAGES itself, so no request leaves the machine."""
+    seen: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            seen.append(self.path)
+            path = "/" + self.path.split("://", 1)[-1].split("/", 1)[-1]
+            if path not in PAGES:
+                self.send_response(404)
+                self.end_headers()
+                return
+            kind, body = PAGES[path]
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}", seen
+    httpd.shutdown()
+
+
+PUBLIC = "93.184.215.14"
+
+
+@pytest.fixture
+def public_dns(monkeypatch):
+    """research.example resolves to a public address; nothing connects to it
+    because the proxy answers."""
+    real = fetch_tool.socket.getaddrinfo
+
+    def fake(host, port, *args, **kwargs):
+        if host == "research.example":
+            return [(2, 1, 6, "", (PUBLIC, int(port)))]
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(fetch_tool.socket, "getaddrinfo", fake)
+
+
+def test_research_goes_through_the_chosen_proxy(
+    proxy, public_dns, monkeypatch
+):
+    url, seen = proxy
+    monkeypatch.setenv(fetch_tool.FETCH_PROXY_ENV, url)
+    opened = OpenedUrls()
+    text = fetch_page("http://research.example/careers", opened)
+    assert "6 open SDR roles" in text
+    # The proxy gets the real URL, not one pinned to the vetted address.
+    assert seen == ["http://research.example/careers"]
+    assert opened.urls == ["http://research.example/careers"]
+
+
+def test_a_proxy_still_refuses_private_addresses(proxy, monkeypatch):
+    url, seen = proxy
+    monkeypatch.setenv(fetch_tool.FETCH_PROXY_ENV, url)
+    monkeypatch.delenv("NORTHGTM_GTM_ALLOW_PRIVATE_FETCH", raising=False)
+    opened = OpenedUrls()
+    result = build_fetch_tool(opened).func("http://127.0.0.1/careers")
+    assert "Refused" in result
+    assert seen == [] and opened.urls == []
+
+
+def test_a_proxy_still_refuses_urls_carrying_private_inputs(
+    proxy, public_dns, monkeypatch
+):
+    url, seen = proxy
+    monkeypatch.setenv(fetch_tool.FETCH_PROXY_ENV, url)
+    with pytest.raises(FetchRefused):
+        fetch_page(
+            "http://research.example/careers?who=Head+of+RevOps",
+            OpenedUrls(),
+            withheld=["Head of RevOps"],
+        )
+    assert seen == []
+
+
+def test_an_inherited_system_proxy_is_not_used(site, proxy, monkeypatch):
+    base, seen_hosts = site
+    url, seen = proxy
+    monkeypatch.delenv(fetch_tool.FETCH_PROXY_ENV, raising=False)
+    for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.setenv(name, url)
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    text = fetch(f"{base}/careers", OpenedUrls())
+    assert "6 open SDR roles" in text
+    assert seen == [] and len(seen_hosts) == 1
+
+
+def test_a_socks_proxy_is_refused(public_dns, monkeypatch):
+    monkeypatch.setenv(fetch_tool.FETCH_PROXY_ENV, "socks5://127.0.0.1:1080")
+    opened = OpenedUrls()
+    result = build_fetch_tool(opened).func("http://research.example/careers")
+    assert "Refused" in result and "proxy" in result
+    assert opened.urls == []

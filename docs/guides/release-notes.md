@@ -140,6 +140,10 @@
 - With a local model, research has more time: up to 30 minutes per run and
   10 minutes per model call. Answers are capped at 2,048 tokens, so a run
   can't hang writing one answer.
+- Research works behind a proxy. Set it under **Settings** > **General** >
+  **Network Proxy** and restart; research uses an `http` or `https` proxy
+  only when you set one there.
+  [Troubleshooting](troubleshooting.md#the-brief-says-pages-couldnt-be-opened)
 - Research opens the company's homepage first and can cite it, trying the
   `www.` and `http` forms of the address if needed.
 - A brief no longer describes your offer as something the company sells, and

@@ -42,6 +42,14 @@ The agent requests pages from your network with the user agent
 one. It doesn't read `robots.txt` or limit how often it requests a site.
 NorthGTM doesn't save copies of the pages it opens.
 
+If you set a proxy under **Settings** > **General** > **Network Proxy**, the
+agent opens pages through it, and the proxy sees every page address the agent
+requests. Without that setting, the agent connects directly and ignores proxy
+variables such as `HTTPS_PROXY`. Through a proxy, the agent still refuses
+private addresses, but the proxy looks up each name again. A site that
+changes its DNS answer between the two lookups could then reach an address the
+agent refused.
+
 ## Delete your data
 
 **GTM runs and decisions:**

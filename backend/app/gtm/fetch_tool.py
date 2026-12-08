@@ -65,6 +65,27 @@ def allow_private_hosts() -> bool:
     }
 
 
+FETCH_PROXY_ENV = "NORTHGTM_GTM_FETCH_PROXY"
+
+
+def fetch_proxy() -> str | None:
+    """The proxy research fetches go through, or ``None`` to connect directly.
+
+    Opt-in: the desktop app sets this only when the person saves a proxy in
+    Settings > General > Network Proxy. A system ``HTTPS_PROXY`` the Brain
+    inherits is ignored, so research never sends pages through a proxy
+    nobody chose for it.
+    """
+    return os.environ.get(FETCH_PROXY_ENV, "").strip() or None
+
+
+def _vet_proxy(proxy: str) -> None:
+    if urlsplit(proxy).scheme not in {"http", "https"}:
+        raise FetchRefused(
+            "research can only use an http or https proxy, not this one"
+        )
+
+
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return not (
         ip.is_private
@@ -220,6 +241,9 @@ def html_to_text(html: str, base_url: str = "") -> str:
     return re.sub(r"\n\s*\n+", "\n", text).strip()
 
 
+_AGENT = {"User-Agent": "NorthGTM-research"}
+
+
 def _pinned_request(url: str, address: str) -> tuple[str, dict, dict]:
     """The request target pinned to ``address``, keeping Host and TLS name."""
     parts = urlsplit(url)
@@ -227,10 +251,7 @@ def _pinned_request(url: str, address: str) -> tuple[str, dict, dict]:
     literal = f"[{address}]" if ":" in address else address
     port = f":{parts.port}" if parts.port else ""
     target = parts._replace(netloc=f"{literal}{port}").geturl()
-    headers = {
-        "User-Agent": "NorthGTM-research",
-        "Host": host + port,
-    }
+    headers = {**_AGENT, "Host": host + port}
     extensions = {"sni_hostname": host} if parts.scheme == "https" else {}
     return target, headers, extensions
 
@@ -242,6 +263,7 @@ def fetch_page(
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
+    proxy: str | None = None,
 ) -> str:
     """Fetch ``url`` with GET, following a few redirects, and return its text.
 
@@ -251,17 +273,38 @@ def fetch_page(
     the same content, and every hop between them passed the address checks,
     so a claim citing either one counts as opened. A URL (or redirect hop)
     carrying any ``withheld`` value is refused (see ``check_not_leaking``).
+
+    With a ``proxy`` (default: ``fetch_proxy()``), every hop is still vetted
+    the same way, but the proxy connects and resolves the name again, so the
+    address can't be pinned: a host whose DNS answer changes between the two
+    lookups could reach an address the check refused. Without one, the
+    client ignores proxy settings in the environment and connects directly.
     """
     if allow_private is None:
         allow_private = allow_private_hosts()
+    if proxy is None:
+        proxy = fetch_proxy()
+    if proxy:
+        _vet_proxy(proxy)
     withheld = tuple(withheld)
     requested = url.strip()
     current = requested
-    with httpx.Client(timeout=20, follow_redirects=False) as client:
+    # trust_env only with a proxy: it then supplies the CA bundle a proxy
+    # that inspects TLS needs (SSL_CERT_FILE); the explicit proxy wins over
+    # any proxy variables.
+    with httpx.Client(
+        timeout=20,
+        follow_redirects=False,
+        proxy=proxy or None,
+        trust_env=bool(proxy),
+    ) as client:
         for _ in range(MAX_REDIRECTS + 1):
             check_not_leaking(current, withheld)
             address = resolve_and_vet(current, allow_private=allow_private)
-            target, headers, extensions = _pinned_request(current, address)
+            if proxy:
+                target, headers, extensions = current, dict(_AGENT), {}
+            else:
+                target, headers, extensions = _pinned_request(current, address)
             with client.stream(
                 "GET", target, headers=headers, extensions=extensions
             ) as response:
