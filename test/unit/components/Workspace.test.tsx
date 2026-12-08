@@ -1148,14 +1148,12 @@ describe('Workspace', () => {
     );
   });
 
-  it('centres one short welcome heading above the composer', () => {
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  it('centres one short GTM heading above the composer', () => {
     const { container } = renderWorkspace();
-    random.mockRestore();
 
     const welcome = screen.getByRole('heading', {
       level: 1,
-      name: "Let's cowork on something",
+      name: 'Who are we selling to today?',
     });
     expect(welcome).toHaveClass(
       'justify-center',
@@ -1173,7 +1171,7 @@ describe('Workspace', () => {
       icon?.querySelector('.fill-ds-neutral-subtle-default')
     ).not.toBeNull();
     expect(welcome.firstElementChild).toBe(icon);
-    expect(screen.getByText("Let's cowork on something")).toHaveClass(
+    expect(screen.getByText('Who are we selling to today?')).toHaveClass(
       'font-display'
     );
     expect(welcome.nextElementSibling).toBe(

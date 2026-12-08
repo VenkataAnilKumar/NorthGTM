@@ -32,7 +32,6 @@ import {
   USE_CASES_URL,
   UseCaseCards,
 } from '@/components/Workspace/UseCaseCards';
-import { pickWorkspaceWelcomeKey } from '@/components/Workspace/welcomeMessage';
 import { WorkforceAgentsMenu } from '@/components/Workspace/WorkforceAgentsMenu';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
 import { useDefaultTeam } from '@/hooks/useDefaultTeam';
@@ -713,9 +712,6 @@ export default function Workspace({
     window.open(USE_CASES_URL, '_blank', 'noopener,noreferrer');
   }, [openBrowserPreview, sessionPane]);
 
-  // Chosen once per visit so the line does not change while the user types.
-  const [welcomeKey] = useState(() => pickWorkspaceWelcomeKey());
-
   // Workforce lists its agents from a button beside the composer's "+".
   const workforceAgentsAction =
     effectiveSessionMode === SessionMode.WORKFORCE ? (
@@ -830,7 +826,7 @@ export default function Workspace({
                 {/* The display face goes on the text itself: a global `*` rule gives
                     every element Inter, so it is not inherited from the h1. */}
                 <span className="min-w-0 font-display text-balance">
-                  {t(welcomeKey)}
+                  {t('layout.workspace-welcome')}
                 </span>
               </h1>
               {composerInput}
