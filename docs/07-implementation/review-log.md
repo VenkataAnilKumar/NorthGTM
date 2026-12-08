@@ -39,7 +39,6 @@ Code that doesn't match the product intent yet.
 | 47  | An archived Space's GTM settings are read-only in the UI only; `PUT /gtm/spaces/{space_id}/settings` and the move endpoint accept any Space id.                                                                                         | `backend/app/controller/gtm_controller.py`                                             | Space status check in the Brain             |
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                     | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers |
 | 49  | `docs/design-system/design.md` doesn't document `HomeHubEmptyState`'s new props: `description`, `actionVariant`, the second action, the focusable heading (`headingLevel`, `headingRef`) and the `announce` switch for `role="status"`. | `docs/design-system/design.md`, `src/components/Home/components/HomeHubEmptyState.tsx` | Design contract owner to add them           |
-| 59  | The Gmail toolkit launches its MCP server without a pinned version; a later release could rename the send tools. The account-Session gate's verb rule is the fallback.                                                                  | `backend/app/agent/toolkit/google_gmail_mcp_toolkit.py`                                | Pin the version                             |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -360,3 +359,20 @@ design-token check pass.
 200% zoom and keyboard use are unchecked. The Gmail server was read, not run
 against a live account. Non-English strings were not reviewed by a native
 speaker.
+
+## 2026-12-08: Gmail MCP server pinned
+
+**Done.** Closed issue 59. The Gmail toolkit launches
+`@gongrzhe/server-gmail-autoauth-mcp@1.1.11`, the version the account-Session
+send gate's tool names were checked against. A new test fails if the launch
+arguments lose the exact version, or if the pin and the gate's comment name
+different versions.
+
+**Checked.** 1.1.11 is still the npm `latest`. Its published package
+registers `send_email` and `create_filter` among 19 tools, matching the gate.
+`bun x` resolves the pinned package and starts the server, which stops at the
+missing OAuth keys file. Backend `tests/app/permission_policy` and
+`tests/app/agent` pass; `ruff check` on the changed files and `lint-imports`
+pass.
+
+**Not checked.** The server was not run against a live Gmail account.

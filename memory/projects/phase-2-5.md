@@ -35,6 +35,7 @@ feature.
 
 ## Open
 
-- Issues 51 to 58 closed 2026-12-08. Open: review log issue 59 (pin the
-  Gmail MCP server version).
+- Issues 51 to 59 closed 2026-12-08. The Gmail MCP server is pinned to
+  1.1.11 (`GMAIL_MCP_PACKAGE`); a version bump needs the send gate's Gmail
+  names checked again.
 - Themes, 200% zoom, keyboard; live-data check with a model.

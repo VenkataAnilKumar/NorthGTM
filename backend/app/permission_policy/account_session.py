@@ -48,8 +48,8 @@ ACCOUNT_SESSION_SEND_TAG = "account_session_send"
 # the exact registered function name, in any toolkit.
 #
 # Checked 2026-12-08 against each server's or toolkit's source:
-# - Gmail: @gongrzhe/server-gmail-autoauth-mcp 1.1.11 (the npm latest; the
-#   toolkit runs it unpinned with ``bun x -y``). Of its 19 tools only
+# - Gmail: @gongrzhe/server-gmail-autoauth-mcp 1.1.11, the version
+#   GoogleGmailMCPToolkit pins (GMAIL_MCP_PACKAGE). Of its 19 tools only
 #   send_email sends, and create_filter takes a ``forward`` address.
 #   draft_email only saves a draft; create_filter_from_template's templates
 #   add or remove labels and never forward.
