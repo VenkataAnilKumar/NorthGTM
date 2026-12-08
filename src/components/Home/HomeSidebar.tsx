@@ -81,6 +81,10 @@ import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionControlsStore } from '@/store/sessionControlsStore';
+import {
+  useSessionLinksLoaded,
+  useSessionLinkStore,
+} from '@/store/sessionLinkStore';
 import { openSettings } from '@/store/settingsStore';
 import {
   getVisibleProjectMetasForSpace,
@@ -97,6 +101,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  accountByProjectId,
+  groupAccountSessions,
   HOME_SPACE_RECENT_SESSIONS,
   nextNeedsYouOrder,
   orderBySnapshot,
@@ -444,9 +450,11 @@ function HomeSpaceGroup({
 }
 
 /**
- * Home's sidebar: New session, All Spaces, Connectors, the Sessions waiting
- * for a reply, and every Space with its recent Sessions. Spaces sort by last
- * activity once per Home visit, so rows don't move while it's open.
+ * The Agents sidebar beside the Session surface: New session, All Spaces,
+ * Connectors and GTM, then account Sessions grouped under their account's
+ * domain, the Sessions waiting for a reply, pinned Sessions, and every Space
+ * with its other recent Sessions. Spaces sort by last activity once per
+ * visit, so rows don't move while it's open.
  */
 function HomeSidebar() {
   const { t } = useTranslation();
@@ -499,6 +507,13 @@ function HomeSidebar() {
   const [deleteSpaceId, setDeleteSpaceId] = useState<string | null>(null);
   const { createBlankSpace, createSpaceFromFolder } =
     useNewSpaceCreation('home_hub');
+  useSessionLinksLoaded();
+  const sessionLinks = useSessionLinkStore((state) => state.links);
+  // Sessions linked to a GTM account, by account domain.
+  const accountsByProjectId = useMemo(
+    () => accountByProjectId(sessionLinks),
+    [sessionLinks]
+  );
 
   const onWorkspaceRoute = location.pathname === '/';
   const onHomePage = isHomePagePath(location.pathname);
@@ -638,11 +653,13 @@ function HomeSidebar() {
   }));
   const isUnpinned = (meta: SpaceProjectMeta) =>
     !pinnedProjectIds.includes(meta.id);
+  // Account Sessions leave their Space for their account's group; pinned
+  // ones stay in Pinned.
+  const isOtherSession = (meta: SpaceProjectMeta) =>
+    isUnpinned(meta) && !accountsByProjectId.has(meta.id);
 
-  // One list: every listed Session, newest activity (or creation) first,
-  // each naming its Space.
-  const listSessions = useMemo(() => {
-    if (grouping !== 'list') return [];
+  // Every listed Session, newest activity (or creation) first.
+  const sessionsByActivity = useMemo(() => {
     const all = orderedSpaces.flatMap(
       (space) => sessionsBySpace[space.id] ?? []
     );
@@ -654,22 +671,49 @@ function HomeSidebar() {
       [...all].sort((a, b) => b.updatedAt - a.updatedAt).map((meta) => meta.id),
       activity.sessions
     ).map((id) => byId.get(id)!);
-  }, [activity.sessions, grouping, orderedSpaces, sessionsBySpace, spaceSort]);
-  const listItems = listSessions.filter(isUnpinned).map((meta) => ({
+  }, [activity.sessions, orderedSpaces, sessionsBySpace, spaceSort]);
+
+  // Account Sessions come first, under their account's domain; the account
+  // with the newest Session leads.
+  const accountGroups = useMemo(
+    () =>
+      groupAccountSessions(
+        sessionsByActivity.filter(
+          (meta) => !pinnedProjectIds.includes(meta.id)
+        ),
+        accountsByProjectId
+      ),
+    [accountsByProjectId, pinnedProjectIds, sessionsByActivity]
+  );
+  const accountSessions = useMemo(
+    () => accountGroups.flatMap((group) => group.sessions),
+    [accountGroups]
+  );
+
+  // One list: every other listed Session, each naming its Space.
+  const listSessions = useMemo(
+    () => (grouping === 'list' ? sessionsByActivity : []),
+    [grouping, sessionsByActivity]
+  );
+  const listItems = listSessions.filter(isOtherSession).map((meta) => ({
     ...toSessionNavItem(meta, rowSources),
     trailing: getActiveSpaceTriggerLabel(spaces[meta.spaceId]?.name, t),
   }));
   // Space groups load their own rows; these rows sit outside any group.
   const statusTargets = useMemo(() => {
     const bySpace = new Map<string, string[]>();
-    for (const meta of new Set([...listSessions, ...pinnedSessions])) {
+    for (const meta of new Set([
+      ...accountSessions,
+      ...listSessions,
+      ...pinnedSessions,
+    ])) {
       bySpace.set(meta.spaceId, [
         ...(bySpace.get(meta.spaceId) ?? []),
         meta.id,
       ]);
     }
     return [...bySpace].map(([spaceId, ids]) => ({ spaceId, ids }));
-  }, [listSessions, pinnedSessions]);
+  }, [accountSessions, listSessions, pinnedSessions]);
 
   const requestEndSession = useCallback(
     (projectId: string) => requestAction('end', projectId),
@@ -711,7 +755,10 @@ function HomeSidebar() {
   const connectorsLabel = t('layout.connectors');
   const gtmLabel = t('layout.gtm-title');
   const newSpaceLabel = t('layout.new-space');
-  const homeLabel = t('layout.home');
+  const agentsLabel = t('layout.agents');
+  // The first section sits right under the entries; the rest keep a gap.
+  const sectionClass = (first: boolean) => (first ? 'mt-0' : undefined);
+  const hasAccountGroups = accountGroups.length > 0;
 
   return (
     <>
@@ -732,11 +779,12 @@ function HomeSidebar() {
           return createSpaceFromFolder();
         }}
       />
-      <SidebarShell ariaLabel={homeLabel}>
+      <SidebarShell ariaLabel={agentsLabel}>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-clip">
           {/* The gap sits here, not on the list, so scrolling stops below it. */}
           <SidebarSection className="mb-3 gap-ds-4">
-            {/* One tab tall and level with Home on the rail. Not a control. */}
+            {/* The surface's name, one tab tall and level with Home on the
+                rail. Not a control. */}
             <div
               data-home-sidebar-brand
               className="flex h-8 w-full min-w-0 shrink-0 items-center gap-3 px-3"
@@ -750,7 +798,7 @@ function HomeSidebar() {
                 className="-mx-1 size-6 shrink-0 pt-[0.5px] select-none"
               />
               <span className="min-w-0 truncate font-display text-ds-text-body-large font-bold text-ds-ink-default-default">
-                NorthGTM
+                {agentsLabel}
               </span>
             </div>
             <SidebarRailSpacer />
@@ -820,7 +868,7 @@ function HomeSidebar() {
           <SidebarSection grow="fill">
             <SidebarScrollArea
               role="navigation"
-              ariaLabel={homeLabel}
+              ariaLabel={agentsLabel}
               className="pb-1"
             >
               {statusTargets.map(({ spaceId, ids }) => (
@@ -830,10 +878,36 @@ function HomeSidebar() {
                   projectIds={ids}
                 />
               ))}
+              {accountGroups.map((group, index) => (
+                <div key={group.domain} data-agents-account={group.domain}>
+                  <SidebarAccordionSection
+                    label={group.domain}
+                    className={sectionClass(index === 0)}
+                  >
+                    <SessionNavListRows
+                      sessions={group.sessions.map((meta) => ({
+                        ...toSessionNavItem(meta, rowSources),
+                        trailing: getActiveSpaceTriggerLabel(
+                          spaces[meta.spaceId]?.name,
+                          t
+                        ),
+                        // The group's heading already names the account.
+                        hideAccountTag: true,
+                      }))}
+                      activeSessionId={activeSessionId}
+                      onSessionClick={openSession}
+                      onEndSession={requestEndSession}
+                      onDeleteSession={requestDeleteSession}
+                      contextActions={sessionContextActions}
+                      folded={false}
+                    />
+                  </SidebarAccordionSection>
+                </div>
+              ))}
               {needsYouItems.length > 0 ? (
                 <SidebarAccordionSection
                   label={t('layout.needs-you')}
-                  className="mt-0"
+                  className={sectionClass(!hasAccountGroups)}
                 >
                   <SessionNavListRows
                     sessions={needsYouItems}
@@ -847,7 +921,9 @@ function HomeSidebar() {
               {pinnedItems.length > 0 ? (
                 <SidebarAccordionSection
                   label={t('layout.pinned')}
-                  className={needsYouItems.length > 0 ? undefined : 'mt-0'}
+                  className={sectionClass(
+                    !hasAccountGroups && needsYouItems.length === 0
+                  )}
                 >
                   <SessionNavListRows
                     sessions={pinnedItems}
@@ -861,11 +937,11 @@ function HomeSidebar() {
                 </SidebarAccordionSection>
               ) : null}
               <SidebarAccordionSection
-                className={
-                  needsYouItems.length > 0 || pinnedItems.length > 0
-                    ? undefined
-                    : 'mt-0'
-                }
+                className={sectionClass(
+                  !hasAccountGroups &&
+                    needsYouItems.length === 0 &&
+                    pinnedItems.length === 0
+                )}
                 label={
                   grouping === 'list'
                     ? t('layout.sessions-heading')
@@ -910,7 +986,7 @@ function HomeSidebar() {
                         key={space.id}
                         space={space}
                         sessions={(sessionsBySpace[space.id] ?? []).filter(
-                          isUnpinned
+                          isOtherSession
                         )}
                         folded={foldedSpaceIds.includes(space.id)}
                         selected={routeSpaceId === space.id}

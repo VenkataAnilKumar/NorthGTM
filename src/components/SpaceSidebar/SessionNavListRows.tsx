@@ -74,6 +74,8 @@ export interface SessionNavItem {
   inOwnWindow?: boolean;
   /** Why "Open in split view" is unavailable; absent when it is available. */
   splitViewUnavailableReason?: string;
+  /** Leave out the account tag: the row already sits under its account. */
+  hideAccountTag?: boolean;
 }
 
 /** "Open in" actions of a Session row. */
@@ -498,7 +500,8 @@ function SessionNavRow({
   const [contextPoint, setContextPoint] = useState<ContextMenuPoint | null>(
     null
   );
-  const accountRef = useSessionAccountRef(session.id);
+  const linkedAccountRef = useSessionAccountRef(session.id);
+  const accountRef = session.hideAccountTag ? null : linkedAccountRef;
   const LeadIcon = session.sessionLead.Icon;
   const leadClassName = cn(
     session.sessionLead.iconClassName,

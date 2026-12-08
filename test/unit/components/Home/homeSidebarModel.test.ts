@@ -13,6 +13,8 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import {
+  accountByProjectId,
+  groupAccountSessions,
   nextNeedsYouOrder,
   orderBySnapshot,
   spaceLastActivity,
@@ -67,5 +69,37 @@ describe('Needs you order', () => {
         listed
       )
     ).toEqual(['b']);
+  });
+});
+
+describe('Agents sidebar account Sessions', () => {
+  it('keeps the newest account of a Session linked more than once', () => {
+    const accounts = accountByProjectId([
+      { project_id: 'p1', ref: 'new.example' },
+      { project_id: 'p2', ref: 'acme.example' },
+      { project_id: 'p1', ref: 'old.example' },
+      { project_id: 'p3', ref: '' },
+    ]);
+    expect([...accounts]).toEqual([
+      ['p1', 'new.example'],
+      ['p2', 'acme.example'],
+    ]);
+  });
+
+  it('groups Sessions under their domain in the order they are given', () => {
+    const accounts = new Map([
+      ['s1', 'acme.example'],
+      ['s2', 'beta.example'],
+      ['s4', 'acme.example'],
+    ]);
+    const sessions = [{ id: 's2' }, { id: 's3' }, { id: 's1' }, { id: 's4' }];
+    expect(groupAccountSessions(sessions, accounts)).toEqual([
+      { domain: 'beta.example', sessions: [{ id: 's2' }] },
+      { domain: 'acme.example', sessions: [{ id: 's1' }, { id: 's4' }] },
+    ]);
+  });
+
+  it('has no groups without linked Sessions', () => {
+    expect(groupAccountSessions([{ id: 's1' }], new Map())).toEqual([]);
   });
 });

@@ -22,6 +22,10 @@ import { presentationForKind } from '@/lib/sessionNavLead';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSessionControlsStore } from '@/store/sessionControlsStore';
+import {
+  useSessionLinkStore,
+  type SessionLink,
+} from '@/store/sessionLinkStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import {
   pinnedSpaceOwnerKey,
@@ -198,7 +202,7 @@ function renderSidebar(entry = '/') {
 }
 
 function sidebar() {
-  return screen.getByRole('complementary', { name: 'Home' });
+  return screen.getByRole('complementary', { name: 'Agents' });
 }
 
 function spaceNames() {
@@ -221,6 +225,8 @@ describe('HomeSidebar', () => {
       seenOutcomes: {},
     });
     seedSpaces();
+    // Loaded already, so the sidebar asks the Brain for nothing.
+    useSessionLinkStore.setState({ links: [], status: 'ready' });
     useHomeVisitStore.setState({
       visit: 0,
       activity: { spaces: {}, sessions: {} },
@@ -273,14 +279,17 @@ describe('HomeSidebar', () => {
     ).toBeInTheDocument();
   });
 
-  it('starts with the NorthGTM row, which is not a control', () => {
+  it('starts with the Agents row, which names the surface and is not a control', () => {
     renderSidebar();
 
     const brand = document.querySelector(
       '[data-home-sidebar-brand]'
     ) as HTMLElement;
-    expect(brand).toHaveTextContent('NorthGTM');
-    expect(within(brand).getByText('NorthGTM')).toHaveClass('font-display');
+    expect(brand).toHaveTextContent('Agents');
+    expect(within(brand).getByText('Agents')).toHaveClass('font-display');
+    expect(
+      screen.getByRole('navigation', { name: 'Agents' })
+    ).toBeInTheDocument();
     expect(brand).toHaveClass('h-8');
     expect(brand.querySelector('img')).not.toBeNull();
     expect(within(brand).queryByRole('button')).toBeNull();
@@ -492,6 +501,121 @@ describe('HomeSidebar', () => {
     expect(
       within(research).queryByRole('button', { name: /^Show all/ })
     ).not.toBeInTheDocument();
+  });
+
+  const link = (projectId: string, spaceId: string, ref: string) =>
+    ({
+      space_id: spaceId,
+      project_id: projectId,
+      kind: 'account',
+      ref,
+      created_at: '2026-12-01T00:00:00Z',
+    }) satisfies SessionLink;
+
+  it('lists account Sessions first, under their account, before other Sessions', () => {
+    useSessionLinkStore.setState({
+      links: [
+        link('r-3', 'space-research', 'acme.example'),
+        link('o-1', 'space-ops', 'acme.example'),
+        link('r-4', 'space-research', 'beta.example'),
+      ],
+      status: 'ready',
+    });
+    mocks.sessionAttention = { 'r-1': 'waiting' };
+    renderSidebar();
+
+    const groups = Array.from(
+      sidebar().querySelectorAll('[data-agents-account]')
+    );
+    // The account with the newest Session leads; its Sessions keep their order.
+    expect(
+      groups.map((group) => group.getAttribute('data-agents-account'))
+    ).toEqual(['acme.example', 'beta.example']);
+    const acme = groups[0] as HTMLElement;
+    expect(
+      within(acme).getByRole('button', { name: 'acme.example' })
+    ).toHaveAttribute('aria-expanded', 'true');
+    const acmeRows = Array.from(
+      acme.querySelectorAll('.group\\/session-item')
+    ).map((row) => row.textContent);
+    expect(acmeRows).toEqual([
+      expect.stringContaining('Pricing notes'),
+      expect.stringContaining('Vendor invoices'),
+    ]);
+    // Each row names its Space; the heading already names the account.
+    expect(acmeRows[1]).toContain('Ops');
+    expect(acme.querySelector('[data-session-account-tag]')).toBeNull();
+
+    // Before Needs you and Spaces, which no longer list them.
+    const needsYou = within(sidebar()).getByRole('button', {
+      name: 'Needs you',
+    });
+    expect(
+      groups[1].compareDocumentPosition(needsYou) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const research = sidebar().querySelector(
+      '[data-home-space="space-research"]'
+    ) as HTMLElement;
+    expect(
+      within(research).queryByRole('button', { name: /^Pricing notes/ })
+    ).toBeNull();
+    expect(
+      within(research).getByRole('button', { name: 'Old notes' })
+    ).toBeInTheDocument();
+    expect(
+      sidebar().querySelector(
+        '[data-home-space="space-ops"] .group\\/session-item'
+      )
+    ).toBeNull();
+  });
+
+  it('keeps a pinned account Session in Pinned and out of One list', async () => {
+    const user = userEvent.setup();
+    useSessionLinkStore.setState({
+      links: [
+        link('r-2', 'space-research', 'acme.example'),
+        link('r-3', 'space-research', 'acme.example'),
+      ],
+      status: 'ready',
+    });
+    useSessionControlsStore.setState({ pinnedProjectIds: ['r-2'] });
+    usePageTabStore.setState({ homeSidebarGrouping: 'list' });
+    renderSidebar();
+
+    const acme = sidebar().querySelector(
+      '[data-agents-account="acme.example"]'
+    ) as HTMLElement;
+    expect(
+      within(acme).getByRole('button', { name: /^Pricing notes/ })
+    ).toBeInTheDocument();
+    expect(
+      within(acme).queryByRole('button', { name: /^Competitor scan/ })
+    ).toBeNull();
+    expect(
+      within(sidebar()).getByRole('button', { name: 'Pinned' })
+    ).toBeInTheDocument();
+    // One list holds only the other Sessions, so the account Session shows
+    // once, under its account.
+    expect(
+      within(sidebar()).getByRole('button', { name: 'Sessions' })
+    ).toBeInTheDocument();
+    const listRows = within(sidebar()).getAllByRole('button', {
+      name: /^Pricing notes/,
+    });
+    expect(listRows).toHaveLength(1);
+
+    // Opening an account Session works like any other row.
+    await user.click(listRows[0]);
+    expect(mocks.openSessionInShell).toHaveBeenCalledWith('r-3');
+  });
+
+  it('returns to GTM Home from its GTM entry', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    await user.click(within(sidebar()).getByRole('button', { name: 'GTM' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/gtm?view=home');
   });
 
   it('has no Pinned section without a pinned Session', () => {

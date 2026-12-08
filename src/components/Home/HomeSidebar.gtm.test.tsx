@@ -57,7 +57,7 @@ function renderSidebar() {
       <HomeSidebar />
     </MemoryRouter>
   );
-  return screen.getByRole('complementary', { name: 'Home' });
+  return screen.getByRole('complementary', { name: 'Agents' });
 }
 
 describe('HomeSidebar GTM tab', () => {
