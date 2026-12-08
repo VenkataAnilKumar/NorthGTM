@@ -13,6 +13,7 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 import { HomeSidebarHost } from '@/components/Home/HomeSidebarHost';
+import GtmRunNotifications from '@/features/gtm/components/GtmRunNotifications';
 import {
   isHomePagePath,
   isSettingsRoutePath,
@@ -58,6 +59,9 @@ export default function WorkspaceSettingsRouteLayout({
       enabled={showsHomeSidebar}
       workspaceOnScreen={!settingsActive}
     >
+      {/* Mounted with the main shell's pages, so GTM run notices keep
+          coming while any of them is open. */}
+      <GtmRunNotifications />
       {shouldMountWorkspace ? (
         <div
           ref={workspaceRef}

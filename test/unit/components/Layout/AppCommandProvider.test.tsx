@@ -77,6 +77,12 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+const platform = vi.hoisted(() => ({ desktop: true }));
+vi.mock('@/client/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/client/platform')>()),
+  isDesktop: () => platform.desktop,
+}));
+
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
 
 vi.mock('@/components/Dialog/ReportBugDialog', () => ({
@@ -189,7 +195,13 @@ function CommandButtons() {
 function LocationProbe() {
   const location = useLocation();
   return (
-    <span data-testid="location" data-location-key={location.key}>
+    <span
+      data-testid="location"
+      data-location-key={location.key}
+      data-from={
+        (location.state as { from?: string } | null)?.from ?? undefined
+      }
+    >
       {location.pathname}
       {location.search}
     </span>
@@ -220,6 +232,7 @@ describe('AppCommandProvider', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    platform.desktop = true;
     mocks.activeWorkspaceTab = 'project';
     mocks.projectRuntimeState.activeProjectId = 'project-1';
     mocks.projectRuntimeState.historyLoadIncompleteProjectIds = {};
@@ -395,7 +408,7 @@ describe('AppCommandProvider', () => {
     }
   );
 
-  it('ignores scoped shortcuts outside the workspace and matches topbar Home', () => {
+  it('ignores scoped shortcuts outside the workspace and opens Sessions in place', () => {
     let nativeCommand: ((command: AppCommandId) => void) | undefined;
     renderProvider({
       onAppCommand: (callback) => {
@@ -407,20 +420,20 @@ describe('AppCommandProvider', () => {
     act(() => {
       nativeCommand?.(APP_COMMAND.togglePreviewPanel);
       nativeCommand?.(APP_COMMAND.toggleWorkspaceSidebar);
-      nativeCommand?.(APP_COMMAND.navigateHome);
+      nativeCommand?.(APP_COMMAND.navigateSessions);
     });
 
     expect(mocks.toggleSessionPreview).not.toHaveBeenCalled();
     expect(mocks.toggleWorkspaceSidebar).not.toHaveBeenCalled();
     expect(mocks.closeSettings).toHaveBeenCalledOnce();
-    // Home keeps the open Session; only the place changes.
+    // Sessions keep the open Session; only the place changes.
     expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
     expect(mocks.setActiveProject).not.toHaveBeenCalled();
     expect(mocks.setActiveWorkspaceTab).not.toHaveBeenCalled();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
-  it('adds no history entry when Home is opened from the workspace route', () => {
+  it('adds no history entry when Sessions are opened from the workspace route', () => {
     let nativeCommand: ((command: AppCommandId) => void) | undefined;
     renderProvider(
       {
@@ -434,15 +447,37 @@ describe('AppCommandProvider', () => {
     const before = screen.getByTestId('location').dataset.locationKey;
 
     act(() => {
-      nativeCommand?.(APP_COMMAND.navigateHome);
+      nativeCommand?.(APP_COMMAND.navigateSessions);
     });
 
     expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
     expect(screen.getByTestId('location').dataset.locationKey).toBe(before);
   });
 
-  it('opens New session in Home when the Space view was on a Space tab', () => {
+  it('opens New session in Sessions when the Space view was on a Space tab', () => {
     mocks.activeWorkspaceTab = 'files';
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider(
+      {
+        onAppCommand: (callback) => {
+          nativeCommand = callback;
+          return vi.fn();
+        },
+      },
+      '/'
+    );
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateSessions);
+    });
+
+    expect(mocks.setActiveProject).toHaveBeenCalledWith(null);
+    expect(mocks.setActiveWorkspaceTab).toHaveBeenCalledWith('new-project');
+    expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('opens GTM Home from Home in the desktop app, remembering the origin', () => {
     let nativeCommand: ((command: AppCommandId) => void) | undefined;
     renderProvider(
       {
@@ -458,9 +493,103 @@ describe('AppCommandProvider', () => {
       nativeCommand?.(APP_COMMAND.navigateHome);
     });
 
-    expect(mocks.setActiveProject).toHaveBeenCalledWith(null);
-    expect(mocks.setActiveWorkspaceTab).toHaveBeenCalledWith('new-project');
+    const location = screen.getByTestId('location');
+    expect(location).toHaveTextContent('/gtm?view=home');
+    expect(location.dataset.from).toBe('/');
+    expect(mocks.closeSettings).toHaveBeenCalledOnce();
+    // The Session surface is left as it was.
+    expect(mocks.setShellPlace).not.toHaveBeenCalled();
+    expect(mocks.setActiveProject).not.toHaveBeenCalled();
+  });
+
+  it('keeps the shell origin when Home is opened from another shell page', () => {
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider({
+      onAppCommand: (callback) => {
+        nativeCommand = callback;
+        return vi.fn();
+      },
+    });
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateHome);
+    });
+
+    const location = screen.getByTestId('location');
+    expect(location).toHaveTextContent('/gtm?view=home');
+    expect(location.dataset.from).toBeUndefined();
+  });
+
+  it('switches GTM to Home, and adds no history entry on GTM Home', () => {
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider(
+      {
+        onAppCommand: (callback) => {
+          nativeCommand = callback;
+          return vi.fn();
+        },
+      },
+      '/gtm?view=review'
+    );
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateHome);
+    });
+    expect(screen.getByTestId('location')).toHaveTextContent('/gtm?view=home');
+    const before = screen.getByTestId('location').dataset.locationKey;
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateHome);
+    });
+    expect(screen.getByTestId('location').dataset.locationKey).toBe(before);
+  });
+
+  it('keeps Home on the Session surface in the web build, which has no GTM', () => {
+    platform.desktop = false;
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider({
+      onAppCommand: (callback) => {
+        nativeCommand = callback;
+        return vi.fn();
+      },
+    });
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateHome);
+    });
+
     expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('opens the Session surface from GTM without returning to GTM', () => {
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider(
+      {
+        onAppCommand: (callback) => {
+          nativeCommand = callback;
+          return vi.fn();
+        },
+      },
+      '/gtm?view=home'
+    );
+
+    act(() => {
+      nativeCommand?.(APP_COMMAND.navigateSessions);
+    });
+
+    expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
+    expect(mocks.requestWorkspaceChatFocus).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('opens New session from GTM in the Session surface', async () => {
+    renderProvider({}, '/gtm?view=accounts');
+
+    await userEvent.click(screen.getByRole('button', { name: 'New' }));
+
+    expect(mocks.setShellPlace).toHaveBeenCalledWith('home');
+    expect(mocks.setActiveWorkspaceTab).toHaveBeenCalledWith('new-project');
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 

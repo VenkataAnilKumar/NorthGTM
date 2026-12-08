@@ -23,10 +23,10 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Tag } from '@/components/ui/tag';
 import {
+  Bot,
   Building2,
   ClipboardCheck,
   House,
-  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { useId } from 'react';
@@ -47,11 +47,14 @@ interface GtmSidebarProps {
   onViewChange: (view: GtmView) => void;
   /** Drafts waiting for a decision; null until the queue has loaded. */
   pendingReviewCount: number | null;
-  /** Back to the Session surface. */
+  /** The Session surface, labelled Agents. */
   onOpenSessions: () => void;
 }
 
-/** GTM sidebar: the current Space, Home, Accounts and Review, then Sessions. */
+/**
+ * GTM sidebar: the current Space, Home, Accounts and Review, then Agents,
+ * which opens the Session surface.
+ */
 export default function GtmSidebar({
   view,
   onViewChange,
@@ -66,7 +69,7 @@ export default function GtmSidebar({
     { id: 'accounts', label: t('layout.gtm-accounts'), icon: Building2 },
     { id: 'review', label: t('layout.gtm-review'), icon: ClipboardCheck },
   ];
-  const sessionsLabel = t('layout.sessions');
+  const agentsLabel = t('layout.agents');
 
   return (
     <SidebarShell ariaLabel={t('layout.gtm-title')}>
@@ -121,9 +124,9 @@ export default function GtmSidebar({
             <NavTab
               active={false}
               onClick={onOpenSessions}
-              leading={<DsIcon icon={MessagesSquare} aria-hidden />}
-              label={sessionsLabel}
-              ariaLabel={sessionsLabel}
+              leading={<DsIcon icon={Bot} aria-hidden />}
+              label={agentsLabel}
+              ariaLabel={agentsLabel}
             />
           </SidebarNavGroup>
         </SidebarScrollArea>

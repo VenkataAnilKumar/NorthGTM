@@ -93,8 +93,9 @@ function GtmPage() {
           view={view}
           onViewChange={openView}
           pendingReviewCount={pendingReviewCount}
-          // The Session surface, keeping an open Session or New session.
-          onOpenSessions={() => executeAppCommand(APP_COMMAND.navigateHome)}
+          // The Session surface (Agents), keeping an open Session or New
+          // session. Not Home: the app rail's Home leads back here.
+          onOpenSessions={() => executeAppCommand(APP_COMMAND.navigateSessions)}
         />
       }
       sidebarHidden={sidebarHidden}

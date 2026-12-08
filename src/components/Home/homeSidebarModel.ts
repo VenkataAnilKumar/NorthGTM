@@ -69,3 +69,52 @@ export function nextNeedsYouOrder(
   );
   return [...kept, ...added];
 }
+
+/** A link from a Session (backend: Project) to the account it is about. */
+export interface AccountLinkRef {
+  project_id: string;
+  /** The account's company domain. */
+  ref: string;
+}
+
+/**
+ * The account each linked Session is about. Links come newest first, so a
+ * Session linked more than once keeps its newest account.
+ */
+export function accountByProjectId(
+  links: readonly AccountLinkRef[]
+): Map<string, string> {
+  const byProject = new Map<string, string>();
+  for (const link of links) {
+    if (!link.ref || byProject.has(link.project_id)) continue;
+    byProject.set(link.project_id, link.ref);
+  }
+  return byProject;
+}
+
+export interface AccountSessionGroup<T> {
+  /** The account's company domain. */
+  domain: string;
+  sessions: T[];
+}
+
+/**
+ * Account Sessions grouped under their account's domain. Sessions keep the
+ * order they are given in, and each account sits where its first Session
+ * does, so the account with the newest activity comes first.
+ */
+export function groupAccountSessions<T extends { id: string }>(
+  sessions: readonly T[],
+  accounts: ReadonlyMap<string, string>
+): AccountSessionGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const session of sessions) {
+    const domain = accounts.get(session.id);
+    if (!domain) continue;
+    groups.set(domain, [...(groups.get(domain) ?? []), session]);
+  }
+  return [...groups].map(([domain, grouped]) => ({
+    domain,
+    sessions: grouped,
+  }));
+}

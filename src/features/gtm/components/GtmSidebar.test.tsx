@@ -36,13 +36,13 @@ function sidebar(overrides: Partial<SidebarProps> = {}) {
 }
 
 describe('GtmSidebar', () => {
-  it('lists Home first, then Accounts, Review and Sessions', () => {
+  it('lists Home first, then Accounts, Review and Agents', () => {
     const { nav } = sidebar();
     expect(
       within(nav)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label'))
-    ).toEqual(['Home', 'Accounts', 'Review', 'Sessions']);
+    ).toEqual(['Home', 'Accounts', 'Review', 'Agents']);
   });
 
   it('marks the current view', () => {
@@ -77,7 +77,7 @@ describe('GtmSidebar', () => {
     expect(review).not.toHaveAttribute('aria-describedby');
   });
 
-  it('switches views and opens Sessions by keyboard', async () => {
+  it('switches views and opens Agents (the Session surface) by keyboard', async () => {
     const user = userEvent.setup();
     const { props } = sidebar();
     await user.tab();
@@ -88,7 +88,7 @@ describe('GtmSidebar', () => {
     await user.keyboard('{Enter}');
     expect(props.onViewChange).toHaveBeenCalledWith('review');
     await user.tab();
-    expect(document.activeElement).toHaveAccessibleName('Sessions');
+    expect(document.activeElement).toHaveAccessibleName('Agents');
     await user.keyboard('{Enter}');
     expect(props.onOpenSessions).toHaveBeenCalledTimes(1);
   });

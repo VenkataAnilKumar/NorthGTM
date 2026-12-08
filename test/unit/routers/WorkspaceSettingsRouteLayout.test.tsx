@@ -18,7 +18,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const notifier = vi.hoisted(() => ({ mounts: 0 }));
+// Run notices have their own tests; here, only where they are mounted.
+vi.mock('@/features/gtm/components/GtmRunNotifications', async () => {
+  const { useEffect } = await import('react');
+  return {
+    default: function GtmRunNotificationsProbe() {
+      useEffect(() => {
+        notifier.mounts += 1;
+      }, []);
+      return <span data-testid="gtm-run-notifications" />;
+    },
+  };
+});
 
 function WorkspaceProbe() {
   const navigate = useNavigate();
@@ -88,6 +102,32 @@ describe('WorkspaceSettingsRouteLayout', () => {
 
     expect(screen.queryByText('Settings page')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Draft')).toHaveValue('Keep this prompt');
+  });
+
+  it('keeps GTM run notices mounted while the shell pages change', async () => {
+    notifier.mounts = 0;
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route
+            element={
+              <WorkspaceSettingsRouteLayout workspace={<WorkspaceProbe />} />
+            }
+          >
+            <Route index element={null} />
+            <Route path="/home" element={<SettingsProbe />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('gtm-run-notifications')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open settings' }));
+    expect(screen.getByTestId('gtm-run-notifications')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to workspace' }));
+    // One poller for the whole visit, not one per page.
+    expect(notifier.mounts).toBe(1);
   });
 
   it('does not initialize Workspace for a direct Settings load', () => {
