@@ -491,6 +491,10 @@ class GtmService:
         """Runs, drafts and accounts in the Space, counted locally."""
         return self.store.space_usage(space_id)
 
+    def no_space_usage(self) -> SpaceUsage:
+        """Runs, drafts and accounts in No Space, counted locally."""
+        return self.store.no_space_usage()
+
     def approve(self, item_id: str, reviewer: str) -> ReviewItem:
         return self.store.decide(
             item_id, partial(approve, reviewer=reviewer, at=datetime.now(UTC))

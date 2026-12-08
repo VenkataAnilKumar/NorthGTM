@@ -1974,6 +1974,7 @@
   "gtm-usage-no-spaces": "Noch keine Spaces. Die Nutzung erscheint hier, sobald ein Space existiert.",
   "gtm-usage-accounts": "Accounts",
   "gtm-usage-accounts-description": "In diesem Space recherchierte Unternehmen.",
+  "gtm-usage-no-space-accounts-description": "Recherchierte Unternehmen in Läufen ohne Space.",
   "gtm-usage-runs": "Läufe",
   "gtm-usage-runs-total": "Gesamt: {{count}}",
   "gtm-usage-run-completed": "Abgeschlossen",

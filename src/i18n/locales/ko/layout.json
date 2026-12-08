@@ -1949,6 +1949,7 @@
   "gtm-usage-no-spaces": "아직 Space가 없습니다. Space가 생기면 여기에 사용량이 표시됩니다.",
   "gtm-usage-accounts": "계정",
   "gtm-usage-accounts-description": "이 Space에서 조사한 회사입니다.",
+  "gtm-usage-no-space-accounts-description": "Space에 속하지 않은 실행에서 조사한 회사입니다.",
   "gtm-usage-runs": "실행",
   "gtm-usage-runs-total": "합계: {{count}}",
   "gtm-usage-run-completed": "완료",

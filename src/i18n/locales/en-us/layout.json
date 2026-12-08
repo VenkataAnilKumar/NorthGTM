@@ -1974,6 +1974,7 @@
   "gtm-usage-no-spaces": "No Spaces yet. Usage shows here once a Space exists.",
   "gtm-usage-accounts": "Accounts",
   "gtm-usage-accounts-description": "Companies researched in this Space.",
+  "gtm-usage-no-space-accounts-description": "Companies researched in runs that aren't in a Space.",
   "gtm-usage-runs": "Runs",
   "gtm-usage-runs-total": "Total: {{count}}",
   "gtm-usage-run-completed": "Completed",

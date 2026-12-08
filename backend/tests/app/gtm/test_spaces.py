@@ -627,6 +627,80 @@ def test_usage_follows_runs_moved_into_a_space(client):
     assert usage["accounts"] == 1
 
 
+def test_no_space_usage_with_nothing_is_zeros(client):
+    response = client.get("/gtm/usage/no-space")
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "space_id": None,
+        "accounts": 0,
+        "runs": {
+            "running": 0,
+            "completed": 0,
+            "failed": 0,
+            "cancelled": 0,
+            "total": 0,
+        },
+        "drafts": {"pending": 0, "approved": 0, "rejected": 0, "total": 0},
+    }
+
+
+def test_no_space_usage_counts_only_runs_without_a_space(client):
+    def run_for(space_id, domain):
+        inputs = {"company_domain": domain, "persona": "RevOps"}
+        return run_in(client, space_id, inputs=inputs)
+
+    run_for(None, "nospace.example")
+    run_for(None, "https://www.NoSpace.example/team")
+    run_for(None, "other.example")
+    run_for("space_a", "inspace.example")
+    store = client.service.store
+    store.create_run("r-fail", "account-outreach", {"inputs": {}})
+    store.fail_run("r-fail", "boom")
+    store.create_run(
+        "r-space", "account-outreach", {"inputs": {}}, space_id="space_a"
+    )
+
+    views = client.get("/gtm/review-items", params={"no_space": True}).json()
+    assert len(views) == 3
+    rejected = client.post(
+        f"/gtm/review-items/{views[0]['item']['id']}/reject",
+        json={"reviewer": "Ana", "reason": "Off target"},
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    usage = client.get("/gtm/usage/no-space").json()
+    assert usage["space_id"] is None
+    # nospace.example twice is one account; with other.example that is two.
+    assert usage["accounts"] == 2
+    assert usage["runs"] == {
+        "running": 0,
+        "completed": 3,
+        "failed": 1,
+        "cancelled": 0,
+        "total": 4,
+    }
+    assert usage["drafts"] == {
+        "pending": 2,
+        "approved": 0,
+        "rejected": 1,
+        "total": 3,
+    }
+    # The Space's counts are unchanged by No Space runs.
+    space = client.get("/gtm/spaces/space_a/usage").json()
+    assert space["runs"]["total"] == 2
+    assert space["drafts"]["total"] == 1
+
+
+def test_no_space_usage_drops_runs_moved_into_a_space(client):
+    run = run_in(client, None)
+    assert client.get("/gtm/usage/no-space").json()["runs"]["total"] == 1
+    client.post("/gtm/spaces/space_a/runs/move", json={"run_ids": [run.id]})
+    usage = client.get("/gtm/usage/no-space").json()
+    assert usage["runs"]["total"] == 0
+    assert usage["drafts"]["total"] == 0
+    assert usage["accounts"] == 0
+
+
 @pytest.mark.parametrize("space_id", ["has space", "-leading", "a" * 201])
 def test_usage_refuses_invalid_space_ids(client, space_id):
     response = client.get(f"/gtm/spaces/{space_id}/usage")
@@ -645,7 +719,9 @@ def test_usage_requires_local_control_auth(tmp_path, monkeypatch):
     app.include_router(gtm_controller.router)  # no auth override
     with TestClient(app) as unauthenticated:
         response = unauthenticated.get("/gtm/spaces/space_a/usage")
+        no_space = unauthenticated.get("/gtm/usage/no-space")
     assert response.status_code in {401, 403, 503}, response.text
+    assert no_space.status_code in {401, 403, 503}, no_space.text
 
 
 @pytest.mark.parametrize(

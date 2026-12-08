@@ -1949,6 +1949,7 @@
   "gtm-usage-no-spaces": "まだ Space がありません。Space を作成すると、ここに使用状況が表示されます。",
   "gtm-usage-accounts": "アカウント",
   "gtm-usage-accounts-description": "この Space で調査した企業。",
+  "gtm-usage-no-space-accounts-description": "Space に属さない実行で調査した企業。",
   "gtm-usage-runs": "実行",
   "gtm-usage-runs-total": "合計: {{count}}",
   "gtm-usage-run-completed": "完了",

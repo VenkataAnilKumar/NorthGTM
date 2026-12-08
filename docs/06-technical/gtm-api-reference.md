@@ -4,8 +4,8 @@ Status: Reference · Updated: 2026-12-08
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
-GTM settings, counts each Space's usage, and links Sessions to the accounts
-they are about. It has no
+GTM settings, counts the usage of each Space and of No Space, and links
+Sessions to the accounts they are about. It has no
 send endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
@@ -26,6 +26,7 @@ serves its OpenAPI document at `/docs`.
 | `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
 | `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
 | `GET`  | [`/gtm/spaces/{space_id}/usage`](#get-space-usage)              |
+| `GET`  | [`/gtm/usage/no-space`](#get-no-space-usage)                    |
 | `POST` | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
 | `POST` | [`/gtm/session-links`](#link-a-session-to-an-account)           |
 | `GET`  | [`/gtm/session-links`](#list-session-links)                     |
@@ -578,8 +579,9 @@ Counts the Space's runs by state, its review items (one draft each) by
 status, and its accounts: distinct company domains, lower-cased and without
 `www.`. Read in one transaction, so the counts agree. Read-only; a Space with
 no runs returns zeros. Model calls and tokens aren't recorded for GTM runs, so
-they aren't counted. Runs in No Space aren't counted. The Space id rules are
-as in [get Space GTM settings](#get-space-gtm-settings).
+they aren't counted. Runs in No Space are counted by
+[get No Space usage](#get-no-space-usage). The Space id rules are as in
+[get Space GTM settings](#get-space-gtm-settings).
 
 **Response 200:**
 
@@ -595,6 +597,32 @@ as in [get Space GTM settings](#get-space-gtm-settings).
     "total": 5
   },
   "drafts": { "pending": 2, "approved": 1, "rejected": 1, "total": 4 }
+}
+```
+
+## Get No Space usage
+
+`GET /gtm/usage/no-space`
+
+Counts the runs that have no Space, their review items and their accounts,
+the same way as [get Space usage](#get-space-usage). `space_id` is `null`.
+Read-only; with no such runs it returns zeros. A run moved into a Space is
+counted there instead.
+
+**Response 200:**
+
+```json
+{
+  "space_id": null,
+  "accounts": 1,
+  "runs": {
+    "running": 0,
+    "completed": 2,
+    "failed": 0,
+    "cancelled": 0,
+    "total": 2
+  },
+  "drafts": { "pending": 1, "approved": 1, "rejected": 0, "total": 2 }
 }
 ```
 

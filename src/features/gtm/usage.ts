@@ -34,12 +34,13 @@ export interface DraftCounts {
 }
 
 /**
- * `GET /gtm/spaces/{space_id}/usage`: counted on this device from the GTM
+ * `GET /gtm/spaces/{space_id}/usage`, or `GET /gtm/usage/no-space` for the
+ * runs in No Space (`space_id` null): counted on this device from the GTM
  * store. The Brain records no model calls or tokens for GTM runs, so there
  * are none here.
  */
 export interface SpaceUsage {
-  space_id: string;
+  space_id: string | null;
   accounts: number;
   runs: RunCounts;
   drafts: DraftCounts;
@@ -58,11 +59,10 @@ function isUsage(data: unknown): data is SpaceUsage {
   );
 }
 
-/** One Space's usage. Validation replies and odd shapes become errors. */
-export async function getSpaceUsage(spaceId: string): Promise<SpaceUsage> {
+async function readUsage(path: string): Promise<SpaceUsage> {
   let data: unknown;
   try {
-    data = await fetchGet(`/gtm/spaces/${encodeURIComponent(spaceId)}/usage`);
+    data = await fetchGet(path);
   } catch (error) {
     throw new GtmApiError('request', gtmErrorMessage(error));
   }
@@ -78,18 +78,33 @@ export async function getSpaceUsage(spaceId: string): Promise<SpaceUsage> {
   return data;
 }
 
+/** One Space's usage. Validation replies and odd shapes become errors. */
+export function getSpaceUsage(spaceId: string): Promise<SpaceUsage> {
+  return readUsage(`/gtm/spaces/${encodeURIComponent(spaceId)}/usage`);
+}
+
+/** Usage of the runs that have no Space (No Space). */
+export function getNoSpaceUsage(): Promise<SpaceUsage> {
+  return readUsage('/gtm/usage/no-space');
+}
+
 export interface SpaceUsageState {
   /** Usage by Space id; a Space whose request failed is missing. */
   bySpace: Record<string, SpaceUsage>;
   /** Spaces whose usage could not be read, with the reason. */
   errors: Record<string, string>;
+  /** No Space usage; null until read, or when it could not be read. */
+  noSpace: SpaceUsage | null;
+  /** Why No Space usage could not be read. */
+  noSpaceError: string | null;
   loading: boolean;
   reload: () => Promise<void>;
 }
 
 /**
- * Usage for each listed Space, read together. A reply for a list that is no
- * longer shown is ignored. Nothing is fetched while `enabled` is false.
+ * Usage for each listed Space and for No Space, read together. A reply for a
+ * list that is no longer shown is ignored. Nothing is fetched while
+ * `enabled` is false.
  */
 export function useSpaceUsages(
   spaceIds: string[],
@@ -99,19 +114,33 @@ export function useSpaceUsages(
   const [state, setState] = useState<Omit<SpaceUsageState, 'reload'>>({
     bySpace: {},
     errors: {},
-    loading: enabled && spaceIds.length > 0,
+    noSpace: null,
+    noSpaceError: null,
+    loading: enabled,
   });
   const latest = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++latest.current;
     const ids = key.split('|').filter(Boolean);
-    if (!enabled || ids.length === 0) {
-      setState({ bySpace: {}, errors: {}, loading: false });
+    if (!enabled) {
+      setState({
+        bySpace: {},
+        errors: {},
+        noSpace: null,
+        noSpaceError: null,
+        loading: false,
+      });
       return;
     }
     setState((prev) => ({ ...prev, loading: true }));
-    const results = await Promise.allSettled(ids.map(getSpaceUsage));
+    const [results, noSpace] = await Promise.all([
+      Promise.allSettled(ids.map(getSpaceUsage)),
+      getNoSpaceUsage().then(
+        (usage) => ({ usage, error: null }),
+        (error: unknown) => ({ usage: null, error: gtmErrorMessage(error) })
+      ),
+    ]);
     if (request !== latest.current) return;
     const bySpace: Record<string, SpaceUsage> = {};
     const errors: Record<string, string> = {};
@@ -119,7 +148,13 @@ export function useSpaceUsages(
       if (result.status === 'fulfilled') bySpace[ids[index]] = result.value;
       else errors[ids[index]] = gtmErrorMessage(result.reason);
     });
-    setState({ bySpace, errors, loading: false });
+    setState({
+      bySpace,
+      errors,
+      noSpace: noSpace.usage,
+      noSpaceError: noSpace.error,
+      loading: false,
+    });
   }, [enabled, key]);
 
   useEffect(() => {

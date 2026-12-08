@@ -1999,6 +1999,7 @@
   "gtm-usage-no-spaces": "Aún no hay Spaces. El uso aparece aquí cuando existe un Space.",
   "gtm-usage-accounts": "Cuentas",
   "gtm-usage-accounts-description": "Empresas investigadas en este Space.",
+  "gtm-usage-no-space-accounts-description": "Empresas investigadas en ejecuciones sin Space.",
   "gtm-usage-runs": "Ejecuciones",
   "gtm-usage-runs-total": "Total: {{count}}",
   "gtm-usage-run-completed": "Completadas",

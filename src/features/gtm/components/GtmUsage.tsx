@@ -54,13 +54,19 @@ function Figures({ figures }: { figures: Figure[] }) {
   );
 }
 
-function SpaceUsageRows({ usage }: { usage: SpaceUsage }) {
+function SpaceUsageRows({
+  usage,
+  accountsDescription,
+}: {
+  usage: SpaceUsage;
+  accountsDescription: string;
+}) {
   const { t } = useTranslation();
   return (
     <SettingsRowGroup>
       <SettingsRow
         title={t('layout.gtm-usage-accounts')}
-        description={t('layout.gtm-usage-accounts-description')}
+        description={accountsDescription}
         action={
           <DsText role="body-large" weight="semibold" className="tabular-nums">
             {usage.accounts}
@@ -128,15 +134,77 @@ function SpaceUsageRows({ usage }: { usage: SpaceUsage }) {
   );
 }
 
+interface UsageSectionProps {
+  headingId: string;
+  name: string;
+  data: SpaceUsage | undefined;
+  error: string | undefined;
+  loading: boolean;
+  accountsDescription: string;
+  onRetry: () => void;
+}
+
+function UsageSection({
+  headingId,
+  name,
+  data,
+  error,
+  loading,
+  accountsDescription,
+  onRetry,
+}: UsageSectionProps) {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby={headingId}
+      aria-busy={loading && !data}
+      className="flex flex-col gap-ds-stack-related"
+    >
+      <DsText
+        as="h2"
+        id={headingId}
+        role="title"
+        weight="semibold"
+        className="m-0 truncate"
+        title={name}
+      >
+        {name}
+      </DsText>
+      {data ? (
+        <SpaceUsageRows
+          usage={data}
+          accountsDescription={accountsDescription}
+        />
+      ) : error ? (
+        <Alert tone="error">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-ds-12">
+            <span>{t('layout.gtm-usage-load-error', { message: error })}</span>
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              {t('layout.gtm-retry')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <div role="status" aria-label={t('layout.gtm-usage-loading')}>
+          <Skeleton className="h-ds-control-xl w-full" />
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
  * Settings > Usage: what each Space has used, counted on this device from
- * the Brain's GTM store. The local version of the hosted credits card.
+ * the Brain's GTM store, then No Space when it has any runs. The local
+ * version of the hosted credits card.
  */
 export default function GtmUsage() {
   const { t } = useTranslation();
   const ids = useId();
   const spaces = useGtmSpaces();
   const usage = useSpaceUsages(spaces.map((space) => space.id));
+  const retry = () => void usage.reload();
+  const noSpace = usage.noSpace;
 
   return (
     <SettingsSectionPage className="gap-ds-24 py-ds-24">
@@ -148,55 +216,32 @@ export default function GtmUsage() {
           {t('layout.gtm-usage-no-spaces')}
         </DsText>
       ) : (
-        spaces.map((space, index) => {
-          const headingId = `${ids}-space-${index}`;
-          const name = space.name.trim() || t('layout.spaces-untitled');
-          const data = usage.bySpace[space.id];
-          const error = usage.errors[space.id];
-          return (
-            <section
-              key={space.id}
-              aria-labelledby={headingId}
-              aria-busy={usage.loading && !data}
-              className="flex flex-col gap-ds-stack-related"
-            >
-              <DsText
-                as="h2"
-                id={headingId}
-                role="title"
-                weight="semibold"
-                className="m-0 truncate"
-                title={name}
-              >
-                {name}
-              </DsText>
-              {data ? (
-                <SpaceUsageRows usage={data} />
-              ) : error ? (
-                <Alert tone="error">
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-ds-12">
-                    <span>
-                      {t('layout.gtm-usage-load-error', { message: error })}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void usage.reload()}
-                    >
-                      {t('layout.gtm-retry')}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <div role="status" aria-label={t('layout.gtm-usage-loading')}>
-                  <Skeleton className="h-ds-control-xl w-full" />
-                </div>
-              )}
-            </section>
-          );
-        })
+        spaces.map((space, index) => (
+          <UsageSection
+            key={space.id}
+            headingId={`${ids}-space-${index}`}
+            name={space.name.trim() || t('layout.spaces-untitled')}
+            data={usage.bySpace[space.id]}
+            error={usage.errors[space.id]}
+            loading={usage.loading}
+            accountsDescription={t('layout.gtm-usage-accounts-description')}
+            onRetry={retry}
+          />
+        ))
       )}
+      {(noSpace && noSpace.runs.total > 0) || usage.noSpaceError ? (
+        <UsageSection
+          headingId={`${ids}-no-space`}
+          name={t('layout.gtm-no-space-title')}
+          data={noSpace ?? undefined}
+          error={usage.noSpaceError ?? undefined}
+          loading={usage.loading}
+          accountsDescription={t(
+            'layout.gtm-usage-no-space-accounts-description'
+          )}
+          onRetry={retry}
+        />
+      ) : null}
     </SettingsSectionPage>
   );
 }

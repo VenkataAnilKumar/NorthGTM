@@ -19,7 +19,12 @@ const http = vi.hoisted(() => ({ fetchGet: vi.fn() }));
 vi.mock('@/api/http', () => http);
 
 import { GtmApiError } from './api';
-import { getSpaceUsage, useSpaceUsages, type SpaceUsage } from './usage';
+import {
+  getNoSpaceUsage,
+  getSpaceUsage,
+  useSpaceUsages,
+  type SpaceUsage,
+} from './usage';
 
 function usage(overrides: Partial<SpaceUsage> = {}): SpaceUsage {
   return {
@@ -63,6 +68,17 @@ describe('getSpaceUsage', () => {
   });
 });
 
+describe('getNoSpaceUsage', () => {
+  it('reads the runs that have no Space', async () => {
+    http.fetchGet.mockResolvedValue(usage({ space_id: null, accounts: 4 }));
+    await expect(getNoSpaceUsage()).resolves.toMatchObject({
+      space_id: null,
+      accounts: 4,
+    });
+    expect(http.fetchGet).toHaveBeenCalledWith('/gtm/usage/no-space');
+  });
+});
+
 describe('useSpaceUsages', () => {
   it('reads every Space and keeps failures apart', async () => {
     http.fetchGet.mockImplementation(async (path: string) => {
@@ -74,12 +90,34 @@ describe('useSpaceUsages', () => {
     expect(result.current.bySpace.space_a.accounts).toBe(2);
     expect(result.current.bySpace.space_b).toBeUndefined();
     expect(result.current.errors.space_b).toBe('Brain offline');
+    expect(result.current.noSpace?.accounts).toBe(2);
+    expect(result.current.noSpaceError).toBeNull();
   });
 
-  it('fetches nothing without Spaces or when disabled', async () => {
+  it('reads No Space even without Spaces', async () => {
+    http.fetchGet.mockResolvedValue(usage({ space_id: null }));
+    const { result } = renderHook(() => useSpaceUsages([]));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(http.fetchGet).toHaveBeenCalledTimes(1);
+    expect(http.fetchGet).toHaveBeenCalledWith('/gtm/usage/no-space');
+    expect(result.current.noSpace?.space_id).toBeNull();
+  });
+
+  it('keeps a No Space failure apart from the Spaces', async () => {
+    http.fetchGet.mockImplementation(async (path: string) => {
+      if (path === '/gtm/usage/no-space') throw new Error('Brain offline');
+      return usage();
+    });
+    const { result } = renderHook(() => useSpaceUsages(['space_a']));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.bySpace.space_a.accounts).toBe(2);
+    expect(result.current.noSpace).toBeNull();
+    expect(result.current.noSpaceError).toBe('Brain offline');
+  });
+
+  it('fetches nothing when disabled', async () => {
     const { result } = renderHook(() => useSpaceUsages(['space_a'], false));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    renderHook(() => useSpaceUsages([]));
     expect(http.fetchGet).not.toHaveBeenCalled();
   });
 });
