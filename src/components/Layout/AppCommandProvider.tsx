@@ -12,6 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { isDesktop } from '@/client/platform';
 import KeyboardShortcutsDialog from '@/components/Dialog/KeyboardShortcutsDialog';
 import ReportBugDialog from '@/components/Dialog/ReportBugDialog';
 import { useDesktopShortcutPlatform } from '@/hooks/useDesktopShortcutPlatform';
@@ -20,7 +21,12 @@ import { useHost, type AppShellElectronAPI } from '@/host';
 import { getSessionWindowRole } from '@/lib/sessionWindows';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
-import { isHomePagePath } from '@/service/orchestration/shellRoutes';
+import {
+  isGtmPagePath,
+  isHomePagePath,
+  isSettingsRoutePath,
+  shellBackState,
+} from '@/service/orchestration/shellRoutes';
 import {
   APP_COMMAND,
   PINNED_SPACE_COMMANDS,
@@ -50,6 +56,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 export type ExecuteAppCommand = (command: AppCommandId) => void;
+
+/** GTM Home, where the app rail's Home leads in the desktop app. */
+export const GTM_HOME_ROUTE = '/gtm?view=home';
+
+/** GTM views other than Home; any other `view` value shows Home. */
+const GTM_NON_HOME_VIEWS = ['accounts', 'review'];
+
+/** Whether a `/gtm` search already shows GTM Home. */
+export function isGtmHomeSearch(search: string): boolean {
+  const view = new URLSearchParams(search).get('view');
+  return view === null || !GTM_NON_HOME_VIEWS.includes(view);
+}
 
 export const AppCommandContext = createContext<ExecuteAppCommand | null>(null);
 
@@ -174,6 +192,29 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
     return false;
   }, [activeSpaceId, t]);
 
+  // The Session surface: the Agents sidebar beside an open Session or New
+  // session; any Space view tab gives way to New session.
+  const openSessionSurface = useCallback(() => {
+    void runAfterWorkspaceConfigurationSave(() => {
+      closeSettings();
+      if (!isHomePlaceTab(usePageTabStore.getState().activeWorkspaceTab)) {
+        setActiveProject(null);
+        setActiveWorkspaceTab(WorkspaceTab.NewProject);
+      }
+      setShellPlace('home');
+      requestWorkspaceChatFocus();
+      if (location.pathname !== '/') navigate('/');
+    });
+  }, [
+    closeSettings,
+    location.pathname,
+    navigate,
+    requestWorkspaceChatFocus,
+    setActiveProject,
+    setActiveWorkspaceTab,
+    setShellPlace,
+  ]);
+
   const executeAppCommand = useCallback<ExecuteAppCommand>(
     (command) => {
       switch (command) {
@@ -183,9 +224,13 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
         case APP_COMMAND.newProject:
           void runAfterWorkspaceConfigurationSave(() => {
             closeSettings();
-            // From a Home page, New session opens in Home; elsewhere it stays
-            // in the place `/` showed last.
-            if (isHomePagePath(location.pathname)) setShellPlace('home');
+            // From Home or GTM, New session opens in the Agents surface (the
+            // Home place); elsewhere it stays in the place `/` showed last.
+            if (
+              isHomePagePath(location.pathname) ||
+              isGtmPagePath(location.pathname)
+            )
+              setShellPlace('home');
             setActiveProject(null);
             setActiveWorkspaceTab(WorkspaceTab.NewProject);
             requestWorkspaceChatFocus();
@@ -227,20 +272,32 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
           if (isSessionLayoutTab) requestToggleSessionSidePanel();
           return;
         case APP_COMMAND.navigateHome:
-          // Home keeps an open Session or New session; any Space view tab
-          // gives way to New session.
+          // The web build has no GTM, so Home stays the Session surface there.
+          if (!isDesktop()) {
+            openSessionSurface();
+            return;
+          }
           void runAfterWorkspaceConfigurationSave(() => {
             closeSettings();
-            if (
-              !isHomePlaceTab(usePageTabStore.getState().activeWorkspaceTab)
-            ) {
-              setActiveProject(null);
-              setActiveWorkspaceTab(WorkspaceTab.NewProject);
+            if (isGtmPagePath(location.pathname)) {
+              // Already on GTM: switch to Home without a new origin, and add
+              // no history entry when Home is already showing.
+              if (!isGtmHomeSearch(location.search)) {
+                navigate(GTM_HOME_ROUTE, { state: location.state });
+              }
+              return;
             }
-            setShellPlace('home');
-            requestWorkspaceChatFocus();
-            if (location.pathname !== '/') navigate('/');
+            // Same as Settings: remember where GTM was opened from, keeping
+            // Home's own origin when already in the shell.
+            navigate(GTM_HOME_ROUTE, {
+              state: isSettingsRoutePath(location.pathname)
+                ? location.state
+                : shellBackState(`${location.pathname}${location.search}`),
+            });
           });
+          return;
+        case APP_COMMAND.navigateSessions:
+          openSessionSurface();
           return;
         case APP_COMMAND.navigateWorkspace:
           // ⌘1 opens the Space's Workspace page, the Space row in the sidebar.
@@ -307,8 +364,11 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
       isSessionLayoutTab,
       isWorkspacePage,
       location.pathname,
+      location.search,
+      location.state,
       navigate,
       openFilesTab,
+      openSessionSurface,
       openPreviewTab,
       openSpaceView,
       requestToggleSessionSidePanel,

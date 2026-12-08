@@ -73,14 +73,16 @@ export function getAppRailPlace(
   shellPlace: ShellPlace = 'space'
 ): AppRailPlace | null {
   if (pathname === '/') return shellPlace;
-  // GTM is opened from Home's sidebar, so the rail keeps Home active.
+  // Home opens GTM Home, and the Agents surface is opened from GTM's
+  // sidebar, so the rail keeps Home active on both.
   if (isHomePagePath(pathname) || isGtmPagePath(pathname)) return 'home';
   if (isSettingsPagePath(pathname)) return 'settings';
   return null;
 }
 
 /**
- * The window's places, under the top bar and left of every page: Home, up to
+ * The window's places, under the top bar and left of every page: Home (GTM
+ * Home in the desktop app), up to
  * ten pinned Spaces, the active Space when it isn't pinned, the pin chooser,
  * Settings, and the account menu. It sits on the same chrome surface as the
  * top bar and stays when the page sidebar folds.

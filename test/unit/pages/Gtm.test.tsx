@@ -135,9 +135,11 @@ describe('GTM page', () => {
     expect(review.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the Session surface from Sessions', async () => {
+  it('opens the Session surface from Agents, not Home', async () => {
     renderAt('?view=home');
     await userEvent.click(screen.getByRole('button', { name: 'Sessions' }));
-    expect(commands.execute).toHaveBeenCalledWith(APP_COMMAND.navigateHome);
+    // Home now leads to GTM Home, so it would loop back here.
+    expect(commands.execute).toHaveBeenCalledWith(APP_COMMAND.navigateSessions);
+    expect(commands.execute).not.toHaveBeenCalledWith(APP_COMMAND.navigateHome);
   });
 });

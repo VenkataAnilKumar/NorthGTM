@@ -29,7 +29,10 @@ export const APP_COMMAND = {
   openPreviewTerminal: 'open-preview-terminal',
   toggleWorkspaceSidebar: 'toggle-workspace-sidebar',
   toggleSessionSidePanel: 'toggle-session-side-panel',
+  /** GTM Home in the desktop app; the Session surface in the web build. */
   navigateHome: 'navigate-home',
+  /** The Session surface (the Agents sidebar), keeping an open Session. */
+  navigateSessions: 'navigate-sessions',
   navigateWorkspace: 'navigate-workspace',
   navigateFiles: 'navigate-files',
   navigateScheduled: 'navigate-scheduled',
@@ -88,6 +91,7 @@ export const APP_COMMAND_IDS = [
   APP_COMMAND.toggleWorkspaceSidebar,
   APP_COMMAND.toggleSessionSidePanel,
   APP_COMMAND.navigateHome,
+  APP_COMMAND.navigateSessions,
   APP_COMMAND.navigateWorkspace,
   APP_COMMAND.navigateFiles,
   APP_COMMAND.navigateScheduled,
