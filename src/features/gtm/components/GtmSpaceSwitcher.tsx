@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { DsIcon } from '@/components/ui/ds-icon';
+import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import { isLegacySpace } from '@/service/orchestration/spaceLabel';
 import {
   isUnconfiguredPlaceholderSpace,
@@ -99,7 +100,14 @@ export default function GtmSpaceSwitcher() {
         <DropdownMenuLabel>{t('layout.gtm-space-switch')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={current?.id ?? ''}
-          onValueChange={(spaceId) => setActiveSpace(spaceId)}
+          onValueChange={(spaceId) => {
+            if (spaceId === current?.id) return;
+            // Unsaved Space GTM settings ask first, as leaving the section
+            // does: switching shows another Space's settings in their place.
+            void runAfterWorkspaceConfigurationSave(() =>
+              setActiveSpace(spaceId)
+            );
+          }}
         >
           {spaces.map((space) => (
             <DropdownMenuRadioItem key={space.id} value={space.id}>

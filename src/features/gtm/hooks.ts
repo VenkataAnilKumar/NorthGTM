@@ -12,20 +12,32 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
   cancelRun,
   GtmApiError,
-  gtmErrorMessage,
   listReviewItems,
-  listRuns,
   moveRunsToSpace,
   rejectReviewItem,
   startRun,
 } from './api';
 import { resolveModelSettings } from './modelSettings';
+import {
+  asApiError,
+  pageVisible,
+  refreshAllRuns,
+  replaceRun,
+  runsSnapshot,
+  subscribeRuns,
+} from './runsPoll';
 import {
   ACCOUNT_OUTREACH_PLAYBOOK_ID,
   type ReviewItem,
@@ -34,10 +46,7 @@ import {
   type RunRecord,
 } from './types';
 
-/** Accounts refresh this often while a run is researching. */
-export const RUN_POLL_INTERVAL_MS = 3000;
-/** And this often otherwise, so runs started elsewhere show up. */
-export const IDLE_POLL_INTERVAL_MS = 15000;
+export { IDLE_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS } from './runsPoll';
 export const REVIEW_POLL_INTERVAL_MS = 10000;
 
 interface Loadable<T> {
@@ -46,31 +55,15 @@ interface Loadable<T> {
   error: GtmApiError | null;
 }
 
-function asApiError(error: unknown): GtmApiError {
-  return error instanceof GtmApiError
-    ? error
-    : new GtmApiError('request', gtmErrorMessage(error));
-}
-
-const pageVisible = () =>
-  typeof document === 'undefined' || document.visibilityState !== 'hidden';
-
-const RUN_LIST_LIMIT = 200;
-
-function newestFirst(...lists: RunRecord[][]): RunRecord[] {
-  return lists
-    .flat()
-    .sort(
-      (a, b) =>
-        b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)
-    );
-}
-
 /**
  * Runs from the Brain, polled while mounted: every few seconds while a run is
  * working, more slowly otherwise. Polling pauses while the window is hidden
  * and catches up when the window is shown or focused again. A poll never
  * starts while the previous request is still open.
+ *
+ * Every mounted reader shares one poll (`runsPoll.ts`): the GTM page and the
+ * run notifier never run two request loops, and readers of the same scope
+ * share one request.
  *
  * With a `spaceId`, the list holds that Space's newest 200 runs and the
  * newest 200 in No Space (`space_id` null); new research starts in the
@@ -78,77 +71,16 @@ function newestFirst(...lists: RunRecord[][]): RunRecord[] {
  * research starts in No Space.
  */
 export function useGtmRuns(spaceId: string | null = null) {
-  const [state, setState] = useState<Loadable<RunRecord[]>>({
-    data: [],
-    loading: true,
-    error: null,
-  });
-  const alive = useRef(true);
-  // Only the newest request may update the state: a slow, older response
-  // arriving late must not overwrite a newer one.
-  const latest = useRef(0);
-  // Requests still open; polls wait for them instead of piling up.
-  const inFlight = useRef(0);
+  const subscribe = useCallback(
+    (listener: () => void) => subscribeRuns(spaceId, listener),
+    [spaceId]
+  );
+  // Another Space must never show the previous Space's accounts: each scope
+  // has its own list, loading until its first answer.
+  const state = useSyncExternalStore(subscribe, () => runsSnapshot(spaceId));
 
-  const refresh = useCallback(async () => {
-    const request = ++latest.current;
-    const current = () => alive.current && request === latest.current;
-    inFlight.current += 1;
-    try {
-      // The Space's runs and the No Space runs each get their own limit, so
-      // many older No Space runs can't push the Space's accounts off the list.
-      const data = spaceId
-        ? newestFirst(
-            ...(await Promise.all([
-              listRuns(RUN_LIST_LIMIT, { spaceId, includeNoSpace: false }),
-              listRuns(RUN_LIST_LIMIT, { spaceId: null, noSpaceOnly: true }),
-            ]))
-          )
-        : await listRuns(RUN_LIST_LIMIT);
-      if (current()) setState({ data, loading: false, error: null });
-    } catch (error) {
-      if (current()) {
-        setState((prev) => ({
-          ...prev,
-          loading: false,
-          error: asApiError(error),
-        }));
-      }
-    } finally {
-      inFlight.current -= 1;
-    }
-  }, [spaceId]);
-
-  const poll = useCallback(() => {
-    if (!alive.current || inFlight.current > 0 || !pageVisible()) return;
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    alive.current = true;
-    // Another Space must never show the previous Space's accounts.
-    setState({ data: [], loading: true, error: null });
-    void refresh();
-    return () => {
-      alive.current = false;
-    };
-  }, [refresh]);
-
-  const anyRunning = state.data.some((run) => run.state === 'running');
-  const interval = anyRunning ? RUN_POLL_INTERVAL_MS : IDLE_POLL_INTERVAL_MS;
-  useEffect(() => {
-    const timer = setInterval(poll, interval);
-    const onVisibilityChange = () => {
-      if (pageVisible()) poll();
-    };
-    window.addEventListener('focus', poll);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('focus', poll);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [interval, poll]);
+  /** Fetch again now, for every reader of runs. */
+  const refresh = useCallback(() => refreshAllRuns(), []);
 
   const research = useCallback(
     async (form: ResearchAccountForm) => {
@@ -201,14 +133,7 @@ export function useGtmRuns(spaceId: string | null = null) {
   const cancel = useCallback(
     async (runId: string): Promise<RunRecord> => {
       const record = await cancelRun(runId);
-      if (alive.current) {
-        // Any poll already in flight read the run before it was cancelled.
-        latest.current += 1;
-        setState((prev) => ({
-          ...prev,
-          data: prev.data.map((run) => (run.id === record.id ? record : run)),
-        }));
-      }
+      replaceRun(record);
       void refresh();
       return record;
     },

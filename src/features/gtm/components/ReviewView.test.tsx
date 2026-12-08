@@ -21,7 +21,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAILING_CHECKS, sampleReviewView } from '../mocks/fixtures';
-import { useReviewerStore } from '../reviewerStore';
+import { REVIEWER_NAME_STORAGE_KEY, useReviewerStore } from '../reviewerStore';
 import ReviewView from './ReviewView';
 
 function setup(
@@ -49,7 +49,8 @@ function setup(
 }
 
 beforeEach(() => {
-  useReviewerStore.setState({ reviewer: '' });
+  localStorage.clear();
+  useReviewerStore.setState({ reviewer: '', rememberedName: '' });
   useAuthStore.setState({ username: null, email: null });
 });
 
@@ -81,6 +82,71 @@ describe('ReviewView reviewer prefill', () => {
     useAuthStore.setState({ username: 'Dana Lee' });
     setup();
     expect(screen.getByLabelText('Reviewing as')).toHaveValue('Sam Reviewer');
+  });
+
+  it('fills an empty name with the name last decided with on this device', async () => {
+    const user = userEvent.setup();
+    useReviewerStore.setState({ rememberedName: 'Sam Reviewer' });
+    const { onApprove } = setup();
+    const field = screen.getByLabelText('Reviewing as');
+    expect(field).toHaveValue('Sam Reviewer');
+    // Still the person's to confirm or change.
+    await user.clear(field);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    await user.type(field, 'Alex Kim');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Alex Kim')
+    );
+  });
+
+  it('prefers the local profile name over the remembered one', () => {
+    useReviewerStore.setState({ rememberedName: 'Sam Reviewer' });
+    useAuthStore.setState({ username: 'Dana Lee' });
+    setup();
+    expect(screen.getByLabelText('Reviewing as')).toHaveValue('Dana Lee');
+  });
+
+  it('remembers the name on this device after an approval', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Reviewing as'), ' Sam Reviewer ');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(useReviewerStore.getState().rememberedName).toBe('Sam Reviewer')
+    );
+    expect(
+      JSON.parse(localStorage.getItem(REVIEWER_NAME_STORAGE_KEY) ?? '{}')
+    ).toEqual({ state: { rememberedName: 'Sam Reviewer' }, version: 0 });
+  });
+
+  it('remembers the name after a rejection, not while typing', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText('Reviewing as'), 'Sam Reviewer');
+    expect(useReviewerStore.getState().rememberedName).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    await user.type(
+      screen.getByLabelText('Reason for rejecting'),
+      'Wrong person'
+    );
+    await user.click(screen.getByRole('button', { name: 'Reject draft' }));
+    await waitFor(() =>
+      expect(useReviewerStore.getState().rememberedName).toBe('Sam Reviewer')
+    );
+  });
+
+  it('does not remember a name when the decision fails', async () => {
+    const user = userEvent.setup();
+    setup(sampleReviewView(), {
+      onApprove: async () => {
+        throw new Error('down');
+      },
+    });
+    await user.type(screen.getByLabelText('Reviewing as'), 'Sam Reviewer');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByRole('alert');
+    expect(useReviewerStore.getState().rememberedName).toBe('');
   });
 
   it('never uses the email as the name', () => {

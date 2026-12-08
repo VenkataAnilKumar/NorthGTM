@@ -71,15 +71,19 @@ export default function ReviewView({
   const reviewer = useReviewerStore((state) => state.reviewer);
   const setReviewer = useReviewerStore((state) => state.setReviewer);
   const reviewerName = reviewer.trim();
-  // The local profile's name fills an empty field once per visit; the person
-  // can change or clear it. Only the name is used, never the email.
+  // An empty field is filled once per visit: from the local profile's name,
+  // else from the name the last decision on this device was recorded with
+  // (local auto-login leaves the profile name empty). The person can change
+  // or clear it. Only a name is used, never the email.
   const profileName = useAuthStore((state) => state.username)?.trim() ?? '';
+  const rememberedName = useReviewerStore((state) => state.rememberedName);
+  const prefillName = profileName || rememberedName.trim();
   const prefilled = useRef(false);
   useEffect(() => {
-    if (prefilled.current || !profileName) return;
+    if (prefilled.current || !prefillName) return;
     prefilled.current = true;
-    if (!useReviewerStore.getState().reviewer.trim()) setReviewer(profileName);
-  }, [profileName, setReviewer]);
+    if (!useReviewerStore.getState().reviewer.trim()) setReviewer(prefillName);
+  }, [prefillName, setReviewer]);
 
   // Focus after a decision: when the decided card leaves the list, its
   // neighbour's heading (next, else previous) or the empty-state heading
@@ -277,6 +281,8 @@ function ReviewCard({
     setError(null);
     try {
       await action();
+      // The name this decision was recorded with fills the field next visit.
+      useReviewerStore.getState().rememberName(name);
       // `index` is the position when the button was pressed: the list may
       // already have refreshed without this card.
       onDecided(item.id, index);

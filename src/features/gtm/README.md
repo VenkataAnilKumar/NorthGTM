@@ -24,7 +24,13 @@ feature owns its components, state and API calls.
   queue, the reviewer name kept on this device, and the model taken from
   Settings → Models. Runs and review items are scoped to the current Space;
   `pages/Gtm.tsx` holds one runs list and one pending Review queue for that
-  Space, shared by Home, Review and the sidebar count.
+  Space, shared by Home, Review and the sidebar count. The reviewer name a
+  decision was recorded with is kept in `localStorage` under
+  `northgtm.gtm.reviewer-name` and fills an empty field when the local
+  profile has no name.
+- `runsPoll.ts` — the one runs poll behind `useGtmRuns`. The GTM page and the
+  run notifier read it together: one timer, and each tick fetches every list
+  a reader needs once.
 - `onboarding.ts` — GTM setup on Home: the setup status (`new`, `active`,
   `skipped`, `done`) kept on this device in `localStorage` under
   `northgtm.gtm.onboarding`, each step's progress read from the model, the

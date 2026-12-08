@@ -443,6 +443,113 @@ describe('useGtmRuns', () => {
   });
 });
 
+describe('useGtmRuns shared poll', () => {
+  type Scope = { spaceId?: string | null; noSpaceOnly?: boolean } | undefined;
+  const scopeOf = (scope: Scope) =>
+    !scope ? 'all' : scope.noSpaceOnly ? 'no-space' : `space:${scope.spaceId}`;
+  const callScopes = (from = 0) =>
+    api.listRuns.mock.calls.slice(from).map(([, scope]) => scopeOf(scope));
+
+  it('runs one poll loop for the GTM page and the run notifier', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    // The GTM page in a Space, and the notifier over every Space.
+    const page = renderHook(() => useGtmRuns('space_a'));
+    const notifier = renderHook(() => useGtmRuns(null));
+    await flush();
+    expect(page.result.current.loading).toBe(false);
+    expect(notifier.result.current.loading).toBe(false);
+    expect(vi.getTimerCount()).toBe(1);
+
+    // Each tick fetches what both need, once.
+    for (let tick = 0; tick < 3; tick += 1) {
+      const before = api.listRuns.mock.calls.length;
+      await flush(IDLE_POLL_INTERVAL_MS);
+      expect(callScopes(before).sort()).toEqual([
+        'all',
+        'no-space',
+        'space:space_a',
+      ]);
+    }
+    expect(vi.getTimerCount()).toBe(1);
+
+    // A focus refreshes both once, not once per reader.
+    let before = api.listRuns.mock.calls.length;
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    await flush();
+    expect(api.listRuns).toHaveBeenCalledTimes(before + 3);
+
+    // Leaving the GTM page leaves only the notifier's request.
+    page.unmount();
+    before = api.listRuns.mock.calls.length;
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(callScopes(before)).toEqual(['all']);
+    expect(vi.getTimerCount()).toBe(1);
+
+    notifier.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shares one request when both read the same runs', async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([sampleRun()]);
+    // The GTM page with no Space lists every run, as the notifier does.
+    const page = renderHook(() => useGtmRuns(null));
+    const notifier = renderHook(() => useGtmRuns(null));
+    await flush();
+    const before = api.listRuns.mock.calls.length;
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(before + 1);
+    expect(page.result.current.data).toBe(notifier.result.current.data);
+  });
+
+  it('polls both fast while a run works in either list', async () => {
+    vi.useFakeTimers();
+    const running = sampleRun({ state: 'running', result: null });
+    api.listRuns.mockImplementation(async (_limit: number, scope: Scope) =>
+      scope ? [] : [running]
+    );
+    renderHook(() => useGtmRuns('space_a'));
+    renderHook(() => useGtmRuns(null));
+    await flush();
+    const before = api.listRuns.mock.calls.length;
+    await flush(RUN_POLL_INTERVAL_MS);
+    expect(api.listRuns).toHaveBeenCalledTimes(before + 3);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('shows a cancelled run at once to every reader', async () => {
+    vi.useFakeTimers();
+    const running = sampleRun({
+      state: 'running',
+      result: null,
+      space_id: 'space_a',
+    });
+    const cancelled = {
+      ...running,
+      state: 'cancelled' as const,
+      error: 'Cancelled',
+    };
+    api.listRuns.mockImplementation(async (_limit: number, scope: Scope) =>
+      scope?.noSpaceOnly ? [] : [running]
+    );
+    api.cancelRun.mockResolvedValue(cancelled);
+    const page = renderHook(() => useGtmRuns('space_a'));
+    const notifier = renderHook(() => useGtmRuns(null));
+    await flush();
+    api.listRuns.mockImplementation(async (_limit: number, scope: Scope) =>
+      scope?.noSpaceOnly ? [] : [cancelled]
+    );
+    await act(async () => {
+      await page.result.current.cancel(running.id);
+    });
+    expect(page.result.current.data[0].state).toBe('cancelled');
+    expect(notifier.result.current.data[0].state).toBe('cancelled');
+  });
+});
+
 describe('useReviewItems', () => {
   it('reloads after a decision', async () => {
     api.listReviewItems.mockResolvedValue([sampleReviewView()]);

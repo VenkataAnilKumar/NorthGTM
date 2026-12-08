@@ -50,9 +50,10 @@ function shortReason(reason: string | null): string | undefined {
 
 /**
  * Shows a notice when a GTM run finishes with a draft ready for review,
- * fails, or is cancelled. Polls the newest runs of every Space while the
- * main window shows the app. Desktop app only: the web build has no local
- * Brain for `/gtm`.
+ * fails, or is cancelled. Reads the newest runs of every Space while the
+ * main window shows the app, through the same poll as the GTM page
+ * (`useGtmRuns`), so the two never run separate request loops. Desktop app
+ * only: the web build has no local Brain for `/gtm`.
  */
 export default function GtmRunNotifications() {
   return isDesktop() ? <RunNotifier /> : null;
