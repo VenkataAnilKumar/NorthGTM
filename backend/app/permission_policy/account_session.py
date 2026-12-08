@@ -46,6 +46,19 @@ ACCOUNT_SESSION_SEND_TAG = "account_session_send"
 
 # Tools NorthGTM ships that can send a message to another person. Matched on
 # the exact registered function name, in any toolkit.
+#
+# Checked 2026-12-08 against each server's or toolkit's source:
+# - Gmail: @gongrzhe/server-gmail-autoauth-mcp 1.1.11 (the npm latest; the
+#   toolkit runs it unpinned with ``bun x -y``). Of its 19 tools only
+#   send_email sends, and create_filter takes a ``forward`` address.
+#   draft_email only saves a draft; create_filter_from_template's templates
+#   add or remove labels and never forward.
+# - Slack, WhatsApp, Lark, LinkedIn, Google Calendar, GitHub: get_tools() of
+#   the camel-ai 0.2.91a7 toolkits (backend/uv.lock), which NorthGTM's
+#   wrappers in app/agent/toolkit use unchanged. Twitter: NorthGTM's own
+#   TwitterToolkit.get_tools(). No other tool in them sends, posts or
+#   invites: Slack's create_slack_channel creates and archives a channel,
+#   and join or leave only change membership.
 SEND_CAPABLE_TOOL_NAMES: dict[str, str] = {
     # Gmail (MCP server started by GoogleGmailMCPToolkit)
     "send_email": "Gmail: sends an email",
@@ -60,10 +73,11 @@ SEND_CAPABLE_TOOL_NAMES: dict[str, str] = {
     "create_tweet": "Twitter: posts a tweet, reply or quote",
     # LinkedIn (LinkedInToolkit)
     "create_post": "LinkedIn: publishes a post",
-    # Google Calendar (GoogleCalendarToolkit): attendees get an email
+    # Google Calendar (GoogleCalendarToolkit): the event shows on each
+    # attendee's calendar
     "create_event": "Google Calendar: invites attendees",
-    "update_event": "Google Calendar: notifies attendees of a change",
-    "delete_event": "Google Calendar: notifies attendees of a cancellation",
+    "update_event": "Google Calendar: changes an event attendees see",
+    "delete_event": "Google Calendar: cancels an event attendees see",
     # GitHub (GithubToolkit)
     "github_create_pull_request": (
         "GitHub: opens a pull request that notifies maintainers"

@@ -27,12 +27,23 @@ vi.mock('./GtmSpaceSwitcher', () => ({
   useGtmSpaces: () => spaces.list,
 }));
 
-function usage(spaceId: string, accounts: number) {
+function usage(spaceId: string | null, accounts: number) {
   return {
     space_id: spaceId,
     accounts,
     runs: { running: 1, completed: 4, failed: 2, cancelled: 1, total: 8 },
     drafts: { pending: 3, approved: 5, rejected: 1, total: 9 },
+  };
+}
+
+const NO_SPACE = '/gtm/usage/no-space';
+
+function emptyNoSpace() {
+  return {
+    space_id: null,
+    accounts: 0,
+    runs: { running: 0, completed: 0, failed: 0, cancelled: 0, total: 0 },
+    drafts: { pending: 0, approved: 0, rejected: 0, total: 0 },
   };
 }
 
@@ -46,9 +57,12 @@ beforeEach(() => {
 
 describe('Settings > Usage', () => {
   it('shows runs by state, drafts by status and accounts per Space', async () => {
-    http.fetchGet.mockImplementation(async (path: string) =>
-      path.includes('space_a') ? usage('space_a', 7) : usage('space_b', 6)
-    );
+    http.fetchGet.mockImplementation(async (path: string) => {
+      if (path === NO_SPACE) return emptyNoSpace();
+      return path.includes('space_a')
+        ? usage('space_a', 7)
+        : usage('space_b', 6);
+    });
     render(<GtmUsage />);
 
     const fintech = await screen.findByRole('region', { name: 'Fintech EU' });
@@ -77,14 +91,43 @@ describe('Settings > Usage', () => {
     expect(
       screen.getByText(/Model calls and tokens aren't recorded for GTM runs/)
     ).toBeInTheDocument();
+    // No Space has no runs, so it has no block.
+    expect(
+      screen.queryByRole('region', { name: 'No Space' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a No Space block when runs have no Space', async () => {
+    http.fetchGet.mockImplementation(async (path: string) =>
+      path === NO_SPACE ? usage(null, 13) : usage('space_a', 7)
+    );
+    render(<GtmUsage />);
+
+    const noSpace = await screen.findByRole('region', { name: 'No Space' });
+    expect(within(noSpace).getByText('13')).toBeInTheDocument();
+    expect(
+      within(noSpace).getByText(
+        "Companies researched in runs that aren't in a Space."
+      )
+    ).toBeInTheDocument();
+    expect(within(noSpace).getByText('Total: 8')).toBeInTheDocument();
+    // After the Spaces.
+    const regions = screen.getAllByRole('region');
+    expect(regions.at(-1)).toBe(noSpace);
   });
 
   it('offers a retry for a Space whose usage cannot be read', async () => {
     const user = userEvent.setup();
     spaces.list = [{ id: 'space_a', name: 'Fintech EU' }];
-    http.fetchGet
-      .mockRejectedValueOnce(new Error('Brain offline'))
-      .mockResolvedValueOnce(usage('space_a', 11));
+    let failed = false;
+    http.fetchGet.mockImplementation(async (path: string) => {
+      if (path === NO_SPACE) return emptyNoSpace();
+      if (!failed) {
+        failed = true;
+        throw new Error('Brain offline');
+      }
+      return usage('space_a', 11);
+    });
     render(<GtmUsage />);
 
     expect(
@@ -94,10 +137,14 @@ describe('Settings > Usage', () => {
     expect(await screen.findByText('11')).toBeInTheDocument();
   });
 
-  it('says so when there is no Space', () => {
+  it('says so when there is no Space, and still counts No Space', async () => {
     spaces.list = [];
+    http.fetchGet.mockResolvedValue(usage(null, 12));
     render(<GtmUsage />);
     expect(screen.getByText(/^No Spaces yet\./)).toBeInTheDocument();
-    expect(http.fetchGet).not.toHaveBeenCalled();
+    const noSpace = await screen.findByRole('region', { name: 'No Space' });
+    expect(within(noSpace).getByText('12')).toBeInTheDocument();
+    expect(http.fetchGet).toHaveBeenCalledTimes(1);
+    expect(http.fetchGet).toHaveBeenCalledWith(NO_SPACE);
   });
 });

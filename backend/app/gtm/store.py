@@ -180,13 +180,16 @@ class DraftCounts(BaseModel):
 
 
 class SpaceUsage(BaseModel):
-    """What a Space has used, counted from this store. Model calls and tokens
-    are not recorded for GTM runs, so they are not counted."""
+    """What a Space, or No Space, has used, counted from this store. Model
+    calls and tokens are not recorded for GTM runs, so they are not
+    counted."""
 
-    space_id: str
+    space_id: str | None = Field(
+        description="The Space counted; null for the runs in No Space.",
+    )
     accounts: int = Field(
         default=0,
-        description="Distinct company domains among the Space's runs.",
+        description="Distinct company domains among the counted runs.",
     )
     runs: RunCounts = Field(default_factory=RunCounts)
     drafts: DraftCounts = Field(default_factory=DraftCounts)
@@ -585,22 +588,32 @@ class GtmStore:
     def space_usage(self, space_id: str) -> SpaceUsage:
         """Runs by state, drafts by status and distinct accounts in one
         Space, read in one transaction so the counts agree."""
+        return self._usage(space_id)
+
+    def no_space_usage(self) -> SpaceUsage:
+        """The same counts for the runs that have no Space (No Space)."""
+        return self._usage(None)
+
+    def _usage(self, space_id: str | None) -> SpaceUsage:
+        where, args = _space_filter(
+            "space_id", space_id, include_no_space=space_id is None
+        )
         with self._connect() as db:
             db.execute("BEGIN")
             try:
                 run_counts = _counts(
                     db.execute(
                         "SELECT state AS key, COUNT(*) AS n FROM playbook_runs"
-                        " WHERE space_id=? GROUP BY state",
-                        (space_id,),
+                        f" WHERE 1=1{where} GROUP BY state",
+                        args,
                     ),
                     {state.value for state in RunState},
                 )
                 draft_counts = _counts(
                     db.execute(
                         "SELECT status AS key, COUNT(*) AS n FROM review_items"
-                        " WHERE space_id=? GROUP BY status",
-                        (space_id,),
+                        f" WHERE 1=1{where} GROUP BY status",
+                        args,
                     ),
                     {status.value for status in ReviewStatus},
                 )
@@ -609,8 +622,8 @@ class GtmStore:
                     for row in db.execute(
                         "SELECT DISTINCT json_extract(request_json,"
                         " '$.inputs.company_domain') AS domain"
-                        " FROM playbook_runs WHERE space_id=?",
-                        (space_id,),
+                        f" FROM playbook_runs WHERE 1=1{where}",
+                        args,
                     )
                 }
             finally:

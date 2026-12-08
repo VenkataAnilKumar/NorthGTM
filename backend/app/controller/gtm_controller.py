@@ -292,6 +292,13 @@ async def get_space_usage(space_id: SpacePath):
     return await run_in_threadpool(get_gtm_service().space_usage, space_id)
 
 
+@router.get("/usage/no-space", response_model=SpaceUsage)
+async def get_no_space_usage():
+    """The same counts as Space usage for the runs that have no Space (No
+    Space); ``space_id`` is null. Read-only; no such runs read as zeros."""
+    return await run_in_threadpool(get_gtm_service().no_space_usage)
+
+
 @router.post("/spaces/{space_id}/runs/move", response_model=MoveRunsResult)
 async def move_runs_into_space(space_id: SpacePath, body: MoveRunsBody):
     """Move runs from No Space, with their review items, into this Space.

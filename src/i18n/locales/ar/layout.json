@@ -2077,6 +2077,7 @@
   "gtm-usage-no-spaces": "لا توجد Spaces بعد. يظهر الاستخدام هنا عند وجود Space.",
   "gtm-usage-accounts": "الحسابات",
   "gtm-usage-accounts-description": "الشركات التي جرى البحث عنها في هذا الـ Space.",
+  "gtm-usage-no-space-accounts-description": "الشركات التي جرى البحث عنها في التشغيلات التي لا تنتمي إلى أي Space.",
   "gtm-usage-runs": "التشغيلات",
   "gtm-usage-runs-total": "الإجمالي: {{count}}",
   "gtm-usage-run-completed": "مكتملة",

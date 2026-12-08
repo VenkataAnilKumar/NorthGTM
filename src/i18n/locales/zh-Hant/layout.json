@@ -1952,6 +1952,7 @@
   "gtm-usage-no-spaces": "還沒有 Space。建立 Space 後，用量會顯示在這裡。",
   "gtm-usage-accounts": "帳戶",
   "gtm-usage-accounts-description": "在此 Space 中研究過的公司。",
+  "gtm-usage-no-space-accounts-description": "不屬於任何 Space 的執行中研究過的公司。",
   "gtm-usage-runs": "執行",
   "gtm-usage-runs-total": "總計：{{count}}",
   "gtm-usage-run-completed": "已完成",

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 from pathlib import Path
 
 import pytest
@@ -129,6 +130,92 @@ def test_send_verbs_in_unlisted_tools_are_send_capable(tool_name):
     ],
 )
 def test_reads_and_drafts_are_not_send_capable(tool_name):
+    assert not is_send_capable_tool(
+        tool_name,
+        safety_class=ToolSafetyClass.UNSAFE_WRITE,
+        operation="mcp.tool.write",
+    )
+
+
+# Each listed name, by the toolkit whose get_tools() registers it. The Gmail
+# names come from an MCP server's source, not a Python class, so they are
+# checked by the tests above only.
+_LISTED_BY_TOOLKIT = {
+    "slack_toolkit.SlackToolkit": ["send_slack_message"],
+    "whatsapp_toolkit.WhatsAppToolkit": ["send_message"],
+    "lark_toolkit.LarkToolkit": ["lark_send_message"],
+    "twitter_toolkit.TwitterToolkit": ["create_tweet"],
+    "linkedin_toolkit.LinkedInToolkit": ["create_post"],
+    "google_calendar_toolkit.GoogleCalendarToolkit": [
+        "create_event",
+        "update_event",
+        "delete_event",
+    ],
+    "github_toolkit.GithubToolkit": ["github_create_pull_request"],
+}
+
+
+@pytest.mark.parametrize(
+    ("toolkit", "tool_name"),
+    [
+        (toolkit, name)
+        for toolkit, names in _LISTED_BY_TOOLKIT.items()
+        for name in names
+    ],
+)
+def test_listed_names_are_real_toolkit_functions(toolkit, tool_name):
+    module_name, class_name = toolkit.split(".")
+    module = importlib.import_module(f"app.agent.toolkit.{module_name}")
+    toolkit_class = getattr(module, class_name)
+    assert callable(getattr(toolkit_class, tool_name, None))
+    assert tool_name in SEND_CAPABLE_TOOL_NAMES
+
+
+def test_every_listed_name_is_accounted_for():
+    gmail = {"send_email", "create_filter"}
+    by_toolkit = {
+        name for names in _LISTED_BY_TOOLKIT.values() for name in names
+    }
+    assert set(SEND_CAPABLE_TOOL_NAMES) == gmail | by_toolkit
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        # Gmail MCP server (@gongrzhe/server-gmail-autoauth-mcp 1.1.11)
+        "modify_email",
+        "delete_email",
+        "batch_modify_emails",
+        "batch_delete_emails",
+        "create_label",
+        "update_label",
+        "delete_label",
+        "get_or_create_label",
+        "list_filters",
+        "get_filter",
+        "delete_filter",
+        "create_filter_from_template",
+        "download_attachment",
+        # Slack, WhatsApp, Lark, Twitter, LinkedIn, GitHub toolkits
+        "create_slack_channel",
+        "join_slack_channel",
+        "leave_slack_channel",
+        "delete_slack_message",
+        "get_message_templates",
+        "get_business_profile",
+        "lark_list_chats",
+        "lark_get_message_resource",
+        # (delete_tweet sends nothing, but the verb rule's "tweet" asks
+        # first for it; asking more often is the safe side.)
+        "get_user_by_username",
+        "delete_post",
+        "get_profile",
+        "get_calendar_details",
+        "github_get_pull_request_comments",
+        "github_retrieve_file_content",
+    ],
+)
+def test_other_tools_of_the_checked_toolkits_do_not_send(tool_name):
     assert not is_send_capable_tool(
         tool_name,
         safety_class=ToolSafetyClass.UNSAFE_WRITE,

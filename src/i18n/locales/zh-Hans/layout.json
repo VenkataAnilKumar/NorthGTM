@@ -1952,6 +1952,7 @@
   "gtm-usage-no-spaces": "还没有 Space。创建 Space 后，用量会显示在这里。",
   "gtm-usage-accounts": "账户",
   "gtm-usage-accounts-description": "在此 Space 中调研过的公司。",
+  "gtm-usage-no-space-accounts-description": "不属于任何 Space 的运行中调研过的公司。",
   "gtm-usage-runs": "运行",
   "gtm-usage-runs-total": "总计：{{count}}",
   "gtm-usage-run-completed": "已完成",

@@ -2027,6 +2027,7 @@
   "gtm-usage-no-spaces": "Пока нет Space. Использование появится здесь, когда будет создан Space.",
   "gtm-usage-accounts": "Аккаунты",
   "gtm-usage-accounts-description": "Компании, исследованные в этом Space.",
+  "gtm-usage-no-space-accounts-description": "Компании, исследованные в запусках без Space.",
   "gtm-usage-runs": "Запуски",
   "gtm-usage-runs-total": "Всего: {{count}}",
   "gtm-usage-run-completed": "Завершено",
