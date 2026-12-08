@@ -22,6 +22,7 @@ import type {
   CheckResult,
   Draft,
   ResearchBrief,
+  ReviewStatus,
   RunState,
   Source,
 } from '../types';
@@ -87,6 +88,27 @@ export function RunStatusTag({ state }: { state: RunState }) {
       emphasis="default"
       tone={tone}
       text={t(`layout.gtm-run-${state}`)}
+    />
+  );
+}
+
+/** A draft's review status: Pending, Approved or Rejected. */
+export function ReviewStatusTag({ status }: { status: ReviewStatus }) {
+  const { t } = useTranslation();
+  return (
+    <Tag
+      size="xs"
+      variant="primary"
+      emphasis="default"
+      tone={
+        status === 'approved'
+          ? 'success'
+          : status === 'rejected'
+            ? 'error'
+            : // Pending is a status, so information (status-pending).
+              'information'
+      }
+      text={t(`layout.gtm-filter-${status}`)}
     />
   );
 }

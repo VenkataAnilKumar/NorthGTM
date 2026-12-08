@@ -14,6 +14,9 @@
 
 export const GLOBAL_SEARCH_TYPES = [
   'all',
+  'accounts',
+  'claims',
+  'drafts',
   'spaces',
   'sessions',
   'tasks',
@@ -24,6 +27,16 @@ export const GLOBAL_SEARCH_TYPES = [
 
 export type GlobalSearchType = (typeof GLOBAL_SEARCH_TYPES)[number];
 export type GlobalSearchItemType = Exclude<GlobalSearchType, 'all'>;
+
+/**
+ * Types that only a registered search source fills, such as GTM accounts,
+ * claims and drafts. Search hides them while no source offers them.
+ */
+export const GLOBAL_SEARCH_SOURCE_TYPES: readonly GlobalSearchItemType[] = [
+  'accounts',
+  'claims',
+  'drafts',
+];
 
 /** Rows shown without a query, and per type in All. */
 export const GLOBAL_SEARCH_RECENT_LIMIT = 8;
@@ -36,6 +49,10 @@ export interface GlobalSearchItem {
   title: string;
   /** Where it lives, shown at the row's end. */
   detail?: string;
+  /** More text the query matches, never shown: a draft's body. */
+  keywords?: string;
+  /** The in-app route that opens it, for rows that have one. */
+  path?: string;
   /** Newest first; 0 when unknown. */
   time: number;
   spaceId?: string;
@@ -48,7 +65,8 @@ export interface GlobalSearchItem {
 function matches(item: GlobalSearchItem, needle: string): boolean {
   return (
     item.title.toLowerCase().includes(needle) ||
-    Boolean(item.detail?.toLowerCase().includes(needle))
+    Boolean(item.detail?.toLowerCase().includes(needle)) ||
+    Boolean(item.keywords?.toLowerCase().includes(needle))
   );
 }
 
@@ -86,12 +104,25 @@ export function searchGlobalItems(
   });
 }
 
+/** The types offered: every built-in type, and source types in `available`. */
+export function visibleGlobalSearchTypes(
+  available: ReadonlySet<GlobalSearchItemType>
+): GlobalSearchType[] {
+  return GLOBAL_SEARCH_TYPES.filter(
+    (type) =>
+      type === 'all' ||
+      !GLOBAL_SEARCH_SOURCE_TYPES.includes(type) ||
+      available.has(type)
+  );
+}
+
 /** The next type for ← and →, wrapping at the ends. */
 export function stepGlobalSearchType(
   type: GlobalSearchType,
-  delta: -1 | 1
+  delta: -1 | 1,
+  types: readonly GlobalSearchType[] = GLOBAL_SEARCH_TYPES
 ): GlobalSearchType {
-  const count = GLOBAL_SEARCH_TYPES.length;
-  const index = GLOBAL_SEARCH_TYPES.indexOf(type);
-  return GLOBAL_SEARCH_TYPES[(index + delta + count) % count];
+  const count = types.length;
+  const index = Math.max(0, types.indexOf(type));
+  return types[(index + delta + count) % count];
 }

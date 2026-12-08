@@ -19,23 +19,26 @@ import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tag } from '@/components/ui/tag';
 import { ArrowLeft, FileSearch } from 'lucide-react';
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAccountReviewDecisions } from '../accountActivity';
 import type { GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
-import type { RunRecord } from '../types';
+import type { ReviewItemView, RunRecord } from '../types';
+import { AccountActivitySection } from './AccountActivity';
 import {
   BriefView,
   CheckList,
   DraftView,
+  ReviewStatusTag,
   RunStatusTag,
   useFormatTime,
 } from './Evidence';
@@ -60,6 +63,11 @@ interface AccountDetailProps {
   onResearch?: (form: ResearchAccountForm) => Promise<unknown>;
   /** The Space's persona and offer, filled in when research starts. */
   researchDefaults?: { persona: string; angle: string };
+  /**
+   * Decided review items to show instead of loading them from the Brain,
+   * for stories and tests.
+   */
+  reviewDecisions?: ReviewItemView[];
 }
 
 /** The latest research brief and draft for one account, with their evidence. */
@@ -75,6 +83,7 @@ export default function AccountDetail({
   sessionAction,
   onResearch,
   researchDefaults,
+  reviewDecisions,
 }: AccountDetailProps) {
   const { t } = useTranslation();
   const [researchOpen, setResearchOpen] = useState(false);
@@ -89,6 +98,23 @@ export default function AccountDetail({
     onCancel,
     useCallback(() => setFocusCancelled(true), [])
   );
+  const loadedDecisions = useAccountReviewDecisions(
+    runs,
+    reviewDecisions === undefined
+  );
+  const decisions = reviewDecisions
+    ? { ...loadedDecisions, data: reviewDecisions, error: null }
+    : loadedDecisions;
+  // The run keeps its review item as it was queued; a decision made since is
+  // in the review items.
+  const reviewItem = result?.review_item ?? null;
+  const reviewStatus = useMemo(() => {
+    if (!reviewItem) return null;
+    const decided = decisions.data.find(
+      (view) => view.item.id === reviewItem.id
+    );
+    return decided?.item.status ?? reviewItem.status;
+  }, [decisions.data, reviewItem]);
   const latestState = latest?.state;
   useEffect(() => {
     if (focusCancelled && latestState === 'cancelled') {
@@ -234,22 +260,7 @@ export default function AccountDetail({
             <DsText as="h3" role="section" weight="semibold" className="m-0">
               {t('layout.gtm-draft-title')}
             </DsText>
-            {result.review_item ? (
-              <Tag
-                size="xs"
-                variant="primary"
-                emphasis="default"
-                tone={
-                  result.review_item.status === 'approved'
-                    ? 'success'
-                    : result.review_item.status === 'rejected'
-                      ? 'error'
-                      : // Pending is a status, so information (status-pending).
-                        'information'
-                }
-                text={t(`layout.gtm-filter-${result.review_item.status}`)}
-              />
-            ) : null}
+            {reviewStatus ? <ReviewStatusTag status={reviewStatus} /> : null}
             {result.review_item ? (
               <Button
                 type="button"
@@ -271,6 +282,14 @@ export default function AccountDetail({
             </div>
           </Card>
         </section>
+      ) : null}
+
+      {runs.length > 0 ? (
+        <AccountActivitySection
+          domain={domain}
+          runs={runs}
+          decisions={decisions}
+        />
       ) : null}
 
       {onResearch ? (

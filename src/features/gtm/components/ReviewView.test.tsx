@@ -12,6 +12,11 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+// Load the HTTP client first, as the app does at boot, so the auth store
+// and i18n settle their import cycle in the same order.
+import '@/api/http';
+
+import { useAuthStore } from '@/store/authStore';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,6 +50,45 @@ function setup(
 
 beforeEach(() => {
   useReviewerStore.setState({ reviewer: '' });
+  useAuthStore.setState({ username: null, email: null });
+});
+
+describe('ReviewView reviewer prefill', () => {
+  it('fills an empty name from the local profile, and the person can edit it', async () => {
+    const user = userEvent.setup();
+    useAuthStore.setState({
+      username: ' Dana Lee ',
+      email: 'dana@acme.example',
+    });
+    const { onApprove } = setup();
+    const field = screen.getByLabelText('Reviewing as');
+    expect(field).toHaveValue('Dana Lee');
+
+    await user.clear(field);
+    expect(field).toHaveValue('');
+    // An empty name still blocks approval; it is not filled in again.
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+
+    await user.type(field, 'Sam Reviewer');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer')
+    );
+  });
+
+  it('keeps a name already typed', () => {
+    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
+    useAuthStore.setState({ username: 'Dana Lee' });
+    setup();
+    expect(screen.getByLabelText('Reviewing as')).toHaveValue('Sam Reviewer');
+  });
+
+  it('never uses the email as the name', () => {
+    useAuthStore.setState({ username: null, email: 'dana@acme.example' });
+    setup();
+    expect(screen.getByLabelText('Reviewing as')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  });
 });
 
 describe('ReviewView', () => {
