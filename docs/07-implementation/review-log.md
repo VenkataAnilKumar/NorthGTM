@@ -46,6 +46,7 @@ Code that doesn't match the product intent yet.
 | 55  | Run notifications poll the newest runs every 3 or 15 seconds, apart from the GTM page's own poll.                                                                                                                                       | `src/features/gtm/components/GtmRunNotifications.tsx`                                  | Share one poll                              |
 | 56  | `src/components/SpacesHub/index.tsx` has no importers; **All Spaces** is `src/components/Home/Spaces.tsx`.                                                                                                                              | `src/components/SpacesHub`                                                             | Remove or wire                              |
 | 57  | The Gmail send-tool names in the account-Session gate (`send_email`, `create_filter`) were not checked against a live Gmail MCP server's tool list; the verb rule is the fallback.                                                      | `backend/app/permission_policy/account_session.py`                                     | Check with a live server                    |
+| 58  | **Usage** and **All Spaces** count only runs in a Space; No Space runs aren't counted anywhere.                                                                                                                                         | `backend/app/gtm/store.py` (`space_usage`)                                             | Count No Space                              |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -316,7 +317,7 @@ held for a person in the Brain), Settings and Spaces (**GTM** group with
 **Space GTM settings** and **Usage**; **Agent roles**; GTM defaults; Space
 folder and Git options under **Advanced**; per-Space counts on **All
 Spaces**), and GTM search and account activity. Closed issue 40. New open
-issues 51 to 57. Mapping:
+issues 51 to 58. Mapping:
 [platform to GTM map](../05-design/platform-to-gtm-map.md).
 
 **Fixed at merge.** Five `SettingsPage` tests still looked for the Session

@@ -184,7 +184,7 @@ Session.
 
 ### MCP tools and connectors
 
-Add local or remote MCP servers under **Settings** > **MCP & Tools**. Built-in
+Add local or remote MCP servers under **Settings** > **Connectors**. Built-in
 connectors include Gmail, Google Calendar, Notion, Slack, LinkedIn and GitHub.
 Connectors you enable in a Session can send messages or post on your behalf.
 
