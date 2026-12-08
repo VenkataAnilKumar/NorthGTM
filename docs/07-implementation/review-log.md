@@ -39,14 +39,7 @@ Code that doesn't match the product intent yet.
 | 47  | An archived Space's GTM settings are read-only in the UI only; `PUT /gtm/spaces/{space_id}/settings` and the move endpoint accept any Space id.                                                                                         | `backend/app/controller/gtm_controller.py`                                             | Space status check in the Brain             |
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                     | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers |
 | 49  | `docs/design-system/design.md` doesn't document `HomeHubEmptyState`'s new props: `description`, `actionVariant`, the second action, the focusable heading (`headingLevel`, `headingRef`) and the `announce` switch for `role="status"`. | `docs/design-system/design.md`, `src/components/Home/components/HomeHubEmptyState.tsx` | Design contract owner to add them           |
-| 51  | **Agent roles** > **Remote agents** describes the providers as a hosted agent in a cloud sandbox; the map turns them into research on another machine.                                                                                  | `src/components/Settings/SubAgents`                                                    | GTM wording (map: Later)                    |
-| 52  | Review's approver prefill reads the profile's user name, which local auto-login leaves empty, so the field starts empty.                                                                                                                | `src/features/gtm/components/ReviewView.tsx`, `src/store/authStore.ts`                 | Local profile name                          |
-| 53  | In **Space GTM settings** under Settings, switching Space with the header switcher drops unsaved edits without asking; leaving the section does ask.                                                                                    | `src/features/gtm/settingsSections.tsx`                                                | Guard on Space switch                       |
-| 54  | The new-Session home keeps the time-of-day greeting above the GTM starters.                                                                                                                                                             | `src/components/Workspace/index.tsx`                                                   | Product call                                |
-| 55  | Run notifications poll the newest runs every 3 or 15 seconds, apart from the GTM page's own poll.                                                                                                                                       | `src/features/gtm/components/GtmRunNotifications.tsx`                                  | Share one poll                              |
-| 56  | `src/components/SpacesHub/index.tsx` has no importers; **All Spaces** is `src/components/Home/Spaces.tsx`.                                                                                                                              | `src/components/SpacesHub`                                                             | Remove or wire                              |
-| 57  | The Gmail send-tool names in the account-Session gate (`send_email`, `create_filter`) were not checked against a live Gmail MCP server's tool list; the verb rule is the fallback.                                                      | `backend/app/permission_policy/account_session.py`                                     | Check with a live server                    |
-| 58  | **Usage** and **All Spaces** count only runs in a Space; No Space runs aren't counted anywhere.                                                                                                                                         | `backend/app/gtm/store.py` (`space_usage`)                                             | Count No Space                              |
+| 59  | The Gmail toolkit launches its MCP server without a pinned version; a later release could rename the send tools. The account-Session gate's verb rule is the fallback.                                                                  | `backend/app/agent/toolkit/google_gmail_mcp_toolkit.py`                                | Pin the version                             |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -339,3 +332,31 @@ send-capable tool was called for real. Light and dark themes, 200% zoom and
 keyboard use of the changed screens. The full 13-minute backend suite;
 `ruff check` reports 5 UP042 findings in files Phase 2.5 didn't touch.
 Non-English strings were not reviewed by a native speaker.
+
+## 2026-12-08: Phase 2.5 follow-ups
+
+**Done.** Closed issues 51 to 58:
+
+- 51: **Remote agents** says the task runs on the provider's servers and the
+  task text leaves the device.
+- 52: Review remembers the name a decision was recorded with on this device
+  and prefills it; still editable and required.
+- 53: switching Space with unsaved GTM settings asks first.
+- 54: the new-Session home heading reads "Who are we selling to today?".
+- 55: the GTM page and run notifications share one poll.
+- 56: the unused `SpacesHub` component is deleted.
+- 57: send-tool names checked against the Gmail MCP server 1.1.11 source and
+  camel-ai 0.2.91a7; all were correct, with a test that each name exists.
+- 58: **Usage** shows a **No Space** section from `GET /gtm/usage/no-space`.
+
+New open issue 59.
+
+**Checked.** Frontend Vitest 6,281 passed (483 files). Backend
+`tests/app/permission_policy`, `tests/app/gtm` and `tests/e2e_scripted`: 397
+passed, 2 skipped. Type check, import boundaries, i18n parity and the
+design-token check pass.
+
+**Not checked.** None of these were looked at in the running app; themes,
+200% zoom and keyboard use are unchecked. The Gmail server was read, not run
+against a live account. Non-English strings were not reviewed by a native
+speaker.

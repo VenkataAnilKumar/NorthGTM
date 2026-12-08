@@ -35,7 +35,6 @@ feature.
 
 ## Open
 
-- Review log issues 51 to 58 (remote-agent wording, empty approver prefill in
-  local mode, Space switch drops edits, greeting, duplicate poll, unused
-  `SpacesHub`, Gmail tool names unchecked live, No Space runs missing from Usage).
+- Issues 51 to 58 closed 2026-12-08. Open: review log issue 59 (pin the
+  Gmail MCP server version).
 - Themes, 200% zoom, keyboard; live-data check with a model.
