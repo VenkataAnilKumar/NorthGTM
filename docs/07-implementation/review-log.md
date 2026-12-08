@@ -34,12 +34,10 @@ Code that doesn't match the product intent yet.
 | 42  | Home's playbook button takes its name from the locale key `gtm-playbook-account-outreach`, not from `GET /gtm/playbooks`.                                                                                                                              | `src/features/gtm/components/GtmHome.tsx`                                              | Playbook picker (Phase 4)                       |
 | 43  | The app loads `GET /gtm/session-links` once without filters, so it sees only the newest 500 links.                                                                                                                                                     | `src/store/sessionLinkStore.ts`                                                        | Per-account or paged query                      |
 | 44  | Once **Search** is removed from a Researcher agent, it can't be added back by hand in **Add agent**.                                                                                                                                                   | `src/components/AddWorker`, `src/lib/agentRolePresets.ts`                              | List local toolkits in the picker               |
-| 45  | Starting an account Session switches the app to the chosen Space before the Session is created; if creation fails, the Space stays switched.                                                                                                           | `src/features/gtm/components/AccountSessionDialog.tsx`                                 | Switch after create, or switch back             |
 | 46  | No Space runs without a company domain aren't listed in the No Space group, so they can't be moved.                                                                                                                                                    | `src/features/gtm/components/NoSpaceGroup.tsx`                                         | List or move them by run                        |
 | 47  | An archived Space's GTM settings are read-only in the UI only; `PUT /gtm/spaces/{space_id}/settings` and the move endpoint accept any Space id.                                                                                                        | `backend/app/controller/gtm_controller.py`                                             | Space status check in the Brain                 |
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                                    | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers     |
 | 49  | `docs/design-system/design.md` doesn't document `HomeHubEmptyState`'s new props: `description`, `actionVariant`, the second action, the focusable heading (`headingLevel`, `headingRef`) and the `announce` switch for `role="status"`.                | `docs/design-system/design.md`, `src/components/Home/components/HomeHubEmptyState.tsx` | Design contract owner to add them               |
-| 59  | The Gmail toolkit launches its MCP server without a pinned version; a later release could rename the send tools. The account-Session gate's verb rule is the fallback.                                                                                 | `backend/app/agent/toolkit/google_gmail_mcp_toolkit.py`                                | Pin the version                                 |
 | 60  | With a local model on a CPU-only machine, **Save** in the model dialog can spin for 4 minutes and then fail: the check allows 60 s per call and retries 4 times, and the first call includes loading the model.                                        | `backend/app/component/model_validation.py`                                            | Longer limit for local providers, progress text |
 | 61  | On a 4-core CPU-only machine a 7B Ollama model writes about 4 tokens/s, so a brief misses the 180 s model-call limit (CAMEL's `MODEL_TIMEOUT`) and the 600 s run limit. The app's own rendering, if it takes one core, slows the model about 14 times. | `backend/app/gtm/service.py`, model setup                                              | Hardware guidance; limits in Settings           |
 | 62  | The fetch tool resolves the host and connects to that address directly, so research can't open any page behind an HTTP(S) proxy.                                                                                                                       | `backend/app/gtm/fetch_tool.py`                                                        | Decide on proxy support                         |
@@ -365,6 +363,43 @@ design-token check pass.
 200% zoom and keyboard use are unchecked. The Gmail server was read, not run
 against a live account. Non-English strings were not reviewed by a native
 speaker.
+
+## 2026-12-08: Gmail MCP server pinned
+
+**Done.** Closed issue 59. The Gmail toolkit launches
+`@gongrzhe/server-gmail-autoauth-mcp@1.1.11`, the version the account-Session
+send gate's tool names were checked against. A new test fails if the launch
+arguments lose the exact version, or if the pin and the gate's comment name
+different versions.
+
+**Checked.** 1.1.11 is still the npm `latest`. Its published package
+registers `send_email` and `create_filter` among 19 tools, matching the gate.
+`bun x` resolves the pinned package and starts the server, which stops at the
+missing OAuth keys file. Backend `tests/app/permission_policy` and
+`tests/app/agent` pass; `ruff check` on the changed files and `lint-imports`
+pass.
+
+**Not checked.** The server was not run against a live Gmail account.
+
+## 2026-12-08: account Session Space switch
+
+**Done.** Closed issue 45. When the account Session dialog switches to the
+chosen Space and the Session never opens, it switches back to the Space and
+Session that were active before, unless something else has moved the app
+since. Switching only after the Session is created wasn't used: the new
+Session opens before the server confirms it, and a Session the server refuses
+leaves its message in that Space's **New session**, so both need the Space
+active. The researching-accounts guide and the release notes say so.
+
+**Checked.** Three new `AccountSessionDialog` tests: the Space stays switched
+once the Session opens, switches back when it never opens, and stays put when
+something else moved it. The switch-back test fails without the fix. Frontend
+`src/features/gtm`: 283 passed (31 files). Type check, ESLint on the changed
+files, import boundaries and Prettier pass.
+
+**Not checked.** Not tried in the running app. A Session that the server
+creates but that never opens (its chat has no first task) is still left in the
+chosen Space, unlinked, while the app switches back.
 
 ## 2026-12-08: Ollama test
 

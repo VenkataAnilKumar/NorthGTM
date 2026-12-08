@@ -143,7 +143,8 @@ nothing. In the **Agents** sidebar the Session is listed under the account's
 domain, above your other Sessions, and its header shows "Account: " and the
 domain.
 
-Starting the Session switches the app to the Space you chose.
+Starting the Session switches the app to the Space you chose. If the Session
+doesn't start, the app goes back to the Space and Session you were in.
 
 To reopen a Session, select it in the **Agents** sidebar, or open the
 account page, open the menu next to **New session**, and select it under

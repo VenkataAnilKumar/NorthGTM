@@ -48,6 +48,7 @@ import {
 } from '@/service/orchestration/spaceModelChoice';
 import { useAuthStore } from '@/store/authStore';
 import { usePageTabStore, WorkspaceTab } from '@/store/pageTabStore';
+import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import type { SessionLink } from '@/store/sessionLinkStore';
 import { openSettings } from '@/store/settingsStore';
 import { useSpaceStore } from '@/store/spaceStore';
@@ -181,15 +182,25 @@ export default function AccountSessionDialog({
     let opened = false;
     let linking: Promise<SessionLink | null> = Promise.resolve(null);
     void runAfterWorkspaceConfigurationSave(async () => {
+      // The Space and Session that were active before this dialog switched
+      // Space, so a Session that never opens doesn't leave the app moved.
+      let switchedFrom: { spaceId: string; projectId: string | null } | null =
+        null;
       try {
         await modelQuota.beforeCreate();
-        if (useSpaceStore.getState().activeSpaceId !== targetSpaceId) {
+        const fromSpaceId = useSpaceStore.getState().activeSpaceId;
+        if (fromSpaceId !== targetSpaceId) {
+          const fromProjectId =
+            useProjectRuntimeStore.getState().activeProjectId;
           const switched = await switchToSpace(targetSpaceId, {
             project: null,
             tab: null,
             hydrate: false,
           });
           if (!switched) return;
+          if (fromSpaceId) {
+            switchedFrom = { spaceId: fromSpaceId, projectId: fromProjectId };
+          }
         }
         await startSessionInSpace({
           spaceId: targetSpaceId,
@@ -258,6 +269,17 @@ export default function AccountSessionDialog({
         // After the Session opened, it shows its own error and keeps the
         // message in its composer.
         if (!opened) {
+          // Go back to where the user was, unless something else has moved
+          // the app since.
+          if (
+            switchedFrom &&
+            useSpaceStore.getState().activeSpaceId === targetSpaceId
+          ) {
+            await switchToSpace(switchedFrom.spaceId, {
+              project: switchedFrom.projectId,
+              tab: null,
+            });
+          }
           setError(
             t('layout.gtm-session-start-failed', {
               message:

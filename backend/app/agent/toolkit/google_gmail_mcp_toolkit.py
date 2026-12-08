@@ -19,6 +19,12 @@ from app.component.command import bun
 from app.component.environment import env, env_or_fail
 from app.run_runtime.task_lock import Agents
 
+# Pinned: the account-Session send gate lists this server's send tools by
+# exact name (SEND_CAPABLE_TOOL_NAMES in app/permission_policy/
+# account_session.py), checked against this version. Before changing it,
+# check the new version's tool names and update that list and its comment.
+GMAIL_MCP_PACKAGE = "@gongrzhe/server-gmail-autoauth-mcp@1.1.11"
+
 
 class GoogleGmailMCPToolkit(BaseToolkit, AbstractToolkit):
     agent_name: str = Agents.social_media_agent
@@ -41,7 +47,7 @@ class GoogleGmailMCPToolkit(BaseToolkit, AbstractToolkit):
                         "args": [
                             "x",
                             "-y",
-                            "@gongrzhe/server-gmail-autoauth-mcp",
+                            GMAIL_MCP_PACKAGE,
                         ],
                         "env": {
                             "GMAIL_CREDENTIALS_PATH": credentials_path,
