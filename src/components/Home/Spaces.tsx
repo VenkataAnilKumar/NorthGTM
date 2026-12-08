@@ -12,6 +12,7 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
+import { useSpaceGtmSummaries } from '@/components/SpacesHub/useSpaceGtmSummaries';
 import { pathBasename } from '@/lib/pathBasename';
 import {
   isLegacySpace,
@@ -70,6 +71,10 @@ export default function Spaces() {
   const spaceIdsKey = useMemo(
     () => spaceSections.map(({ space }) => space.id).join('|'),
     [spaceSections]
+  );
+  // Accounts and pending drafts per Space, counted by the local Brain.
+  const gtmSummaries = useSpaceGtmSummaries(
+    useMemo(() => spaceIdsKey.split('|').filter(Boolean), [spaceIdsKey])
   );
 
   useEffect(() => {
@@ -189,6 +194,7 @@ export default function Spaces() {
                   projectCount={stats.projectCount}
                   taskCount={stats.taskCount}
                   triggerCount={stats.triggerCount}
+                  gtm={gtmSummaries[space.id] ?? null}
                 />
               );
             })}
@@ -207,6 +213,7 @@ export default function Spaces() {
                   projectCount={stats.projectCount}
                   taskCount={stats.taskCount}
                   triggerCount={stats.triggerCount}
+                  gtm={gtmSummaries[space.id] ?? null}
                 />
               );
             })}

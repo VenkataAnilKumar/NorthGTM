@@ -551,5 +551,10 @@
     "removed": "Settings removed",
     "saved": "Settings saved",
     "loading": "Loading"
-  }
+  },
+  "agent-roles": "Agent roles",
+  "agent-roles-presets": "Roles",
+  "agent-roles-intro": "Presets for a Session's team. Pick one in Add agent in a Session; it fills the agent's name, instructions and tools.",
+  "agent-roles-tools": "Tools: {{tools}}",
+  "agent-roles-remote": "Remote agents"
 }

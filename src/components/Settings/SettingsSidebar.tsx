@@ -33,6 +33,7 @@ import { useUsageNoticeStore } from '@/store/usageNoticeStore';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConnectorsNavigation } from './Connectors/ConnectorsNavigationContext';
+import { useSettingsGtmSections } from './SettingsGtmContext';
 import { preloadSettingsSection } from './SettingsSectionContent';
 import { useSkillsLibrary } from './Skills/SkillsProvider';
 import { SETTINGS_NAVIGATION } from './settingsNavigation';
@@ -61,6 +62,8 @@ export default function SettingsSidebar({
   const { items: connectorItems, loading: connectorsLoading } =
     useConnectorsNavigation();
   const models = useConfiguredModels();
+  // The GTM group needs the local Brain; without it the group is left out.
+  const gtmSections = useSettingsGtmSections();
   const planKey = useUsageNoticeStore((state) => state.subscription?.plan_key);
   const browserCount = useSettingsResourceCountsStore(
     (state) => state.counts['browser-connections']
@@ -167,7 +170,9 @@ export default function SettingsSidebar({
           // Centers the first heading on the rail's Home icon.
           className="gap-4 pt-2"
         >
-          {SETTINGS_NAVIGATION.map((group) => (
+          {SETTINGS_NAVIGATION.filter(
+            (group) => group.scope !== 'gtm' || gtmSections
+          ).map((group) => (
             <SidebarNavGroup
               key={group.scope}
               label={

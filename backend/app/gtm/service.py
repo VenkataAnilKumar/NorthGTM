@@ -57,6 +57,7 @@ from app.gtm.store import (
     RunRecord,
     SpaceId,
     SpaceSettingsRecord,
+    SpaceUsage,
 )
 
 logger = logging.getLogger("gtm")
@@ -485,6 +486,10 @@ class GtmService:
 
     def move_runs(self, space_id: str, run_ids: list[str]) -> tuple[int, int]:
         return self.store.move_runs(space_id, run_ids)
+
+    def space_usage(self, space_id: str) -> SpaceUsage:
+        """Runs, drafts and accounts in the Space, counted locally."""
+        return self.store.space_usage(space_id)
 
     def approve(self, item_id: str, reviewer: str) -> ReviewItem:
         return self.store.decide(

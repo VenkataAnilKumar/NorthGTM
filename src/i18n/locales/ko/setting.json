@@ -546,5 +546,10 @@
     "removed": "설정을 제거했습니다",
     "saved": "설정을 저장했습니다",
     "loading": "불러오는 중"
-  }
+  },
+  "agent-roles": "에이전트 역할",
+  "agent-roles-presets": "역할",
+  "agent-roles-intro": "Session 팀을 위한 프리셋입니다. Session의 에이전트 추가에서 선택하면 에이전트 이름, 지침, 도구가 채워집니다.",
+  "agent-roles-tools": "도구: {{tools}}",
+  "agent-roles-remote": "원격 에이전트"
 }

@@ -14,6 +14,12 @@
 
 import { isDesktop } from '@/client/platform';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
   Dialog,
   DialogContent,
   DialogContentSection,
@@ -177,9 +183,7 @@ export default function NewSpaceDialog({
               title={t('layout.create-new-space', {
                 defaultValue: 'Create a new Space',
               })}
-              subtitle={t('layout.create-new-space-description', {
-                defaultValue: 'Choose how you want to set up this Space.',
-              })}
+              subtitle={t('layout.create-new-space-description-gtm')}
             />
             <DialogContentSection>
               <div
@@ -193,32 +197,12 @@ export default function NewSpaceDialog({
                   icon={Plus}
                   title={t('layout.workspace-start-from-scratch')}
                   description={t(
-                    'layout.workspace-start-from-scratch-description',
-                    {
-                      defaultValue:
-                        'Create an empty Space and start with a clean workspace.',
-                    }
+                    'layout.workspace-start-from-scratch-description-gtm'
                   )}
                   busy={pendingOption === 'scratch'}
                   disabled={pendingOption !== null}
                   onClick={() =>
                     void runCreationOption('scratch', onStartFromScratch)
-                  }
-                />
-                <NewSpaceOption
-                  icon={FolderOpen}
-                  title={t('layout.workspace-use-local-folder')}
-                  description={t(
-                    'layout.workspace-use-local-folder-description',
-                    {
-                      defaultValue:
-                        'Connect a folder already stored on this device.',
-                    }
-                  )}
-                  busy={pendingOption === 'folder'}
-                  disabled={pendingOption !== null}
-                  onClick={() =>
-                    void runCreationOption('folder', onUseLocalFolder)
                   }
                 />
                 <NewSpaceOption
@@ -237,6 +221,39 @@ export default function NewSpaceDialog({
                   onClick={() => setPage('import-options')}
                 />
               </div>
+              {/* Folder binding is for Spaces that work on files; a Space for a
+                  market or team doesn't need one. Still fully available. */}
+              <Accordion type="single" collapsible className="mt-ds-8">
+                <AccordionItem
+                  value="advanced"
+                  className="border-x-0 border-y-0"
+                >
+                  <AccordionTrigger className="py-ds-8 text-ds-text-base font-semibold text-ds-ink-default-default hover:no-underline">
+                    {t('layout.new-space-advanced')}
+                  </AccordionTrigger>
+                  <AccordionContent className="flex flex-col gap-ds-8 p-ds-2 pt-ds-4">
+                    <p className="m-0 text-ds-text-meta text-ds-ink-muted-default">
+                      {t('layout.new-space-advanced-description')}
+                    </p>
+                    <NewSpaceOption
+                      icon={FolderOpen}
+                      title={t('layout.workspace-use-local-folder')}
+                      description={t(
+                        'layout.workspace-use-local-folder-description',
+                        {
+                          defaultValue:
+                            'Connect a folder already stored on this device.',
+                        }
+                      )}
+                      busy={pendingOption === 'folder'}
+                      disabled={pendingOption !== null}
+                      onClick={() =>
+                        void runCreationOption('folder', onUseLocalFolder)
+                      }
+                    />
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </DialogContentSection>
           </>
         ) : page === 'import-options' ? (

@@ -460,8 +460,25 @@ describe('SettingsPage', () => {
       screen.getByRole('button', { name: 'Models' }).querySelector('svg')
     ).toHaveClass('lucide-sparkles');
     expect(
-      screen.getByRole('button', { name: 'Sub Agents' }).querySelector('svg')
+      screen.getByRole('button', { name: 'Agent roles' }).querySelector('svg')
     ).toHaveClass('lucide-bot');
+    // The GTM group follows the global settings in the desktop app.
+    const gtmLabel = within(sidebar).getByText('GTM');
+    const spaceGtm = within(sidebar).getByRole('button', {
+      name: 'Space GTM settings',
+    });
+    const usage = within(sidebar).getByRole('button', { name: 'Usage' });
+    expect(
+      gtmLabel.compareDocumentPosition(spaceGtm) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      spaceGtm.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      usage.compareDocumentPosition(screen.getByText('Browser')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Skills' }).querySelector('svg')
     ).toHaveClass('lucide-wand-sparkles');
@@ -487,6 +504,18 @@ describe('SettingsPage', () => {
     expect(
       within(sidebar).queryByRole('button', { name: 'Privacy' })
     ).not.toBeInTheDocument();
+  });
+
+  it('leaves out the GTM group in the web build, which has no local Brain', async () => {
+    platformMocks.desktop = false;
+    renderSettingsPage('/settings?tab=usage');
+
+    const sidebar = screen.getByRole('complementary', { name: 'Settings' });
+    expect(within(sidebar).queryByText('GTM')).not.toBeInTheDocument();
+    expect(
+      within(sidebar).queryByRole('button', { name: 'Usage' })
+    ).not.toBeInTheDocument();
+    expect(await screen.findByText(/^Desktop app only\./)).toBeInTheDocument();
   });
 
   it('shows live resource counts on the Models, Skills, Connectors, Browser, and Cookies tabs', async () => {
@@ -545,7 +574,7 @@ describe('SettingsPage', () => {
     renderSettingsPage('/home?section=spaces');
     const settingsFrame = getSettingsHeader();
 
-    const sidebar = screen.getByRole('complementary', { name: 'Home' });
+    const sidebar = screen.getByRole('complementary', { name: 'Agents' });
     const allSpacesTab = within(sidebar).getByRole('button', {
       name: 'All Spaces',
     });
@@ -634,11 +663,21 @@ describe('SettingsPage', () => {
         name: 'Start from scratch',
       })
     ).toBeInTheDocument();
+    // A Space is a market or team; binding it to a folder is an Advanced
+    // option, still one click away.
     expect(
-      within(newSpaceOptions).getByRole('button', {
+      within(newSpaceDialog).queryByRole('button', {
         name: 'Use a local folder',
       })
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(newSpaceDialog).getByRole('button', { name: 'Advanced' })
+    );
+    const folderOption = within(newSpaceDialog).getByRole('button', {
+      name: 'Use a local folder',
+    });
+    expect(folderOption).toHaveAttribute('data-new-space-option');
+    expect(newSpaceOptions).not.toContainElement(folderOption);
     await user.click(
       within(newSpaceOptions).getByRole('button', {
         name: 'Import from Workspace Bundle',
@@ -1058,7 +1097,7 @@ describe('SettingsPage', () => {
     ]);
 
     const homeSidebar = await screen.findByRole('complementary', {
-      name: 'Home',
+      name: 'Agents',
     });
     await user.click(
       within(homeSidebar).getByRole('button', { name: 'Origin Space' })
@@ -1207,7 +1246,7 @@ describe('SettingsPage', () => {
     fireEvent.pointerDown(homeSpaceCard, { pointerType: 'mouse' });
     fireEvent.click(homeSpaceCard);
 
-    const homeSidebar = screen.getByRole('complementary', { name: 'Home' });
+    const homeSidebar = screen.getByRole('complementary', { name: 'Agents' });
     const detailContent = document.querySelector(
       '[data-home-space-content-pane="detail"]'
     ) as HTMLElement;
@@ -1404,7 +1443,7 @@ describe('SettingsPage', () => {
     ).toHaveAttribute('data-space-navigation-motion', 'fade');
 
     const allSpacesTab = within(
-      screen.getByRole('complementary', { name: 'Home' })
+      screen.getByRole('complementary', { name: 'Agents' })
     ).getByRole('button', { name: 'All Spaces' });
     allSpacesTab.focus();
     fireEvent.keyDown(allSpacesTab, { key: 'Enter' });
@@ -1451,7 +1490,7 @@ describe('SettingsPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('complementary', { name: 'Home' })
+        screen.getByRole('complementary', { name: 'Agents' })
       ).toBeInTheDocument();
     });
     expect(screen.queryByText('Untitled Space')).not.toBeInTheDocument();

@@ -27,10 +27,12 @@ import { NORTHGTM_GITHUB_REPOSITORY_URL } from '@/lib/projectLinks';
 import { useAuthStore } from '@/store/authStore';
 import { useDesktopUpdateStore } from '@/store/updateStore';
 import { Download, ExternalLink, RefreshCw, TagIcon } from 'lucide-react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import Appearance from '../Appearance';
 import General from '../General';
 import Privacy from '../Privacy';
+import { useSettingsGtmSections } from '../SettingsGtmContext';
 import { SettingsRow, SettingsRowGroup } from '../SettingsRowGroup';
 import SettingsSectionPage from '../SettingsSectionPage';
 
@@ -177,9 +179,11 @@ export function AboutSettings() {
 }
 
 export default function SettingsOverview() {
+  const gtm = useSettingsGtmSections();
   return (
     <div className="flex w-full flex-col gap-4 py-4 [&>section]:py-0">
       <General />
+      {gtm ? <Suspense fallback={null}>{gtm.spaceDefaults()}</Suspense> : null}
       <Appearance />
       <Privacy />
       <AboutSettings />

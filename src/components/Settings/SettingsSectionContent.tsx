@@ -20,6 +20,7 @@ import { LoaderCircle } from 'lucide-react';
 import { lazy, type RefObject, Suspense, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import SettingsContentShell from './SettingsContentShell';
+import { useSettingsGtmSections } from './SettingsGtmContext';
 
 const sectionLoaders = {
   models: () => import('./Models'),
@@ -76,8 +77,23 @@ function SectionFallback() {
   );
 }
 
+/** A GTM section where GTM is unavailable: say so instead of a blank page. */
+function GtmUnavailable() {
+  const { t } = useTranslation();
+  return (
+    <p className="m-0 py-ds-24 text-ds-text-base text-ds-ink-muted-default">
+      {t('layout.gtm-settings-desktop-only')}
+    </p>
+  );
+}
+
 function SettingsSection({ section }: { section: SettingsSectionId }) {
+  const gtm = useSettingsGtmSections();
   switch (section) {
+    case 'gtm-space':
+      return gtm ? gtm.spaceSettings() : <GtmUnavailable />;
+    case 'usage':
+      return gtm ? gtm.usage() : <GtmUnavailable />;
     case 'models':
       return <Models />;
     case 'sub-agents':

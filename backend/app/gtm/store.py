@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from northgtm_gtm import (
     Contact,
@@ -157,6 +158,52 @@ class SpaceSettingsRecord(SpaceSettings):
         description="Increases on every save; 0 when nothing is saved.",
     )
     updated_at: datetime | None = None
+
+
+class RunCounts(BaseModel):
+    """Runs in a Space by state."""
+
+    running: int = 0
+    completed: int = 0
+    failed: int = 0
+    cancelled: int = 0
+    total: int = 0
+
+
+class DraftCounts(BaseModel):
+    """Review items (one draft each) in a Space by status."""
+
+    pending: int = 0
+    approved: int = 0
+    rejected: int = 0
+    total: int = 0
+
+
+class SpaceUsage(BaseModel):
+    """What a Space has used, counted from this store. Model calls and tokens
+    are not recorded for GTM runs, so they are not counted."""
+
+    space_id: str
+    accounts: int = Field(
+        default=0,
+        description="Distinct company domains among the Space's runs.",
+    )
+    runs: RunCounts = Field(default_factory=RunCounts)
+    drafts: DraftCounts = Field(default_factory=DraftCounts)
+
+
+def normalize_domain(value: str) -> str:
+    """A company domain or URL down to its lower-case host, without
+    ``www.``: one account per domain, as the GTM screens group them."""
+    text = value.strip().lower()
+    if not text:
+        return ""
+    try:
+        host = urlsplit(text if "://" in text else f"https://{text}").hostname
+    except ValueError:
+        host = None
+    host = host or text
+    return host.removeprefix("www.")
 
 
 def _space_filter(
@@ -534,6 +581,48 @@ class GtmStore:
             db.execute("COMMIT")
         return decided
 
+    # -- Space usage ---------------------------------------------------
+    def space_usage(self, space_id: str) -> SpaceUsage:
+        """Runs by state, drafts by status and distinct accounts in one
+        Space, read in one transaction so the counts agree."""
+        with self._connect() as db:
+            db.execute("BEGIN")
+            try:
+                run_counts = _counts(
+                    db.execute(
+                        "SELECT state AS key, COUNT(*) AS n FROM playbook_runs"
+                        " WHERE space_id=? GROUP BY state",
+                        (space_id,),
+                    ),
+                    {state.value for state in RunState},
+                )
+                draft_counts = _counts(
+                    db.execute(
+                        "SELECT status AS key, COUNT(*) AS n FROM review_items"
+                        " WHERE space_id=? GROUP BY status",
+                        (space_id,),
+                    ),
+                    {status.value for status in ReviewStatus},
+                )
+                domains = {
+                    normalize_domain(str(row["domain"] or ""))
+                    for row in db.execute(
+                        "SELECT DISTINCT json_extract(request_json,"
+                        " '$.inputs.company_domain') AS domain"
+                        " FROM playbook_runs WHERE space_id=?",
+                        (space_id,),
+                    )
+                }
+            finally:
+                db.execute("COMMIT")
+        domains.discard("")
+        return SpaceUsage(
+            space_id=space_id,
+            accounts=len(domains),
+            runs=RunCounts(**run_counts),
+            drafts=DraftCounts(**draft_counts),
+        )
+
     # -- Space settings ------------------------------------------------
     @staticmethod
     def _space_settings(
@@ -690,6 +779,17 @@ class GtmStore:
             )
             checked += 1
         return checked
+
+
+def _counts(rows: Iterator[sqlite3.Row], known: set[str]) -> dict[str, int]:
+    """``key``/``n`` rows to counts by key, with their ``total``. A key this
+    code does not know counts toward the total only."""
+    counts = {"total": 0}
+    for row in rows:
+        if row["key"] in known:
+            counts[row["key"]] = row["n"]
+        counts["total"] += row["n"]
+    return counts
 
 
 def _contact_of(request_json: str | None) -> Contact | None:

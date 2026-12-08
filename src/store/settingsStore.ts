@@ -21,6 +21,8 @@ export const SETTINGS_SECTIONS = [
   'skills',
   'channels',
   'memory',
+  'gtm-space',
+  'usage',
   'browser-connections',
   'browser-plugins',
   'cookies',
@@ -28,7 +30,7 @@ export const SETTINGS_SECTIONS = [
 ] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number];
-export type SettingsScope = 'global' | 'device' | 'settings';
+export type SettingsScope = 'global' | 'gtm' | 'device' | 'settings';
 
 type SettingsOpenOptions = { modelProvider?: string };
 

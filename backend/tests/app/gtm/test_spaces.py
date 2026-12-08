@@ -27,7 +27,7 @@ from app.controller import gtm_controller
 from app.exception.handler import register_exception_handlers
 from app.gtm import service as service_module
 from app.gtm.service import GtmService, default_playbooks_dir
-from app.gtm.store import GtmStore, RunState
+from app.gtm.store import GtmStore, RunState, normalize_domain
 from tests.app.gtm.test_service import FakeCamelRunner, brief_json, draft_json
 
 MODEL = {"model_platform": "openai-compatible-model", "model_type": "m"}
@@ -525,3 +525,138 @@ def test_an_existing_database_upgrades_with_rows_in_no_space(tmp_path):
             row[1] for row in db.execute("PRAGMA index_list(review_items)")
         }
     assert "review_items_space" in indexes
+
+
+# -- usage ------------------------------------------------------------
+
+
+def test_usage_of_a_space_with_nothing_is_zeros(client):
+    response = client.get("/gtm/spaces/space_a/usage")
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "space_id": "space_a",
+        "accounts": 0,
+        "runs": {
+            "running": 0,
+            "completed": 0,
+            "failed": 0,
+            "cancelled": 0,
+            "total": 0,
+        },
+        "drafts": {"pending": 0, "approved": 0, "rejected": 0, "total": 0},
+    }
+
+
+def test_usage_counts_one_space_only(client):
+    def run_for(space_id, domain):
+        inputs = {"company_domain": domain, "persona": "RevOps"}
+        return run_in(client, space_id, inputs=inputs)
+
+    run_for("space_a", "ledgerline.example")
+    run_for("space_a", "https://www.LedgerLine.example/about")
+    run_for("space_a", "acme.example")
+    run_for("space_b", "other.example")
+    run_for(None, "nospace.example")
+    store = client.service.store
+    store.create_run(
+        "r-run", "account-outreach", {"inputs": {}}, space_id="space_a"
+    )
+    store.create_run(
+        "r-fail", "account-outreach", {"inputs": {}}, space_id="space_a"
+    )
+    store.fail_run("r-fail", "boom")
+    store.create_run(
+        "r-stop",
+        "account-outreach",
+        {"inputs": {"company_domain": "stopped.example"}},
+        space_id="space_a",
+    )
+    store.cancel_run("r-stop")
+
+    views = client.get(
+        "/gtm/review-items", params={"space_id": "space_a"}
+    ).json()
+    assert len(views) == 3
+    approved = client.post(
+        f"/gtm/review-items/{views[0]['item']['id']}/approve",
+        json={"reviewer": "Ana"},
+    )
+    assert approved.status_code == 200, approved.text
+    rejected = client.post(
+        f"/gtm/review-items/{views[1]['item']['id']}/reject",
+        json={"reviewer": "Ana", "reason": "Off target"},
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    usage = client.get("/gtm/spaces/space_a/usage").json()
+    # Ledgerline twice is one account; with Acme and the cancelled run's
+    # domain that is three. A run without a domain is not an account.
+    assert usage["accounts"] == 3
+    assert usage["runs"] == {
+        "running": 1,
+        "completed": 3,
+        "failed": 1,
+        "cancelled": 1,
+        "total": 6,
+    }
+    assert usage["drafts"] == {
+        "pending": 1,
+        "approved": 1,
+        "rejected": 1,
+        "total": 3,
+    }
+    other = client.get("/gtm/spaces/space_b/usage").json()
+    assert other["accounts"] == 1
+    assert other["runs"]["completed"] == 1 and other["runs"]["total"] == 1
+    assert other["drafts"] == {
+        "pending": 1,
+        "approved": 0,
+        "rejected": 0,
+        "total": 1,
+    }
+
+
+def test_usage_follows_runs_moved_into_a_space(client):
+    run = run_in(client, None)
+    usage = client.get("/gtm/spaces/space_a/usage").json()
+    assert usage["runs"]["total"] == 0
+    client.post("/gtm/spaces/space_a/runs/move", json={"run_ids": [run.id]})
+    usage = client.get("/gtm/spaces/space_a/usage").json()
+    assert usage["runs"]["completed"] == 1
+    assert usage["drafts"]["pending"] == 1
+    assert usage["accounts"] == 1
+
+
+@pytest.mark.parametrize("space_id", ["has space", "-leading", "a" * 201])
+def test_usage_refuses_invalid_space_ids(client, space_id):
+    response = client.get(f"/gtm/spaces/{space_id}/usage")
+    assert is_validation_error(response) or response.status_code == 404
+
+
+def test_usage_requires_local_control_auth(tmp_path, monkeypatch):
+    service = GtmService(
+        GtmStore(tmp_path / "auth.sqlite3"),
+        default_playbooks_dir(),
+        model_builder=lambda s: object(),
+    )
+    monkeypatch.setattr(gtm_controller, "get_gtm_service", lambda: service)
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(gtm_controller.router)  # no auth override
+    with TestClient(app) as unauthenticated:
+        response = unauthenticated.get("/gtm/spaces/space_a/usage")
+    assert response.status_code in {401, 403, 503}, response.text
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("Ledgerline.example", "ledgerline.example"),
+        ("https://www.ledgerline.example/about", "ledgerline.example"),
+        ("  www.acme.example  ", "acme.example"),
+        ("", ""),
+        ("   ", ""),
+    ],
+)
+def test_normalize_domain_matches_the_account_grouping(value, expected):
+    assert normalize_domain(value) == expected

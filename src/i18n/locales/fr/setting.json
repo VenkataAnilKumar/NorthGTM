@@ -556,5 +556,10 @@
     "removed": "Paramètres supprimés",
     "saved": "Paramètres enregistrés",
     "loading": "Chargement"
-  }
+  },
+  "agent-roles": "Rôles d’agent",
+  "agent-roles-presets": "Rôles",
+  "agent-roles-intro": "Modèles pour l’équipe d’une Session. Choisissez-en un dans Ajouter un agent dans une Session ; il remplit le nom, les instructions et les outils de l’agent.",
+  "agent-roles-tools": "Outils : {{tools}}",
+  "agent-roles-remote": "Agents distants"
 }

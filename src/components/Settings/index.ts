@@ -13,6 +13,10 @@
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
 export { default as SettingsContentShell } from './SettingsContentShell';
+export {
+  SettingsGtmProvider,
+  type SettingsGtmSections,
+} from './SettingsGtmContext';
 export { default as SettingsHeader } from './SettingsHeader';
 export { SettingsHeaderProvider } from './SettingsHeaderContext';
 export { SETTINGS_NAVIGATION } from './settingsNavigation';

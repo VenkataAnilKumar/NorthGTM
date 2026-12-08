@@ -48,7 +48,7 @@ import { formatHubRelativeAgo } from '../utils';
 export type HomeHubItemKind = 'space' | 'project' | 'task' | 'trigger';
 
 export const HOME_HUB_LIST_GRID_CLASS: Record<HomeHubItemKind, string> = {
-  space: 'grid-cols-[minmax(0,2fr)_112px_72px_72px_72px_96px_120px]',
+  space: 'grid-cols-[minmax(0,2fr)_112px_72px_72px_72px_80px_96px_96px_120px]',
   project: 'grid-cols-[minmax(0,2fr)_112px_72px_72px_80px]',
   task: 'grid-cols-[minmax(0,2fr)_112px_80px]',
   trigger: 'grid-cols-[minmax(0,2fr)_112px_100px_96px_96px]',
@@ -529,8 +529,15 @@ export function HomeHubItemBody({
   );
 }
 
+/** A Space's GTM work: shown only when the local Brain could count it. */
+export type HomeHubSpaceGtmStats = {
+  accounts: number;
+  pendingDrafts: number;
+};
+
 type HomeHubSpaceCardBodyProps = {
   title: string;
+  gtm?: HomeHubSpaceGtmStats | null;
   spaceKindLabel: string;
   projectCount: number;
   taskCount: number;
@@ -551,10 +558,19 @@ export function HomeHubSpaceCardBody({
   updatedAt,
   menuItems,
   footerAction,
+  gtm,
 }: HomeHubSpaceCardBodyProps) {
   const { t } = useTranslation();
   const statusLabel = getSpaceStatusLabel(status, t);
   const statItems = [
+    ...(gtm
+      ? [
+          t('layout.home-space-stat-accounts', { count: gtm.accounts }),
+          t('layout.home-space-stat-pending-drafts', {
+            count: gtm.pendingDrafts,
+          }),
+        ]
+      : []),
     t('layout.home-space-stat-projects', { count: projectCount }),
     t('layout.home-space-stat-tasks', { count: taskCount }),
     t('layout.home-space-stat-triggers', { count: triggerCount }),
@@ -586,6 +602,7 @@ export function HomeHubSpaceBoardCardBody({
   triggerCount,
   status,
   menuItems,
+  gtm,
 }: Omit<HomeHubSpaceCardBodyProps, 'updatedAt'>) {
   const { t } = useTranslation();
   const statusLabel = getSpaceStatusLabel(status, t);
@@ -596,6 +613,15 @@ export function HomeHubSpaceBoardCardBody({
       icon={<DsIcon icon={Folder} />}
       menuItems={menuItems}
       statRows={[
+        ...(gtm
+          ? [
+              { label: t('layout.home-list-accounts'), value: gtm.accounts },
+              {
+                label: t('layout.home-list-pending-drafts'),
+                value: gtm.pendingDrafts,
+              },
+            ]
+          : []),
         { label: t('layout.projects'), value: projectCount },
         { label: t('layout.tasks'), value: taskCount },
         { label: t('layout.triggers'), value: triggerCount },
@@ -950,6 +976,8 @@ export type HomeHubSpaceItemProps = {
   projectCount: number;
   taskCount: number;
   triggerCount: number;
+  /** Accounts and pending drafts; absent when the Brain can't count them. */
+  gtm?: HomeHubSpaceGtmStats | null;
 };
 
 export type HomeHubProjectItemProps = {

@@ -571,5 +571,10 @@
     "removed": "تمت إزالة الإعدادات",
     "saved": "تم حفظ الإعدادات",
     "loading": "جارٍ التحميل"
-  }
+  },
+  "agent-roles": "أدوار الوكلاء",
+  "agent-roles-presets": "الأدوار",
+  "agent-roles-intro": "قوالب لفريق الـ Session. اختر واحدًا من «إضافة وكيل» داخل Session؛ فيملأ اسم الوكيل وتعليماته وأدواته.",
+  "agent-roles-tools": "الأدوات: {{tools}}",
+  "agent-roles-remote": "الوكلاء البعيدون"
 }

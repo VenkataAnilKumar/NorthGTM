@@ -48,6 +48,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useSpaceGtmSummaries } from './useSpaceGtmSummaries';
 
 const SPACE_CARD_CLASS =
   'flex min-h-[12rem] flex-col rounded-lg border-x border-y border border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default';
@@ -98,6 +99,9 @@ export default function SpacesHub() {
   const spaceIdsKey = useMemo(
     () => spaceSections.map(({ space }) => space.id).join('|'),
     [spaceSections]
+  );
+  const gtmSummaries = useSpaceGtmSummaries(
+    useMemo(() => spaceIdsKey.split('|').filter(Boolean), [spaceIdsKey])
   );
 
   useEffect(() => {
@@ -267,7 +271,7 @@ export default function SpacesHub() {
             {t('layout.spaces-hub-title')}
           </h1>
           <p className="m-0 mt-1 !text-ds-text-base text-ds-ink-muted-default">
-            {t('layout.spaces-hub-description')}
+            {t('layout.spaces-hub-description-gtm')}
           </p>
         </div>
         <div className="hidden shrink-0 items-center gap-2 text-ds-text-base text-ds-ink-subtle-default md:flex">
@@ -324,6 +328,21 @@ export default function SpacesHub() {
                     <span className="max-w-full truncate text-ds-text-meta text-ds-ink-muted-default">
                       {subtitle}
                     </span>
+                    {gtmSummaries[space.id] ? (
+                      <span
+                        data-spaces-hub-gtm
+                        className="max-w-full truncate text-ds-text-meta text-ds-ink-muted-default"
+                      >
+                        {[
+                          t('layout.home-space-stat-accounts', {
+                            count: gtmSummaries[space.id].accounts,
+                          }),
+                          t('layout.home-space-stat-pending-drafts', {
+                            count: gtmSummaries[space.id].pendingDrafts,
+                          }),
+                        ].join(' · ')}
+                      </span>
+                    ) : null}
                   </button>
                   {canCreate ? (
                     <Button

@@ -85,6 +85,28 @@ describe('Settings → Sub-agents', () => {
     mocks.remove.mockResolvedValue({});
   });
 
+  it('lists the Researcher and Writer roles before the remote agents', async () => {
+    await renderPage([]);
+
+    const roles = screen.getByRole('region', { name: 'Roles' });
+    expect(within(roles).getByText('Researcher')).toBeInTheDocument();
+    expect(within(roles).getByText('Writer')).toBeInTheDocument();
+    expect(within(roles).getByText('Tools: Search')).toBeInTheDocument();
+    expect(within(roles).getByText('Tools: File Write')).toBeInTheDocument();
+    // Read-only: a role is picked in Add agent, not edited here.
+    expect(within(roles).queryByRole('button')).not.toBeInTheDocument();
+    const remote = screen.getByRole('heading', {
+      name: 'Remote agents',
+      level: 2,
+    });
+    expect(
+      roles.compareDocumentPosition(remote) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Gemini Agents API', level: 3 })
+    ).toBeInTheDocument();
+  });
+
   it('lists both providers with their status', async () => {
     await renderPage([geminiRecord]);
 

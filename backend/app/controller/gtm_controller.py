@@ -55,6 +55,7 @@ from app.gtm.store import (
     RunNotRunningError,
     RunRecord,
     SpaceSettingsRecord,
+    SpaceUsage,
     TooManyRunsError,
 )
 
@@ -280,6 +281,15 @@ async def put_space_settings(space_id: SpacePath, body: SpaceSettings):
         get_gtm_service().save_space_settings, space_id, body
     )
     return SpaceSettingsSaved(**record.model_dump(), rechecked=rechecked)
+
+
+@router.get("/spaces/{space_id}/usage", response_model=SpaceUsage)
+async def get_space_usage(space_id: SpacePath):
+    """What the Space has used, counted from the local GTM store: runs by
+    state, drafts by review status and distinct accounts. Read-only; a
+    Space with no runs reads as zeros. Model calls and tokens are not
+    recorded for GTM runs, so they are not part of the reply."""
+    return await run_in_threadpool(get_gtm_service().space_usage, space_id)
 
 
 @router.post("/spaces/{space_id}/runs/move", response_model=MoveRunsResult)
