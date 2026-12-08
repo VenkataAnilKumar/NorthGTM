@@ -117,6 +117,13 @@ as your list of things to check before you reach out.
 each check as **Passed** or **Failed**, and the review status. Select **Open
 in Review** to decide. You can't edit a draft in NorthGTM.
 
+### Activity
+
+**Activity** lists the account's runs, Sessions and review decisions, newest
+first. A run shows its contact and status. A decision shows who approved or
+rejected the draft, and the reason for a rejection. Select a Session's name to
+reopen it.
+
 ## Work on an account in a Session
 
 Start an open-ended Session about an account, for example to look into
@@ -132,16 +139,21 @@ pricing or prepare for a call.
 The Session opens with your request as its first message, followed by the
 account's newest research brief with its sources. Its agents are told to treat
 only those claims, and pages opened in the Session, as facts, and to send
-nothing. The Session list shows the account's domain next to it, and its
-header shows "Account: " and the domain.
+nothing. In the **Agents** sidebar the Session is listed under the account's
+domain, above your other Sessions, and its header shows "Account: " and the
+domain.
 
 Starting the Session switches the app to the Space you chose.
 
-To reopen a Session, open the account page, open the menu next to **New
-session**, and select it under **Earlier sessions**. If it was deleted, you
+To reopen a Session, select it in the **Agents** sidebar, or open the
+account page, open the menu next to **New session**, and select it under
+**Earlier sessions**. If it was deleted, you
 see "This session no longer exists. It may have been deleted."
 
 ### Add Researcher and Writer agents
+
+The first new Session adds **Researcher** and **Writer** to your agents, and
+new Sessions start as a team. If you removed one, add it again:
 
 1. In the Session, open the agents menu and select **Add agent**.
 2. Under **Start from a role**, select **Researcher** or **Writer**.
@@ -153,9 +165,11 @@ state only cited research and write drafts for a person to review. Both are
 ordinary agents you can edit. The Session header lists the roles that worked
 on a task, such as "Researcher · Writer".
 
-> **Session agents can send through connectors.** A Session's agents use the
-> connectors you enable, gated by the Space's approval mode. GTM runs never
-> send. See [Draft checks and approval](../06-technical/approval-and-send-policy.md#sending).
+> **An account Session asks before it sends.** It always runs in **Ask me
+> first**, and any tool call that can send a message to another person, such
+> as an email, a Slack message or a calendar invite, waits for your approval.
+> GTM runs never send. See
+> [account Sessions](../06-technical/approval-and-send-policy.md#account-sessions).
 
 ## If a run fails
 

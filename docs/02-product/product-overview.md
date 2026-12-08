@@ -58,9 +58,12 @@ setup.
 ## Beyond GTM
 
 The same app runs open-ended agent work in **Sessions**: agents with a browser,
-a terminal, MCP tools, triggers and memory. Start a Session from an account
-page to work on that account with its research brief attached, and add
-**Researcher** and **Writer** agents to it. See [Features](product-catalogue.md).
+a terminal, MCP tools, triggers and memory. A new Session starts as a team
+with **Researcher** and **Writer** agents and offers GTM starters such as
+**Prepare for a call** and **Answer a reply**. Start a Session from an account
+page to work on that account with its research brief attached. Such a Session
+always asks first, and any message to another person waits for your approval.
+See [Features](product-catalogue.md).
 
 ## Learn more
 

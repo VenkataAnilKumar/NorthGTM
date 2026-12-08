@@ -1,10 +1,11 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-07
+Status: Reference · Updated: 2026-12-08
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
-GTM settings, and links Sessions to the accounts they are about. It has no
+GTM settings, counts each Space's usage, and links Sessions to the accounts
+they are about. It has no
 send endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
@@ -24,6 +25,7 @@ serves its OpenAPI document at `/docs`.
 | `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
 | `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
 | `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
+| `GET`  | [`/gtm/spaces/{space_id}/usage`](#get-space-usage)              |
 | `POST` | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
 | `POST` | [`/gtm/session-links`](#link-a-session-to-an-account)           |
 | `GET`  | [`/gtm/session-links`](#list-session-links)                     |
@@ -568,6 +570,34 @@ the schema.
 number of pending drafts checked again. A body outside these limits returns
 200 with `code: 100`.
 
+## Get Space usage
+
+`GET /gtm/spaces/{space_id}/usage`
+
+Counts the Space's runs by state, its review items (one draft each) by
+status, and its accounts: distinct company domains, lower-cased and without
+`www.`. Read in one transaction, so the counts agree. Read-only; a Space with
+no runs returns zeros. Model calls and tokens aren't recorded for GTM runs, so
+they aren't counted. Runs in No Space aren't counted. The Space id rules are
+as in [get Space GTM settings](#get-space-gtm-settings).
+
+**Response 200:**
+
+```json
+{
+  "space_id": "space_a",
+  "accounts": 3,
+  "runs": {
+    "running": 0,
+    "completed": 4,
+    "failed": 1,
+    "cancelled": 0,
+    "total": 5
+  },
+  "drafts": { "pending": 2, "approved": 1, "rejected": 1, "total": 4 }
+}
+```
+
 ## Move runs into a Space
 
 `POST /gtm/spaces/{space_id}/runs/move`
@@ -592,7 +622,9 @@ already in the Space are left as they are.
 
 Records that a Session (backend: Project) in a Space is about an account.
 The Session itself is not changed, and the Brain doesn't check that the Space
-or Session exists. Storing the same link again returns the first one.
+or Session exists. Storing the same link again returns the first one. From
+then on the Brain treats the Session as an account Session on every tool
+call; see [account Sessions](./approval-and-send-policy.md#account-sessions).
 
 **Request body:**
 
@@ -648,7 +680,8 @@ Each filter given narrows the list; `ref` is compared lower-cased.
 with `code: 100`.
 
 > The desktop app requests the list without filters, so it holds the newest
-> 500 links. Older links don't show on account pages or in the Session list.
+> 500 links. Older links don't show on account pages or in the **Agents**
+> sidebar. The Brain's own check for an account Session reads every link.
 
 ## Delete a session link
 

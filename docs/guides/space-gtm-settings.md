@@ -8,14 +8,19 @@ Desktop app only.
 
 ## Open a Space's GTM settings
 
-1. In the GTM sidebar, select **Sessions**.
-2. In the sidebar, select **All Spaces**.
-3. Open the Space.
-4. Select the **GTM** tab.
+1. Open **Settings** > **Space GTM settings**.
+2. To edit another Space, select the Space switcher at the top and choose the
+   Space. It becomes the current Space.
+
+The same settings are on the Space's **GTM** tab: in the GTM sidebar, select
+**Agents**, then **All Spaces**, open the Space and select **GTM**.
 
 An active Space with nothing saved shows **Set who you write to** at the top
-of the tab and the defaults: a **Word limit** of 90, no **Banned phrases**,
-and **Write by hand from** set to **VP**.
+and the defaults: a **Word limit** of 90, no **Banned phrases**, and **Write
+by hand from** set to **VP**. If you set
+[GTM defaults for new Spaces](#set-gtm-defaults-for-new-spaces), they fill
+**Who to write to** and **Offer**; select **Save GTM settings** to keep
+them.
 
 ## Set who you write to
 
@@ -72,6 +77,18 @@ changes, NorthGTM asks first: **Keep editing** or **Discard changes**.
 
 > **An archived Space is read-only.** Its GTM settings show but can't be
 > changed.
+
+## Set GTM defaults for new Spaces
+
+Give every new Space the same starting **Who to write to** and **Offer**.
+
+1. Open **Settings** > **General**.
+2. Under **GTM defaults for new Spaces**, enter **Who to write to** and
+   **Offer**.
+3. Select **Save defaults**.
+
+A Space whose GTM settings were never saved opens with these filled in. You
+still save them in each Space. The defaults are kept on this device.
 
 ## Switch between Spaces
 

@@ -1,6 +1,6 @@
 # UI-to-backend terminology match
 
-Status: Current · Updated: 2026-12-06
+Status: Current · Updated: 2026-12-08
 
 This document matches the wording users see in NorthGTM with the backend terms
 engineers must preserve. UI copy and presentation component names use the UI
@@ -36,6 +36,8 @@ The hierarchy shown in the product is:
 | Task                                          | `Task`, `task_id`, `taskId`                                                                                                                                                                                       |
 | Tasks                                         | Task collections and Task APIs                                                                                                                                                                                    |
 | Dev mode                                      | `chatTimelineDetailLevel` in the `northgtm-page-tab` store: `trajectory` when on, `narrative` when off; `toggle-timeline-view` command; `chat.timeline-dev-mode` and `layout.shortcuts.toggle-timeline-view` keys |
+| Agents (the sidebar beside Sessions)          | `HomeSidebar`; the `home` shell place; `navigate-sessions` command; `layout.agents` key                                                                                                                           |
+| Agent roles (Settings)                        | Settings section `sub-agents`; `setting.agent-roles*` keys; `workerInfo.role` values `researcher` and `writer`                                                                                                    |
 | Information density (Minimum, Moderate, Full) | `narrativeInformationDensity` in the `northgtm-page-tab` store: `compact`, `balanced`, `expanded`; `chat.timeline-information-density` and `chat.timeline-density-*` keys                                         |
 
 Use sentence case in headings, tabs, table headers, menus, dialogs, tooltips,
@@ -79,7 +81,9 @@ terminology update. This includes:
 - `Project`, Project stores, services, runtime modules, and API models;
 - `project_id`, `projectId`, `activeProjectId`, and other Project-keyed fields;
 - route and tab values such as `project`, `projects`, and `new-project`;
-- command and shortcut IDs such as `new-project` and `toggle-timeline-view`;
+- command and shortcut IDs such as `new-project`, `navigate-home` and
+  `toggle-timeline-view`;
+- Settings section IDs such as `sub-agents`, shown as **Agent roles**;
 - stored view-setting values such as `trajectory`, `narrative`, `compact`,
   `balanced`, and `expanded`;
 - API paths, request fields, response fields, database columns, and event

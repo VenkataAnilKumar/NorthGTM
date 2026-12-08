@@ -1,18 +1,19 @@
 # Screens and interactions
 
-Status: Current · Updated: 2026-12-07
+Status: Current · Updated: 2026-12-08
 
 The GTM screens as they exist today: route, layout, components, states, copy
 and accessibility. Copy is quoted from the en-us locale (`layout.json`,
-`gtm-*` keys). What each feature does and its status are in the
+mostly `gtm-*` keys, `setting.json` and `chat.json`). What each feature does
+and its status are in the
 [product catalogue](../02-product/product-catalogue.md). Visual rules come from
 the [design system](../design-system/design.md); wording follows the
 [terminology contract](../product-terminology.md).
 
 ## GTM area
 
-Desktop app only. The web build has no **GTM** tab in the Session sidebar, no
-**GTM** tab on the Space page, and `/gtm` sends a web visitor to `/home`.
+Desktop app only. The web build has no **GTM** tab in the **Agents** sidebar,
+no **GTM** tab on the Space page, and `/gtm` sends a web visitor to `/home`.
 
 **Route.** `/gtm?view=home`, `/gtm?view=accounts`, `/gtm?view=review`, and
 `/gtm?view=accounts&account=<domain>` for an account page. A missing or
@@ -22,8 +23,11 @@ unknown `view` opens Home. Every screen can be linked to and reloaded.
 is `/` with no query, redirects to `/gtm?view=home` (`/home` in the web
 build). A reload of a window that already showed a page, and any first
 location with a query (a share link, a Session to open), stay where they are
-(`FreshStartLanding`). **GTM** in the Session sidebar opens Home. The app
-rail's Home button opens the Session surface.
+(`FreshStartLanding`). **GTM** in the **Agents** sidebar opens Home. The app
+rail's **Home** button and its shortcut, **Go to Home Page**
+(Cmd/Ctrl+Shift+H), open Home (`navigate-home`); on GTM they switch to Home,
+adding no history entry when Home already shows. In the web build they open
+the Session surface.
 
 **Layout.**
 
@@ -34,18 +38,20 @@ rail's Home button opens the Session surface.
 │ ▣ Accounts        │ view content                                 │
 │ ☑ Review      (3) │                                              │
 │ ─────────────     │                                              │
-│ ◫ Sessions        │                                              │
+│ ◫ Agents          │                                              │
 └───────────────────┴──────────────────────────────────────────────┘
 ```
 
 - **Sidebar** (`GtmSidebar`): `AppSidebar` parts (`SidebarShell`,
   `SidebarSection`, `SidebarNavGroup`, `NavTab`, `SidebarSeparator`). The
   Space switcher on top; **Home**, **Accounts** and **Review**; then
-  **Sessions**, which opens the Session surface and keeps an open Session.
+  **Agents** (`Bot` icon), which opens the Session surface and keeps an open
+  Session (`navigate-sessions`).
 - **Pending count.** **Review** carries a `Tag` (`information`) with the
   number of the current Space's pending drafts, once the queue has loaded and
   only when above 0. Screen readers hear it as the tab's description: "3
-  drafts waiting for review". The Session sidebar's **GTM** tab has no count.
+  drafts waiting for review". The **Agents** sidebar's **GTM** tab has no
+  count.
 - **Header** (`GtmWorkspace`): a routine `ContentHeader` with `titleAsChild`,
   whose `h1` reads **Home**, **Accounts** or **Review**. On Home it carries
   **Research account** (`primary`, `size="sm"`).
@@ -378,6 +384,22 @@ Draft  [Pending]  [Open in Review]
 **Sessions.** **New session** (`SplitButton`, `size="sm"`) sits in the
 account page header; see [account Sessions](#account-sessions).
 
+**Activity** (`AccountActivity`). Below the brief and draft, when the
+account has runs: an `h3` **Activity** and a `Card` with one ordered list,
+newest first, of the account's runs, linked Sessions and review decisions.
+
+| Entry    | What shows                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Run      | "Research for {contact}" (or "Research") with its `RunStatusTag` and start time                                              |
+| Session  | "Session" and the Session's name (or "Untitled session") as a `text` button, labelled "Open session {name}", that reopens it |
+| Decision | "Draft approved by {name}" or "Draft rejected by {name}" with a review status tag, the time and "Reason: {reason}"           |
+
+Decisions are the account's runs' approved and rejected review items, loaded
+from the Brain when the runs change and when the window is focused. If they
+can't load, the card shows "Review decisions could not be loaded: {message}"
+with **Try again**. The draft's review status tag also follows a decision
+made in Review since the run finished.
+
 **Components.** `AccountDetail` with `BriefView`, `DraftView`, `CheckList`
 and `RunStatusTag` (all in `Evidence.tsx`); `Button` (`ghost`) for **All
 accounts**, `Card`, `Tag`, `Alert`, `Skeleton`.
@@ -450,8 +472,11 @@ Your name is attached to every decision you make here.
 `CheckList` and `BriefView`.
 
 **Reviewer.** **Reviewing as** is a typed name, not a signed-in user. It is
-kept on this device and required before any decision. The field is limited to
-`max-w-sm`; the hint under it spans the pane.
+kept on this device and required before any decision. When it is empty, Review
+fills it once per visit with the signed-in profile's username, never the
+email; the person can change or clear it. The desktop app's automatic local
+sign-in gives no username, so there the field starts empty. The field is
+limited to `max-w-sm`; the hint under it spans the pane.
 
 **Filter.** **Pending** (default), **Approved**, **Rejected**. Changing the
 filter clears the list before loading, so cards from the previous filter never
@@ -555,21 +580,33 @@ that can hold a Session, starting on the active one. Actions **Cancel** and
 **Start.** The app switches to the chosen Space, creates the Session as a
 team (`SessionMode.WORKFORCE`) with the request, a separator and the brief's
 claims, sources and unknowns as the first message, stores the link with
-`POST /gtm/session-links`, and shows the Session. If the server refuses the
-Session, the link is removed with `POST /gtm/session-links/delete` and the
-message waits in **New session**.
+`POST /gtm/session-links`, and shows the Session. The first task starts only
+once the link is saved, so the Brain treats every tool call in it as an
+account Session's: **Ask me first**, and a message to another person waits
+for approval ([account Sessions](../06-technical/approval-and-send-policy.md#account-sessions)).
+If the server refuses the Session, the link is removed with
+`POST /gtm/session-links/delete` and the message waits in **New session**.
 
 **States.** No Space: "No Space can hold a new session. Create a Space
 first." No model or usage blocked: the same messages as **New session**.
 Start failed: "The session didn’t start: {message}". Link not saved: the
-Session opens and a warning toast says "The session opened, but it couldn’t
-be linked to {domain}, so it won’t show on the account page. {message}"
+Session opens without starting its first task, the message stays in its
+composer, and a warning toast says "The session opened, but it couldn’t be
+linked to {domain}, so its first message wasn’t sent. Start it again from the
+account page. {message}"
 
-**Session list and header.** A linked Session's row shows a neutral `Tag`
-with the domain (read as "Account: {domain}"). Its header shows the tag
+**Session list and header.** In the [Agents sidebar](#agents-sidebar) a
+linked Session sits in its account's group, without a tag. Elsewhere, such as
+**Pinned** and the Space sidebar, its row shows a neutral `Tag` with the
+domain (read as "Account: {domain}"). Its header shows the tag
 "Account: {domain}" and, in `DsText role="meta"`, the preset roles that had
 a task assigned, joined by " · ", such as "Researcher · Writer". Open-ended
 Sessions show neither.
+
+**Approval mode.** The composer footer of a linked Session shows **Ask me
+first** (or **Read only** when the Space is) as a `role="status"` without a
+menu. Its tooltip and accessible name add "Account Sessions always ask first.
+A message to another person waits for your approval."
 
 **Role presets.** **Add agent** (`AddWorker`) shows **Start from a role**, a
 `ToggleGroup` with **Researcher** and **Writer**, when adding (not editing).
@@ -577,6 +614,146 @@ A preset fills the name, the description (the agent's instructions) and the
 tools; turning it off clears them. Researcher gets `search_toolkit`; Writer
 gets `file_write_toolkit`. The saved worker is an ordinary custom worker with
 `workerInfo.role` `researcher` or `writer`.
+
+**Default team.** The first time a new-Session composer opens (the Session
+home, a Space's composer or the account Session dialog), the Researcher and
+Writer are added to the signed-in account's workers, unless a worker already
+has the role or the name (`addDefaultTeamOnce`). This happens once per
+account, recorded in `localStorage` key `northgtm.defaultTeamAdded`, so a
+removed role stays removed.
+
+## Agents sidebar
+
+The sidebar beside the Session surface (`HomeSidebar`), opened by **Agents**
+in the GTM sidebar and by **New session** from GTM. Its title and navigation
+region read **Agents**.
+
+**Entries.** **New session**, **All Spaces**, **Connectors** and, in the
+desktop app, **GTM**, which opens GTM Home.
+
+**Order.** Account Sessions come first: one section per account, headed by
+its domain, the account with the most recently active Session on top.
+Then **Needs you**, **Pinned**, and **Spaces** (or **Sessions** in list
+grouping) with every other Session. A pinned account Session stays in
+**Pinned**. Account groups come from the newest 500 session links.
+
+## Session home
+
+The new-Session composer (`Workspace`). Its placeholder reads "Name an
+account, a call or a reply to work on, or describe any task...". Under it,
+**Try a use case** shows four GTM starters (`UseCaseCards`) on every new
+Session:
+
+| Starter              | Description                         | Prompt starts                                      |
+| -------------------- | ----------------------------------- | -------------------------------------------------- |
+| Research an account  | A brief on a company, with sources  | "Research [company website]. …"                    |
+| Prepare for a call   | Talking points and questions to ask | "Prepare me for a call with [name, role] at …"     |
+| Answer a reply       | A draft answer for you to review    | "Draft an answer to this reply from a prospect: …" |
+| Compare a competitor | Where they win, where you win       | "Compare [competitor website] with our offer. …"   |
+
+A starter only fills the composer; the person edits the bracketed parts and
+sends. From 36rem of column width the cards sit two by two with a preview
+tile; narrower, they are compact rows. `localStorage` key
+`northgtm.starterUseCases` set to `hide` hides them for testing.
+
+**Mode.** A new Session starts as a team, **Workforce**
+(`DEFAULT_NEW_SESSION_MODE`); **Single Agent** is one click away in the mode
+toggle. See [default team](#account-sessions).
+
+## Run notifications
+
+A toast when a GTM run finishes (`GtmRunNotifications`). Desktop app only.
+Mounted with the main window's pages, it polls the newest 200 runs of every
+Space at the Accounts rates.
+
+| Run ends                 | Toast (`sonner`)                                                        | Action                                                  |
+| ------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| Completed, draft pending | `success`: "Draft ready for review: {domain}"                           | **Open Review**; **Open account** for a run in No Space |
+| Failed                   | `error`: "Research failed: {domain}", the reason (up to 160 characters) | **Open account**                                        |
+| Cancelled                | `message`: "Research cancelled: {domain}"                               | **Open account**                                        |
+
+Each toast stays 10 seconds, has a close button and shows once per run. The
+action switches to the run's Space first. Runs that finished before the
+window loaded, and runs without a company domain, give none.
+
+## Global search
+
+Global search (Cmd/Ctrl+K) adds three type filters in the desktop app,
+**Accounts**, **Claims** and **Drafts** (`gtmGlobalSearchSource`), loaded
+each time the dialog opens. They cover the current GTM Space: its newest 200
+runs and 200 review items, or every run while no Space is set up.
+
+| Type     | Row                                                                         | Opens                                              |
+| -------- | --------------------------------------------------------------------------- | -------------------------------------------------- |
+| Accounts | The domain, with the Space name                                             | The account page                                   |
+| Claims   | Each claim of the account's newest brief, with the domain                   | The account page                                   |
+| Drafts   | The subject, else the body's first line, with the domain; body also matched | Review when pending; the account page when decided |
+
+If the load fails, GTM rows are left out. The web build has no GTM types.
+
+## GTM in Settings
+
+Desktop app only. In the web build the **GTM** group is hidden, and a link to
+one of its pages shows "Desktop app only. The web build has no local Brain for
+GTM settings or usage."
+
+**GTM group.** Between **Global Settings** and **Device**:
+
+- **Space GTM settings** (`GtmSettingsSpace`): the
+  [Space GTM tab](#space-gtm-tab) form for the current GTM Space, with the
+  Space switcher in the header. With no Space: "No Space yet. Create a Space
+  for a market or team you sell to, then set who it writes to here."
+- **Usage** (`GtmUsage`): "Counted on this device from each Space's GTM runs.
+  Model calls and tokens aren't recorded for GTM runs, so they aren't
+  counted." One section per Space GTM can use, headed by its name, from
+  `GET /gtm/spaces/{space_id}/usage`: **Accounts**; **Runs** with "Total:
+  {count}", **Completed**, **Running**, **Failed** and **Cancelled**;
+  **Drafts** with "Total: {count}", **Pending review**, **Approved** and
+  **Rejected**.
+
+| Usage state | What shows                                                            |
+| ----------- | --------------------------------------------------------------------- |
+| Loading     | A skeleton per Space, `role="status"`, labelled "Loading usage"       |
+| Error       | `Alert` (`error`) "Couldn't read usage: {message}" with **Try again** |
+| No Spaces   | "No Spaces yet. Usage shows here once a Space exists."                |
+
+**Agent roles.** **Settings** > **Agent roles** (section `sub-agents`) starts
+with **Roles**: "Presets for a Session's team. Pick one in Add agent in a
+Session; it fills the agent's name, instructions and tools." It lists
+**Researcher** ("Tools: Search") and **Writer** ("Tools: File Write") with
+their instructions, read-only. **Remote agents** below holds the remote agent
+settings.
+
+**GTM defaults for new Spaces.** In **Settings** > **General**, after the
+general settings: "A Space that has never been saved starts with these in its
+GTM settings. You still review and save them in each Space. Kept on this
+device." Fields **Who to write to** (up to 200 characters) and **Offer** (up
+to 500), and **Save defaults**, disabled until something changes, then
+"Defaults saved." Stored in `localStorage` key `northgtm.gtm.space-defaults`.
+A Space at `revision` 0 that isn't read-only opens its GTM form with these in
+its empty fields as unsaved changes, and an `Alert` (`information`,
+`role="note"`): "Your GTM defaults filled in who to write to and the offer.
+Save to keep them."
+
+## Spaces
+
+**All Spaces.** Each Space shows its GTM work from
+`GET /gtm/spaces/{space_id}/usage`: cards add "{count} accounts" and "{count}
+pending drafts" to their stats, and the list adds **Accounts** and **Pending
+drafts** columns ("—" when the Brain can't count). Desktop app only.
+
+**Create a new Space.** Subtitle: "A Space is a market or team you sell to. It
+keeps its own accounts, drafts and GTM settings." Options **Start from
+scratch** ("Create a Space for one market or team. Set who it writes to and
+your offer next.") and **Import from Workspace Bundle**. **Use a local
+folder** sits under **Advanced**, collapsed: "Bind the Space to a folder on
+this device, for Sessions that work on its files."
+
+**Space settings.** Description: "A Space is a market or team you sell to.
+Every Session in it inherits this context, these tools and agents, and these
+permissions." **Track this Space in Git** and **Remote policy** sit under
+**Advanced**, collapsed: "Folder and version options: track the Space's files
+in Git and choose when NorthGTM may use a remote."
 
 ## Later screens
 

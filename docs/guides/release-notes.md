@@ -8,7 +8,7 @@
   [Getting started](getting-started.md#set-up-gtm-on-home)
 - **Home.** The desktop app opens on **Home**: drafts waiting for review,
   research in progress and recent accounts, up to 5 of each. **Review** in the
-  GTM sidebar shows how many drafts are waiting, and **Sessions** opens the
+  GTM sidebar shows how many drafts are waiting, and **Agents** opens the
   Session area. [Getting started](getting-started.md#set-up-gtm-on-home)
 - **GTM setup on Home.** With no GTM research yet, **Home** shows three
   steps: **Choose a model**, **Create your GTM Space** and **Research your
@@ -34,6 +34,23 @@
   [Research an account](researching-accounts.md#work-on-an-account-in-a-session)
 - **Researcher and Writer roles.** **Add agent** in a Session offers **Start
   from a role** with **Researcher** and **Writer** presets.
+- **Run notifications.** A notice appears when a run has a draft ready for
+  review, fails or is cancelled, with **Open Review** or **Open account**.
+- **GTM in global search.** Cmd/Ctrl+K finds the current Space's accounts,
+  the claims in their newest briefs, and drafts.
+- **Account activity.** The account page lists its runs, Sessions and review
+  decisions under **Activity**.
+  [Research an account](researching-accounts.md#activity)
+- **GTM starters for Sessions.** A new Session offers **Research an
+  account**, **Prepare for a call**, **Answer a reply** and **Compare a
+  competitor**, each a prompt to edit and send.
+- **GTM in Settings.** A **GTM** group holds **Space GTM settings** and
+  **Usage**: accounts, runs by state and drafts by status per Space, counted
+  on this device. [Set up a Space for GTM](space-gtm-settings.md)
+- **GTM defaults for new Spaces** in **Settings** > **General** fill **Who to
+  write to** and **Offer** in a Space that was never saved.
+  [Set up a Space for GTM](space-gtm-settings.md#set-gtm-defaults-for-new-spaces)
+- **Accounts and pending drafts on All Spaces** for each Space.
 - **Research account.** Research a company from its public web pages and get
   a research brief and an outreach draft in one run.
   [Research an account](researching-accounts.md)
@@ -63,6 +80,19 @@
 
 ### Changed
 
+- **Home on the app rail opens GTM Home** in the desktop app, as does
+  Cmd/Ctrl+Shift+H.
+- **The Session sidebar is now Agents.** **Sessions** in the GTM sidebar is
+  now **Agents**. Account Sessions are listed first, grouped by account.
+- **New Sessions start as a team.** The first new Session adds **Researcher**
+  and **Writer** agents once; one you remove isn't added back.
+- **Settings** > **Sub Agents** is now **Agent roles** and lists the
+  **Researcher** and **Writer** presets above **Remote agents**.
+- **Folder options moved under Advanced.** **Use a local folder** when you
+  create a Space, and **Track this Space in Git** and **Remote policy** on
+  **Space settings**, are under **Advanced**.
+- **Review fills in your name** from your sign-in profile when **Reviewing
+  as** is empty and the profile has a name.
 - **Drafts to VP contacts can be approved** when a Space's **Write by hand
   from** is set to **C-level**. The default is still **VP**.
 - **Drafts follow the Space's brand voice,** and research uses its ideal
@@ -109,6 +139,12 @@
 
 ### Security
 
+- **Account Sessions ask before they send.** A Session started from an
+  account page always runs in **Ask me first**. Any tool call that can send a
+  message to another person waits for your approval, one call at a time;
+  **Full access**, the automatic reviewer and **Always allow** rules don't
+  skip it. The Brain enforces this.
+  [Draft checks and approval](../06-technical/approval-and-send-policy.md#account-sessions)
 - The research agent refuses any web address that contains **Who to write
   to** or **Offer**, so a page can't make it send them elsewhere.
   [Security and privacy](security-and-privacy.md)

@@ -9,7 +9,7 @@ the agent opens.
 | Data                                                                   | Where it's stored                                                                   |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | GTM runs: inputs, contacts, research briefs, drafts, checks, decisions | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
-| Your **Reviewing as** name                                             | The app's local storage on this device                                              |
+| Your **Reviewing as** name, **GTM defaults for new Spaces**            | The app's local storage on this device                                              |
 | Account, model settings and API keys, Session chat history             | The local server's PostgreSQL database, in the Docker volume `server_postgres_data` |
 | Session working files                                                  | `~/.northgtm/workspace`, or the path in `NORTHGTM_WORKSPACE`                        |
 
@@ -118,7 +118,8 @@ anything. Read the sources in **Evidence** before you approve.
 - **Reviewing as** is a typed name. Anyone using the app on this device can
   enter any name.
 - Connectors you enable in a Session, such as Gmail, Slack or LinkedIn, can
-  send messages for you. GTM runs never use them.
+  send messages for you. In a Session started from an account page, each such
+  message waits for your approval. GTM runs never use them.
 - Keep `server/.env` and `.env.development` out of version control.
 
 ## Report a vulnerability

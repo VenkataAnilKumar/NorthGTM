@@ -14,7 +14,9 @@ draft into your own mail client, and check
 2. Enter your name in **Reviewing as**.
 
 Your name is saved on this device and attached to every decision you make. It
-is a typed name, not a signed-in account.
+is a typed name, not a signed-in account. If the field is empty and your
+sign-in has a profile name, Review fills it in; you can change it. The desktop
+app's automatic local sign-in has none, so you type your name.
 
 Use the filter to switch between **Pending**, **Approved** and **Rejected**.
 The queue refreshes every 10 seconds and shows the newest 200 items.

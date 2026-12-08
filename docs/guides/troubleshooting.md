@@ -229,11 +229,12 @@ the Session.
 
 ### "The session opened, but it couldn’t be linked to …"
 
-**Cause:** the Session started, but the Brain didn't save its link to the
-account.
+**Cause:** the Session was created, but the Brain didn't save its link to the
+account, so its first message wasn't sent. The message waits in the Session's
+composer.
 
-**Fix:** use the Session as usual. It won't show under **Earlier sessions**
-on the account page.
+**Fix:** check that NorthGTM is running, then start the Session again from the
+account page with **New session**.
 
 ## Connection problems
 
@@ -274,7 +275,8 @@ new run.
 **How do I see the setup steps again?** On an empty **Home**, select **Set up
 this Space**. Whether setup is finished or skipped is kept on each device.
 
-**Where are the Sessions?** In the GTM sidebar, select **Sessions**.
+**Where are the Sessions?** In the GTM sidebar, select **Agents**. To come
+back to GTM, select **Home** on the app rail.
 
 **Where is my data?** See
 [Security and privacy](security-and-privacy.md#what-stays-on-your-machine).

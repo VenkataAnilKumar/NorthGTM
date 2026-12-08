@@ -5,8 +5,9 @@ What NorthGTM does today. For who it's for and how the pieces fit, see the
 
 ## GTM
 
-Desktop app only. The app opens on **Home**. From **Sessions**, select
-**GTM** in the sidebar to come back.
+Desktop app only. The app opens on **Home**, and **Home** on the app rail
+always brings you back. **Agents** in the GTM sidebar opens the Session area;
+select **GTM** in its sidebar to come back.
 
 ### Home
 
@@ -47,7 +48,10 @@ Each Space has a **GTM** tab with its settings:
 - **Send policy**: **Word limit** (10 to 500, default 90), **Banned phrases**
   (up to 100) and **Write by hand from** (default **VP**).
 
-Saving checks the Space's pending drafts again. See
+Saving checks the Space's pending drafts again. The same settings are under
+**Settings** > **Space GTM settings**. A Space whose settings were never saved
+starts with the **Who to write to** and **Offer** you set under **GTM defaults
+for new Spaces** in **Settings** > **General**. See
 [Set up a Space for GTM](../guides/space-gtm-settings.md).
 
 ### No Space
@@ -71,7 +75,9 @@ covers the Space's newest 200 runs. See
 The account page shows the newest run's research brief, draft and checks, with
 a link to the draft in Review. A failed run shows the step it stopped at and
 why. A run that is researching can be cancelled from **Accounts** or the
-account page. See [Research an account](../guides/researching-accounts.md#read-the-account-page).
+account page. **Activity** lists the account's runs, Sessions and review
+decisions, newest first; select a Session to reopen it. See
+[Research an account](../guides/researching-accounts.md#read-the-account-page).
 
 ### Account Sessions
 
@@ -79,9 +85,16 @@ account page. See [Research an account](../guides/researching-accounts.md#read-t
 say what it should work on and pick its Space; the account's newest research
 brief, with its sources, goes into the first message. The Session runs as a
 team of agents. The menu next to **New session** lists the account's
-**Earlier sessions** so you can reopen them. Sessions started this way show
-the account's domain in the Session list and "Account: {domain}" in their
-header. See
+**Earlier sessions** so you can reopen them. Sessions started this way are
+grouped under the account's domain at the top of the **Agents** sidebar and
+show "Account: {domain}" in their header.
+
+An account Session always runs in **Ask me first**, or **Read only** when its
+Space does. Any tool call that can send a message to another person, such as
+an email, a Slack message or a calendar invite, waits for your approval, one
+call at a time. **Full access** and saved **Always allow** rules don't skip
+it. See [account Sessions](../06-technical/approval-and-send-policy.md#account-sessions)
+and
 [Research an account](../guides/researching-accounts.md#work-on-an-account-in-a-session).
 
 ### Research an account
@@ -116,22 +129,51 @@ approves or rejects it, with the brief under **Evidence**. Decisions are
 final. The queue refreshes every 10 seconds and shows the newest 200 items.
 See [Review and approve drafts](../guides/reviewing-drafts.md).
 
+### Notifications
+
+When a run finishes while the app is open, a notice names the account:
+"Draft ready for review", "Research failed" with the reason, or "Research
+cancelled". **Open Review** or **Open account** on the notice switches to the
+run's Space and opens it. Notices come for runs in every Space.
+
+### Search
+
+Global search (Cmd/Ctrl+K) finds the current Space's accounts, the claims in
+each account's newest brief, and its drafts. An account or claim opens the
+account page; a pending draft opens **Review**, and a decided one its account
+page.
+
+### Usage
+
+**Settings** > **Usage** shows, per Space, the accounts researched, runs by
+state and drafts by review status, counted on this device. Model calls and
+tokens aren't counted. **All Spaces** shows each Space's accounts and pending
+drafts.
+
 ## Agent workspace
 
-Open-ended agent work, organised as **Spaces** that hold **Sessions**.
+Open-ended agent work, organised as **Spaces** that hold **Sessions**. A
+Space is a market or team you sell to. **Agents** in the GTM sidebar opens
+the Session area.
 
 ### Sessions
 
 A Session is a conversation with agents about one piece of work, with its own
-files, history and window. Sessions belong to a Space.
+files, history and window. Sessions belong to a Space. A new Session offers
+four GTM starters: **Research an account**, **Prepare for a call**, **Answer a
+reply** and **Compare a competitor**. Each fills in a prompt for you to edit
+and send.
 
 ### Agents and tools
 
-Run a single agent or a team of agents. Add your own agents with **Add
-agent**, or connect remote sub-agents. Under **Start from a role**,
-**Researcher** fills in a research agent with the Search toolkit and
-**Writer** a writing agent with the File Write toolkit; both are told to cite
-only research and never send. Agents use toolkits for files,
+Run a single agent or a team of agents. New Sessions start as a team. The
+first new Session adds **Researcher** and **Writer** agents to your agent
+list; one you remove isn't added again. Add your own agents with **Add
+agent**, or connect remote agents under
+**Settings** > **Agent roles**. Under **Start from a role**, **Researcher**
+fills in a research agent with the Search toolkit and **Writer** a writing
+agent with the File Write toolkit; both are told to cite only research and
+never send. Agents use toolkits for files,
 documents, spreadsheets, slides, code and search, plus **Skills** you add.
 Each agent step is capped at 200 model calls.
 
@@ -160,12 +202,16 @@ Memory** saves notes for you; you can confirm, archive and consolidate them.
 ### Git checkpoints
 
 A Space's files are tracked in Git. Each task records a **Checkpoint**, and you
-can create a **Save point** from the Space menu.
+can create a **Save point** from the Space menu. Git tracking and the remote
+policy are under **Advanced** on the Space's **Space settings** tab, and **Use
+a local folder** under **Advanced** when you create a Space.
 
 ### Approval modes
 
 Choose how much an agent can do without asking: **Read only**, **Ask me
 first**, **Approve for me** or **Full access**. The mode applies to new tasks.
+Account Sessions always use **Ask me first**, or **Read only** when the Space
+does.
 
 ## Models
 
