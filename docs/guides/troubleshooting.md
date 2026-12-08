@@ -127,8 +127,9 @@ status page, then start a new run.
 ### "… failed: Could not parse response content as the length limit was reached"
 
 **Cause:** the model kept writing until it reached the 2,048-token answer
-limit for local models. Small local models sometimes repeat themselves
-writing the draft.
+limit for local models. Small local models sometimes repeat themselves. When
+this happens while writing the draft, NorthGTM asks once more; you see this
+message when it happens while the research answer is being formatted.
 
 **Fix:** start a new run, or use a larger model.
 

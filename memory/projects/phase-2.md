@@ -62,4 +62,4 @@
 - Issue 62 closed with owner's choice B (2026-12-08): research uses the
   Settings > General > Network Proxy value (`NORTHGTM_GTM_FETCH_PROXY`), else
   connects directly. Live 3B run on sentry.io cited the real page; draft hit
-  the 2,048-token cap (issue 65).
+  the 2,048-token cap (issue 65, closed the same day: one retry).

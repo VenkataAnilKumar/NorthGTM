@@ -60,21 +60,13 @@ class CamelRunner:
         output_type: type[OutputT],
     ) -> RunResult[OutputT]:
         tools = self._tools_for(agent)
-        chat = ChatAgent(
-            system_message=agent.instructions,
-            model=self._model_factory(agent),
-            tools=tools,
-            max_iteration=self._max_iteration,
-        )
         try:
             if tools:
                 output, info = await self._run_with_tools(
-                    chat, agent, prompt, output_type
+                    self._chat(agent, tools), agent, prompt, output_type
                 )
             else:
-                response = await chat.astep(prompt, response_format=output_type)
-                output = self._parse(response, agent, output_type)
-                info = [response.info]
+                output, info = await self._run_structured(agent, prompt, output_type)
         except EngineError:
             raise
         except Exception as error:  # the framework raises many types
@@ -88,6 +80,41 @@ class CamelRunner:
             agent_version=agent.version,
             usage=_usage(*info),
         )
+
+    def _chat(self, agent: AgentSpec, tools: list[FunctionTool]) -> ChatAgent:
+        return ChatAgent(
+            system_message=agent.instructions,
+            model=self._model_factory(agent),
+            tools=tools,
+            max_iteration=self._max_iteration,
+        )
+
+    async def _run_structured(
+        self,
+        agent: AgentSpec,
+        prompt: str,
+        output_type: type[OutputT],
+    ) -> tuple[OutputT, list[Mapping[str, Any] | None]]:
+        """Ask for structured output; after a length stop, ask once more
+        with the JSON requested in the prompt only.
+
+        A small local model constrained to a JSON schema can repeat itself
+        until it reaches its token cap. Without the constraint it usually
+        stops on its own, so the second try sends no ``response_format``.
+        """
+        try:
+            response = await self._chat(agent, []).astep(
+                prompt, response_format=output_type
+            )
+        except Exception as error:  # the framework raises many types
+            if not _hit_length_limit(error):
+                raise
+        else:
+            return self._parse(response, agent, output_type), [response.info]
+        schema = json.dumps(output_type.model_json_schema())
+        ask = _ONLY_JSON_ABOVE if schema in prompt else _ONLY_JSON + schema
+        retry = await self._chat(agent, []).astep(f"{prompt}\n\n{ask}")
+        return self._parse(retry, agent, output_type), [retry.info]
 
     async def _run_with_tools(
         self,
@@ -149,6 +176,10 @@ _ANSWER_AS_JSON_ABOVE = (
     "Use your tools first. When you are done, reply with only a JSON object "
     "that matches the JSON schema above."
 )
+_ONLY_JSON = "Reply with only a JSON object that matches this JSON schema: "
+_ONLY_JSON_ABOVE = (
+    "Reply with only a short JSON object that matches the JSON schema above."
+)
 _FORMAT_ANSWER = (
     "Give your final answer now as a JSON object that matches the required "
     "format, using only what you found above."
@@ -170,3 +201,13 @@ def _usage(*infos: Mapping[str, Any] | None) -> Usage:
         input_tokens += int(usage.get("prompt_tokens") or 0)
         output_tokens += int(usage.get("completion_tokens") or 0)
     return Usage(input_tokens=input_tokens, output_tokens=output_tokens)
+
+
+def _hit_length_limit(error: BaseException) -> bool:
+    """The model stopped at its token cap before finishing the JSON answer.
+
+    Matched by name and message so the engine needn't import the provider
+    client (OpenAI's ``LengthFinishReasonError``)."""
+    return type(
+        error
+    ).__name__ == "LengthFinishReasonError" or "length limit was reached" in str(error)

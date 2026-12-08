@@ -41,9 +41,10 @@ class _Server:
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 outer.requests.append(json.loads(body))
                 # CAMEL retries invalid structured output: repeat the last reply.
-                message = (
+                message = dict(
                     outer.replies.pop(0) if len(outer.replies) > 1 else outer.replies[0]
                 )
+                finish = message.pop("finish_reason", "stop")
                 payload = json.dumps(
                     {
                         "id": "chatcmpl-1",
@@ -51,7 +52,7 @@ class _Server:
                         "created": 0,
                         "model": "stub",
                         "choices": [
-                            {"index": 0, "message": message, "finish_reason": "stop"}
+                            {"index": 0, "message": message, "finish_reason": finish}
                         ],
                         "usage": {
                             "prompt_tokens": 11,
@@ -282,3 +283,37 @@ async def test_schema_already_in_the_prompt_is_not_sent_twice(server):
     sent = str(server.requests[0]["messages"][-1]["content"])
     assert sent.count(schema) == 1
     assert "matches the JSON schema above" in sent
+
+
+async def test_a_length_stop_is_retried_once_without_response_format(server):
+    # A small local model constrained to the schema can run into its token
+    # cap; the retry asks for the JSON in the prompt only.
+    server.replies.extend(
+        [
+            {
+                "role": "assistant",
+                "content": '{"company": "Led',
+                "finish_reason": "length",
+            },
+            {
+                "role": "assistant",
+                "content": '{"company": "Ledgerline", "signals": []}',
+            },
+        ]
+    )
+    runner = CamelRunner(lambda spec: _model(server.url))
+    result = await runner.run(SPEC, "Research Ledgerline", Brief)
+    assert result.output == Brief(company="Ledgerline", signals=[])
+    assert "response_format" in server.requests[0]
+    retry = server.requests[-1]
+    assert "response_format" not in retry
+    assert "JSON schema" in str(retry["messages"][-1]["content"])
+
+
+async def test_a_second_length_stop_is_an_engine_error(server):
+    server.replies.append(
+        {"role": "assistant", "content": '{"company": "Led', "finish_reason": "length"}
+    )
+    runner = CamelRunner(lambda spec: _model(server.url))
+    with pytest.raises(EngineError):
+        await runner.run(SPEC, "x", Brief)
