@@ -35,12 +35,14 @@ import {
 import { pickWorkspaceWelcomeKey } from '@/components/Workspace/welcomeMessage';
 import { WorkforceAgentsMenu } from '@/components/Workspace/WorkforceAgentsMenu';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
+import { useDefaultTeam } from '@/hooks/useDefaultTeam';
 import { useModelConfigCheck } from '@/hooks/useModelConfigCheck';
 import { useNewSessionModelQuota } from '@/hooks/useNewSessionModelQuota';
 import { useSessionPageTabStore } from '@/hooks/useSessionPageTabStore';
 import { useSessionPane } from '@/hooks/useSessionPane';
 import { useUsageIncidentBanner } from '@/hooks/useUsageIncidentBanner';
 import { useHost } from '@/host';
+import { DEFAULT_NEW_SESSION_MODE } from '@/lib/agentRolePresets';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
 import { cn } from '@/lib/utils';
 import { notifyError } from '@/service/orchestration/notifyError';
@@ -128,9 +130,11 @@ export default function Workspace({
   const { modelType, token, user_id, setWorkerList } = useAuthStore();
   const authEmail = useAuthStore((s) => s.email);
   const [draftSessionMode, setDraftSessionMode] = useState<SessionModeType>(
-    SessionMode.SINGLE_AGENT
+    DEFAULT_NEW_SESSION_MODE
   );
   const effectiveSessionMode = controlledSessionMode ?? draftSessionMode;
+  // The first new Session offers the Researcher and Writer as its team.
+  useDefaultTeam();
 
   const setActiveProjectMode = useCallback(
     (mode: SessionModeType) => {
@@ -688,25 +692,10 @@ export default function Workspace({
     });
   }, []);
 
-  // Starter use cases are onboarding: shown only to a new user, who has at
-  // most one Space (archived ones aside) and no Session yet. They wait until
-  // the Space's Sessions have loaded, so a returning user on a new device
-  // never sees them flash.
-  const isNewUser = useSpaceStore((state) => {
-    const spaces = Object.values(state.spaces).filter(
-      (space) => space.status !== 'archived'
-    );
-    if (spaces.length > 1) return false;
-    if (Object.keys(state.projectIdIndex ?? {}).length > 0) return false;
-    return (
-      !state.activeSpaceId ||
-      state.projectsSyncedAt?.[state.activeSpaceId] !== undefined
-    );
-  });
-  // Read once per visit; see STARTER_USE_CASES_OVERRIDE_KEY for testing.
+  // GTM starters show on every new Session; see
+  // STARTER_USE_CASES_OVERRIDE_KEY to hide them while testing.
   const [useCasesOverride] = useState(readStarterUseCasesOverride);
-  const showStarterUseCases =
-    useCasesOverride === null ? isNewUser : useCasesOverride === 'show';
+  const showStarterUseCases = useCasesOverride !== 'hide';
 
   // In a Session, "View more" opens the use cases in its Preview browser so
   // the user stays in the app; the standalone page has no Preview, so it

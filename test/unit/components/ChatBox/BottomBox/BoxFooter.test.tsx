@@ -14,6 +14,7 @@
 
 import { BoxFooter } from '@/components/ChatBox/BottomBox/BoxFooter';
 import { useProjectStore } from '@/store/projectStore';
+import { useSessionLinkStore } from '@/store/sessionLinkStore';
 import { SessionMode, ThinkingEffort } from '@/types/constants';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,15 +39,18 @@ vi.mock('@/components/ChatBox/BottomBox/ApprovalModeSelect', () => ({
   ApprovalModeSelect: ({
     disabled,
     spaceId,
+    accountSession,
     className,
   }: {
     disabled?: boolean;
     spaceId?: string | null;
+    accountSession?: boolean;
     className?: string;
   }) => (
     <button
       data-testid="approval-mode-select"
       data-space-id={spaceId ?? ''}
+      data-account-session={String(Boolean(accountSession))}
       disabled={disabled}
       className={className}
     />
@@ -97,6 +101,7 @@ vi.mock('@/service/spaceApi', () => ({
 
 describe('BoxFooter', () => {
   beforeEach(() => {
+    useSessionLinkStore.setState({ links: [], status: 'ready' });
     useProjectStore.setState({
       activeProjectId: null,
       projects: {},
@@ -230,6 +235,42 @@ describe('BoxFooter', () => {
     expect(screen.getByTestId('model-thinking-select')).toHaveAttribute(
       'data-space-id',
       'space-research'
+    );
+  });
+
+  it('marks an account Session for the approval control', () => {
+    useSessionLinkStore.setState({
+      status: 'ready',
+      links: [
+        {
+          space_id: 'space-1',
+          project_id: 'project-account',
+          kind: 'account',
+          ref: 'acme.example',
+          created_at: '2026-12-01T00:00:00Z',
+        },
+      ],
+    });
+    const { rerender } = render(
+      <BoxFooter
+        sessionMode={SessionMode.WORKFORCE}
+        projectId="project-account"
+      />
+    );
+    expect(screen.getByTestId('approval-mode-select')).toHaveAttribute(
+      'data-account-session',
+      'true'
+    );
+
+    rerender(
+      <BoxFooter
+        sessionMode={SessionMode.WORKFORCE}
+        projectId="project-other"
+      />
+    );
+    expect(screen.getByTestId('approval-mode-select')).toHaveAttribute(
+      'data-account-session',
+      'false'
     );
   });
 });

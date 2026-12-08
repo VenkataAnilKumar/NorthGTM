@@ -306,6 +306,7 @@
   "approval-mode-approve-for-me-description": "NorthGTM genehmigt routineereinigte Schritte und fragt nur über gefährliche Angelegenheiten.",
   "approval-mode-ask-first": "Fragen Sie mich zuerst",
   "approval-mode-ask-first-description": "NorthGTM fordert Ihre Genehmigung ein, bevor er etwas ändert.",
+  "approval-mode-account-session": "Account-Sitzungen fragen immer zuerst. Eine Nachricht an eine andere Person wartet auf Ihre Genehmigung.",
   "approval-mode-current": "Einstellungen für die Genehmigungsmodus: {{value}}",
   "approval-mode-full-access": "Volles Zugriffsberechtigung",
   "approval-mode-full-access-confirmation": "Volles Zugriffsberechtigung ermöglicht NorthGTM, ohne Ihre erste Zustimmung zu handeln, einschließlich Änderungen von Dateien oder Nachrichten. Fortsetzen?",

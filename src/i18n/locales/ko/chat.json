@@ -305,6 +305,7 @@
   "approval-mode-approve-for-me-description": "NorthGTM가 일반적인 단계는 승인하고 위험한 단계만 확인합니다.",
   "approval-mode-ask-first": "먼저 확인",
   "approval-mode-ask-first-description": "NorthGTM가 변경하기 전에 승인을 요청합니다.",
+  "approval-mode-account-session": "계정 세션은 항상 먼저 확인합니다. 다른 사람에게 보내는 메시지는 승인을 기다립니다.",
   "approval-mode-current": "승인 모드: {{value}}",
   "approval-mode-full-access": "전체 접근",
   "approval-mode-full-access-confirmation": "전체 접근을 허용하면 NorthGTM가 파일 변경이나 메시지 전송을 포함한 작업을 먼저 묻지 않고 수행할 수 있습니다. 계속할까요?",

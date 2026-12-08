@@ -307,6 +307,7 @@
   "approval-mode-approve-for-me-description": "NorthGTM aprueba los pasos rutinarios y solo pregunta por los que implican riesgos.",
   "approval-mode-ask-first": "Preguntarme primero",
   "approval-mode-ask-first-description": "NorthGTM solicita tu aprobación antes de cambiar nada.",
+  "approval-mode-account-session": "Las sesiones de cuenta siempre preguntan primero. Un mensaje a otra persona espera tu aprobación.",
   "approval-mode-current": "Modo de aprobación: {{value}}",
   "approval-mode-full-access": "Acceso total",
   "approval-mode-full-access-confirmation": "El acceso total permite que NorthGTM actúe sin preguntarte primero, incluso para acciones que cambian archivos o envían mensajes. ¿Quieres continuar?",

@@ -17,7 +17,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('UseCaseCards', () => {
-  it('offers three starter use cases and View more', () => {
+  it('offers four GTM starters and View more', () => {
     const onViewMore = vi.fn();
     render(<UseCaseCards onSelectPrompt={vi.fn()} onViewMore={onViewMore} />);
 
@@ -26,9 +26,10 @@ describe('UseCaseCards', () => {
       section.querySelectorAll<HTMLElement>('[data-use-case]')
     );
     expect(cards.map((card) => card.textContent)).toEqual([
-      expect.stringContaining('Explore this folder'),
-      expect.stringContaining('Get to know NorthGTM'),
-      expect.stringContaining('Pick the right model'),
+      expect.stringContaining('Research an account'),
+      expect.stringContaining('Prepare for a call'),
+      expect.stringContaining('Answer a reply'),
+      expect.stringContaining('Compare a competitor'),
     ]);
     cards.forEach((card) =>
       // Compact icon-and-name rows by default, full cards from 36rem.
@@ -41,7 +42,7 @@ describe('UseCaseCards', () => {
       )
     );
     expect(
-      within(cards[0]).getByText('See what we could work on here')
+      within(cards[0]).getByText('A brief on a company, with sources')
     ).toHaveClass('hidden', '@min-[36rem]:line-clamp-2');
 
     const viewMore = within(section).getByRole('button', {
@@ -52,18 +53,17 @@ describe('UseCaseCards', () => {
     expect(onViewMore).toHaveBeenCalledTimes(1);
   });
 
-  it('hands the full prompt to the composer when a card is chosen', () => {
+  it('hands an editable prompt to the composer when a card is chosen', () => {
     const onSelectPrompt = vi.fn();
     render(
       <UseCaseCards onSelectPrompt={onSelectPrompt} onViewMore={vi.fn()} />
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /Get to know NorthGTM/ })
-    );
-    expect(onSelectPrompt).toHaveBeenCalledWith(
-      expect.stringContaining('this Space')
-    );
-    expect(onSelectPrompt.mock.calls[0][0]).toContain('interactive HTML');
+    fireEvent.click(screen.getByRole('button', { name: /Answer a reply/ }));
+    expect(onSelectPrompt).toHaveBeenCalledTimes(1);
+    const prompt: string = onSelectPrompt.mock.calls[0][0];
+    // A bracketed part for the person to fill in, and no sending.
+    expect(prompt).toContain('[paste the reply]');
+    expect(prompt).toContain('Don’t send anything.');
   });
 });

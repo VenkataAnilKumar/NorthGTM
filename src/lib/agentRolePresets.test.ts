@@ -12,12 +12,15 @@
 // limitations under the License.
 // ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
 
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  addDefaultTeamOnce,
   AGENT_ROLE_PRESETS,
   agentRolePreset,
   agentRoleSelectedTools,
+  DEFAULT_NEW_SESSION_MODE,
   sessionAgentRoles,
+  workersWithDefaultTeam,
 } from './agentRolePresets';
 
 // Toolkits a custom worker can really get (backend/app/agent/tools.py).
@@ -95,5 +98,58 @@ describe('sessionAgentRoles', () => {
         workers
       )
     ).toEqual([]);
+  });
+});
+
+describe('default team', () => {
+  const names: Record<string, string> = {
+    'layout.gtm-role-researcher': 'Researcher',
+    'layout.gtm-role-writer': 'Writer',
+    'layout.gtm-role-researcher-description': 'Research rules',
+    'layout.gtm-role-writer-description': 'Writing rules',
+  };
+  const t = (key: string) => names[key] ?? key;
+
+  beforeEach(() => window.localStorage.clear());
+
+  it('starts new Sessions as a team', () => {
+    expect(DEFAULT_NEW_SESSION_MODE).toBe('workforce');
+  });
+
+  it('adds the Researcher and Writer as Add agent would save them', () => {
+    const team = workersWithDefaultTeam([], t);
+    expect(team?.map((worker) => worker.name)).toEqual([
+      'Researcher',
+      'Writer',
+    ]);
+    expect(team?.[0].workerInfo).toEqual({
+      name: 'Researcher',
+      description: 'Research rules',
+      tools: ['search_toolkit'],
+      mcp_tools: { mcpServers: {} },
+      selectedTools: agentRoleSelectedTools(agentRolePreset('researcher')!),
+      role: 'researcher',
+    });
+  });
+
+  it('leaves a role that is already there, under any name', () => {
+    const renamed = {
+      ...workersWithDefaultTeam([], t)![1],
+      name: 'Rédacteur',
+    };
+    const team = workersWithDefaultTeam([renamed], t);
+    expect(team?.map((worker) => worker.name)).toEqual([
+      'Rédacteur',
+      'Researcher',
+    ]);
+    expect(workersWithDefaultTeam(team!, t)).toBeNull();
+  });
+
+  it('adds the team once per account', () => {
+    expect(addDefaultTeamOnce('a@example.com', [], t)).toHaveLength(2);
+    // Removed later: not added back.
+    expect(addDefaultTeamOnce('a@example.com', [], t)).toBeNull();
+    expect(addDefaultTeamOnce('b@example.com', [], t)).toHaveLength(2);
+    expect(addDefaultTeamOnce(null, [], t)).toBeNull();
   });
 });

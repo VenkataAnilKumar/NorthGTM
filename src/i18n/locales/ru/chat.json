@@ -308,6 +308,7 @@
   "approval-mode-approve-for-me-description": "NorthGTM самостоятельно одобряет обычные действия и спрашивает только о рискованных.",
   "approval-mode-ask-first": "Сначала спрашивать",
   "approval-mode-ask-first-description": "NorthGTM запрашивает ваше одобрение перед любыми изменениями.",
+  "approval-mode-account-session": "Сеансы аккаунта всегда сначала спрашивают. Сообщение другому человеку ждёт вашего одобрения.",
   "approval-mode-current": "Режим одобрения: {{value}}",
   "approval-mode-full-access": "Полный доступ",
   "approval-mode-full-access-confirmation": "Полный доступ позволяет NorthGTM действовать без вашего разрешения, включая изменение файлов и отправку сообщений. Продолжить?",

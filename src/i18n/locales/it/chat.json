@@ -307,6 +307,7 @@
   "approval-mode-approve-for-me-description": "Aprova i passaggi routine e chiede solo di quelli pericolosi.",
   "approval-mode-ask-first": "Inserisci prima",
   "approval-mode-ask-first-description": "Aigent richiede la tua approvazione prima che si modifichi qualcosa.",
+  "approval-mode-account-session": "Le sessioni di account chiedono sempre prima. Un messaggio a un’altra persona attende la tua approvazione.",
   "approval-mode-current": "Modalità di approvazione: {{value}}",
   "approval-mode-full-access": "Accesso completo",
   "approval-mode-full-access-confirmation": "L'accesso completo consente a NorthGTM agire senza chiederti in anticipo, comprese azioni che cambiano file o inviano messaggi. Seleziona?",

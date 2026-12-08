@@ -310,6 +310,7 @@
   "approval-mode-approve-for-me-description": "يوافق NorthGTM على الخطوات المعتادة، ولا يسألك إلا عن الخطوات المحفوفة بالمخاطر.",
   "approval-mode-ask-first": "اسألني أولًا",
   "approval-mode-ask-first-description": "يطلب NorthGTM موافقتك قبل إجراء أي تغيير.",
+  "approval-mode-account-session": "جلسات الحسابات تسأل أولًا دائمًا. تنتظر الرسالة إلى شخص آخر موافقتك.",
   "approval-mode-current": "وضع الموافقة: {{value}}",
   "approval-mode-full-access": "وصول كامل",
   "approval-mode-full-access-confirmation": "يتيح الوصول الكامل لـ NorthGTM تنفيذ الإجراءات دون سؤالك أولًا، بما في ذلك الإجراءات التي تغيّر الملفات أو ترسل الرسائل. هل تريد المتابعة؟",

@@ -179,6 +179,36 @@ A Space with no saved profile uses **Ask me first**. **Approve for me** and
 **Full access** fall back to **Ask me first** for any task attempt the run
 journal doesn't record as trusted for that profile.
 
+### Account Sessions
+
+A Session started from an account page is linked to the account before its
+first task starts. The Brain checks the link on every tool call
+(`backend/app/permission_policy/account_session.py`):
+
+- The Session runs in **Ask me first**, or **Read only** when the Space is.
+  The composer shows the mode without a menu.
+- A tool that can send a message to another person always asks you first,
+  for that one call only. **Full access**, the automatic reviewer and saved
+  **Always allow** rules don't apply to it; a deny rule still does.
+- Searches and other safe reads run without asking.
+
+| Toolkit             | Tools that ask first                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| Gmail               | `send_email`, `create_filter` (a filter can forward mail)                                       |
+| Slack               | `send_slack_message`                                                                            |
+| WhatsApp            | `send_message`                                                                                  |
+| Lark                | `lark_send_message`                                                                             |
+| Twitter             | `create_tweet`                                                                                  |
+| LinkedIn            | `create_post`                                                                                   |
+| Google Calendar     | `create_event`, `update_event`, `delete_event` (attendees get an email)                         |
+| GitHub              | `github_create_pull_request`                                                                    |
+| MCP and other tools | A name with send, reply, forward, invite, notify, publish, broadcast, tweet, retweet, DM or SMS |
+| MCP and other tools | A name that posts or creates a message, comment, email, post or reply                           |
+| Terminal            | A command that posts data, such as `curl -d`                                                    |
+
+The Reddit toolkit only reads. If the Brain can't read the links, it treats
+the Session as an account Session.
+
 ## Tests
 
 `libs/gtm/tests/test_outreach.py` (checks), `libs/gtm/tests/test_review.py`
