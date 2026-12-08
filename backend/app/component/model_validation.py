@@ -214,6 +214,23 @@ def categorize_error(
     return ValidationErrorType.UNKNOWN_ERROR
 
 
+# Local servers can be slow on CPU-only machines, and the first call also
+# loads the model into memory. Give them one long attempt: a retry after a
+# timeout only repeats the same wait.
+LOCAL_VALIDATION_PLATFORMS = frozenset(
+    {"ollama", "vllm", "sglang", "lmstudio"}
+)
+VALIDATION_TIMEOUT_SECONDS = 60
+LOCAL_VALIDATION_TIMEOUT_SECONDS = 300
+
+
+def validation_limits(model_platform: str) -> tuple[int, dict]:
+    """Seconds allowed per model call and step, and extra model arguments."""
+    if str(model_platform).lower() in LOCAL_VALIDATION_PLATFORMS:
+        return LOCAL_VALIDATION_TIMEOUT_SECONDS, {"max_retries": 0}
+    return VALIDATION_TIMEOUT_SECONDS, {}
+
+
 def _validation_effort_config(
     model_platform: str,
     model_type: str,
@@ -290,6 +307,8 @@ def create_agent(
             model_config_dict["max_tokens"] = 4096
     if str(platform).lower() == "aws-bedrock-converse":
         kwargs.setdefault("region_name", BEDROCK_CONVERSE_REGION)
+    limit, limit_kwargs = validation_limits(platform)
+    kwargs = {**limit_kwargs, **kwargs}
     model_config_dict, kwargs, runtime_platform = _validation_effort_config(
         platform,
         mtype,
@@ -302,7 +321,7 @@ def create_agent(
         model_type=mtype,
         api_key=api_key,
         url=url,
-        timeout=60,  # 1 minute for validation
+        timeout=limit,
         model_config_dict=model_config_dict,
         **kwargs,
     )
@@ -312,7 +331,7 @@ def create_agent(
         system_message="You are a helpful assistant that must use the tool get_website_content to get the content of a website.",
         model=model,
         tools=[get_website_content],
-        step_timeout=60,  # 1 minute for validation
+        step_timeout=limit,
     )
     return agent
 
@@ -404,6 +423,8 @@ def validate_model_with_details(
                 model_config_dict["max_tokens"] = 4096
         if str(model_platform).lower() == "aws-bedrock-converse":
             kwargs.setdefault("region_name", BEDROCK_CONVERSE_REGION)
+        limit, limit_kwargs = validation_limits(model_platform)
+        kwargs = {**limit_kwargs, **kwargs}
         model_config_dict, kwargs, runtime_platform = (
             _validation_effort_config(
                 model_platform,
@@ -418,7 +439,7 @@ def validate_model_with_details(
             model_type=model_type,
             api_key=api_key,
             url=url,
-            timeout=60,  # 1 minute for validation
+            timeout=limit,
             model_config_dict=model_config_dict,
             **kwargs,
         )
@@ -468,7 +489,7 @@ def validate_model_with_details(
             system_message="You are a helpful assistant that must use the tool get_website_content to get the content of a website.",
             model=model,
             tools=[get_website_content],
-            step_timeout=60,  # 1 minute for validation
+            step_timeout=limit,
         )
         result.validation_stages[ValidationStage.AGENT_CREATION] = True
         result.successful_stages.append(ValidationStage.AGENT_CREATION)

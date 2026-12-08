@@ -554,6 +554,14 @@ export function ModelConfigurationContent({
                 {t('setting.model-list.effort-hint')}
               </DsText>
             </div>
+            {/* Always mounted so screen readers announce the text. */}
+            <div role="status">
+              {busy && local ? (
+                <DsText role="meta" className="text-ds-ink-muted-default">
+                  {t('setting.models-local-checking')}
+                </DsText>
+              ) : null}
+            </div>
             {error && (
               <div role="alert">
                 <DsText className="text-ds-text-error-default-default">

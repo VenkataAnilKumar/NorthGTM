@@ -562,3 +562,50 @@ def test_validation_diagnostic_info(mock_chat_agent, mock_model_factory):
     assert result.model_response_info is not None
     assert result.tool_call_info is not None
     assert result.tool_call_info["execution_successful"] is True
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("platform", ["ollama", "vllm", "sglang", "lmstudio"])
+@patch("app.component.model_validation.ModelFactory.create")
+@patch("app.component.model_validation.ChatAgent")
+def test_local_model_check_gets_one_long_attempt(
+    mock_chat_agent, mock_model_factory, platform
+):
+    """A slow local model gets 5 minutes once, not 60 s retried 4 times."""
+    create_agent(
+        model_platform=platform,
+        model_type="qwen2.5:7b",
+        url="http://localhost:11434/v1",
+    )
+    model_kwargs = mock_model_factory.call_args.kwargs
+    assert model_kwargs["timeout"] == 300
+    assert model_kwargs["max_retries"] == 0
+    assert mock_chat_agent.call_args.kwargs["step_timeout"] == 300
+
+
+@pytest.mark.unit
+@patch("app.component.model_validation.ModelFactory.create")
+@patch("app.component.model_validation.ChatAgent")
+def test_cloud_model_check_keeps_the_short_limit(
+    mock_chat_agent, mock_model_factory
+):
+    create_agent(
+        model_platform="OPENAI", model_type="GPT_4O_MINI", api_key="k"
+    )
+    model_kwargs = mock_model_factory.call_args.kwargs
+    assert model_kwargs["timeout"] == 60
+    assert "max_retries" not in model_kwargs
+    assert mock_chat_agent.call_args.kwargs["step_timeout"] == 60
+
+
+@pytest.mark.unit
+def test_detailed_local_model_check_gets_one_long_attempt():
+    with patch(
+        "app.component.model_validation.ModelFactory.create",
+        side_effect=RuntimeError("stop after creation arguments"),
+    ) as create:
+        validate_model_with_details(
+            "ollama", "qwen2.5:7b", url="http://localhost:11434/v1"
+        )
+    assert create.call_args.kwargs["timeout"] == 300
+    assert create.call_args.kwargs["max_retries"] == 0

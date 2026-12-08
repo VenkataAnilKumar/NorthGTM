@@ -534,6 +534,7 @@
   "models-setup-hint": "Introduce tu clave API, haz clic en Actualizar y selecciona un modelo de la lista desplegable.",
   "models-add-api-key-tooltip": "Añade una clave API para cargar el tipo de modelo",
   "models-connection-failed": "No se pudieron cargar los modelos. Comprueba la conexión y el host de la API, y vuelve a hacer clic en Actualizar.",
+  "models-local-checking": "Comprobando el modelo. Un modelo local puede tardar unos minutos la primera vez que se carga.",
   "sub-agent-list": {
     "intro": "Delega tareas de investigación o redacción de una Session a un servicio de agentes externo del que tengas una clave. La tarea se ejecuta en los servidores de ese proveedor, no en este dispositivo, así que el texto de la tarea, con los enlaces o notas que incluya, sale de este dispositivo. Solo puede haber un proveedor activo a la vez.",
     "modelark-name": "ModelArk Managed Agents",

@@ -130,6 +130,13 @@
   instead of dropping them.
 - When a Session started from an account page doesn't start, the app goes
   back to the Space you were in instead of staying in the Space you chose.
+- With a local model such as Ollama, research now opens pages. Before, the
+  model could not use the page-fetch tool and wrote the brief from memory.
+- Saving a local model in **Settings → Models** gives the check one attempt
+  of up to 5 minutes instead of failing after four 1-minute tries, and says
+  that the first load can take a few minutes.
+- **Research again** after a run fills in the company and contact from that
+  run.
 
 - A brief can no longer rely on CRM, file or person sources that no tool
   verified. NorthGTM removes them and lists each under **Unknowns**.

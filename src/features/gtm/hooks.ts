@@ -153,6 +153,20 @@ export interface ResearchAccountForm {
   seniority: 'individual' | 'manager' | 'director' | 'vp' | 'c_level';
 }
 
+/** The form a run was started with, for researching the same contact again. */
+export function researchFormFromRun(run: RunRecord): ResearchAccountForm {
+  const { inputs, contact } = run.request;
+  return {
+    companyDomain: inputs.company_domain ?? contact.account_id ?? '',
+    persona: inputs.persona ?? '',
+    angle: inputs.angle ?? '',
+    contactName: contact.name ?? '',
+    contactTitle: contact.title ?? '',
+    contactEmail: contact.email ?? '',
+    seniority: contact.seniority,
+  };
+}
+
 /**
  * Review items for one status, with final approve / reject decisions.
  *

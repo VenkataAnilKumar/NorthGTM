@@ -28,6 +28,7 @@ import { listRuns } from '../api';
 import {
   useReviewItems,
   type GtmRunsState,
+  type ResearchAccountForm,
   type ReviewItemsState,
 } from '../hooks';
 import { useGtmOnboardingStore } from '../onboarding';
@@ -82,6 +83,13 @@ export default function GtmWorkspace({
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [researchOpen, setResearchOpen] = useState(false);
+  // Set by Research again in setup; every other opener starts from defaults.
+  const [researchPrefill, setResearchPrefill] =
+    useState<ResearchAccountForm | null>(null);
+  const openResearch = (prefill: ResearchAccountForm | null = null) => {
+    setResearchPrefill(prefill);
+    setResearchOpen(true);
+  };
   const spaceId = space?.id ?? null;
   // Pending items come from the shared queue; the other filters load here.
   const decided = useReviewItems(
@@ -190,7 +198,7 @@ export default function GtmWorkspace({
               type="button"
               variant="primary"
               size="sm"
-              onClick={() => setResearchOpen(true)}
+              onClick={() => openResearch()}
             >
               <DsIcon icon={Plus} aria-hidden />
               {t('layout.gtm-research-account')}
@@ -209,7 +217,7 @@ export default function GtmWorkspace({
               settings={settings}
               runs={inSpace}
               runsReady={!runs.loading}
-              onStartResearch={() => setResearchOpen(true)}
+              onStartResearch={(prefill) => openResearch(prefill ?? null)}
               onSkip={skipOnboarding}
               onFinish={(destination) => {
                 finishOnboarding();
@@ -227,7 +235,7 @@ export default function GtmWorkspace({
               pendingReviewLoading={pendingReview.loading}
               pendingReviewError={pendingReview.error}
               onRetryPendingReview={() => void pendingReview.refresh()}
-              onStartResearch={() => setResearchOpen(true)}
+              onStartResearch={() => openResearch()}
               onOpenReview={onOpenReview}
               onOpenAccounts={() => onOpenAccount(null)}
               onOpenAccount={onOpenAccount}
@@ -242,6 +250,7 @@ export default function GtmWorkspace({
             onOpenChange={setResearchOpen}
             onSubmit={runs.research}
             defaults={researchDefaults}
+            prefill={researchPrefill}
           />
         </>
       ) : view === 'review' ? (

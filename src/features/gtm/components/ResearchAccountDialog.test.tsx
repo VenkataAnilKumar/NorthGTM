@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 NorthGTM contributors
+
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { ResearchAccountForm } from '../hooks';
+import ResearchAccountDialog from './ResearchAccountDialog';
+
+const PREFILL: ResearchAccountForm = {
+  companyDomain: 'beta.example',
+  persona: 'Head of Operations',
+  angle: 'Faster month-end close',
+  contactName: 'Dana Lee',
+  contactTitle: 'VP Operations',
+  contactEmail: 'dana@beta.example',
+  seniority: 'vp',
+};
+
+const DEFAULTS = { persona: 'Space persona', angle: 'Space offer' };
+
+function field(name: string) {
+  return screen.getByRole('textbox', { name }) as HTMLInputElement;
+}
+
+describe('ResearchAccountDialog', () => {
+  it('starts from the Space defaults', () => {
+    render(
+      <ResearchAccountDialog
+        open
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+        defaults={DEFAULTS}
+      />
+    );
+    expect(field('Company website').value).toBe('');
+    expect(field('Who to write to').value).toBe('Space persona');
+    expect(field('Offer').value).toBe('Space offer');
+  });
+
+  it('starts from a prefill, replacing what was typed before', async () => {
+    const user = userEvent.setup();
+    const props = {
+      onOpenChange: vi.fn(),
+      onSubmit: vi.fn(),
+      defaults: DEFAULTS,
+    };
+    const { rerender } = render(<ResearchAccountDialog open {...props} />);
+    await user.type(field('Company website'), 'other.example');
+
+    rerender(<ResearchAccountDialog open={false} {...props} />);
+    rerender(<ResearchAccountDialog open prefill={PREFILL} {...props} />);
+
+    expect(field('Company website').value).toBe('beta.example');
+    expect(field('Who to write to').value).toBe('Head of Operations');
+    expect(field('Offer').value).toBe('Faster month-end close');
+    expect(field('Contact name').value).toBe('Dana Lee');
+    expect(field('Contact title').value).toBe('VP Operations');
+  });
+
+  it('submits the prefilled form as it is', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => undefined);
+    render(
+      <ResearchAccountDialog
+        open
+        onOpenChange={vi.fn()}
+        onSubmit={onSubmit}
+        defaults={DEFAULTS}
+        prefill={PREFILL}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Start research' }));
+    expect(onSubmit).toHaveBeenCalledWith(PREFILL);
+  });
+});

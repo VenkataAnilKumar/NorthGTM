@@ -64,6 +64,11 @@ interface ResearchAccountDialogProps {
    * company when research starts from an account page.
    */
   defaults?: { persona: string; angle: string; companyDomain?: string };
+  /**
+   * A whole form to start from, such as the run being researched again;
+   * replaces what was typed before.
+   */
+  prefill?: ResearchAccountForm | null;
 }
 
 /** Collects what the account-outreach playbook needs and starts a run. */
@@ -72,6 +77,7 @@ export default function ResearchAccountDialog({
   onOpenChange,
   onSubmit,
   defaults,
+  prefill,
 }: ResearchAccountDialogProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
@@ -82,6 +88,10 @@ export default function ResearchAccountDialog({
   // Fields left empty start from the Space's settings each time it opens.
   useEffect(() => {
     if (!open) return;
+    if (prefill) {
+      setForm(prefill);
+      return;
+    }
     setForm((prev) => ({
       ...prev,
       companyDomain: prev.companyDomain.trim()
@@ -90,7 +100,7 @@ export default function ResearchAccountDialog({
       persona: prev.persona.trim() ? prev.persona : defaultPersona,
       angle: prev.angle.trim() ? prev.angle : defaultAngle,
     }));
-  }, [open, defaultPersona, defaultAngle, defaultDomain]);
+  }, [open, prefill, defaultPersona, defaultAngle, defaultDomain]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

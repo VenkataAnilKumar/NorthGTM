@@ -48,6 +48,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { accountDomain } from '../accounts';
 import { gtmErrorMessage, type GtmApiError } from '../api';
+import { researchFormFromRun, type ResearchAccountForm } from '../hooks';
 import {
   GTM_MODEL_PROVIDERS,
   ONBOARDING_STEP_COUNT,
@@ -79,7 +80,8 @@ interface GtmOnboardingProps {
   /** False until the first runs response arrives. */
   runsReady: boolean;
   /** Open the Research account dialog. */
-  onStartResearch: () => void;
+  /** With the form of the run being researched again, if any. */
+  onStartResearch: (prefill?: ResearchAccountForm) => void;
   onSkip: () => void;
   /** Setup is finished; open Review or the account's brief. */
   onFinish: (destination: { review: true } | { account: string }) => void;
@@ -527,7 +529,8 @@ function ResearchStep({
   hasModel: boolean;
   modelLoading: boolean;
   run: RunRecord | null;
-  onStartResearch: () => void;
+  /** With the form of the run being researched again, if any. */
+  onStartResearch: (prefill?: ResearchAccountForm) => void;
   onFinish: GtmOnboardingProps['onFinish'];
 }) {
   const { t } = useTranslation();
@@ -599,7 +602,9 @@ function ResearchStep({
           variant="primary"
           disabled={!hasModel}
           aria-describedby={blocked ? blockedId : undefined}
-          onClick={onStartResearch}
+          onClick={() =>
+            run ? onStartResearch(researchFormFromRun(run)) : onStartResearch()
+          }
         >
           {run
             ? t('layout.gtm-onboarding-research-again')

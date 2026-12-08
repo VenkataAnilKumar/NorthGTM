@@ -53,4 +53,5 @@
   works (3B: 1 min 46 s per run; 7B: 3 min 27 s with longer limits). Fixed
   the engine so Ollama can call tools with a structured output. Not reached:
   a brief citing live pages (container fetch blocked, issue 62) or Approve.
-  Issues 60 to 64. Themes, zoom and keyboard still unchecked.
+  Issues 60 to 64 (60 and 64 closed the same day). Themes, zoom and
+  keyboard still unchecked.

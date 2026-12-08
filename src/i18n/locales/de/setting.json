@@ -525,6 +525,7 @@
   "models-setup-hint": "Geben Sie Ihren API-Schlüssel ein, klicken Sie auf Aktualisieren und wählen Sie dann ein Modell aus der Dropdown-Liste.",
   "models-add-api-key-tooltip": "API-Schlüssel hinzufügen, um den Modelltyp zu laden",
   "models-connection-failed": "Modelle konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und den API-Host und klicken Sie erneut auf Aktualisieren.",
+  "models-local-checking": "Das Modell wird geprüft. Ein lokales Modell kann beim ersten Laden einige Minuten brauchen.",
   "sub-agent-list": {
     "intro": "Übergib Recherche- oder Schreibaufgaben aus einer Session an einen externen Agentendienst, für den du einen Schlüssel hast. Die Aufgabe läuft auf den Servern dieses Anbieters, nicht auf diesem Gerät. Der Aufgabentext verlässt also dieses Gerät, mit allen Links und Notizen darin. Es kann immer nur ein Anbieter aktiv sein.",
     "modelark-name": "ModelArk Managed Agents",
