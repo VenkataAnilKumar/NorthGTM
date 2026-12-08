@@ -85,7 +85,8 @@ Built in four parts from the
 ## Phase 2.5: GTM shell
 
 **Goal:** every agent-platform surface reads and works as a GTM feature; none
-is removed. **Status:** In progress. Mapping:
+is removed. **Status:** Built, exit criteria to verify: all four parts are
+built; themes, zoom and keyboard haven't been checked by hand. Mapping:
 [platform to GTM map](../05-design/platform-to-gtm-map.md).
 
 - Part A, navigation: the app rail **Home** opens GTM Home; the Session

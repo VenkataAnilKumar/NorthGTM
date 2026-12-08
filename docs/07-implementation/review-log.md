@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-07
+Status: Current · Updated: 2026-12-08
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -30,7 +30,6 @@ Code that doesn't match the product intent yet.
 | 37  | The app calls `/api/v1/subscription` and `/api/v1/user/current_credits`, which `server/` doesn't serve; no decision covers the business model.                                                                                          | `src/store/usageNoticeStore.ts`, `server/`                                             | Business-model decision                     |
 | 38  | `POSTGRES_PASSWORD` defaults to `123456` (PostgreSQL is on loopback only).                                                                                                                                                              | `server/docker-compose.yml`                                                            | Require it, or generate one                 |
 | 39  | Source files carry an "@ NorthGTM.ai" copyright header, which reads as a hosted domain.                                                                                                                                                 | `server/`, `backend/`, `.storybook/`                                                   | Owner's call (licence, decision 9)          |
-| 40  | The app rail's Home button still opens the Session surface, not GTM Home.                                                                                                                                                               | `src/components/Layout/AppRail`                                                        | Product call                                |
 | 41  | The pending Review count shows on the GTM sidebar's **Review** tab only, not on the Session sidebar's **GTM** tab.                                                                                                                      | `src/components/Home/HomeSidebar.tsx`                                                  | Count on the GTM tab                        |
 | 42  | Home's playbook button takes its name from the locale key `gtm-playbook-account-outreach`, not from `GET /gtm/playbooks`.                                                                                                               | `src/features/gtm/components/GtmHome.tsx`                                              | Playbook picker (Phase 4)                   |
 | 43  | The app loads `GET /gtm/session-links` once without filters, so it sees only the newest 500 links.                                                                                                                                      | `src/store/sessionLinkStore.ts`                                                        | Per-account or paged query                  |
@@ -40,6 +39,13 @@ Code that doesn't match the product intent yet.
 | 47  | An archived Space's GTM settings are read-only in the UI only; `PUT /gtm/spaces/{space_id}/settings` and the move endpoint accept any Space id.                                                                                         | `backend/app/controller/gtm_controller.py`                                             | Space status check in the Brain             |
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                     | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers |
 | 49  | `docs/design-system/design.md` doesn't document `HomeHubEmptyState`'s new props: `description`, `actionVariant`, the second action, the focusable heading (`headingLevel`, `headingRef`) and the `announce` switch for `role="status"`. | `docs/design-system/design.md`, `src/components/Home/components/HomeHubEmptyState.tsx` | Design contract owner to add them           |
+| 51  | **Agent roles** > **Remote agents** describes the providers as a hosted agent in a cloud sandbox; the map turns them into research on another machine.                                                                                  | `src/components/Settings/SubAgents`                                                    | GTM wording (map: Later)                    |
+| 52  | Review's approver prefill reads the profile's user name, which local auto-login leaves empty, so the field starts empty.                                                                                                                | `src/features/gtm/components/ReviewView.tsx`, `src/store/authStore.ts`                 | Local profile name                          |
+| 53  | In **Space GTM settings** under Settings, switching Space with the header switcher drops unsaved edits without asking; leaving the section does ask.                                                                                    | `src/features/gtm/settingsSections.tsx`                                                | Guard on Space switch                       |
+| 54  | The new-Session home keeps the time-of-day greeting above the GTM starters.                                                                                                                                                             | `src/components/Workspace/index.tsx`                                                   | Product call                                |
+| 55  | Run notifications poll the newest runs every 3 or 15 seconds, apart from the GTM page's own poll.                                                                                                                                       | `src/features/gtm/components/GtmRunNotifications.tsx`                                  | Share one poll                              |
+| 56  | `src/components/SpacesHub/index.tsx` has no importers; **All Spaces** is `src/components/Home/Spaces.tsx`.                                                                                                                              | `src/components/SpacesHub`                                                             | Remove or wire                              |
+| 57  | The Gmail send-tool names in the account-Session gate (`send_email`, `create_filter`) were not checked against a live Gmail MCP server's tool list; the verb rule is the fallback.                                                      | `backend/app/permission_policy/account_session.py`                                     | Check with a live server                    |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -299,3 +305,36 @@ a name is typed.
 
 **Checked.** New test for the empty field; GTM onboarding tests, type check
 and ESLint pass.
+
+## 2026-12-08: Phase 2.5, GTM shell
+
+**Done.** Built in four parts by agents in separate worktrees and merged:
+navigation (app rail **Home** opens GTM Home; Session sidebar **Agents** with
+account Sessions first; run notifications), Sessions (GTM starters; Researcher
+and Writer team by default; account Sessions in **Ask me first** with sends
+held for a person in the Brain), Settings and Spaces (**GTM** group with
+**Space GTM settings** and **Usage**; **Agent roles**; GTM defaults; Space
+folder and Git options under **Advanced**; per-Space counts on **All
+Spaces**), and GTM search and account activity. Closed issue 40. New open
+issues 51 to 57. Mapping:
+[platform to GTM map](../05-design/platform-to-gtm-map.md).
+
+**Fixed at merge.** Five `SettingsPage` tests still looked for the Session
+sidebar by its old name, **Home**.
+
+**Checked.** Frontend Vitest 6,268 passed (481 files). Backend
+`tests/app/permission_policy`, `tests/app/gtm`, `tests/e2e_scripted` and
+`tests/app/agent`: 916 passed, 3 skipped. Type check, import boundaries
+(frontend and backend), i18n parity and the design-token check pass. In the
+desktop app with the local Brain and platform server: app rail **Home** from
+Settings opens GTM Home; **Agents** opens the Session home with the four
+starters and **Ask me first**; **Space GTM settings**, **Usage** and **Agent
+roles** render; Ctrl+K shows the **Accounts**, **Claims** and **Drafts**
+types.
+
+**Not checked.** No model was configured, so no run, draft, notification,
+search result or account activity was seen with live data, and no
+send-capable tool was called for real. Light and dark themes, 200% zoom and
+keyboard use of the changed screens. The full 13-minute backend suite;
+`ruff check` reports 5 UP042 findings in files Phase 2.5 didn't touch.
+Non-English strings were not reviewed by a native speaker.

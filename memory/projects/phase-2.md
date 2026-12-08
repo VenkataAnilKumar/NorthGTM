@@ -48,6 +48,5 @@
 - Drafts to C-level contacts can never be approved (nothing above C-level in
   **Write by hand from**). Owner's call: keep, or add an "off" setting.
 
-- Should the app rail's Home open GTM Home? Today it opens Sessions. Owner's
-  call.
+- App rail Home opens GTM Home since Phase 2.5 (decided 2026-12-08).
 - No in-app, real-model, theme or zoom check yet; needs the owner's machine.
