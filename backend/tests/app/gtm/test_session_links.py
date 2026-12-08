@@ -46,6 +46,15 @@ def test_create_then_list(store):
     assert store.list_links() == [created]
 
 
+def test_is_account_session_matches_space_and_project(store):
+    store.create(link(project_id="p1"))
+    assert store.is_account_session(space_id="space-1", project_id="p1")
+    assert not store.is_account_session(space_id="space-1", project_id="p2")
+    assert not store.is_account_session(space_id="space-2", project_id="p1")
+    store.delete(link(project_id="p1"))
+    assert not store.is_account_session(space_id="space-1", project_id="p1")
+
+
 def test_project_and_space_ids_are_stored_as_given(store):
     created = store.create(
         link(space_id="Space ID", project_id=ODD_PROJECT_ID)

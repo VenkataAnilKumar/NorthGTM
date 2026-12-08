@@ -21,6 +21,11 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import Any
 
+from app.permission_policy.account_session import (
+    ACCOUNT_SESSION_SEND_TAG,
+    ACCOUNT_SESSION_TAG,
+    account_session_profile,
+)
 from app.permission_policy.engine import PermissionPolicyEngine
 from app.permission_policy.models import (
     PRESET_PROFILES,
@@ -246,6 +251,8 @@ class PermissionPolicyService:
             revision=permission_profile_revision,
             attempt_id=descriptor.attempt_id,
         )
+        if ACCOUNT_SESSION_TAG in descriptor.risk_tags:
+            profile = account_session_profile(profile)
         identifier = approval_id or f"approval_{uuid.uuid4().hex}"
         if expires_at is None:
             existing = next(
@@ -264,6 +271,8 @@ class PermissionPolicyService:
         persistent_scopes_allowed = (
             len(descriptor.target_resources) == 1
             and descriptor.operation != "terminal.execute"
+            # A message from an account Session is approved one at a time.
+            and ACCOUNT_SESSION_SEND_TAG not in descriptor.risk_tags
         )
         resource_matcher = (
             literal_resource_pattern(descriptor.target_resources[0])

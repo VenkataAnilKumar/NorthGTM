@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from typing import Any
 
@@ -38,9 +39,32 @@ from app.run_runtime.task_lock import (
 )
 from app.run_runtime.tool_checkpoint import ToolCheckpointContext
 
+logger = logging.getLogger(__name__)
+
 
 class ToolPermissionRejectedError(RuntimeError):
     """The action was denied before dispatch, so its outcome is known."""
+
+
+def _is_account_session(*, space_id: str, project_id: str) -> bool:
+    """Whether the Run's Session is linked to an account.
+
+    Fails closed: when the link store cannot be read, the Session is treated
+    as an account Session, so it runs in Ask me first and its send-capable
+    tools wait for a person.
+    """
+
+    try:
+        from app.gtm.session_links import is_account_session
+
+        return is_account_session(space_id=space_id, project_id=project_id)
+    except Exception:
+        logger.warning(
+            "Could not read Session links; treating the Session as an "
+            "account Session",
+            exc_info=True,
+        )
+        return True
 
 
 async def authorize_tool_checkpoint(
@@ -68,6 +92,9 @@ async def authorize_tool_checkpoint(
         if attempt is not None and attempt.environment_spec_digest
         else f"legacy-unbound:{checkpoint.run_id}"
     )
+    account_session = _is_account_session(
+        space_id=run_context.space_id, project_id=run_context.project_id
+    )
     descriptor = build_tool_action_descriptor(
         action_id=checkpoint.tool_call_id,
         tool_name=checkpoint.tool_name,
@@ -81,6 +108,7 @@ async def authorize_tool_checkpoint(
         environment_spec_digest=environment_digest,
         idempotency_key=checkpoint.idempotency_key,
         workspace_root=run_context.working_directory,
+        account_session=account_session,
     )
     result = PermissionPolicyService(store).evaluate_and_request_approval(
         descriptor,

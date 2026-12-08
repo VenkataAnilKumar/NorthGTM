@@ -18,6 +18,11 @@ from __future__ import annotations
 
 from fnmatch import fnmatchcase
 
+from app.permission_policy.account_session import (
+    ACCOUNT_SESSION_SEND_TAG,
+    ACCOUNT_SESSION_TAG,
+    account_session_profile,
+)
 from app.permission_policy.models import (
     ActionDescriptor,
     PermissionProfile,
@@ -91,6 +96,9 @@ class PermissionPolicyEngine:
         profile: PermissionProfile,
         rules: tuple[PolicyRule, ...] = (),
     ) -> PolicyDecision:
+        if ACCOUNT_SESSION_TAG in descriptor.risk_tags:
+            # An account Session runs in Ask me first or stricter.
+            profile = account_session_profile(profile)
         if descriptor.operation in self._platform_hard_denies:
             return self._decision(
                 PolicyEffect.DENY,
@@ -117,6 +125,28 @@ class PermissionPolicyEngine:
             return self._decision(
                 PolicyEffect.DENY,
                 "read_only_profile",
+                descriptor,
+                profile,
+            )
+        if ACCOUNT_SESSION_SEND_TAG in descriptor.risk_tags:
+            # A message to another person from an account Session always
+            # waits for a person. Deny rules still apply; allow rules, the
+            # auto reviewer and Full access do not.
+            deny = next(
+                (rule for rule in matched if rule.effect is PolicyEffect.DENY),
+                None,
+            )
+            if deny is not None:
+                return self._decision(
+                    PolicyEffect.DENY,
+                    "matched_deny_rule",
+                    descriptor,
+                    profile,
+                    matched_rule_id=deny.rule_id,
+                )
+            return self._decision(
+                PolicyEffect.PROMPT,
+                "account_session_send_requires_approval",
                 descriptor,
                 profile,
             )
