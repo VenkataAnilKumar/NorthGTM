@@ -12,6 +12,9 @@
   review, in `docs/07-implementation/phases/phase-<n>.md`; owner approves the
   first three before code (2026-12-09,
   [phase process](../../docs/07-implementation/phase-process.md)).
+- Never build AI slop: no speculative code, fake data, filler or hype copy,
+  unchecked doc facts, uncited agent claims, or unrun checks reported as run
+  (2026-12-09; full rule in `CLAUDE.md`).
 - No pull request unless the owner asks.
 - Docs read like a shipping product's help centre
   ([writing rules](../../docs/writing-rules.md)); review notes live only in the

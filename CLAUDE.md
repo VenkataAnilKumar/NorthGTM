@@ -34,6 +34,20 @@ owner something already decided.
   implementation, test, review, in that order, in one phase plan. Implement
   only after the owner approves the first three. See
   [how a phase is built](docs/07-implementation/phase-process.md).
+- **Never build AI slop.** Everything shipped is specific, verified and
+  needed. That means:
+  - **Code:** no speculative features, unused abstractions, dead options,
+    placeholder or fake data, or comments that restate the code. Each line
+    serves a requirement in the phase plan.
+  - **UI and copy:** real states and exact words from the design system; no
+    filler, hype ("seamless", "powerful", "unlock"), emoji or decorative
+    content. Say what happens, in as few words as work.
+  - **Docs:** facts checked against the code; numbers, not adjectives; no
+    padding or summaries (see the [writing rules](docs/writing-rules.md)).
+  - **Agent output:** a claim cites a page the agent opened or becomes an
+    unknown; a draft uses only cited claims. Never fill a gap with a guess.
+  - **Claims about the work:** say what was run and what wasn't; never
+    report a check that didn't happen.
 - **Never send.** GTM has no send path; approval is a person's typed name.
   Keep it that way until Phase 5.
 

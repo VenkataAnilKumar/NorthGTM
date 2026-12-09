@@ -74,6 +74,9 @@ back to that stage and is approved again.
 
 - Review the phase's changes for correctness and against the plan
   (`/code-review`), and fix what it finds or log it.
+- Remove anything that is AI slop: code no requirement needs, placeholder or
+  fake data, filler or hype copy, unchecked facts in docs. The rule is in
+  `CLAUDE.md`.
 - Add a review-log entry: done, checked, not checked.
 - Update product docs to describe only what works, the release notes, the
   roadmap status and `memory/`.
