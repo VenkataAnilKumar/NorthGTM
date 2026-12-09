@@ -16,7 +16,7 @@ owner something already decided.
 - **Agent framework: CAMEL-AI only.** GTM library code reaches it only through
   `libs/engine`.
 - **No upstream references.** Never add the name, links or copyright of any
-  project this code came from. The owner will choose the licence.
+  project this code came from. Licence: Apache 2.0, notices kept (decision 9).
 - **Local-first, no hosted domain.** Links point to
   `github.com/VenkataAnilKumar/NorthGTM`. Don't describe NorthGTM as a hosted
   service.
@@ -83,6 +83,6 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 
 Phase 2.5, the GTM shell: all four parts built 2026-12-08; themes, zoom and
 keyboard checked 2026-12-09. Phase 2's exit criteria still need a run on a
-real machine with a local model. Decisions 1, 2, 3, 6, 7 and 11 are made.
+real machine with a local model. All open decisions (1 to 13) are made.
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

@@ -76,7 +76,7 @@ against it. "Campaign" never names a Space.
 
 **Unblocks.** Phase 7; Journey 4; US-36.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-09: A. A campaign is a named list of accounts in a Space; playbook runs started for it are recorded against it. "Campaign" never names a Space. **Status.** Decided.
 
 ## 5. First sending channel and provider
 
@@ -98,8 +98,7 @@ approval.
 
 **Unblocks.** Phase 5; FR-10, FR-14; US-34, US-35.
 
-**Decide by.** TBD. **Status.** Open. Owner: product owner, with legal input
-on email law.
+**Decided.** 2026-12-09: A, then C. Approved drafts first go to the mailbox's drafts folder over IMAP and the person presses send; Gmail API and Microsoft Graph over OAuth come later. D and E are excluded. Every safeguard listed above ships before any direct send. **Status.** Decided; legal input on email law still needed before C.
 
 ## 6. Research tools: search API or browser
 
@@ -153,7 +152,7 @@ write-back after sending is stable.
 
 **Unblocks.** Phase 6; FR-9; US-07, US-24.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-09: A in Phase 3, then B in Phase 6. CSV import first; HubSpot read-only import next; write-back only after sending is stable. **Status.** Decided.
 
 ## 9. License
 
@@ -175,7 +174,7 @@ the README, file headers and docs together when decided.
 
 **Unblocks.** First release; contributor guide; business model.
 
-**Decide by.** TBD. **Status.** Open. Owner: product owner, with legal review.
+**Decided.** 2026-12-09: A. NorthGTM stays under Apache 2.0, and its notices are kept. A different licence needs a lawyer's review first. **Status.** Decided.
 
 ## 10. Desktop packaging approach
 
@@ -195,7 +194,7 @@ that starts the packaged Brain and calls `GET /gtm/playbooks`.
 
 **Unblocks.** Phase 0 exit; first release.
 
-**Decide by.** TBD. **Status.** Open. Owner: product owner, with engineering.
+**Decided.** 2026-12-09: B. Wheels built at build time and installed into the bundled Python 3.11 runtime, verified on Windows, macOS and Linux with the smoke test above. **Status.** Decided.
 
 ## 11. First target segment
 
@@ -235,4 +234,20 @@ no account data, draft text or URLs.
 
 **Unblocks.** Baselines for every metric in the PRD.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-09: C plus A. A local metrics view the user can export and share, plus user studies. Anonymous events only ever as an opt-in, off by default, with no account data, draft text or URLs. **Status.** Decided.
+
+## 13. Business model
+
+**Question.** How does NorthGTM make money, and what happens to the app's
+calls to credit and subscription endpoints that `server/` doesn't serve?
+
+**Options.**
+
+- A. Free, local-first, open source for now; remove the credit and
+  subscription calls.
+- B. Keep the calls for a planned paid tier.
+- C. Decide later.
+
+**Decided.** 2026-12-09: A. NorthGTM is free for now; the app stops calling
+the credit and subscription endpoints (review log issue 37). Pricing is
+revisited later as a new decision. **Status.** Decided.

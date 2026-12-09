@@ -3,8 +3,8 @@
 ## Owner rules (standing)
 
 - CAMEL-AI is the only agent framework.
-- No reference to any project this code came from, in code or docs. The owner
-  will write the NorthGTM licence (decision 9, open).
+- No reference to any project this code came from, in code or docs. Licence:
+  Apache 2.0, notices kept (decision 9).
 - Local-first; no hosted domain. Repo: `github.com/VenkataAnilKumar/NorthGTM`.
 - Free and open-source dependencies only.
 - Use agents and skills for multi-part work.
@@ -22,13 +22,18 @@ Full records: [open decisions](../../docs/07-implementation/open-decisions.md).
 | 1   | Space GTM settings in the GTM SQLite store keyed by `space_id`; schema in `libs/contracts`; bundle export later | 2026-12-07 |
 | 2   | Pre-Space GTM items show in a "No Space" group with a move action                                               | 2026-12-07 |
 | 3   | Everyone lands on Home; Sessions stay in the sidebar                                                            | 2026-12-07 |
+| 4   | Campaign = a named list of accounts in a Space; runs for it recorded against it                                 | 2026-12-09 |
+| 5   | Sending: IMAP drafts folder first (person presses send), then Gmail/Graph OAuth; no ESPs, no LinkedIn           | 2026-12-09 |
 | 6   | Research: self-hosted metasearch + headless browser by default; commercial search API optional, user-keyed      | 2026-12-09 |
 | 7   | Data: public web by default; providers as optional user-keyed connectors; none bundled                          | 2026-12-09 |
+| 8   | CRM: CSV import in Phase 3, HubSpot read-only in Phase 6; write-back after sending is stable                    | 2026-12-09 |
+| 9   | Licence: keep Apache 2.0; another licence only after legal review                                               | 2026-12-09 |
+| 10  | Packaging: wheels installed into bundled Python at build time; smoke test on 3 OSes                             | 2026-12-09 |
 | 11  | First release: founders and small B2B sales teams                                                               | 2026-12-07 |
+| 12  | Metrics: local exportable metrics view + user studies; events only opt-in, off by default                       | 2026-12-09 |
+| 13  | Business model: free for now; remove credit/subscription calls (issue 37)                                       | 2026-12-09 |
 
-Still open: 4 (what a campaign is), 5 (sending), 8 (CRM), 9 (licence), 10 (packaging), 12 (measuring success). No
-decision yet covers the business model; the app calls credit and subscription
-endpoints that `server/` doesn't serve.
+Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
 
 ## Product direction (2026-12-07)
 

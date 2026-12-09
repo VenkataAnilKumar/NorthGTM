@@ -153,8 +153,9 @@ built; themes, zoom and keyboard haven't been checked by hand. Mapping:
 ## Phase 5: Sending and automations
 
 **Goal:** send approved drafts safely, and start runs on a schedule or a
-signal. **Status:** Planned. Blocked by
-[decision 5](./open-decisions.md#5-first-sending-channel-and-provider).
+signal. **Status:** Planned. Follows
+[decision 5](./open-decisions.md#5-first-sending-channel-and-provider): the
+mailbox drafts folder first, then Gmail and Microsoft over OAuth.
 
 - Send approved drafts through a connected mailbox, or save them to its
   drafts folder first.
@@ -180,9 +181,10 @@ signal. **Status:** Planned. Blocked by
 ## Phase 6: CRM and enrichment connectors
 
 **Goal:** accounts from the CRM, and optional enrichment. **Status:**
-Planned. Blocked by
-[decision 8](./open-decisions.md#8-first-crm-integration-target); providers
-follow [decision 7](./open-decisions.md#7-data-providers-and-enrichment).
+Planned. Follows
+[decision 8](./open-decisions.md#8-first-crm-integration-target) (HubSpot,
+read-only) and [decision 7](./open-decisions.md#7-data-providers-and-enrichment)
+(providers as user-keyed connectors).
 
 - First CRM connector, read-only import.
 - Enrichment providers as connector presets, user-keyed.
