@@ -385,7 +385,7 @@ jobs:
         if: env.AWS_UPLOAD_ROLE_ARN != ''
         env:
           AWS_UPLOAD_ROLE_ARN: ${{ secrets.AWS_UPLOAD_ROLE_ARN }}
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_UPLOAD_ROLE_ARN }}
           aws-region: ${{ secrets.AWS_REGION }}
