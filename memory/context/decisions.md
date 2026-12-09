@@ -22,10 +22,11 @@ Full records: [open decisions](../../docs/07-implementation/open-decisions.md).
 | 1   | Space GTM settings in the GTM SQLite store keyed by `space_id`; schema in `libs/contracts`; bundle export later | 2026-12-07 |
 | 2   | Pre-Space GTM items show in a "No Space" group with a move action                                               | 2026-12-07 |
 | 3   | Everyone lands on Home; Sessions stay in the sidebar                                                            | 2026-12-07 |
+| 6   | Research: self-hosted metasearch + headless browser by default; commercial search API optional, user-keyed      | 2026-12-09 |
+| 7   | Data: public web by default; providers as optional user-keyed connectors; none bundled                          | 2026-12-09 |
 | 11  | First release: founders and small B2B sales teams                                                               | 2026-12-07 |
 
-Still open: 4 (what a campaign is), 5 to 8 (sending, research tools, data
-providers, CRM), 9 (licence), 10 (packaging), 12 (measuring success). No
+Still open: 4 (what a campaign is), 5 (sending), 8 (CRM), 9 (licence), 10 (packaging), 12 (measuring success). No
 decision yet covers the business model; the app calls credit and subscription
 endpoints that `server/` doesn't serve.
 

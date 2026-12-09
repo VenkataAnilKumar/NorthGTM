@@ -1,6 +1,6 @@
 # NorthGTM open decisions
 
-Status: Draft · Updated: 2026-12-07
+Status: Draft · Updated: 2026-12-09
 
 Product and technical decisions not yet made. The owner is the product owner
 unless stated. When a decision is made, record the choice and date here and
@@ -118,7 +118,7 @@ results can't be cited. Ship with robots.txt rules and per-site rate limits.
 
 **Unblocks.** Phase 3; FR-8; US-05.
 
-**Decide by.** TBD. **Status.** Open. Owner: product owner, with engineering.
+**Decided.** 2026-12-09: D. A self-hosted metasearch and a headless browser by default; a commercial search API is an optional provider with the user's own key. Only opened pages can be cited, and every fetch follows robots.txt and a per-site rate limit. **Status.** Decided.
 
 ## 7. Data providers and enrichment
 
@@ -135,7 +135,7 @@ source with retrieval time; the claim rules don't change.
 
 **Unblocks.** Phases 3 and 6; FR-8 signals, FR-9; US-06.
 
-**Decide by.** TBD. **Status.** Open.
+**Decided.** 2026-12-09: A by default, B as connector presets. Research uses the public web; data providers are optional connectors with the user's own key, and nothing is bundled. Provider data is a source with a retrieval time, under the same claim rules. **Status.** Decided.
 
 ## 8. First CRM integration target
 

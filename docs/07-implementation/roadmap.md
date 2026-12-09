@@ -117,9 +117,9 @@ built; themes, zoom and keyboard haven't been checked by hand. Mapping:
 ## Phase 3: Research depth
 
 **Goal:** briefs built from search and browsing, not one fetched URL.
-**Status:** Planned. Blocked by
+**Status:** Planned. Decided by
 [decisions 6](./open-decisions.md#6-research-tools-search-api-or-browser) and
-[7](./open-decisions.md#7-data-providers-and-enrichment).
+[7](./open-decisions.md#7-data-providers-and-enrichment) (2026-12-09).
 
 - Search and browser tools for GTM runs.
 - Buying signals recorded apart from claims.
@@ -181,8 +181,8 @@ signal. **Status:** Planned. Blocked by
 
 **Goal:** accounts from the CRM, and optional enrichment. **Status:**
 Planned. Blocked by
-[decisions 8](./open-decisions.md#8-first-crm-integration-target) and
-[7](./open-decisions.md#7-data-providers-and-enrichment).
+[decision 8](./open-decisions.md#8-first-crm-integration-target); providers
+follow [decision 7](./open-decisions.md#7-data-providers-and-enrichment).
 
 - First CRM connector, read-only import.
 - Enrichment providers as connector presets, user-keyed.
