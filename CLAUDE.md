@@ -82,7 +82,7 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 ## Current work
 
 Phase 2.5, the GTM shell: all four parts built 2026-12-08; themes, zoom and
-keyboard still to check by hand. Phase 2's exit criteria still need a run on a
+keyboard checked 2026-12-09. Phase 2's exit criteria still need a run on a
 real machine with a local model. Decisions 1, 2, 3 and 11 are made.
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

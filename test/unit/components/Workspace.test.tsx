@@ -1142,10 +1142,10 @@ describe('Workspace', () => {
     expect(
       screen.queryByRole('button', { name: /All projects/ })
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Workspace header')).toHaveClass(
-      'flex-1',
-      'items-center'
-    );
+    expect(screen.getByLabelText('Workspace header')).toHaveClass('flex-1');
+    expect(
+      document.querySelector('[data-workspace-input-section]')
+    ).toHaveClass('my-auto');
   });
 
   it('centres one short GTM heading above the composer', () => {
@@ -1254,14 +1254,19 @@ describe('Workspace', () => {
     expect(
       container.querySelector('[data-workspace-cowork-row]')
     ).not.toBeInTheDocument();
+    // The header scrolls, and the composer centres with auto margins, so a
+    // composer taller than the window (200% zoom) isn't cut off.
     expect(screen.getByLabelText('Workspace header')).toHaveClass(
       'flex-1',
-      'items-center',
-      'gap-0'
+      'gap-0',
+      'overflow-y-auto'
+    );
+    expect(screen.getByLabelText('Workspace header')).not.toHaveClass(
+      'items-center'
     );
     expect(
       container.querySelector('[data-workspace-input-section]')
-    ).toHaveClass('items-center', 'p-4');
+    ).toHaveClass('my-auto', 'items-center', 'p-4');
     expect(
       container.querySelector('[data-workspace-bottom-box]')
     ).not.toBeNull();
@@ -1278,9 +1283,12 @@ describe('Workspace', () => {
     expect(container.querySelector('#workspace-bottom-group')).toBeNull();
     expect(screen.getByLabelText('Workspace header')).toHaveClass(
       'flex-1',
-      'items-center',
-      'gap-0'
+      'gap-0',
+      'overflow-y-auto'
     );
+    expect(
+      document.querySelector('[data-workspace-input-section]')
+    ).toHaveClass('my-auto');
   });
 
   it('shows a blocked workspace operation in a new Session before its first message', async () => {

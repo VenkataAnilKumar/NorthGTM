@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 NorthGTM contributors
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResearchAccountForm } from '../hooks';
 import ResearchAccountDialog from './ResearchAccountDialog';
@@ -72,5 +73,33 @@ describe('ResearchAccountDialog', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Start research' }));
     expect(onSubmit).toHaveBeenCalledWith(PREFILL);
+  });
+
+  it('gives focus back to the button that opened it', async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Research account
+          </button>
+          <ResearchAccountDialog
+            open={open}
+            onOpenChange={setOpen}
+            onSubmit={vi.fn()}
+            defaults={DEFAULTS}
+          />
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole('button', { name: 'Research account' });
+    opener.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(opener).toHaveFocus();
   });
 });

@@ -803,11 +803,14 @@ export default function Workspace({
           aria-label={t('layout.workspace-header', {
             defaultValue: 'Workspace header',
           })}
-          className="flex min-h-0 w-full flex-1 items-center gap-0"
+          className="flex min-h-0 w-full flex-1 gap-0 overflow-y-auto"
         >
+          {/* Auto margins centre the composer and fall to zero when it is
+              taller than the window (200% zoom with starters), so the page
+              scrolls instead of cutting off the heading and the starters. */}
           <div
             data-workspace-input-section
-            className="flex min-w-0 flex-1 items-center justify-center p-4"
+            className="my-auto flex min-w-0 flex-1 items-center justify-center p-4"
           >
             {/* The Workspace page shares its width with the Space panel. */}
             <div

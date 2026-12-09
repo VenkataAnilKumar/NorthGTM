@@ -39,6 +39,8 @@ Code that doesn't match the product intent yet.
 | 48  | The Researcher Session preset has only the Search toolkit: custom workers have no browser or fetch toolkit to pick.                                                                                                                                    | `src/lib/agentRolePresets.ts`, `backend/app/agent`                                     | Browser or fetch toolkit for custom workers      |
 | 49  | `docs/design-system/design.md` doesn't document `HomeHubEmptyState`'s new props: `description`, `actionVariant`, the second action, the focusable heading (`headingLevel`, `headingRef`) and the `announce` switch for `role="status"`.                | `docs/design-system/design.md`, `src/components/Home/components/HomeHubEmptyState.tsx` | Design contract owner to add them                |
 | 63  | With a small local model (qwen2.5 3B), a brief can restate the Space's target companies as a fact about the account, and a draft can present the prospect's integrations as part of the offer. All checks still pass, so only the reviewer catches it. | `libs/gtm/src/northgtm_gtm/runner.py`, agent prompts                                   | Local-model evals; check claims against the page |
+| 66  | The shared Input primitive shows keyboard focus with a 1px ring and no offset; `docs/design-system/design.md` section 9 asks for a 2px ring with a 2px offset. It applies to every text field, such as **Reviewing as**.                               | `src/components/ui/input.tsx`                                                          | Design contract owner to decide                  |
+| 67  | At 200% zoom, **Settings** > **General** squeezes each row's description beside its control, so "Language for the app interface." wraps one word per line.                                                                                             | `src/components/Settings/General/index.tsx`                                            | Stack the control under the text when narrow     |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -543,3 +545,34 @@ as the account. `libs/engine`: 18 passed, with tests for one retry and for a
 second length stop.
 
 **Not checked.** How often the retry also runs long.
+
+## 2026-12-09: themes, 200% zoom and keyboard
+
+**Done.** Checked the Phase 2.5 screens in the running desktop app in light
+and dark, at 100% and at 200% zoom (a 720 by 450 window), and with the
+keyboard. Fixed three problems; new open issues 66 and 67.
+
+- At 200% the **Accounts** table squeezed **Last run** so the date wrapped
+  onto five lines and each row was five lines tall. The date now stays on
+  one line and the table scrolls sideways inside its frame.
+- At 200% the **Agents** Session home cut off its heading and the starters:
+  the centred column was taller than the window and couldn't scroll. It now
+  scrolls, and is still centred when it fits.
+- Closing **Research account**, or "Discard unsaved GTM settings?" in
+  **Space GTM settings**, left keyboard focus on the page body. Focus now goes back to the
+  control that opened the dialog (`src/features/gtm/useReturnFocus.ts`).
+
+**Checked.** Home, Accounts, an account page, Review, Space GTM settings,
+Usage, Agent roles, General and the Agents Session home in both themes and
+both zoom levels: no page errors, no sideways page scroll. Tab order on Home,
+Accounts, an account page and Review reaches every control with a visible
+ring, except text fields (issue 66). The Research account dialog keeps focus
+inside, Esc closes it, and Ctrl+K opens search and Enter opens the result.
+Frontend `src/features/gtm`: 289 passed; `test/unit/components/Workspace.test.tsx`:
+43 passed; new tests for returning focus. Type check, ESLint, import
+boundaries and the design-token check pass.
+
+**Not checked.** A screen reader, Windows high contrast (forced colors),
+reduced motion, other color themes than the defaults, and a real 200% zoom
+setting rather than a half-size window. The "Discard unsaved GTM settings?" fix was tested
+through its shared hook, not by switching Space in the app.

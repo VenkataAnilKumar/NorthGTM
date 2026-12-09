@@ -126,6 +126,10 @@
 
 ### Fixed
 
+- At 200% zoom, **Accounts** rows stay one line tall, and the **Agents**
+  home scrolls instead of cutting off its heading and starters.
+- Closing **Research account**, or choosing **Keep editing** in "Discard
+  unsaved GTM settings?", returns keyboard focus to where you were.
 - Switching Space in **Space GTM settings** with unsaved changes asks first
   instead of dropping them.
 - When a Session started from an account page doesn't start, the app goes

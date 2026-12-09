@@ -36,6 +36,7 @@ import { gtmErrorMessage } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import { NoModelConfiguredError } from '../modelSettings';
 import type { Seniority } from '../types';
+import { useReturnFocus } from '../useReturnFocus';
 
 const SENIORITIES: Seniority[] = [
   'individual',
@@ -81,6 +82,7 @@ export default function ResearchAccountDialog({
 }: ResearchAccountDialogProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
+  const returnFocus = useReturnFocus();
   const defaultPersona = defaults?.persona ?? '';
   const defaultAngle = defaults?.angle ?? '';
   const defaultDomain = defaults?.companyDomain ?? '';
@@ -147,7 +149,7 @@ export default function ResearchAccountDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {/* The dialog recipe owns the height limit; its content section scrolls. */}
-      <DialogContent size="lg" overlayVariant="dimmed">
+      <DialogContent size="lg" overlayVariant="dimmed" {...returnFocus}>
         <DialogHeader
           title={t('layout.gtm-research-account')}
           subtitle={t('layout.gtm-research-description')}

@@ -218,7 +218,9 @@ export default function AccountsView({
                   <TableCell className="text-right tabular-nums">
                     {account.unknowns}
                   </TableCell>
-                  <TableCell className="text-ds-ink-muted-default">
+                  {/* One line: a wrapped date made every row five lines tall
+                      at 200% zoom; the table scrolls sideways instead. */}
+                  <TableCell className="whitespace-nowrap text-ds-ink-muted-default">
                     {formatTime(account.lastRunAt)}
                   </TableCell>
                 </TableRow>

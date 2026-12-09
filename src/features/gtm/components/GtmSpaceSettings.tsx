@@ -60,6 +60,7 @@ import {
   type SpaceSettingsForm,
 } from '../spaceSettings';
 import type { Seniority, SpaceSettingsSaved } from '../types';
+import { useReturnFocus } from '../useReturnFocus';
 
 const SENIORITIES: Seniority[] = [
   'individual',
@@ -94,6 +95,7 @@ export default function GtmSpaceSettings({
 }: GtmSpaceSettingsProps) {
   const basics = variant === 'basics';
   const { t } = useTranslation();
+  const returnFocus = useReturnFocus();
   const space = useSpaceStore((state) => state.spaces[spaceId] ?? null);
   const readOnly =
     !space || isLegacySpace(space) || space.status === 'archived';
@@ -490,7 +492,7 @@ export default function GtmSpaceSettings({
           if (!open) answerLeave(false);
         }}
       >
-        <DialogContent size="sm" overlayVariant="dimmed">
+        <DialogContent size="sm" overlayVariant="dimmed" {...returnFocus}>
           <DialogHeader
             title={t('layout.gtm-space-leave-title')}
             subtitle={t('layout.gtm-space-leave-body')}

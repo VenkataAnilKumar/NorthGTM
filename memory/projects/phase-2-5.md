@@ -1,7 +1,7 @@
 # Phase 2.5: GTM shell
 
 **Status:** All four parts built 2026-12-08; themes, 200% zoom and keyboard
-not yet checked by hand.
+checked 2026-12-09 (three fixes; issues 66 and 67 open).
 **Spec:** [platform to GTM map](../../docs/05-design/platform-to-gtm-map.md);
 [roadmap](../../docs/07-implementation/roadmap.md#phase-25-gtm-shell).
 **Rule:** turn, don't remove. Every agent-platform feature becomes a GTM
@@ -38,4 +38,5 @@ feature.
 - Issues 45 and 51 to 59 closed 2026-12-08. The Gmail MCP server is pinned to
   1.1.11 (`GMAIL_MCP_PACKAGE`); a version bump needs the send gate's Gmail
   names checked again.
-- Themes, 200% zoom, keyboard; live-data check with a model.
+- Live-data check with a model on a real machine. Not checked: screen
+  reader, forced colors, reduced motion, non-default color themes.
