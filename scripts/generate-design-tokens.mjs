@@ -1,6 +1,5 @@
-// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
-// Licensed under the Apache License, Version 2.0.
-//
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2025-2026 NorthGTM contributors
 // Deterministic generator for design-system CSS, Tailwind mappings, and types.
 // Hand-authored JSON in src/style/tokens is the source of truth.
 
@@ -646,14 +645,15 @@ execFileSync(
   ],
   { cwd: repositoryRoot, stdio: 'inherit' }
 );
-execFileSync(
-  process.execPath,
-  [
-    path.join(repositoryRoot, 'licenses', 'update_license.js'),
-    path.join(outputDirectory, 'tokens.types.ts'),
-  ],
-  { cwd: repositoryRoot, stdio: 'inherit' }
-);
+// The TypeScript output carries the same licence header as other sources.
+const typesPath = path.join(outputDirectory, 'tokens.types.ts');
+const licenseHeader =
+  '// SPDX-License-Identifier: Apache-2.0\n' +
+  '// Copyright 2025-2026 NorthGTM contributors\n\n';
+const typesSource = readFileSync(typesPath, 'utf8');
+if (!typesSource.startsWith(licenseHeader)) {
+  writeFileSync(typesPath, licenseHeader + typesSource);
+}
 
 process.stdout.write(
   `Generated ${tokens.size} tokens → ${path.relative(repositoryRoot, outputDirectory)}\n`

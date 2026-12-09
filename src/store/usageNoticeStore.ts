@@ -1,16 +1,5 @@
-// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2025-2026 NorthGTM contributors
 
 import { CreditRecoveryToastBody } from '@/components/ChatBox/CreditRecoveryActions';
 import { createHost } from '@/host/createHost';
@@ -400,6 +389,9 @@ let inFlight: { account: string; promise: Promise<void> } | null = null;
 export const USAGE_REFRESH_TIMEOUT_MS = 15_000;
 /** Read-only and shared by all surfaces; never retries a task or changes billing. */
 export function refreshUsage(): Promise<void> {
+  // NorthGTM is free (decision 13): a local-only build has no credit or
+  // subscription service to ask, so it never calls one.
+  if (import.meta.env.VITE_USE_LOCAL_PROXY === 'true') return Promise.resolve();
   const account = useUsageNoticeStore.getState().account;
   const epoch = accountEpoch;
   const version = incidentVersion;

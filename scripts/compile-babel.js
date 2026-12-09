@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2025-2026 NorthGTM contributors
 // Directly use venv's python.exe (not uv run) to avoid Windows .exe launcher
 // placeholder issues - same reason we use direct python for backend/uvicorn.
 /* global process, console */

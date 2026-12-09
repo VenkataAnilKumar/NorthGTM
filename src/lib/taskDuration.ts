@@ -1,5 +1,5 @@
-// ========= Copyright 2025-2026 @ NorthGTM.ai All Rights Reserved. =========
-// Licensed under the Apache License, Version 2.0 (the "License");
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2025-2026 NorthGTM contributors
 
 import { AgentStep } from '@/types/constants';
 
