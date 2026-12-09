@@ -2,7 +2,9 @@
 
 Status: Plan · Updated: 2026-12-07
 
-The order of work. Requirements are in the [PRD](../04-specs/prd.md);
+The order of work. Each phase is built in six stages, from requirements to
+review: see [how a phase is built](./phase-process.md). Requirements are in the
+[PRD](../04-specs/prd.md);
 decisions that block a phase are in [open decisions](./open-decisions.md).
 No dates are set. Nothing has been released.
 

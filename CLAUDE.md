@@ -30,6 +30,10 @@ owner something already decided.
   wasn't checked.
 - **Turn, don't remove.** Every agent-platform feature becomes a GTM feature;
   none is removed. Map: [platform to GTM map](docs/05-design/platform-to-gtm-map.md).
+- **Every phase runs six stages:** requirements, design, architecture,
+  implementation, test, review, in that order, in one phase plan. Implement
+  only after the owner approves the first three. See
+  [how a phase is built](docs/07-implementation/phase-process.md).
 - **Never send.** GTM has no send path; approval is a person's typed name.
   Keep it that way until Phase 5.
 

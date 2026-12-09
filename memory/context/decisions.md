@@ -8,6 +8,10 @@
 - Local-first; no hosted domain. Repo: `github.com/VenkataAnilKumar/NorthGTM`.
 - Free and open-source dependencies only.
 - Use agents and skills for multi-part work.
+- Every phase: requirements → design → architecture → implementation → test →
+  review, in `docs/07-implementation/phases/phase-<n>.md`; owner approves the
+  first three before code (2026-12-09,
+  [phase process](../../docs/07-implementation/phase-process.md)).
 - No pull request unless the owner asks.
 - Docs read like a shipping product's help centre
   ([writing rules](../../docs/writing-rules.md)); review notes live only in the
