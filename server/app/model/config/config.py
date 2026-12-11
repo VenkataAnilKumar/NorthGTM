@@ -91,7 +91,16 @@ class ConfigInfo:
         #     "toolkit": "discord_toolkit",
         # },
         ConfigGroup.SEARCH.value: {
-            "env_vars": ["GOOGLE_API_KEY", "SEARCH_ENGINE_ID", "EXA_API_KEY"],
+            "env_vars": [
+                "GOOGLE_API_KEY",
+                "SEARCH_ENGINE_ID",
+                "EXA_API_KEY",
+                # Saved by the Search settings panel with every save.
+                "QUERIT_API_KEY",
+                "QUERIT_ENABLED",
+                # The SearXNG address GTM research searches through.
+                "SEARXNG_URL",
+            ],
             "toolkit": "search_toolkit",
         },
         ConfigGroup.AUDIO_ANALYSIS.value: {
