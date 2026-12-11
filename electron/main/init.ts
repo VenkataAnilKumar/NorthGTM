@@ -10,6 +10,7 @@ import * as net from 'net';
 import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
+import { ensureGtmBrowserHost } from './gtmBrowser';
 import { PromiseReturnType } from './install-deps';
 import { maskProxyUrl, readGlobalEnvKey } from './utils/envUtil';
 import {
@@ -254,6 +255,18 @@ export async function startBackend(
     );
   }
 
+  // GTM runs get the `browser` capability only when the Brain has these.
+  let gtmBrowserEnv: Record<string, string> = {};
+  try {
+    const gtmBrowser = await ensureGtmBrowserHost(proxyUrl);
+    gtmBrowserEnv = {
+      NORTHGTM_GTM_BROWSER_URL: gtmBrowser.url,
+      NORTHGTM_GTM_BROWSER_TOKEN: gtmBrowser.token,
+    };
+  } catch (error) {
+    log.error('[BACKEND] GTM browser host did not start', error);
+  }
+
   const envProxyEnabled = process.env.VITE_USE_LOCAL_PROXY === 'true';
   const envProxyUrl = process.env.VITE_PROXY_URL;
   let resolvedServerUrl: string | undefined;
@@ -340,6 +353,7 @@ export async function startBackend(
     ...process.env,
     ...uvEnv,
     ...proxyEnv,
+    ...gtmBrowserEnv,
     SERVER_URL: serverUrl,
     NORTHGTM_RUNTIME: 'electron',
     PYTHONIOENCODING: 'utf-8',

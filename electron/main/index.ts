@@ -76,6 +76,7 @@ import { copyBrowserData } from './copy';
 import { getOrCreateDesktopInstanceId } from './desktopIdentity';
 import { inlineContentDisposition, resolveFileByteRange } from './fileRange';
 import { FileReader } from './fileReader';
+import { closeGtmBrowserHost } from './gtmBrowser';
 import {
   checkToolInstalled,
   findAvailablePort,
@@ -4448,6 +4449,7 @@ app.on('before-quit', async (event) => {
     // Wait for Python process cleanup
     await cleanupPythonProcess();
     await closeWorkspaceSecretBroker();
+    await closeGtmBrowserHost();
 
     // Clean up file reader if exists
     if (fileReader) {
