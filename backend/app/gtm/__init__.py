@@ -4,7 +4,8 @@
 """GTM playbook runs and the human review queue, hosted by the local Brain.
 
 Everything here is read-only toward the outside world: research tools only
-fetch pages, and an approval records a decision without sending anything.
+read pages and search results, and an approval records a decision without
+sending anything.
 """
 
 from app.gtm.fetch_tool import OpenedUrls, build_fetch_tool

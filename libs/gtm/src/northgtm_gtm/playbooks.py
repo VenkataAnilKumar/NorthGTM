@@ -56,11 +56,11 @@ class PlaybookOutput(BaseModel):
 
 
 class Capability(StrEnum):
-    """What a host must provide for a playbook to run.
+    """What a host provides to a playbook run.
 
-    ``web_fetch`` is reading a public web page by URL with a GET request (the
-    ``fetch_url`` tool). ``browser`` is an interactive browser and ``search`` a
-    web search tool; neither is provided to GTM runs today.
+    ``web_fetch`` is reading a public web page by URL with a GET request.
+    ``search`` is a web search whose results are not sources. ``browser``
+    opens a page in a headless browser that runs its scripts.
     """
 
     WEB_FETCH = "web_fetch"
@@ -90,7 +90,14 @@ class Playbook(BaseModel):
     inputs: list[PlaybookInput] = Field(default_factory=list)
     steps: list[PlaybookStep] = Field(min_length=1)
     outputs: list[PlaybookOutput] = Field(min_length=1)
-    requires: list[Capability] = Field(default_factory=list)
+    requires: list[Capability] = Field(
+        default_factory=list,
+        description="Capabilities the run needs; without one it is refused.",
+    )
+    uses: list[Capability] = Field(
+        default_factory=list,
+        description="Capabilities the run uses when the host provides them.",
+    )
     send_policy: Literal["human_approval"] = "human_approval"
 
     @model_validator(mode="after")

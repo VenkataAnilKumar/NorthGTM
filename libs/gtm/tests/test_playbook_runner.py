@@ -388,7 +388,47 @@ async def test_the_draft_is_told_the_offer_is_the_senders(
 async def test_the_brief_is_asked_to_stay_short(brief, draft, contact, policy) -> None:
     runner = scripted(brief, draft)
     await run(runner, contact, policy)
-    assert "at most 8 claims and 5 unknowns" in runner.calls[0][1]
+    assert "at most 8 claims, 10 signals and 5 unknowns" in runner.calls[0][1]
+
+
+async def test_research_is_asked_for_signals_and_the_draft_never_sees_them(
+    brief, draft, contact, policy
+) -> None:
+    from northgtm_gtm import Signal
+
+    signal = Signal(
+        id="g1", kind="funding", summary="Raised a round", source_ids=["s1"]
+    )
+    runner = scripted(brief.model_copy(update={"signals": [signal]}), draft)
+    result = await run(runner, contact, policy)
+    research_prompt, draft_prompt = runner.calls[0][1], runner.calls[1][1]
+    assert "`signals`" in research_prompt and "occurred_on" in research_prompt
+    assert result.brief.signals == [signal]
+    assert "Raised a round" not in draft_prompt
+    assert '"signals"' not in draft_prompt
+
+
+async def test_research_is_told_its_page_and_search_budget(
+    brief, draft, contact, policy
+) -> None:
+    from northgtm_gtm import ResearchLimits
+
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy, limits=ResearchLimits(pages=12, searches=5))
+    assert (
+        "You can open at most 12 pages in this run, counting any page already "
+        "opened for you and run at most 5 searches. A search result is not a "
+        "source: open the page before you cite it."
+    ) in runner.calls[0][1]
+
+    runner = scripted(brief, draft)
+    await run(runner, contact, policy, limits=ResearchLimits(pages=5, searches=0))
+    prompt = runner.calls[0][1]
+    assert (
+        "at most 5 pages in this run, counting any page already opened for you.\n"
+        in (prompt)
+    )
+    assert "searches" not in prompt
 
 
 async def test_research_claims_come_from_pages_not_the_offer(

@@ -161,8 +161,14 @@ def parse_sse(lines: Iterator[str]) -> Iterator[SseEvent]:
 class Brain:
     """One real Brain process with an isolated HOME."""
 
-    def __init__(self, root: Path, model_base_url: str) -> None:
+    def __init__(
+        self,
+        root: Path,
+        model_base_url: str,
+        env: dict[str, str] | None = None,
+    ) -> None:
         self.root = root
+        self.extra_env = dict(env or {})
         self.home = root / "home"
         self.workspace = root / "workspace"
         self.home.mkdir(parents=True, exist_ok=True)
@@ -201,6 +207,7 @@ class Brain:
             NO_PROXY="127.0.0.1,localhost",
             no_proxy="127.0.0.1,localhost",
         )
+        env.update(self.extra_env)
         log = self.log_path.open("ab")
         self._process = subprocess.Popen(
             # The same command the desktop app runs (electron/main/init.ts).

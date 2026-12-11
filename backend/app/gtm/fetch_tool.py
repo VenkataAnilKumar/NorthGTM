@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
-"""The one research tool GTM agents get: fetch a public web page, read-only.
+"""The ``fetch_url`` research tool: fetch a public web page, read-only.
 
 Every URL that is successfully opened is recorded. After research, the brief's
 cited sources are checked against that record, so an agent cannot cite a page
-it never read. The tool only performs GET requests.
+it never read. The tool only performs GET requests, and only where the site's
+robots.txt and request spacing allow (see ``site_rules``).
 """
 
 from __future__ import annotations
@@ -17,10 +18,14 @@ import socket
 import threading
 from collections.abc import Iterable
 from html.parser import HTMLParser
+from typing import TYPE_CHECKING
 from urllib.parse import unquote_plus, urljoin, urlsplit
 
 import httpx
 from camel.toolkits import FunctionTool
+
+if TYPE_CHECKING:
+    from app.gtm.site_rules import SiteAccess
 
 MAX_BYTES = 400_000
 MAX_CHARS = 12_000
@@ -43,6 +48,11 @@ class FetchRefused(ValueError):
 
 class FetchUnresolved(FetchRefused):
     """The host name has no address. Another form of the address may work."""
+
+
+class SiteBlocked(RuntimeError):
+    """The site's robots.txt couldn't be read, so the run opens no page on
+    that site. Another form of the address may work."""
 
 
 def allow_private_hosts() -> bool:
@@ -139,21 +149,62 @@ def check_not_leaking(url: str, withheld: Iterable[str]) -> None:
     caught, so this narrows the channel rather than closing it.
     """
     parts = urlsplit(url)
-    carried = _words(" ".join((parts.path, parts.query, parts.fragment)))
+    if carries_withheld(
+        " ".join((parts.path, parts.query, parts.fragment)), withheld
+    ):
+        raise FetchRefused("the URL contains one of this run's private inputs")
+
+
+def carries_withheld(text: str, withheld: Iterable[str]) -> bool:
+    """Whether ``text`` contains a withheld value as whole words, after
+    URL-decoding and ignoring case and punctuation (see check_not_leaking)."""
+    carried = _words(text)
     if not carried:
-        return
+        return False
     padded = f" {carried} "
-    for value in withheld:
-        words = _words(value)
-        if words and f" {words} " in padded:
-            raise FetchRefused(
-                "the URL contains one of this run's private inputs"
-            )
+    return any(
+        (words := _words(value)) and f" {words} " in padded
+        for value in withheld
+    )
 
 
 def check_url(url: str, *, allow_private: bool = False) -> None:
     """Refuse non-web schemes and (by default) loopback/private hosts."""
     resolve_and_vet(url, allow_private=allow_private)
+
+
+class RunBudget:
+    """The pages and searches one run may still use, shared by its tools.
+
+    A page is taken when a tool starts to open one (``fetch_url``, the
+    browser or the homepage), whether or not it opens."""
+
+    def __init__(self, pages: int, searches: int) -> None:
+        self.pages = pages
+        self.searches = searches
+        self._pages_used = 0
+        self._searches_used = 0
+        self._lock = threading.Lock()
+
+    def take_page(self) -> bool:
+        with self._lock:
+            if self._pages_used >= self.pages:
+                return False
+            self._pages_used += 1
+            return True
+
+    def take_search(self) -> bool:
+        with self._lock:
+            if self._searches_used >= self.searches:
+                return False
+            self._searches_used += 1
+            return True
+
+    def no_pages_left(self) -> str:
+        return (
+            f"Not opened: this run has used all {self.pages} of its pages. "
+            "Write the brief from the pages already opened."
+        )
 
 
 class OpenedUrls:
@@ -234,6 +285,29 @@ def html_to_text(html: str, base_url: str = "") -> str:
 _AGENT = {"User-Agent": "NorthGTM-research"}
 
 
+def research_client(proxy: str | None, timeout: float) -> httpx.Client:
+    """The client for research requests: no automatic redirects, and the
+    chosen proxy or none. trust_env only with a proxy: it then supplies the
+    CA bundle a proxy that inspects TLS needs (SSL_CERT_FILE); the explicit
+    proxy wins over any proxy variables."""
+    return httpx.Client(
+        timeout=timeout,
+        follow_redirects=False,
+        proxy=proxy or None,
+        trust_env=bool(proxy),
+    )
+
+
+def request_target(
+    url: str, address: str, proxy: str | None
+) -> tuple[str, dict, dict]:
+    """Where to send a GET for ``url``: through the proxy as it is, or
+    straight to the vetted ``address``."""
+    if proxy:
+        return url, dict(_AGENT), {}
+    return _pinned_request(url, address)
+
+
 def _pinned_request(url: str, address: str) -> tuple[str, dict, dict]:
     """The request target pinned to ``address``, keeping Host and TLS name."""
     parts = urlsplit(url)
@@ -250,6 +324,7 @@ def fetch_page(
     url: str,
     opened: OpenedUrls,
     *,
+    site: SiteAccess,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
@@ -263,6 +338,8 @@ def fetch_page(
     the same content, and every hop between them passed the address checks,
     so a claim citing either one counts as opened. A URL (or redirect hop)
     carrying any ``withheld`` value is refused (see ``check_not_leaking``).
+    Before each hop, ``site`` checks the host's robots.txt and waits for the
+    host's next request slot.
 
     With a ``proxy`` (default: ``fetch_proxy()``), every hop is still vetted
     the same way, but the proxy connects and resolves the name again, so the
@@ -279,22 +356,14 @@ def fetch_page(
     withheld = tuple(withheld)
     requested = url.strip()
     current = requested
-    # trust_env only with a proxy: it then supplies the CA bundle a proxy
-    # that inspects TLS needs (SSL_CERT_FILE); the explicit proxy wins over
-    # any proxy variables.
-    with httpx.Client(
-        timeout=20,
-        follow_redirects=False,
-        proxy=proxy or None,
-        trust_env=bool(proxy),
-    ) as client:
+    with research_client(proxy, timeout=20) as client:
         for _ in range(MAX_REDIRECTS + 1):
             check_not_leaking(current, withheld)
             address = resolve_and_vet(current, allow_private=allow_private)
-            if proxy:
-                target, headers, extensions = current, dict(_AGENT), {}
-            else:
-                target, headers, extensions = _pinned_request(current, address)
+            site.before_page(current, allow_private=allow_private, proxy=proxy)
+            target, headers, extensions = request_target(
+                current, address, proxy
+            )
             with client.stream(
                 "GET", target, headers=headers, extensions=extensions
             ) as response:
@@ -367,15 +436,17 @@ def fetch_with_fallbacks(
     url: str,
     opened: OpenedUrls,
     *,
+    site: SiteAccess,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
 ) -> str:
     """``fetch_page`` on each of ``candidate_urls(url)`` until one opens.
 
-    A refusal (private address, private input in the URL, wrong scheme)
-    stops at once: only connection failures and unknown host names move on
-    to the next form of the address."""
+    A refusal (private address, private input in the URL, wrong scheme,
+    robots.txt) stops at once: only connection failures, unknown host names
+    and a robots.txt that can't be read move on to the next form of the
+    address."""
     withheld = tuple(withheld)
     last: Exception | None = None
     for candidate in candidate_urls(url):
@@ -383,6 +454,7 @@ def fetch_with_fallbacks(
             return fetch_page(
                 candidate,
                 opened,
+                site=site,
                 allow_private=allow_private,
                 withheld=withheld,
                 max_chars=max_chars,
@@ -391,7 +463,7 @@ def fetch_with_fallbacks(
             last = error
         except FetchRefused:
             raise
-        except (httpx.TransportError, OSError) as error:
+        except (httpx.TransportError, OSError, SiteBlocked) as error:
             last = error
     assert last is not None
     raise last
@@ -400,11 +472,14 @@ def fetch_with_fallbacks(
 def build_fetch_tool(
     opened: OpenedUrls,
     *,
+    site: SiteAccess,
+    budget: RunBudget,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
 ) -> FunctionTool:
-    """A read-only ``fetch_url`` tool that records every page it opens.
+    """A read-only ``fetch_url`` tool that records every page it opens and
+    takes each call from the run's page ``budget``.
 
     ``withheld`` are this run's private input values; a URL carrying one is
     refused so a fetched page cannot make the agent send them elsewhere.
@@ -424,6 +499,8 @@ def build_fetch_tool(
         return safe_fetch(
             url,
             opened,
+            site=site,
+            budget=budget,
             allow_private=allow_private,
             withheld=private,
             max_chars=max_chars,
@@ -436,16 +513,22 @@ def safe_fetch(
     url: str,
     opened: OpenedUrls,
     *,
+    site: SiteAccess,
+    budget: RunBudget,
     allow_private: bool | None = None,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
 ) -> str:
     """``fetch_with_fallbacks`` that reports failures as text, never raising:
-    the result goes to an agent. A page was opened only if ``opened`` grew."""
+    the result goes to an agent. A page was opened only if ``opened`` grew.
+    Takes one page from ``budget`` first; with none left, opens nothing."""
+    if not budget.take_page():
+        return budget.no_pages_left()
     try:
         return fetch_with_fallbacks(
             url,
             opened,
+            site=site,
             allow_private=allow_private,
             withheld=withheld,
             max_chars=max_chars,

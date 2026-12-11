@@ -231,3 +231,29 @@ def test_cancel_requires_local_control_auth(tmp_path, monkeypatch, playbooks):
         response = unauthenticated.post("/gtm/playbook-runs/r1/cancel")
     assert response.status_code in {401, 403, 503}, response.text
     assert service.store.get_run("r1").state is RunState.RUNNING
+
+
+def test_the_search_test_endpoint_reports_the_result(client):
+    response = client.post("/gtm/search/test", json={"url": "localhost:8080"})
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "ok": False,
+        "code": "bad_address",
+        "message": "the address must start with http:// or https://",
+    }
+
+
+def test_a_playbook_requiring_search_without_a_provider_is_a_422(
+    client, playbooks
+):
+    import yaml
+
+    data = yaml.safe_load((playbooks / "account-outreach.yaml").read_text())
+    data.update(id="deep", requires=["web_fetch", "search"])
+    (playbooks / "deep.yaml").write_text(yaml.safe_dump(data))
+    response = client.post(
+        "/gtm/playbook-runs", json={**START, "playbook_id": "deep"}
+    )
+    assert response.status_code == 422, response.text
+    assert "Settings > Connectors > Search" in response.json()["detail"]
+    assert client.get("/gtm/playbook-runs").json() == []

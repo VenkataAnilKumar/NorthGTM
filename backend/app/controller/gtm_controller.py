@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
-"""Authenticated local GTM API: playbook runs, the human review queue and
-each Space's GTM settings.
+"""Authenticated local GTM API: playbook runs, the human review queue, each
+Space's GTM settings, imported accounts and the search test.
 
 Nothing here sends anything. Approving a review item records a decision by a
 named reviewer; items whose checks fail cannot be approved.
@@ -14,10 +14,11 @@ from datetime import datetime
 from functools import partial
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from fastapi.concurrency import run_in_threadpool
 from northgtm_gtm import (
     CheckResult,
+    CsvImportError,
     Draft,
     Playbook,
     PlaybookInputError,
@@ -25,13 +26,16 @@ from northgtm_gtm import (
     ReviewError,
     ReviewItem,
     ReviewStatus,
+    SkippedRow,
     SpaceSettings,
+    parse_account_csv,
 )
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.auth import require_local_control_principal
 from app.controller import gtm_session_links_controller
 from app.gtm import StartRunRequest, get_gtm_service
+from app.gtm.search_tool import check_searxng
 from app.gtm.service import (
     TOO_MANY_RUNS_DETAIL,
     InvalidPlaybookError,
@@ -39,6 +43,10 @@ from app.gtm.service import (
 )
 from app.gtm.store import (
     SPACE_ID_PATTERN,
+    AccountHasRunsError,
+    AccountNotFoundError,
+    AccountRecord,
+    ImportResult,
     ReviewItemNotFoundError,
     RunInOtherSpaceError,
     RunNotFoundError,
@@ -302,3 +310,91 @@ async def move_runs_into_space(space_id: SpacePath, body: MoveRunsBody):
     except RunInOtherSpaceError as error:
         raise HTTPException(409, "Run belongs to another Space") from error
     return MoveRunsResult(space_id=space_id, moved=moved, rechecked=rechecked)
+
+
+class ImportAccountsBody(BaseModel):
+    csv: str = Field(description="The CSV file's text.")
+
+
+class ImportAccountsResult(ImportResult):
+    skipped: list[SkippedRow]
+
+
+class UndoImportResult(BaseModel):
+    removed: int
+    kept: int = Field(description="Accounts kept because a run names them.")
+
+
+class SearchTestBody(BaseModel):
+    url: str
+
+
+def _error(status: int, code: str, message: str) -> HTTPException:
+    return HTTPException(status, {"code": code, "message": message})
+
+
+@router.post(
+    "/spaces/{space_id}/accounts/import", response_model=ImportAccountsResult
+)
+async def import_accounts(space_id: SpacePath, body: ImportAccountsBody):
+    """Import the domains in a CSV file into the Space, in one transaction.
+    A file-level problem stores nothing: 413 ``too_large`` over 1,000,000
+    bytes, 422 ``no_domain_column``, ``too_many_rows`` or ``bad_csv``."""
+    try:
+        parsed = parse_account_csv(body.csv)
+    except CsvImportError as error:
+        status = 413 if error.code == "too_large" else 422
+        raise _error(status, error.code, error.message) from error
+    result = await run_in_threadpool(
+        get_gtm_service().store.import_accounts, space_id, parsed.rows
+    )
+    return ImportAccountsResult(**result.model_dump(), skipped=parsed.skipped)
+
+
+@router.delete("/imports/{import_id}", response_model=UndoImportResult)
+async def undo_import(import_id: str):
+    """Remove the accounts an import added, except those a run in their
+    Space names."""
+    removed, kept = await run_in_threadpool(
+        get_gtm_service().store.undo_import, import_id
+    )
+    return UndoImportResult(removed=removed, kept=kept)
+
+
+@router.get("/accounts", response_model=list[AccountRecord])
+async def list_accounts(
+    space_id: Annotated[
+        str | None,
+        Query(
+            pattern=SPACE_ID_PATTERN,
+            description="Only this Space's accounts; every Space's without.",
+        ),
+    ] = None,
+):
+    """Imported accounts, newest first. Researched accounts come from runs."""
+    return await run_in_threadpool(
+        get_gtm_service().store.list_accounts, space_id
+    )
+
+
+@router.delete("/accounts/{account_id}", status_code=204)
+async def remove_account(account_id: str):
+    """Remove an imported account. 409 ``has_runs`` when a run in its Space
+    names its domain."""
+    try:
+        await run_in_threadpool(
+            get_gtm_service().store.remove_account, account_id
+        )
+    except AccountNotFoundError as error:
+        raise _error(404, "not_found", "account not found") from error
+    except AccountHasRunsError as error:
+        raise _error(
+            409, "has_runs", "a run in this Space researched this account"
+        ) from error
+    return Response(status_code=204)
+
+
+@router.post("/search/test")
+async def run_search_test(body: SearchTestBody) -> dict:
+    """Run the test search ``example`` against a SearXNG address."""
+    return await run_in_threadpool(check_searxng, body.url)

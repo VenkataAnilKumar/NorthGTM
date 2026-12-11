@@ -24,10 +24,12 @@ from northgtm_gtm import (
     Capability,
     Contact,
     IdealCustomerProfile,
+    MissingCapabilityError,
     Playbook,
     PlaybookInputError,
     PlaybookRun,
     ResearchBrief,
+    ResearchLimits,
     ReviewItem,
     ReviewStatus,
     SendPolicy,
@@ -42,7 +44,19 @@ from northgtm_gtm import (
 from pydantic import BaseModel, Field, model_validator
 
 from app.component.environment import env
-from app.gtm.fetch_tool import OpenedUrls, build_fetch_tool, safe_fetch
+from app.gtm.browser_tool import (
+    BrowserEndpoint,
+    browser_endpoint,
+    build_browser_tool,
+)
+from app.gtm.fetch_tool import (
+    OpenedUrls,
+    RunBudget,
+    build_fetch_tool,
+    safe_fetch,
+)
+from app.gtm.search_tool import SearchSettings, build_search_tool
+from app.gtm.site_rules import SiteAccess
 from app.gtm.store import (
     GtmStore,
     ReviewItemRecord,
@@ -55,12 +69,19 @@ from app.gtm.store import (
 logger = logging.getLogger("gtm")
 
 FETCH_TOOL = "fetch_url"
+SEARCH_TOOL = "search_web"
+BROWSER_TOOL = "open_in_browser"
 
-# What GTM runs in this Brain really provide: the read-only fetch tool. A
-# playbook that requires anything else is refused before it is stored.
-PROVIDED_CAPABILITIES: frozenset[Capability] = frozenset(
-    {Capability.WEB_FETCH}
-)
+# Per run, counting the homepage; local models get fewer, because each page
+# and result list fills a small context.
+MAX_PAGES = 12
+LOCAL_MAX_PAGES = 5
+MAX_SEARCHES = 5
+LOCAL_MAX_SEARCHES = 2
+MAX_SEARCH_RESULTS = 10
+LOCAL_MAX_SEARCH_RESULTS = 5
+
+SEARCH_SETTING = "Settings > Connectors > Search"
 
 MAX_ITERATIONS_ENV = "NORTHGTM_GTM_MAX_ITERATIONS"
 DEFAULT_MAX_ITERATIONS = 20
@@ -169,6 +190,13 @@ class StartRunRequest(BaseModel):
         ),
     )
     model: ModelSettings
+    search: SearchSettings | None = Field(
+        default=None,
+        description=(
+            "The search provider for this run; without one the run has no "
+            "search. Only the provider name is stored."
+        ),
+    )
 
     @model_validator(mode="after")
     def _one_policy_source(self) -> StartRunRequest:
@@ -190,6 +218,35 @@ class RunContext(BaseModel):
     icp: IdealCustomerProfile | None = None
     brand_voice: BrandVoice | None = None
     context_versions: dict[str, str] = Field(default_factory=dict)
+
+
+def provided_capabilities(request: StartRunRequest) -> set[Capability]:
+    """What this Brain provides to the run: the fetch tool always, search
+    when the request names a provider, the browser inside the desktop app."""
+    provided = {Capability.WEB_FETCH}
+    if request.search is not None:
+        provided.add(Capability.SEARCH)
+    if browser_endpoint() is not None:
+        provided.add(Capability.BROWSER)
+    return provided
+
+
+def granted_capabilities(
+    playbook: Playbook, request: StartRunRequest
+) -> set[Capability]:
+    """The capabilities the run gets tools for: those the playbook requires
+    or uses that this Brain provides. Raises MissingCapabilityError when a
+    required one is missing; for search the error names the setting."""
+    provided = provided_capabilities(request)
+    if Capability.SEARCH in playbook.requires and (
+        Capability.SEARCH not in provided
+    ):
+        raise MissingCapabilityError(
+            f"playbook {playbook.id!r} requires search: set a search "
+            f"provider in {SEARCH_SETTING}"
+        )
+    check_capabilities(playbook, provided)
+    return provided & (set(playbook.requires) | set(playbook.uses))
 
 
 class UnknownPlaybookError(KeyError):
@@ -241,8 +298,8 @@ def build_model(settings: ModelSettings) -> BaseModelBackend:
 
 
 class _ResearchTools:
-    """Gives the research step (and only it) the read-only fetch tool, and
-    opens the company's homepage for it first.
+    """Gives the research step (and only it) the run's read-only research
+    tools, and opens the company's homepage for it first.
 
     Small models often give up after one failed fetch, or never call the
     tool. Opening the homepage before the agent starts gives every brief at
@@ -253,16 +310,18 @@ class _ResearchTools:
         self,
         inner: CamelRunner,
         *,
+        tools: list[str],
         homepage: Callable[[], tuple[str, bool]] | None = None,
     ) -> None:
         self._inner = inner
+        self._tools = tools
         self._homepage = homepage
 
     async def run(
         self, agent: AgentSpec, prompt: str, output_type: type
     ) -> RunResult:
         if output_type is ResearchBrief:
-            agent = agent.model_copy(update={"tools": [FETCH_TOOL]})
+            agent = agent.model_copy(update={"tools": self._tools})
             if self._homepage is not None:
                 page, opened = await asyncio.to_thread(self._homepage)
                 prompt = homepage_block(page, opened) + prompt
@@ -309,13 +368,66 @@ def open_homepage(
     domain: str,
     opened: OpenedUrls,
     *,
+    site: SiteAccess,
+    budget: RunBudget,
     withheld: Iterable[str] = (),
     max_chars: int | None = None,
 ) -> tuple[str, bool]:
     """The homepage text (or why it failed), and whether a page opened."""
     before = len(opened.urls)
-    page = safe_fetch(domain, opened, withheld=withheld, max_chars=max_chars)
+    page = safe_fetch(
+        domain,
+        opened,
+        site=site,
+        budget=budget,
+        withheld=withheld,
+        max_chars=max_chars,
+    )
     return page, len(opened.urls) > before
+
+
+def build_research_tools(
+    granted: set[Capability],
+    request: StartRunRequest,
+    opened: OpenedUrls,
+    *,
+    site: SiteAccess,
+    budget: RunBudget,
+    browser: BrowserEndpoint | None,
+    local: bool,
+) -> dict:
+    """The research tools for the granted capabilities, sharing one record
+    of opened pages, one budget and one view of the site rules."""
+    withheld = withheld_inputs(request.inputs)
+    max_chars = LOCAL_PAGE_MAX_CHARS if local else None
+    tools = {
+        FETCH_TOOL: build_fetch_tool(
+            opened,
+            site=site,
+            budget=budget,
+            withheld=withheld,
+            max_chars=max_chars,
+        )
+    }
+    if Capability.SEARCH in granted and request.search is not None:
+        tools[SEARCH_TOOL] = build_search_tool(
+            request.search,
+            budget=budget,
+            withheld=withheld,
+            max_results=(
+                LOCAL_MAX_SEARCH_RESULTS if local else MAX_SEARCH_RESULTS
+            ),
+        )
+    if Capability.BROWSER in granted and browser is not None:
+        tools[BROWSER_TOOL] = build_browser_tool(
+            opened,
+            endpoint=browser,
+            site=site,
+            budget=budget,
+            withheld=withheld,
+            max_chars=max_chars,
+        )
+    return tools
 
 
 class GtmService:
@@ -426,13 +538,17 @@ class GtmService:
         request, context = self._apply_space(playbook, request)
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
         # MissingCapabilityError, before storing
-        check_capabilities(playbook, PROVIDED_CAPABILITIES)
+        granted = granted_capabilities(playbook, request)
         model = self._model_builder(
             request.model
         )  # ValueError, before storing
         run_id = uuid.uuid4().hex[:12]
         stored = request.model_dump(
-            mode="json", exclude={"model": {"api_key"}}
+            mode="json",
+            exclude={
+                "model": {"api_key"},
+                "search": {"url", "api_key", "engine_id"},
+            },
         )
         record = self.store.create_run(
             run_id,
@@ -444,7 +560,9 @@ class GtmService:
 
         def launch() -> None:
             task = asyncio.get_running_loop().create_task(
-                self._execute(run_id, playbook, request, model, context)
+                self._execute(
+                    run_id, playbook, request, model, context, granted
+                )
             )
             self._tasks.add(task)
             self._run_tasks[run_id] = task
@@ -479,28 +597,45 @@ class GtmService:
         playbook: Playbook,
         request: StartRunRequest,
         model: BaseModelBackend,
-        context: RunContext | None = None,
+        context: RunContext,
+        granted: set[Capability],
     ) -> None:
-        context = context or RunContext()
         opened = OpenedUrls()
         local = is_local_model(request.model)
         max_chars = LOCAL_PAGE_MAX_CHARS if local else None
         withheld = withheld_inputs(request.inputs)
         domain = request.inputs.get("company_domain", "").strip()
+        site = SiteAccess()
+        searches = LOCAL_MAX_SEARCHES if local else MAX_SEARCHES
+        budget = RunBudget(
+            pages=LOCAL_MAX_PAGES if local else MAX_PAGES,
+            searches=searches if Capability.SEARCH in granted else 0,
+        )
+        tools = build_research_tools(
+            granted,
+            request,
+            opened,
+            site=site,
+            budget=budget,
+            browser=browser_endpoint(),
+            local=local,
+        )
         runner = _ResearchTools(
             CamelRunner(
                 lambda _spec: model,
-                tools={
-                    FETCH_TOOL: build_fetch_tool(
-                        opened, withheld=withheld, max_chars=max_chars
-                    )
-                },
+                tools=tools,
                 max_iteration=gtm_max_iterations(),
             ),
+            tools=list(tools),
             homepage=(
                 (
                     lambda: open_homepage(
-                        domain, opened, withheld=withheld, max_chars=max_chars
+                        domain,
+                        opened,
+                        site=site,
+                        budget=budget,
+                        withheld=withheld,
+                        max_chars=max_chars,
                     )
                 )
                 if domain
@@ -522,10 +657,13 @@ class GtmService:
                     verify_brief=lambda brief: restrict_to_opened_sources(
                         brief, opened.urls
                     ),
-                    capabilities=PROVIDED_CAPABILITIES,
+                    capabilities=granted,
                     icp=context.icp,
                     brand_voice=context.brand_voice,
                     context_versions=context.context_versions,
+                    limits=ResearchLimits(
+                        pages=budget.pages, searches=budget.searches
+                    ),
                 )
             await asyncio.to_thread(self.store.finish_run, run_id, result)
         except TimeoutError as error:
