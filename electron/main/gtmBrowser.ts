@@ -429,18 +429,27 @@ export function appWindows(): BrowserWindow[] {
   return BrowserWindow.getAllWindows().filter((w) => !researchWindows.has(w));
 }
 
+// Electron never frees a session, so a page reuses the partition of an
+// earlier one that has finished, after its data was cleared: at most one
+// session per page open at the same time.
+const idlePartitions: string[] = [];
+
 export async function openPage(
   request: OpenRequest,
   options: { proxyUrl: string | null; allowPrivate: boolean }
 ): Promise<PageResult> {
   // No `persist:` prefix: the session lives in memory only.
-  const partition = `gtm-browser-${crypto.randomUUID()}`;
+  const partition =
+    idlePartitions.pop() ?? `gtm-browser-${crypto.randomUUID()}`;
   const ses = session.fromPartition(partition);
   const mainFrame: MainFrameVerdict = { verdict: null };
   let win: BrowserWindow | null = null;
   try {
     lockDownSession(ses, mainFrame, options.allowPrivate);
-    if (options.proxyUrl) await ses.setProxy({ proxyRules: options.proxyUrl });
+    // Set on every page: a reused session keeps an earlier page's proxy.
+    await ses.setProxy(
+      options.proxyUrl ? { proxyRules: options.proxyUrl } : { mode: 'direct' }
+    );
     win = new BrowserWindow({
       show: false,
       webPreferences: {
@@ -458,6 +467,7 @@ export async function openPage(
     ses.webRequest.onBeforeRequest(null);
     ses.removeAllListeners('will-download');
     await Promise.allSettled([ses.clearStorageData(), ses.clearCache()]);
+    idlePartitions.push(partition);
   }
 }
 

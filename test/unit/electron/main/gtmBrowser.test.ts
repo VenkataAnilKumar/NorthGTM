@@ -478,6 +478,27 @@ describe('openPage', () => {
     expectCleanedUp(win, ses);
   });
 
+  it("reuses a finished page's cleared session and resets its proxy", async () => {
+    const first = openPage(
+      { url: 'https://example.com/', maxChars: 5 },
+      { proxyUrl: 'http://proxy.test:8080', allowPrivate: false }
+    );
+    const { contents, ses } = await started();
+    contents.load.reject(Object.assign(new Error('failed'), { code: 'X' }));
+    await expect(first).rejects.toMatchObject({ code: 'load_failed' });
+    await vi.waitFor(() => expect(ses.clearCache).toHaveBeenCalled());
+
+    void openPage({ url: 'https://example.com/', maxChars: 5 }, options).catch(
+      () => {}
+    );
+    await vi.waitFor(() => expect(electron.sessions).toHaveLength(2));
+    const second = electron.sessions[1];
+    expect(second.partition).toBe(ses.partition);
+    await vi.waitFor(() =>
+      expect(second.setProxy).toHaveBeenCalledWith({ mode: 'direct' })
+    );
+  });
+
   it('cancels a subresource request to a private address', async () => {
     void openPage({ url: 'https://example.com/', maxChars: 5 }, options);
     const { ses } = await started();
