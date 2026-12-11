@@ -640,3 +640,34 @@ skipped. Electron browser host: 61 passed. Type check passes.
 
 **Not checked.** One exit criterion is open (68). A packaged build, a screen
 reader, and SearXNG with JSON results turned off.
+
+## 2026-12-11: Phase 3.5, quoted claims
+
+**Done.** Built and tested Phase 3.5 as planned in
+[the Phase 3.5 plan](phases/phase-3-5.md): each claim and signal carries a
+quote, NorthGTM checks it against the text the research tools returned, and
+the brief shows it under the source it matched. Code review at medium found 6
+issues, all fixed:
+
+- A quote of a sentence with a link never matched, because page text writes
+  links as `text (URL)` and only the address was removed. The whole group is
+  now removed.
+- Page text puts a space after each text node (`$49 .`), so quotes ending in
+  punctuation failed. Spacing next to punctuation is now ignored.
+- The prompt didn't give the 20 to 300 character limit, and a quote of the
+  wrong length was reported as not on the page. The prompt now states it, and
+  the note says the quote isn't 20 to 300 characters.
+- An overlong quote went into its unknown's note in full; it is now cut at 300
+  characters.
+- A claim with no sources kept a `quote_source_id` the model filled in; it is
+  now cleared.
+- The prompt said a claim without a matching quote is dropped; it becomes
+  unsupported.
+
+**Checked.** The results are in the plan's test section. Libraries: 187
+passed, 1 skipped. Brain GTM and scripted end-to-end: 268 passed, 2 skipped
+before the review fixes; the 56 tests in the affected Brain files after them.
+Frontend: 341 GTM tests, type check, i18n parity and design tokens.
+
+**Not checked.** A screen reader. A 3B run after the review fixes. Issue 74
+(large pages read as empty) is logged, not fixed.

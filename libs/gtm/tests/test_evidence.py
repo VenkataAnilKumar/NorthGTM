@@ -287,10 +287,10 @@ def test_check_quotes_keeps_a_claim_whose_quote_is_on_its_page(brief) -> None:
         (None, "no quote from a cited page"),
         ("   ", "no quote from a cited page"),
         ("12 open SDR roles in Austin", "isn't on any page it cites"),
-        ("SDR roles", "isn't on any page it cites"),  # under 20 characters
-        ("x" * 301, "isn't on any page it cites"),
+        ("SDR roles", "isn't 20 to 300 characters"),
+        ("x" * 301, "isn't 20 to 300 characters"),
         # A link is always in the page text, so it proves nothing.
-        ("https://ledgerline.example/careers/apply", "isn't on any page it cites"),
+        ("https://ledgerline.example/careers/apply", "isn't 20 to 300 characters"),
     ],
 )
 def test_check_quotes_unsupports_a_claim_without_a_matching_quote(
@@ -370,3 +370,37 @@ def test_a_brief_without_quote_fields_still_loads(brief) -> None:
     for claim in data["claims"]:
         del claim["quote"], claim["quote_source_id"]
     assert ResearchBrief.model_validate(data) == brief
+
+
+def test_check_quotes_ignores_link_groups_and_spacing_near_punctuation(
+    brief,
+) -> None:
+    from northgtm_gtm import check_quotes
+
+    # How the fetch tool writes "Read our <a>pricing</a> page" and "<b>6</b>,".
+    page = (
+        "Read our pricing (https://ledgerline.example/pricing) page. "
+        "We have 6 , open SDR roles ."
+    )
+    pages = {"https://ledgerline.example/careers": [page]}
+    for quote in ["Read our pricing page.", "We have 6, open SDR roles."]:
+        result = check_quotes(_web_brief(brief, c1=quote), pages)
+        assert result.claim("c1").quote_source_id == "s1", quote
+
+
+def test_an_overlong_quote_is_shortened_in_its_note(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    result = check_quotes(_web_brief(brief, c1="y" * 5000), PAGES)
+    note = next(u.note for u in result.unknowns if u.topic == "claim c1")
+    assert len(note) < 400 and "\u2026" in note
+
+
+def test_check_quotes_clears_a_quote_source_on_unsupported_claims(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    web = _web_brief(brief)
+    c3 = web.claim("c3").model_copy(update={"quote_source_id": "s1"})
+    claims = [c3 if c.id == "c3" else c for c in web.claims]
+    result = check_quotes(web.model_copy(update={"claims": claims}), PAGES)
+    assert result.claim("c3").quote_source_id is None

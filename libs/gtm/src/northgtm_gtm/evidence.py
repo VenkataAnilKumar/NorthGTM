@@ -267,17 +267,25 @@ _QUOTE_CHARS = str.maketrans(
         "\u2014": "-",
     }
 )
+# Page text writes each link as "text (https://...)"; drop the whole group.
+_LINKED_ADDRESS = re.compile(r"\(\s*https?://[^\s)]*\s*\)")
 _WEB_ADDRESS = re.compile(r"https?://\S+")
 _SPACES = re.compile(r"\s+")
+# Page text puts a space after every text node, so "<b>$49</b>." reads
+# "$49 ."; spacing next to punctuation is ignored on both sides.
+_SPACE_BEFORE = re.compile(r" (?=[.,;:!?)\]])")
+_SPACE_AFTER = re.compile(r"(?<=[(\[]) ")
 
 
 def normalize_quote_text(text: str) -> str:
     """The form quotes and pages are compared in: NFKC, lower case, straight
-    quotes, plain dashes, no web addresses, single spaces. Addresses go
-    because page text carries its links, and a link would always match."""
+    quotes, plain dashes, no web addresses, single spaces and no space next
+    to punctuation. Addresses go because page text carries its links, and a
+    link would always match."""
     text = unicodedata.normalize("NFKC", text).lower().translate(_QUOTE_CHARS)
-    text = _WEB_ADDRESS.sub(" ", text)
-    return _SPACES.sub(" ", text).strip()
+    text = _WEB_ADDRESS.sub(" ", _LINKED_ADDRESS.sub(" ", text))
+    text = _SPACES.sub(" ", text).strip()
+    return _SPACE_AFTER.sub("", _SPACE_BEFORE.sub("", text))
 
 
 def _quote_source(
@@ -302,7 +310,16 @@ def _quote_source(
 def _quote_problem(quote: str | None) -> str:
     if not (quote or "").strip():
         return "no quote from a cited page"
-    return f"the quote \u201c{quote.strip()}\u201d isn't on any page it cites"
+    shown = quote.strip()
+    if len(shown) > MAX_QUOTE_CHARS:
+        shown = shown[:MAX_QUOTE_CHARS].rstrip() + "\u2026"
+    length = len(normalize_quote_text(quote))
+    if not MIN_QUOTE_CHARS <= length <= MAX_QUOTE_CHARS:
+        return (
+            f"the quote \u201c{shown}\u201d isn't {MIN_QUOTE_CHARS} to "
+            f"{MAX_QUOTE_CHARS} characters"
+        )
+    return f"the quote \u201c{shown}\u201d isn't on any page it cites"
 
 
 def check_quotes(
@@ -323,7 +340,7 @@ def check_quotes(
     claims = []
     for claim in brief.claims:
         if not claim.source_ids:
-            claims.append(claim)
+            claims.append(claim.model_copy(update={"quote_source_id": None}))
             continue
         matched = _quote_source(claim.quote, claim.source_ids, source_urls, pages)
         if matched is not None:

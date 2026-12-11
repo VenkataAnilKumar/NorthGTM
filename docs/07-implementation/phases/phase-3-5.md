@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; built and tested 2026-12-11, waiting for review · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; built, tested and reviewed 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes
@@ -102,6 +102,7 @@ was rejected:
 | ------------------------------------- | ------------- | ------------------------------------------------------------------------------ |
 | Claim with no quote                   | `claim {id}`  | `{text}: no quote from a cited page, so it is unsupported`                     |
 | Claim whose quote isn't on its pages  | `claim {id}`  | `{text}: the quote “{quote}” isn't on any page it cites, so it is unsupported` |
+| Claim whose quote is the wrong length | `claim {id}`  | `{text}: the quote “{quote}” isn't 20 to 300 characters, so it is unsupported` |
 | Signal with no quote, or not on pages | `signal {id}` | `{summary}: …, so it was removed` (the same two reasons)                       |
 
 ### Briefs from earlier runs (Q-10)
@@ -197,3 +198,10 @@ removed afterwards.
 - Still open (issue 63): the 3B draft said "check out our Metrics, Uptime
   Monitoring…", Sentry's products, as the seller's. **Claims cited** failed,
   so it can't be approved.
+
+## 6. Review
+
+Code review at medium found 6 issues, all fixed; see the
+[review log](../review-log.md#2026-12-11-phase-35-quoted-claims). The
+"wrong length" note was added to the design's unknowns table in review, and a
+quote in a note is cut at 300 characters.
