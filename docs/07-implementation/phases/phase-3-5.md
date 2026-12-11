@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; implementation in progress · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; built and tested 2026-12-11, waiting for review · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes
@@ -143,3 +143,57 @@ options rejected.
 **Requirement change, approved 2026-12-11 with the architecture:** Q-3 first said
 only lower case, whitespace, quotes and dashes. The review added NFKC and
 removing web addresses, so a quote can't pass by copying a link.
+
+## 4. Implementation
+
+Built 2026-12-11 on `claude/happy-hawking-in70cq` (f7723d9, docs d7c49be):
+`check_quotes` and the quote fields in `libs/gtm`, page text kept by
+`OpenedUrls` in the Brain, the quote under its source in `BriefView`, the
+`gtm-quote` key in 11 locales, prompt version 5 and `account-outreach` v4.
+
+## 5. Test
+
+Run 2026-12-11 in this container: Electron on a virtual display, Ollama on
+CPU with qwen2.5 3B.
+
+### Exit criteria results
+
+| Criterion                                                                                     | Result | Evidence                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests cover matching, missing quotes, uncited pages and earlier briefs                   | Passed | 13 tests in `test_evidence.py`; page text checked in `test_fetch_tool.py` (2) and `test_browser_tool.py` (1); a blocked approval in `test_service.py`; 2 in `AccountDetail.test.tsx`.                                                                                                                         |
+| The Phase 3 posthog.com brief, replayed, keeps no restated claim or signal                    | Passed | `test_quote_replay.py`: the brief as written keeps no claim or signal; quoting the Space's target companies or persona keeps none; a quote the homepage contains keeps its claim. The fixture is the page's visible text, cut to 3,000 characters.                                                            |
+| A 3B run and a scripted run complete; every 3B claim left supported has its quote on its page | Passed | sentry.io with qwen2.5 3B completed in 1,141 s. It cited 13 source entries with no web address instead of the homepage, so all were removed and no claim was left supported; its quotes were menu links that would also fail. **Claims cited** failed, so Approve is blocked. Scripted: the end-to-end tests. |
+| Every claim in the scripted run keeps its sources                                             | Passed | `test_opened_source_run_is_reviewable_and_decisions_are_final` and `test_a_playbook_requiring_search_and_browser_runs_end_to_end`: every check passes.                                                                                                                                                        |
+
+### States
+
+| State                                    | Result      | Notes                                                       |
+| ---------------------------------------- | ----------- | ----------------------------------------------------------- |
+| Light and dark themes, 100%              | Passed      | Quote under its matched source only; muted text.            |
+| 200% zoom with a 284-character quote     | Passed      | Wraps to 6 lines; nothing cut off.                          |
+| Keyboard                                 | Passed      | Tab reaches only the source links; no quote takes focus.    |
+| German                                   | Passed      | „…“ quotation marks.                                        |
+| Brief from an earlier run                | Passed      | posthog.com brief shows no quotes.                          |
+| Claim that lost its sources to the check | Passed      | **No source**, no quote, and the reason under **Unknowns**. |
+| Screen reader                            | Not checked |                                                             |
+
+The test brief was added to this container's local data for the checks and
+removed afterwards.
+
+### Automated checks
+
+- Libraries: 184 passed, 1 skipped; ruff, import contracts and the 10
+  contract schemas pass.
+- Brain: GTM and scripted end-to-end tests, 268 passed, 2 skipped; ruff
+  passes on the changed files.
+- Frontend: 341 GTM tests; type check, ESLint on the changed files, import
+  boundaries, i18n parity and design tokens pass.
+
+### Found in testing
+
+- Not fixed, logged as issue 74: page reading keeps the first 400,000 bytes
+  of HTML. posthog.com's homepage is 1.8 MB with scripts first, so research
+  read an empty page there; that is how the Phase 3 brief came to be made up.
+- Still open (issue 63): the 3B draft said "check out our Metrics, Uptime
+  Monitoring…", Sentry's products, as the seller's. **Claims cited** failed,
+  so it can't be approved.
