@@ -127,9 +127,9 @@ status page, then start a new run.
 ### "… failed: Could not parse response content as the length limit was reached"
 
 **Cause:** the model kept writing until it reached the 2,048-token answer
-limit for local models. Small local models sometimes repeat themselves. When
-this happens while writing the draft, NorthGTM asks once more; you see this
-message when it happens while the research answer is being formatted.
+limit for local models. Small local models sometimes repeat themselves.
+NorthGTM asks once more with the format requested in the prompt only; you see
+this message when the second answer also runs long.
 
 **Fix:** start a new run, or use a larger model.
 
@@ -142,6 +142,33 @@ connects directly unless you set one. The brief has few or no sources.
 Proxy**, such as `http://127.0.0.1:7890`, and select **Save**. Restart
 NorthGTM. Research accepts an `http` or `https` proxy, not SOCKS. See
 [Security and privacy](security-and-privacy.md#what-websites-see).
+
+### A page was refused because of robots.txt, or a site was skipped
+
+**Cause:** the site's `robots.txt` doesn't allow `NorthGTM` to open that
+page, or it couldn't be read (it answered 429 or 5xx, or didn't answer in 10
+seconds), so the run opens nothing on that site. The agent sees the reason
+and moves on.
+
+**Fix:** nothing to change in NorthGTM; it follows the site's rules. Research
+the company from other pages, or start a new run later.
+
+### Search test: "Couldn’t reach …" or "This instance doesn’t allow JSON results"
+
+**Cause:** under **Settings** > **Connectors** > **Web search**, the test
+search to your SearXNG address failed. Either nothing answered at that
+address, or SearXNG has JSON results turned off.
+
+**Fix:** check that SearXNG is running at that address. In its
+`settings.yml`, add `json` under `search.formats` and restart it. See
+[Set up search](researching-accounts.md#set-up-search).
+
+### "Research didn't start: playbook … requires search"
+
+**Cause:** the playbook needs a search provider and none is set.
+
+**Fix:** set one in **Settings** > **Connectors** > **Web search**. **Account
+outreach** doesn't need search; it uses it when set.
 
 ### The run stays on Researching
 

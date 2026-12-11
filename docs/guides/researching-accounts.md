@@ -55,9 +55,14 @@ A run has two steps.
 NorthGTM then checks the draft and puts it in **Review** as **Pending**.
 NorthGTM doesn't send anything.
 
-The research agent can open a page only by its address. It usually starts at
-the company website and follows links. It can't search the web or read your
-CRM. Each step is capped at 20 model calls. A run that takes longer than 10
+NorthGTM opens the company's homepage before research starts. The agent can
+then open more pages: by address with its page reader, in a hidden browser
+that runs the page's scripts (desktop app), and, with search set up, find
+pages through a web search (see [Set up search](#set-up-search)). It can't
+read your CRM. A run opens at most 12 pages and makes at most 5 searches;
+with a local model, 5 pages and 2 searches. Every page obeys the site's
+`robots.txt` and request spacing; see
+[Security and privacy](security-and-privacy.md#what-websites-see). Each step is capped at 20 model calls. A run that takes longer than 10
 minutes fails, or 30 minutes with a local model. Up to 2 runs research at once; start another when one finishes
 or after you cancel one.
 
@@ -70,7 +75,9 @@ newest one.
 newest run. Accounts that belong to no Space are listed apart, under **No
 Space**; see [Move older accounts into a Space](space-gtm-settings.md#move-older-accounts-into-a-space).
 
-- **Status**: **Researching**, **Completed**, **Failed** or **Cancelled**.
+- **Status**: **Researching**, **Completed**, **Failed**, **Cancelled**, or
+  **Not researched** for an imported account.
+- **Signals**: how many buying signals the brief found.
 - **Sources**: how many sources the brief cites.
 - **Claims**: how many claims the brief makes.
 - **Unknowns**: how many things the agent couldn't establish.
@@ -82,6 +89,48 @@ return. Accounts from runs older than the Space's newest 200 don't appear.
 
 **Home** shows the same runs in short lists: up to 5 under **Researching** and
 5 under **Recent accounts**, with **All accounts** to open the full list.
+
+## Set up search
+
+Research searches the web through a [SearXNG](https://docs.searxng.org/)
+instance you run, or through Google Programmable Search with your own key.
+NorthGTM doesn't start SearXNG.
+
+1. In your SearXNG `settings.yml`, add `json` under `search.formats`, then
+   restart it.
+2. In **Settings** > **Connectors** > **Web search**, enter its address under
+   **SearXNG address**, such as `http://127.0.0.1:8888`.
+3. Select **Save Changes**. NorthGTM runs a test search and says whether it
+   connected.
+
+Without search, research opens the company website and the pages it links
+to.
+
+## Buying signals
+
+A brief can list up to 10 buying signals: **Funding**, **Hiring**,
+**Leadership change**, **Pricing change** or **Other**. Each cites a page the
+agent opened, with its date when the page gives one. They show under
+**Signals** on the account page. Drafts don't use them yet.
+
+## Import accounts from a CSV file
+
+1. On **Accounts**, select **Import CSV**.
+2. Select **Choose file** and pick a CSV file with a `domain` or `website`
+   column, up to 1,000 rows after the header and 1 MB.
+3. Select **Import**.
+
+NorthGTM adds each domain the Space doesn't have yet and lists every skipped
+row with its number and reason: empty, not a domain, a private or local
+address, or a repeat of an earlier row. Importing starts no research; open
+an imported account and select **Research account**, with its website filled
+in.
+
+To take an import back, select **Undo import** on the result. It removes the
+accounts the import added, except any you've started researching. It's
+offered only until you close the result. After that, remove an account that
+was never researched with the remove button on its row, or **Remove account**
+on its page. Researched accounts can't be removed.
 
 ## Cancel a run
 

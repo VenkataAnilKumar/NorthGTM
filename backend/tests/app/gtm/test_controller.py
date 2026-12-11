@@ -255,5 +255,5 @@ def test_a_playbook_requiring_search_without_a_provider_is_a_422(
         "/gtm/playbook-runs", json={**START, "playbook_id": "deep"}
     )
     assert response.status_code == 422, response.text
-    assert "Settings > Connectors > Search" in response.json()["detail"]
+    assert "Settings > Connectors > Web search" in response.json()["detail"]
     assert client.get("/gtm/playbook-runs").json() == []

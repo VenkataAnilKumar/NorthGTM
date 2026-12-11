@@ -4,6 +4,27 @@
 
 ### Added
 
+- **Web search for research.** Set a SearXNG address you run, or Google
+  Programmable Search with your key, under **Settings** > **Connectors** >
+  **Web search**; saving runs a test search. Research can then find pages
+  beyond the company's site. Results aren't sources until opened.
+  [Set up search](researching-accounts.md#set-up-search)
+- **Browser for research.** In the desktop app, research can open a page in a
+  hidden browser that runs its scripts, on a fresh session per page, with
+  private and local addresses blocked.
+  [Security and privacy](security-and-privacy.md#what-websites-see)
+- **robots.txt and request spacing.** Every page research opens follows the
+  site's `robots.txt`, and requests to one site start at least 2 seconds
+  apart, or the site's `Crawl-delay` up to 30 seconds.
+- **Buying signals.** A brief lists up to 10 cited signals (funding, hiring,
+  leadership change, pricing change, other), shown under **Signals** on the
+  account page and counted on **Accounts**.
+  [Buying signals](researching-accounts.md#buying-signals)
+- **CSV import.** **Import CSV** on **Accounts** adds up to 1,000 domains to
+  the Space, lists every skipped row with its reason, and offers **Undo
+  import**. Accounts never researched can be removed.
+  [Import accounts](researching-accounts.md#import-accounts-from-a-csv-file)
+
 - **GTM area** with **Home**, **Accounts** and **Review**. Desktop app only.
   [Getting started](getting-started.md#set-up-gtm-on-home)
 - **Home.** The desktop app opens on **Home**: drafts waiting for review,

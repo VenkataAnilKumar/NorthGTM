@@ -218,6 +218,10 @@ OLLAMA_CONTEXT_LENGTH=8192 ollama serve
 
 ## Next steps
 
+- [Set up search](researching-accounts.md#set-up-search) (optional): with a
+  SearXNG instance you run, research can find pages beyond the company's
+  site.
+
 - [Set up a Space for GTM](space-gtm-settings.md)
 - [Research an account](researching-accounts.md)
 - [Review and approve drafts](reviewing-drafts.md)

@@ -27,6 +27,7 @@ prompts:
 - the company website, **Who to write to** and **Offer**;
 - the contact's name and title, or their seniority;
 - the text of every page the agent opens, up to 12,000 characters per page;
+- search result titles, addresses and snippets;
 - the research brief, when the draft is written.
 
 The contact email isn't sent to the model. With a local model, such as Ollama
@@ -39,8 +40,25 @@ data. Read your provider's data-use terms before you research real contacts.
 
 The agent requests pages from your network with the user agent
 `NorthGTM-research`. It chooses which pages to open; you don't approve each
-one. It doesn't read `robots.txt` or limit how often it requests a site.
-NorthGTM doesn't save copies of the pages it opens.
+one. NorthGTM doesn't save copies of the pages it opens.
+
+- **robots.txt:** before each page, and each redirect, the agent reads the
+  site's `robots.txt` and obeys the rules for `NorthGTM`, or for `*`. If
+  `robots.txt` answers 429 or 5xx, or doesn't answer in 10 seconds, the run
+  opens nothing on that site. Answers are kept for 1 hour.
+- **Request spacing:** requests to one site start at least 2 seconds apart,
+  across all runs, or the site's `Crawl-delay` if longer, up to 30 seconds.
+- **Browser:** in the desktop app, the agent can open a page in a hidden
+  browser that runs the page's scripts. Each page gets a fresh in-memory
+  session that is cleared afterwards. The browser refuses every request,
+  scripts and frames included, to a private or local address, and stops a
+  page after 20 seconds.
+- **Search:** with search set up, the agent's search queries go to your
+  SearXNG instance, and from there to the search engines it uses, or to
+  Google with your key. A query that contains any run field except
+  **Company website**, such as the contact's name or the **Offer**, is
+  refused. Search results aren't sources: the agent
+  can cite only pages it opened.
 
 If you set a proxy under **Settings** > **General** > **Network Proxy**, the
 agent opens pages through it, and the proxy sees every page address the agent

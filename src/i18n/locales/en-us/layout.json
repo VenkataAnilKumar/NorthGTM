@@ -2055,5 +2055,5 @@
   "gtm-signal-kind-pricing_change": "Pricing change",
   "gtm-signal-kind-other": "Other",
   "gtm-signal-date-unknown": "Date not stated",
-  "gtm-research-no-search": "Research opens the company website and pages it links to. To find more pages, set up search in Settings, Connectors, Search."
+  "gtm-research-no-search": "Research opens the company website and pages it links to. To find more pages, set up search in Settings, Connectors, Web search."
 }

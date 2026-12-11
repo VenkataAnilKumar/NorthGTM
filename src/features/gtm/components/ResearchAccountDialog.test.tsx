@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 const NO_SEARCH_NOTE =
-  'Research opens the company website and pages it links to. To find more pages, set up search in Settings, Connectors, Search.';
+  'Research opens the company website and pages it links to. To find more pages, set up search in Settings, Connectors, Web search.';
 
 function field(name: string) {
   return screen.getByRole('textbox', { name }) as HTMLInputElement;

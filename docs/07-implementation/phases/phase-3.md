@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements, design and architecture approved 2026-12-11; implementation and test done 2026-12-11; review next · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; implementation, test and review done 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -124,7 +124,7 @@ the other 10 locales. **Bold** words are exact UI copy.
 
 ### Search settings (R-1, R-2)
 
-Settings, **Connectors**, **Search** (the built-in Search connector,
+Settings, **Connectors**, **Web search** (the built-in Search connector,
 `SearchSettingsPanel`) gains a group above the Querit group. The Querit and Google groups stay as they are.
 
 - Heading **SearXNG**; description **Research searches the web through a
@@ -154,7 +154,7 @@ Settings, **Connectors**, **Search** (the built-in Search connector,
   the domain.
 - With no search provider set, a meta line under the fields reads **Research
   opens the company website and pages it links to. To find more pages, set up
-  search in Settings, Connectors, Search.** It's text, not a link: leaving the
+  search in Settings, Connectors, Web search.** It's text, not a link: leaving the
   dialog would lose what was typed. With a provider set, or while that isn't
   known yet, no line shows.
 

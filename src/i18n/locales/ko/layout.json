@@ -2025,5 +2025,5 @@
   "gtm-signal-kind-pricing_change": "가격 변경",
   "gtm-signal-kind-other": "기타",
   "gtm-signal-date-unknown": "날짜 없음",
-  "gtm-research-no-search": "조사는 회사 웹사이트와 그 사이트가 링크하는 페이지를 엽니다. 더 많은 페이지를 찾으려면 설정, 커넥터, 검색에서 검색을 설정하세요."
+  "gtm-research-no-search": "조사는 회사 웹사이트와 그 사이트가 링크하는 페이지를 엽니다. 더 많은 페이지를 찾으려면 설정, 커넥터, 웹 검색에서 검색을 설정하세요."
 }

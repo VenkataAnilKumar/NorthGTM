@@ -673,7 +673,7 @@ def test_a_playbook_that_requires_search_needs_a_provider(make, tmp_path):
     svc = make(brief_json(), draft_json())
     svc._playbooks_dir = _playbook_requiring(tmp_path, "web_fetch", "search")
     with pytest.raises(
-        MissingCapabilityError, match="Settings > Connectors > Search"
+        MissingCapabilityError, match="Settings > Connectors > Web search"
     ):
         svc.start_run(request(playbook_id="deep-research"))
     assert svc.store.list_runs() == []

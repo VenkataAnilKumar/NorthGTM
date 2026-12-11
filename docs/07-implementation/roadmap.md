@@ -13,7 +13,7 @@ No dates are set. Nothing has been released.
 | 0     | Base platform                 | Partial                              |
 | 1     | GTM core                      | Built, unreleased                    |
 | 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
-| 3     | Research depth                | Requirements approved                |
+| 3     | Research depth                | Reviewed; awaiting acceptance        |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |

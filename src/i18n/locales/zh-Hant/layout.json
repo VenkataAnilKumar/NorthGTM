@@ -2025,5 +2025,5 @@
   "gtm-signal-kind-pricing_change": "價格異動",
   "gtm-signal-kind-other": "其他",
   "gtm-signal-date-unknown": "未註明日期",
-  "gtm-research-no-search": "調查會開啟公司網站及其連結的頁面。如需找到更多頁面，請在「設定」、「連接器」、「搜尋」中設定搜尋。"
+  "gtm-research-no-search": "調查會開啟公司網站及其連結的頁面。如需找到更多頁面，請在「設定」、「連接器」、「網頁搜尋」中設定搜尋。"
 }
