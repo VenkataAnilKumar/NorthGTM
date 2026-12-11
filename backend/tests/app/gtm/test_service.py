@@ -721,3 +721,21 @@ async def test_a_playbook_gets_only_the_tools_it_requires_or_uses(
     svc.start_run(request(playbook_id="deep-research", search=SEARXNG))
     await svc.wait_idle()
     assert set(FakeCamelRunner.tools) == {"fetch_url"}
+
+
+def test_homepage_block_names_the_tools_the_run_has() -> None:
+    from app.gtm.service import homepage_block
+
+    page = "URL: https://acme.com/\nAcme makes things."
+    fetch_only = homepage_block(page, True)
+    assert "Open more pages with fetch_url." in fetch_only
+    assert "search_web" not in fetch_only
+
+    full = homepage_block(
+        page, True, ("fetch_url", "open_in_browser", "search_web")
+    )
+    assert "fetch_url or open_in_browser" in full
+    assert "with search_web" in full
+
+    failed = homepage_block(page, False, ("fetch_url", "search_web"))
+    assert "with search_web" in failed

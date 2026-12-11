@@ -10,7 +10,7 @@ import json
 import logging
 import threading
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -324,20 +324,33 @@ class _ResearchTools:
             agent = agent.model_copy(update={"tools": self._tools})
             if self._homepage is not None:
                 page, opened = await asyncio.to_thread(self._homepage)
-                prompt = homepage_block(page, opened) + prompt
+                prompt = homepage_block(page, opened, self._tools) + prompt
         return await self._inner.run(agent, prompt, output_type)
 
 
 HOMEPAGE_SOURCE_ID = "home"
 
 
-def homepage_block(page: str, opened: bool) -> str:
+def _more_pages_line(tools: Sequence[str]) -> str:
+    """Which of the run's tools find and open more pages."""
+    openers = " or ".join(t for t in (FETCH_TOOL, BROWSER_TOOL) if t in tools)
+    line = f"Open more pages with {openers}"
+    if SEARCH_TOOL in tools:
+        line += (
+            f", and find pages beyond the company's site with {SEARCH_TOOL}"
+        )
+    return line + "."
+
+
+def homepage_block(
+    page: str, opened: bool, tools: Sequence[str] = (FETCH_TOOL,)
+) -> str:
     """The prompt text that hands the agent the company's homepage."""
     if not opened:
         return (
             "Opening the company's homepage failed:\n"
             f"{page}\n\n"
-            f"Try other pages of the company's site with {FETCH_TOOL}.\n\n"
+            f"{_more_pages_line(tools)}\n\n"
         )
     first = page.split("\n", 1)[0]
     url = (
@@ -359,7 +372,7 @@ def homepage_block(page: str, opened: bool) -> str:
         f'`sources` as it is, and list "{HOMEPAGE_SOURCE_ID}" in the '
         "source_ids of every claim you take from the page:\n"
         f"{source}\n"
-        f"Open more pages with {FETCH_TOOL} if you need them.\n\n"
+        f"{_more_pages_line(tools)}\n\n"
         f"{page}\n\n"
     )
 
