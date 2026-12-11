@@ -1,6 +1,6 @@
 # Phase 3.6 plan: large pages
 
-Status: Requirements, design and architecture approved 2026-12-11; built, tested and reviewed 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; built, tested and reviewed 2026-12-11; accepted by the owner 2026-12-11 · Updated: 2026-12-11
 
 Phase 3.6 fixes [issue 74](../review-log.md#open-issues). It follows the
 [six stages](../phase-process.md).
