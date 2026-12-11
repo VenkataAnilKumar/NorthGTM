@@ -167,5 +167,15 @@
   "optional": "اختياري",
   "enter-field": "أدخل {{field}}",
   "google-calendar-description": "تكامل Google Calendar لإدارة الأحداث والجداول الزمنية",
-  "notion-description": "تكامل مساحة عمل Notion لقراءة صفحات Notion وإدارتها"
+  "notion-description": "تكامل مساحة عمل Notion لقراءة صفحات Notion وإدارتها",
+  "searxng-title": "SearXNG",
+  "searxng-description": "يبحث البحث في الويب عبر نسخة SearXNG تشغّلها بنفسك. لا يشغّلها NorthGTM.",
+  "searxng-address": "عنوان SearXNG",
+  "searxng-address-note": "فعّل نتائج JSON في ملف settings.yml الخاص بها (search.formats).",
+  "searxng-checking": "جارٍ التحقق…",
+  "searxng-connected": "تم الاتصال. يمكن للبحث البحث في الويب.",
+  "searxng-bad-address": "أدخل عنوانًا يبدأ بـ http:// أو https://.",
+  "searxng-unreachable": "تعذّر الوصول إلى {{address}}.",
+  "searxng-json-disabled": "لا تسمح هذه النسخة بنتائج JSON. أضف json إلى search.formats في ملف settings.yml الخاص بها.",
+  "searxng-test-failed": "فشل البحث التجريبي: {{reason}}"
 }

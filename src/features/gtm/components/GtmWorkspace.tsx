@@ -72,6 +72,9 @@ export default function GtmWorkspace({
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [researchOpen, setResearchOpen] = useState(false);
+  // Set when an account page removes its imported account: Accounts then
+  // puts focus on Import CSV.
+  const [focusImport, setFocusImport] = useState(false);
   // Set by Research again in setup; every other opener starts from defaults.
   const [researchPrefill, setResearchPrefill] =
     useState<ResearchAccountForm | null>(null);
@@ -163,6 +166,16 @@ export default function GtmWorkspace({
     // In a Space, the account page leaves out the account's No Space runs.
     () => (accountDomain ? runsForAccount(inSpace, accountDomain) : []),
     [inSpace, accountDomain]
+  );
+  const accountImported = useMemo(
+    () =>
+      accountDomain
+        ? (runs.accounts
+            .filter((item) => normalizeDomain(item.domain) === accountDomain)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ??
+          null)
+        : null,
+    [runs.accounts, accountDomain]
   );
   const title = t(TITLE_KEYS[view]);
 
@@ -269,12 +282,20 @@ export default function GtmWorkspace({
           onOpenReview={onOpenReview}
           onResearch={runs.research}
           researchDefaults={researchDefaults}
+          imported={accountImported}
+          onRemoveAccount={runs.removeAccount}
+          onAccountRemoved={() => {
+            setFocusImport(true);
+            onOpenAccount(null);
+          }}
         />
       ) : (
         <AccountsView
           // A new Space starts the Research form afresh with its defaults.
           key={spaceId ?? ''}
           runs={inSpace}
+          importedAccounts={runs.accounts}
+          hasSpace={spaceId !== null}
           researchDefaults={researchDefaults}
           loading={runs.loading}
           error={runs.error}
@@ -282,6 +303,11 @@ export default function GtmWorkspace({
           onResearch={runs.research}
           onCancel={runs.cancel}
           onOpenAccount={onOpenAccount}
+          onImport={runs.importAccounts}
+          onUndoImport={runs.undoImport}
+          onRemoveAccount={runs.removeAccount}
+          focusImport={focusImport}
+          onImportFocused={() => setFocusImport(false)}
         />
       )}
     </div>

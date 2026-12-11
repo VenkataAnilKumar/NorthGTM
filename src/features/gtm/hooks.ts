@@ -13,26 +13,33 @@ import {
   approveReviewItem,
   cancelRun,
   GtmApiError,
+  importAccounts as importAccountsApi,
   listReviewItems,
   moveRunsToSpace,
   rejectReviewItem,
+  removeAccount as removeAccountApi,
   startRun,
+  undoImport as undoImportApi,
 } from './api';
 import { resolveModelSettings } from './modelSettings';
 import {
   asApiError,
+  dropAccount,
   pageVisible,
   refreshAllRuns,
   replaceRun,
   runsSnapshot,
   subscribeRuns,
 } from './runsPoll';
+import { resolveSearchSettings } from './searchSettings';
 import {
   ACCOUNT_OUTREACH_PLAYBOOK_ID,
+  type ImportResult,
   type ReviewItem,
   type ReviewItemView,
   type ReviewStatus,
   type RunRecord,
+  type UndoImportResult,
 } from './types';
 
 export { IDLE_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS } from './runsPoll';
@@ -57,7 +64,8 @@ interface Loadable<T> {
  * With a `spaceId`, the list holds that Space's newest 200 runs and the
  * newest 200 in No Space (`space_id` null); new research starts in the
  * Space. Without one, the newest 200 runs of any Space are listed and new
- * research starts in No Space.
+ * research starts in No Space. `accounts` holds the imported accounts of the
+ * Space, or of every Space without one, with no limit.
  */
 export function useGtmRuns(spaceId: string | null = null) {
   const subscribe = useCallback(
@@ -73,7 +81,10 @@ export function useGtmRuns(spaceId: string | null = null) {
 
   const research = useCallback(
     async (form: ResearchAccountForm) => {
-      const model = await resolveModelSettings();
+      const [model, search] = await Promise.all([
+        resolveModelSettings(),
+        resolveSearchSettings(),
+      ]);
       // The Brain stores these ids, and the UI groups accounts by the same
       // normalised domain, so both must agree.
       const domain = normalizeDomain(form.companyDomain);
@@ -96,6 +107,7 @@ export function useGtmRuns(spaceId: string | null = null) {
         // customer profile; a run in No Space uses the default policy.
         ...(spaceId ? { space_id: spaceId } : {}),
         model,
+        ...(search ? { search } : {}),
       });
       await refresh();
       return record;
@@ -129,7 +141,47 @@ export function useGtmRuns(spaceId: string | null = null) {
     [refresh]
   );
 
-  return { ...state, refresh, research, cancel, moveToSpace };
+  /** Import a CSV file's text into this Space; starts no research. */
+  const importAccounts = useCallback(
+    async (csv: string): Promise<ImportResult> => {
+      if (!spaceId) throw new Error('No Space to import into');
+      const result = await importAccountsApi(spaceId, csv);
+      await refresh();
+      return result;
+    },
+    [refresh, spaceId]
+  );
+
+  /** Remove what one import added, except accounts researched since. */
+  const undoImport = useCallback(
+    async (importId: string): Promise<UndoImportResult> => {
+      const result = await undoImportApi(importId);
+      await refresh();
+      return result;
+    },
+    [refresh]
+  );
+
+  /** Remove an imported account that has no runs; its row goes at once. */
+  const removeAccount = useCallback(
+    async (id: string): Promise<void> => {
+      await removeAccountApi(id);
+      dropAccount(id);
+      void refresh();
+    },
+    [refresh]
+  );
+
+  return {
+    ...state,
+    refresh,
+    research,
+    cancel,
+    moveToSpace,
+    importAccounts,
+    undoImport,
+    removeAccount,
+  };
 }
 
 export interface ResearchAccountForm {

@@ -8,8 +8,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccountSession } from '../accountSessions';
 import { GtmApiError } from '../api';
-import { sampleReviewView, sampleRun } from '../mocks/fixtures';
-import type { ReviewItemView, Source } from '../types';
+import {
+  sampleImportedAccount,
+  sampleReviewView,
+  sampleRun,
+} from '../mocks/fixtures';
+import type { ReviewItemView, RunRecord, Signal, Source } from '../types';
 import AccountDetail from './AccountDetail';
 import { isSafeHttpUrl } from './Evidence';
 
@@ -275,5 +279,142 @@ describe('AccountDetail activity', () => {
   it('shows no activity before the account has a run', () => {
     setup();
     expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
+  });
+});
+
+describe('AccountDetail imported account', () => {
+  const imported = sampleImportedAccount({ domain: 'acme.example' });
+
+  it('shows it as not researched, with Research account prefilled', async () => {
+    const user = userEvent.setup();
+    setup({ imported, onResearch: vi.fn(async () => undefined) });
+    expect(screen.getByText('Not researched')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Not researched yet' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^Imported .+\. Research it to get a brief with cited sources and a draft for review\.$/
+      )
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Research account' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Company website' })
+    ).toHaveValue('acme.example');
+  });
+
+  it('removes it after confirming and leaves the page', async () => {
+    const user = userEvent.setup();
+    const onRemoveAccount = vi.fn(async () => undefined);
+    const onAccountRemoved = vi.fn();
+    setup({ imported, onRemoveAccount, onAccountRemoved });
+    await user.click(screen.getByRole('button', { name: 'Remove account' }));
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Remove acme.example?',
+    });
+    await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
+    expect(onRemoveAccount).toHaveBeenCalledWith(imported.id);
+    await waitFor(() => expect(onAccountRemoved).toHaveBeenCalled());
+  });
+
+  it('stays and says why when the removal fails', async () => {
+    const user = userEvent.setup();
+    const onAccountRemoved = vi.fn();
+    setup({
+      imported,
+      onRemoveAccount: vi.fn(async () => {
+        throw new GtmApiError('conflict', 'The account has runs');
+      }),
+      onAccountRemoved,
+    });
+    await user.click(screen.getByRole('button', { name: 'Remove account' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Remove',
+      })
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t remove acme.example: The account has runs'
+    );
+    expect(onAccountRemoved).not.toHaveBeenCalled();
+  });
+
+  it('shows the research instead once the account has a run', () => {
+    setup({ imported, runs: [sampleRun()] });
+    expect(screen.queryByText('Not researched')).toBeNull();
+    expect(screen.getByText('Acme sells logistics software.')).toBeVisible();
+  });
+});
+
+describe('AccountDetail signals', () => {
+  const signal = (overrides: Partial<Signal>): Signal => ({
+    id: 'g1',
+    kind: 'funding',
+    summary: 'Raised a Series B.',
+    occurred_on: null,
+    source_ids: ['s1'],
+    ...overrides,
+  });
+  const withSignals = (signals: Signal[] | undefined): RunRecord => {
+    const run = sampleRun();
+    const brief = { ...run.result!.brief!, signals };
+    return { ...run, result: { ...run.result!, brief } };
+  };
+
+  it('lists signals between claims and unknowns, with kind, date and sources', () => {
+    setup({
+      runs: [
+        withSignals([
+          signal({ occurred_on: '2026-03-04' }),
+          signal({
+            id: 'g2',
+            kind: 'leadership_change',
+            summary: 'New CFO.',
+            occurred_on: '2026-03',
+          }),
+          signal({
+            id: 'g3',
+            kind: 'pricing_change',
+            summary: 'New plans.',
+            occurred_on: '2025',
+          }),
+          signal({ id: 'g4', kind: 'hiring', summary: 'Open sales roles.' }),
+        ]),
+      ],
+    });
+    const titles = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent);
+    expect(titles.indexOf('Signals')).toBe(titles.indexOf('Claims') + 1);
+    expect(titles.indexOf('Unknowns')).toBe(titles.indexOf('Signals') + 1);
+
+    const card = screen.getByRole('heading', {
+      name: 'Signals',
+    }).parentElement!;
+    const items = within(card).getAllByText(/^(Raised|New|Open sales)/);
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Raised a Series B.',
+      'New CFO.',
+      'New plans.',
+      'Open sales roles.',
+    ]);
+    expect(within(card).getByText('Hiring')).toBeInTheDocument();
+    expect(within(card).getByText('Funding')).toBeInTheDocument();
+    expect(within(card).getByText('Leadership change')).toBeInTheDocument();
+    expect(within(card).getByText('Pricing change')).toBeInTheDocument();
+    // The date at the precision the page gave.
+    expect(within(card).getByText('Mar 4, 2026')).toBeInTheDocument();
+    expect(within(card).getByText('March 2026')).toBeInTheDocument();
+    expect(within(card).getByText('2025')).toBeInTheDocument();
+    expect(within(card).getByText('Date not stated')).toBeInTheDocument();
+    // Each signal lists its sources as claims do.
+    expect(
+      within(card).getAllByRole('link', { name: 'Open source: Acme home page' })
+    ).toHaveLength(4);
+  });
+
+  it('says when no signals were found, also for briefs from before signals', () => {
+    setup({ runs: [withSignals(undefined)] });
+    expect(screen.getByText('No signals were found.')).toBeInTheDocument();
   });
 });

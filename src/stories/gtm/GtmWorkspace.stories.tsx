@@ -127,12 +127,22 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
     content = (
       <AccountsView
         runs={RUNS}
+        importedAccounts={[]}
+        hasSpace
         loading={false}
         error={null}
         onRetry={noop}
         onResearch={asyncNoop}
         onCancel={asyncNoop}
         onOpenAccount={noop}
+        onImport={async () => ({
+          import_id: 'import-1',
+          added: 0,
+          existing: 0,
+          skipped: [],
+        })}
+        onUndoImport={async () => ({ removed: 0, kept: 0 })}
+        onRemoveAccount={asyncNoop}
       />
     );
   } else if (ACCOUNT_RUNS[screen]) {

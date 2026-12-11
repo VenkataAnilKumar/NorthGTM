@@ -3,6 +3,7 @@
 
 import type {
   CheckResult,
+  ImportedAccount,
   ResearchBrief,
   ReviewItemView,
   RunRecord,
@@ -132,5 +133,19 @@ export function sampleReviewView(
     draft: result.draft,
     brief: result.brief,
     created_at: run.created_at,
+  };
+}
+
+export function sampleImportedAccount(
+  overrides: Partial<ImportedAccount> = {}
+): ImportedAccount {
+  const domain = overrides.domain ?? 'gamma.example';
+  return {
+    id: `account-${domain}`,
+    space_id: 'space_a',
+    domain,
+    import_id: 'import-1',
+    created_at: '2026-12-05T10:00:00Z',
+    ...overrides,
   };
 }

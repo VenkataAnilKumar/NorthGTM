@@ -19,18 +19,20 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
-import type { GtmApiError } from '../api';
+import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
-import type { ReviewItemView, RunRecord } from '../types';
+import type { ImportedAccount, ReviewItemView, RunRecord } from '../types';
 import { AccountActivitySection } from './AccountActivity';
 import {
   BriefView,
   CheckList,
   DraftView,
+  NotResearchedTag,
   ReviewStatusTag,
   RunStatusTag,
   useFormatTime,
 } from './Evidence';
+import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
 import { RunStateAnnouncer, useRunCancel } from './RunActivity';
 
@@ -52,6 +54,12 @@ interface AccountDetailProps {
   onResearch?: (form: ResearchAccountForm) => Promise<unknown>;
   /** The Space's persona and offer, filled in when research starts. */
   researchDefaults?: { persona: string; angle: string };
+  /** This account as imported, when it was; shown as not researched until it has runs. */
+  imported?: ImportedAccount | null;
+  /** Remove the imported account; rejects with the reason when it can't. */
+  onRemoveAccount?: (id: string) => Promise<unknown>;
+  /** Called once the imported account is removed, to leave its page. */
+  onAccountRemoved?: () => void;
   /**
    * Decided review items to show instead of loading them from the Brain,
    * for stories and tests.
@@ -72,10 +80,30 @@ export default function AccountDetail({
   sessionAction,
   onResearch,
   researchDefaults,
+  imported = null,
+  onRemoveAccount,
+  onAccountRemoved,
   reviewDecisions,
 }: AccountDetailProps) {
   const { t } = useTranslation();
   const [researchOpen, setResearchOpen] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const removeImported = async (account: ImportedAccount) => {
+    if (!onRemoveAccount) return;
+    setRemoveError(null);
+    try {
+      await onRemoveAccount(account.id);
+      onAccountRemoved?.();
+    } catch (caught) {
+      setRemoveError(
+        t('layout.gtm-remove-failed', {
+          domain: account.domain,
+          message: gtmErrorMessage(caught),
+        })
+      );
+    }
+  };
   const formatTime = useFormatTime();
   const latest = runs[0];
   const result = latest?.result ?? null;
@@ -123,7 +151,11 @@ export default function AccountDetail({
         <DsText as="h2" role="section" weight="semibold" className="m-0">
           {domain}
         </DsText>
-        {latest ? <RunStatusTag state={latest.state} /> : null}
+        {latest ? (
+          <RunStatusTag state={latest.state} />
+        ) : imported ? (
+          <NotResearchedTag />
+        ) : null}
         {latest ? (
           <DsText role="meta" className="m-0 text-ds-ink-muted-default">
             {formatTime(latest.created_at)}
@@ -159,7 +191,40 @@ export default function AccountDetail({
             <Skeleton className="h-ds-control-md w-full" />
             <Skeleton className="h-ds-control-md w-full" />
           </div>
-        ) : error ? null : (
+        ) : error ? null : imported ? (
+          <>
+            {removeError ? (
+              <Alert tone="error">
+                <AlertDescription>{removeError}</AlertDescription>
+              </Alert>
+            ) : null}
+            <HomeHubEmptyState
+              icon={FileSearch}
+              headingLevel="h3"
+              title={t('layout.gtm-account-not-researched-title')}
+              description={t('layout.gtm-account-imported-body', {
+                time: formatTime(imported.created_at),
+              })}
+              actionLabel={
+                onResearch ? t('layout.gtm-research-account') : undefined
+              }
+              actionVariant="primary"
+              onAction={onResearch ? () => setResearchOpen(true) : undefined}
+              secondaryActionLabel={
+                onRemoveAccount ? t('layout.gtm-remove-account') : undefined
+              }
+              onSecondaryAction={
+                onRemoveAccount ? () => setConfirmRemove(true) : undefined
+              }
+              announce={false}
+            />
+            <RemoveAccountConfirm
+              domain={confirmRemove ? imported.domain : null}
+              onClose={() => setConfirmRemove(false)}
+              onConfirm={() => void removeImported(imported)}
+            />
+          </>
+        ) : (
           <HomeHubEmptyState
             icon={FileSearch}
             headingLevel="h3"

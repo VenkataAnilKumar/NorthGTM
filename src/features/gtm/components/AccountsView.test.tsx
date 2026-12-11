@@ -5,7 +5,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GtmApiError } from '../api';
-import { sampleRun } from '../mocks/fixtures';
+import { sampleImportedAccount, sampleRun } from '../mocks/fixtures';
 import AccountDetail from './AccountDetail';
 import AccountsView from './AccountsView';
 
@@ -18,6 +18,19 @@ vi.mock('@/api/http', async (importOriginal) => ({
 
 const noop = vi.fn();
 
+const IMPORT_PROPS = {
+  importedAccounts: [],
+  hasSpace: true,
+  onImport: vi.fn(async () => ({
+    import_id: 'import-1',
+    added: 0,
+    existing: 0,
+    skipped: [],
+  })),
+  onUndoImport: vi.fn(async () => ({ removed: 0, kept: 0 })),
+  onRemoveAccount: vi.fn(async () => undefined),
+};
+
 function accounts(overrides: Partial<Parameters<typeof AccountsView>[0]> = {}) {
   return render(
     <AccountsView
@@ -28,6 +41,7 @@ function accounts(overrides: Partial<Parameters<typeof AccountsView>[0]> = {}) {
       onResearch={vi.fn(async () => undefined)}
       onCancel={vi.fn(async () => undefined)}
       onOpenAccount={noop}
+      {...IMPORT_PROPS}
       {...overrides}
     />
   );
@@ -78,13 +92,19 @@ describe('AccountsView', () => {
       onOpenAccount,
     });
     const table = screen.getByRole('table', { name: 'Accounts' });
-    // The column counts the brief's sources; nothing produces signals yet.
     expect(
-      within(table).getByRole('columnheader', { name: 'Sources' })
-    ).toBeInTheDocument();
-    expect(
-      within(table).queryByRole('columnheader', { name: 'Signals' })
-    ).toBeNull();
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+    ).toEqual([
+      'Account',
+      'Status',
+      'Signals',
+      'Sources',
+      'Claims',
+      'Unknowns',
+      'Last run',
+    ]);
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect(within(table).getByText('Researching')).toBeInTheDocument();
@@ -159,6 +179,7 @@ describe('AccountsView', () => {
       onResearch: vi.fn(async () => undefined),
       onCancel: vi.fn(async () => undefined),
       onOpenAccount: noop,
+      ...IMPORT_PROPS,
     };
     const { rerender, container } = render(
       <AccountsView {...props} runs={[running]} />
@@ -233,6 +254,161 @@ describe('AccountsView', () => {
         'Research didn’t start: inputs.persona is required'
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe('AccountsView imported accounts', () => {
+  it('offers Import CSV before Research account', () => {
+    accounts({ runs: [sampleRun()] });
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+      .filter((name) => name === 'Import CSV' || name === 'Research account');
+    expect(names).toEqual(['Import CSV', 'Research account']);
+  });
+
+  it('offers both actions in the empty state', async () => {
+    accounts();
+    expect(
+      screen.getByText(
+        'Research an account or import a CSV of domains to get started. Nothing is sent.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Import CSV' })).toHaveLength(
+      1
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Import accounts' })
+    ).toBeInTheDocument();
+  });
+
+  it('without a Space, Import CSV opens a dialog that says to choose one', async () => {
+    accounts({ hasSpace: false });
+    await userEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Choose a Space to import accounts.');
+  });
+
+  it('lists an imported account as not researched, newest event first', () => {
+    accounts({
+      runs: [sampleRun({ created_at: '2026-12-01T09:30:00Z' })],
+      importedAccounts: [
+        sampleImportedAccount({ created_at: '2026-12-05T10:00:00Z' }),
+      ],
+    });
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const imported = rows[1];
+    expect(within(imported).getByText('gamma.example')).toBeInTheDocument();
+    expect(within(imported).getByText('Not researched')).toBeInTheDocument();
+    // Four counts, each a dash read as "None".
+    expect(within(imported).getAllByText('None')).toHaveLength(4);
+    expect(within(imported).getAllByText('–')).toHaveLength(4);
+    expect(imported).toHaveTextContent(/Imported /);
+    expect(within(rows[2]).getByText('acme.example')).toBeInTheDocument();
+  });
+
+  it('removes an imported account after confirming, then focuses the next row', async () => {
+    const user = userEvent.setup();
+    const gamma = sampleImportedAccount({
+      created_at: '2026-12-05T10:00:00Z',
+    });
+    const onRemoveAccount = vi.fn(async () => undefined);
+    const props = {
+      runs: [sampleRun()],
+      loading: false,
+      error: null,
+      onRetry: noop,
+      onResearch: vi.fn(async () => undefined),
+      onCancel: vi.fn(async () => undefined),
+      onOpenAccount: noop,
+      ...IMPORT_PROPS,
+      onRemoveAccount,
+    };
+    const { rerender } = render(
+      <AccountsView {...props} importedAccounts={[gamma]} />
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Remove gamma.example' })
+    );
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Remove gamma.example?',
+    });
+    expect(confirm).toHaveTextContent(
+      'It hasn’t been researched. Nothing else is deleted.'
+    );
+    await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
+    expect(onRemoveAccount).toHaveBeenCalledWith(gamma.id);
+
+    rerender(<AccountsView {...props} importedAccounts={[]} />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Open acme.example' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('focuses Import CSV when the last account is removed', async () => {
+    const user = userEvent.setup();
+    const gamma = sampleImportedAccount();
+    const props = {
+      runs: [],
+      loading: false,
+      error: null,
+      onRetry: noop,
+      onResearch: vi.fn(async () => undefined),
+      onCancel: vi.fn(async () => undefined),
+      onOpenAccount: noop,
+      ...IMPORT_PROPS,
+    };
+    const { rerender } = render(
+      <AccountsView {...props} importedAccounts={[gamma]} />
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Remove gamma.example' })
+    );
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Remove',
+      })
+    );
+    rerender(<AccountsView {...props} importedAccounts={[]} />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus()
+    );
+  });
+
+  it('shows why a removal failed and keeps the row', async () => {
+    const user = userEvent.setup();
+    accounts({
+      importedAccounts: [sampleImportedAccount()],
+      onRemoveAccount: vi.fn(async () => {
+        throw new GtmApiError('conflict', 'The account has runs', {
+          code: 'has_runs',
+        });
+      }),
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Remove gamma.example' })
+    );
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Remove',
+      })
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t remove gamma.example: The account has runs'
+    );
+    expect(screen.getByText('gamma.example')).toBeInTheDocument();
+  });
+
+  it('focuses Import CSV when asked, as after an account page removed its account', async () => {
+    const onImportFocused = vi.fn();
+    accounts({ runs: [sampleRun()], focusImport: true, onImportFocused });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus()
+    );
+    expect(onImportFocused).toHaveBeenCalled();
   });
 });
 

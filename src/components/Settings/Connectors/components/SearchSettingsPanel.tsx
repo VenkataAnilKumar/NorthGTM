@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import {
+  fetchPost,
   proxyFetchDelete,
   proxyFetchGet,
   proxyFetchPost,
@@ -10,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
+import { formFieldNoteTextClassName } from '@/components/ui/formFieldSurface';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -18,8 +20,10 @@ import {
   QUERIT_API_KEY,
   QUERIT_ENABLED,
   SEARCH_ENGINE_ID,
+  SEARXNG_URL,
 } from '@/lib/searchConfig';
 import { useAuthStore } from '@/store/authStore';
+import type { TFunction } from 'i18next';
 import { ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +52,53 @@ interface StoredConfig {
   config_value?: string;
 }
 
+interface SearxngCheck {
+  tone: 'success' | 'error';
+  message: string;
+}
+
+function isHttpAddress(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One test search through the instance, run by the Brain (`POST
+ * /gtm/search/test`), as a sentence that says what to fix.
+ */
+async function checkSearxng(url: string, t: TFunction): Promise<SearxngCheck> {
+  const failed = (reason: string): SearxngCheck => ({
+    tone: 'error',
+    message: t('connectors.searxng-test-failed', { reason }),
+  });
+  let reply: { ok?: unknown; code?: unknown; message?: unknown } | null;
+  try {
+    reply = await fetchPost('/gtm/search/test', { url });
+  } catch (error) {
+    return failed(error instanceof Error ? error.message : String(error));
+  }
+  if (reply?.ok === true) {
+    return { tone: 'success', message: t('connectors.searxng-connected') };
+  }
+  switch (reply?.code) {
+    case 'bad_address':
+      return { tone: 'error', message: t('connectors.searxng-bad-address') };
+    case 'unreachable':
+      return {
+        tone: 'error',
+        message: t('connectors.searxng-unreachable', { address: url }),
+      };
+    case 'json_disabled':
+      return { tone: 'error', message: t('connectors.searxng-json-disabled') };
+    default:
+      return failed(typeof reply?.message === 'string' ? reply.message : '');
+  }
+}
+
 interface SearchSettingsPanelProps {
   onConfigured?: () => void;
 }
@@ -65,6 +116,8 @@ export function SearchSettingsPanel({
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [searxngCheck, setSearxngCheck] = useState<SearxngCheck | null>(null);
   const queritSelectionTouched = useRef(false);
   const loadErrorMessage = t('connectors.search-config-load-failed');
 
@@ -135,9 +188,23 @@ export function SearchSettingsPanel({
   };
 
   const handleSave = async () => {
+    const searxngUrl = (formData[SEARXNG_URL] || '').trim();
+    if (searxngUrl && !isHttpAddress(searxngUrl)) {
+      setSearxngCheck({
+        tone: 'error',
+        message: t('connectors.searxng-bad-address'),
+      });
+      return;
+    }
+    const savedSearxngUrl = (
+      configs.find((config) => config.config_name === SEARXNG_URL)
+        ?.config_value ?? ''
+    ).trim();
     setSaving(true);
+    let saved = false;
     try {
       const writes = [
+        persistConfig(SEARXNG_URL, searxngUrl),
         persistConfig(QUERIT_ENABLED, queritEnabled ? 'true' : 'false'),
         persistConfig(QUERIT_API_KEY, formData[QUERIT_API_KEY] || ''),
       ];
@@ -147,6 +214,7 @@ export function SearchSettingsPanel({
         }
       }
       await Promise.all(writes);
+      saved = true;
       queritSelectionTouched.current = false;
       onConfigured?.();
       toast.success(t('setting.configuration-saved-successfully'));
@@ -154,6 +222,15 @@ export function SearchSettingsPanel({
       toast.error(t('setting.failed-to-save-configuration'));
     } finally {
       setSaving(false);
+    }
+    if (!saved) return;
+    // A cleared address removes the provider; an unchanged one isn't tested again.
+    if (!searxngUrl) {
+      setSearxngCheck(null);
+    } else if (searxngUrl !== savedSearxngUrl) {
+      setChecking(true);
+      setSearxngCheck(await checkSearxng(searxngUrl, t));
+      setChecking(false);
     }
   };
 
@@ -163,6 +240,55 @@ export function SearchSettingsPanel({
 
   return (
     <div className="flex flex-col gap-ds-stack-section px-6 py-4">
+      <div className="space-y-3">
+        <div>
+          <DsText as="h3" role="base" weight="semibold">
+            {t('connectors.searxng-title')}
+          </DsText>
+          <DsText as="p" role="base" className="mt-1 text-ds-ink-muted-default">
+            {t('connectors.searxng-description')}
+          </DsText>
+        </div>
+        <div>
+          <Input
+            id={SEARXNG_URL}
+            type="url"
+            size="default"
+            title={t('connectors.searxng-address')}
+            // The title above the field isn't a label element.
+            aria-label={t('connectors.searxng-address')}
+            optional
+            placeholder="http://localhost:8080"
+            value={formData[SEARXNG_URL] || ''}
+            disabled={loading || saving || checking}
+            state={searxngCheck?.tone ?? 'default'}
+            aria-describedby="searxng-check"
+            onChange={(event) => {
+              // A result describes the address it tested, not this one.
+              setSearxngCheck(null);
+              setFormData((previous) => ({
+                ...previous,
+                [SEARXNG_URL]: event.target.value,
+              }));
+            }}
+            note={
+              searxngCheck ? undefined : t('connectors.searxng-address-note')
+            }
+          />
+          {/* The result is user and server text, so it is rendered here as
+              text rather than through the field's note, which is HTML. */}
+          <div id="searxng-check" role="status">
+            {searxngCheck ? (
+              <p
+                className={`m-0 mt-1.5 !text-ds-text-meta break-all ${formFieldNoteTextClassName(searxngCheck.tone)}`}
+              >
+                {searxngCheck.message}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
       <div className="space-y-4 rounded-xl border border-x border-y border-solid border-ds-hairline-default-default p-4">
         <div className="flex items-start gap-ds-control-gap">
           <div className="min-w-0 flex-1">
@@ -289,9 +415,13 @@ export function SearchSettingsPanel({
           variant="primary"
           size="sm"
           onClick={handleSave}
-          disabled={loading || saving}
+          disabled={loading || saving || checking}
         >
-          {saving ? t('setting.saving') : t('setting.save-changes')}
+          {saving
+            ? t('setting.saving')
+            : checking
+              ? t('connectors.searxng-checking')
+              : t('setting.save-changes')}
         </Button>
       </div>
     </div>

@@ -13,6 +13,7 @@ import type {
   ResearchBrief,
   ReviewStatus,
   RunState,
+  Signal,
   Source,
 } from '../types';
 
@@ -56,6 +57,45 @@ export function useFormatTime() {
       timeStyle: 'short',
     }).format(date);
   };
+}
+
+/**
+ * A signal's date at the precision the page gave it, in the locale's format:
+ * `2026` as a year, `2026-03` as month and year, `2026-03-04` as a date.
+ */
+export function useFormatOccurredOn() {
+  const { i18n } = useTranslation();
+  return (value: string): string => {
+    const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value);
+    if (!match) return value;
+    const [, year, month, day] = match;
+    const date = new Date(
+      Date.UTC(Number(year), Number(month ?? 1) - 1, Number(day ?? 1))
+    );
+    const options: Intl.DateTimeFormatOptions = day
+      ? { dateStyle: 'medium' }
+      : month
+        ? { year: 'numeric', month: 'long' }
+        : { year: 'numeric' };
+    return new Intl.DateTimeFormat(i18n.language, {
+      ...options,
+      timeZone: 'UTC',
+    }).format(date);
+  };
+}
+
+/** An account imported but never researched. */
+export function NotResearchedTag() {
+  const { t } = useTranslation();
+  return (
+    <Tag
+      size="xs"
+      variant="primary"
+      emphasis="default"
+      tone="neutral"
+      text={t('layout.gtm-not-researched')}
+    />
+  );
 }
 
 export function RunStatusTag({ state }: { state: RunState }) {
@@ -204,13 +244,57 @@ function SourceLink({ source }: { source: Source }) {
   );
 }
 
+function CitedSources({ sources }: { sources: Source[] }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-ds-8 border-0 border-x-0 border-y-0 border-s border-solid border-ds-hairline-subtle-default p-0 ps-ds-12">
+      {sources.map((source) => (
+        <SourceLink key={source.id} source={source} />
+      ))}
+    </ul>
+  );
+}
+
+function SignalItem({ signal, cited }: { signal: Signal; cited: Source[] }) {
+  const { t } = useTranslation();
+  const formatOccurredOn = useFormatOccurredOn();
+  return (
+    <li className="flex flex-col gap-ds-8">
+      <div className="flex flex-wrap items-start gap-ds-8">
+        <Tag
+          size="xs"
+          variant="outline"
+          emphasis="default"
+          tone="neutral"
+          text={t(`layout.gtm-signal-kind-${signal.kind}`)}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-ds-4">
+          <DsText role="base" className="m-0">
+            {signal.summary}
+          </DsText>
+          <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+            {signal.occurred_on
+              ? formatOccurredOn(signal.occurred_on)
+              : t('layout.gtm-signal-date-unknown')}
+          </DsText>
+        </div>
+      </div>
+      {cited.length > 0 ? <CitedSources sources={cited} /> : null}
+    </li>
+  );
+}
+
 /**
  * The research brief: every claim with the sources it cites, claims that cite
- * nothing marked as unsupported, and what the agent could not find out.
+ * nothing marked as unsupported, the buying signals found, and what the agent
+ * could not find out.
  */
 export function BriefView({ brief }: { brief: ResearchBrief }) {
   const { t } = useTranslation();
   const sourcesById = new Map(brief.sources.map((s) => [s.id, s]));
+  const citedBy = (ids: string[]) =>
+    ids.map((id) => sourcesById.get(id)).filter((s): s is Source => Boolean(s));
+  // Briefs written before signals were added have none.
+  const signals = brief.signals ?? [];
   return (
     <div className="flex flex-col gap-ds-16">
       <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
@@ -224,9 +308,7 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
         ) : (
           <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
             {brief.claims.map((claim) => {
-              const cited = claim.source_ids
-                .map((id) => sourcesById.get(id))
-                .filter((s): s is Source => Boolean(s));
+              const cited = citedBy(claim.source_ids);
               const supported = cited.length > 0;
               return (
                 <li
@@ -252,16 +334,30 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
                       {claim.text}
                     </DsText>
                   </div>
-                  {supported ? (
-                    <ul className="m-0 flex list-none flex-col gap-ds-8 border-0 border-x-0 border-y-0 border-s border-solid border-ds-hairline-subtle-default p-0 ps-ds-12">
-                      {cited.map((source) => (
-                        <SourceLink key={source.id} source={source} />
-                      ))}
-                    </ul>
-                  ) : null}
+                  {supported ? <CitedSources sources={cited} /> : null}
                 </li>
               );
             })}
+          </ul>
+        )}
+      </Card>
+      <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
+        <DsText as="h3" role="title" weight="semibold" className="m-0">
+          {t('layout.gtm-signals-title')}
+        </DsText>
+        {signals.length === 0 ? (
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-signals-empty')}
+          </DsText>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
+            {signals.map((signal) => (
+              <SignalItem
+                key={signal.id}
+                signal={signal}
+                cited={citedBy(signal.source_ids)}
+              />
+            ))}
           </ul>
         )}
       </Card>

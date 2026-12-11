@@ -167,5 +167,15 @@
   "optional": "Optional",
   "enter-field": "Enter {{field}}",
   "google-calendar-description": "Google Calendar integration for managing events and schedules",
-  "notion-description": "Notion workspace integration for reading and managing Notion pages"
+  "notion-description": "Notion workspace integration for reading and managing Notion pages",
+  "searxng-title": "SearXNG",
+  "searxng-description": "Research searches the web through a SearXNG instance you run. NorthGTM doesn’t start it.",
+  "searxng-address": "SearXNG address",
+  "searxng-address-note": "Turn on JSON results in its settings.yml (search.formats).",
+  "searxng-checking": "Checking…",
+  "searxng-connected": "Connected. Research can search the web.",
+  "searxng-bad-address": "Enter an address that starts with http:// or https://.",
+  "searxng-unreachable": "Couldn’t reach {{address}}.",
+  "searxng-json-disabled": "This instance doesn’t allow JSON results. Add json to search.formats in its settings.yml.",
+  "searxng-test-failed": "The test search failed: {{reason}}"
 }

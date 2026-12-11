@@ -2,13 +2,18 @@ export const QUERIT_ENABLED = 'QUERIT_ENABLED';
 export const QUERIT_API_KEY = 'QUERIT_API_KEY';
 export const GOOGLE_API_KEY = 'GOOGLE_API_KEY';
 export const SEARCH_ENGINE_ID = 'SEARCH_ENGINE_ID';
+/** The address of a SearXNG instance the user runs; GTM research only. */
+export const SEARXNG_URL = 'SEARXNG_URL';
 
 export interface StoredSearchConfig {
   config_name?: string;
   config_value?: unknown;
 }
 
-function configValue(configs: StoredSearchConfig[], name: string): string {
+export function configValue(
+  configs: StoredSearchConfig[],
+  name: string
+): string {
   const value = configs.find(
     (config) => config.config_name === name
   )?.config_value;

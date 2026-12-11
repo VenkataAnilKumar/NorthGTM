@@ -15,19 +15,41 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Building2, Plus } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Building2, Plus, Trash2, Upload } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { deriveAccounts } from '../accounts';
-import type { GtmApiError } from '../api';
+import { listAccountRows } from '../accounts';
+import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
-import type { RunRecord } from '../types';
-import { RunStatusTag, useFormatTime } from './Evidence';
+import type {
+  ImportedAccount,
+  ImportResult,
+  RunRecord,
+  UndoImportResult,
+} from '../types';
+import { NotResearchedTag, RunStatusTag, useFormatTime } from './Evidence';
+import ImportAccountsDialog from './ImportAccountsDialog';
+import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
 import { RunStateAnnouncer, useRunCancel } from './RunActivity';
 
+/** A count an imported account doesn't have yet: a dash, read as "None". */
+function NoCount() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span aria-hidden>–</span>
+      <span className="sr-only">{t('layout.gtm-count-none')}</span>
+    </>
+  );
+}
+
 interface AccountsViewProps {
   runs: RunRecord[];
+  /** Imported accounts; those with no runs are listed as not researched. */
+  importedAccounts: ImportedAccount[];
+  /** False without an active Space, where nothing can be imported. */
+  hasSpace: boolean;
   loading: boolean;
   error: GtmApiError | null;
   onRetry: () => void;
@@ -35,50 +57,150 @@ interface AccountsViewProps {
   /** Stop a running run; rejects with the reason when it cannot. */
   onCancel: (runId: string) => Promise<unknown>;
   onOpenAccount: (domain: string) => void;
+  onImport: (csv: string) => Promise<ImportResult>;
+  onUndoImport: (importId: string) => Promise<UndoImportResult>;
+  /** Remove an imported account with no runs; rejects with the reason. */
+  onRemoveAccount: (id: string) => Promise<unknown>;
+  /** Focus Import CSV once shown, as after an account page removed its account. */
+  focusImport?: boolean;
+  onImportFocused?: () => void;
   /** The Space's persona and offer, filled in when research starts. */
   researchDefaults?: { persona: string; angle: string };
 }
 
-/** One row per company, derived from the runs the Brain has stored. */
+/**
+ * One row per company: researched accounts from the runs the Brain has
+ * stored, and imported accounts that have no runs yet.
+ */
 export default function AccountsView({
   runs,
+  importedAccounts,
+  hasSpace,
   loading,
   error,
   onRetry,
   onResearch,
   onCancel,
   onOpenAccount,
+  onImport,
+  onUndoImport,
+  onRemoveAccount,
+  focusImport = false,
+  onImportFocused,
   researchDefaults,
 }: AccountsViewProps) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const accounts = useMemo(() => deriveAccounts(runs), [runs]);
+  const [importOpen, setImportOpen] = useState(false);
+  const accounts = useMemo(
+    () => listAccountRows(runs, importedAccounts),
+    [runs, importedAccounts]
+  );
   const researchLabel = t('layout.gtm-research-account');
-  const empty =
-    !(loading && runs.length === 0) && !error && accounts.length === 0;
+  const importLabel = t('layout.gtm-import-csv');
+  const firstLoad = loading && accounts.length === 0;
+  const empty = !firstLoad && !error && accounts.length === 0;
   // Each row's account button, so focus has somewhere to go when the
-  // row's Cancel button disappears.
+  // row's Cancel or Remove button disappears.
   const accountButtons = useRef(new Map<string, HTMLButtonElement>());
   const focusAccountOfRun = useCallback(
     (runId: string) => {
-      const row = accounts.find((account) => account.latest.id === runId);
+      const row = accounts.find(
+        (account) => account.research?.latest.id === runId
+      );
       if (row) accountButtons.current.get(row.domain)?.focus();
     },
     [accounts]
   );
   const cancellation = useRunCancel(onCancel, focusAccountOfRun);
 
-  const action = (
-    <Button
-      type="button"
-      variant="primary"
-      size="sm"
-      onClick={() => setDialogOpen(true)}
-    >
-      <DsIcon icon={Plus} aria-hidden />
-      {researchLabel}
-    </Button>
+  // Import CSV is in the header, or in the empty state when there are no
+  // accounts; the empty state's is its last button.
+  const headerImport = useRef<HTMLButtonElement>(null);
+  const emptyState = useRef<HTMLDivElement>(null);
+  const importButton = useCallback(
+    (): HTMLButtonElement | null =>
+      headerImport.current ??
+      emptyState.current?.querySelector<HTMLButtonElement>(
+        'button:last-of-type'
+      ) ??
+      null,
+    []
+  );
+
+  useEffect(() => {
+    if (!focusImport || firstLoad) return;
+    importButton()?.focus();
+    onImportFocused?.();
+  }, [focusImport, firstLoad, importButton, onImportFocused]);
+
+  // Removing an imported account: the row waiting for confirmation, the
+  // one whose removal is on its way, where focus goes once its row is gone,
+  // and why the last removal failed.
+  const [confirming, setConfirming] = useState<ImportedAccount | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [focusAfterRemove, setFocusAfterRemove] = useState<{
+    removed: ImportedAccount;
+    next: string | null;
+  } | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const remove = async (account: ImportedAccount) => {
+    const domains = accounts.map((row) => row.domain);
+    const index = domains.indexOf(account.domain);
+    const next = domains[index + 1] ?? domains[index - 1] ?? null;
+    setRemoving(account.id);
+    setRemoveError(null);
+    try {
+      await onRemoveAccount(account.id);
+      setFocusAfterRemove({ removed: account, next });
+    } catch (caught) {
+      setRemoveError(
+        t('layout.gtm-remove-failed', {
+          domain: account.domain,
+          message: gtmErrorMessage(caught),
+        })
+      );
+    } finally {
+      setRemoving(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!focusAfterRemove) return;
+    const { removed, next } = focusAfterRemove;
+    if (importedAccounts.some((account) => account.id === removed.id)) return;
+    // The domain keeps its row when another Space imported it too.
+    const target =
+      accountButtons.current.get(removed.domain) ??
+      (next ? accountButtons.current.get(next) : undefined);
+    (target ?? importButton())?.focus();
+    setFocusAfterRemove(null);
+  }, [importedAccounts, focusAfterRemove, importButton]);
+
+  const actions = (
+    <div className="flex flex-wrap items-center gap-ds-control-gap">
+      <Button
+        ref={headerImport}
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => setImportOpen(true)}
+      >
+        <DsIcon icon={Upload} aria-hidden />
+        {importLabel}
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        size="sm"
+        onClick={() => setDialogOpen(true)}
+      >
+        <DsIcon icon={Plus} aria-hidden />
+        {researchLabel}
+      </Button>
+    </div>
   );
 
   return (
@@ -88,8 +210,8 @@ export default function AccountsView({
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-accounts-description')}
         </DsText>
-        {/* The empty state carries Research account instead. */}
-        {empty ? null : action}
+        {/* The empty state carries both actions instead. */}
+        {empty ? null : actions}
       </div>
 
       {error ? (
@@ -111,7 +233,13 @@ export default function AccountsView({
         </Alert>
       ) : null}
 
-      {loading && runs.length === 0 && !error ? (
+      {removeError ? (
+        <Alert tone="error">
+          <AlertDescription>{removeError}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {firstLoad && !error ? (
         <div
           role="status"
           aria-label={t('layout.gtm-accounts-loading')}
@@ -121,17 +249,21 @@ export default function AccountsView({
           <Skeleton className="h-ds-control-md w-full" />
           <Skeleton className="h-ds-control-md w-full" />
         </div>
-      ) : accounts.length === 0 && !error ? (
-        <HomeHubEmptyState
-          icon={Building2}
-          headingLevel="h2"
-          title={t('layout.gtm-accounts-empty-title')}
-          description={t('layout.gtm-accounts-empty-body')}
-          actionLabel={researchLabel}
-          actionVariant="primary"
-          onAction={() => setDialogOpen(true)}
-          announce={false}
-        />
+      ) : empty ? (
+        <div ref={emptyState}>
+          <HomeHubEmptyState
+            icon={Building2}
+            headingLevel="h2"
+            title={t('layout.gtm-accounts-empty-title')}
+            description={t('layout.gtm-accounts-empty-body')}
+            actionLabel={researchLabel}
+            actionVariant="primary"
+            onAction={() => setDialogOpen(true)}
+            secondaryActionLabel={importLabel}
+            onSecondaryAction={() => setImportOpen(true)}
+            announce={false}
+          />
+        </div>
       ) : accounts.length > 0 ? (
         <div className="scrollbar-always-visible min-h-0 flex-1 overflow-y-auto">
           <Table aria-label={t('layout.gtm-accounts')}>
@@ -139,6 +271,9 @@ export default function AccountsView({
               <TableRow>
                 <TableHead>{t('layout.gtm-col-account')}</TableHead>
                 <TableHead>{t('layout.gtm-col-status')}</TableHead>
+                <TableHead className="text-right">
+                  {t('layout.gtm-col-signal-count')}
+                </TableHead>
                 <TableHead className="text-right">
                   {/* The key predates the rename; it now reads "Sources". */}
                   {t('layout.gtm-col-signals')}
@@ -153,64 +288,115 @@ export default function AccountsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {accounts.map((account) => (
-                <TableRow key={account.domain}>
+              {accounts.map(({ domain, research, imported }) => (
+                <TableRow key={domain}>
                   <TableCell>
                     <Button
                       ref={(node) => {
                         if (node) {
-                          accountButtons.current.set(account.domain, node);
+                          accountButtons.current.set(domain, node);
                         } else {
-                          accountButtons.current.delete(account.domain);
+                          accountButtons.current.delete(domain);
                         }
                       }}
                       type="button"
                       variant="text"
                       size="sm"
-                      onClick={() => onOpenAccount(account.domain)}
-                      aria-label={t('layout.gtm-open-account', {
-                        domain: account.domain,
-                      })}
+                      onClick={() => onOpenAccount(domain)}
+                      aria-label={t('layout.gtm-open-account', { domain })}
                     >
-                      {account.domain}
+                      {domain}
                     </Button>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-ds-8">
-                      <RunStatusTag state={account.status} />
-                      {account.status === 'running' ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          disabled={cancellation.cancelling(account.latest.id)}
-                          aria-label={t('layout.gtm-cancel-run-for', {
-                            domain: account.domain,
-                          })}
-                          onClick={() =>
-                            void cancellation.cancel(account.latest.id)
-                          }
-                        >
-                          {cancellation.cancelling(account.latest.id)
-                            ? t('layout.gtm-cancelling')
-                            : t('layout.cancel')}
-                        </Button>
-                      ) : null}
+                      {research ? (
+                        <>
+                          <RunStatusTag state={research.status} />
+                          {research.status === 'running' ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled={cancellation.cancelling(
+                                research.latest.id
+                              )}
+                              aria-label={t('layout.gtm-cancel-run-for', {
+                                domain,
+                              })}
+                              onClick={() =>
+                                void cancellation.cancel(research.latest.id)
+                              }
+                            >
+                              {cancellation.cancelling(research.latest.id)
+                                ? t('layout.gtm-cancelling')
+                                : t('layout.cancel')}
+                            </Button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <NotResearchedTag />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            buttonContent="icon-only"
+                            disabled={removing === imported.id}
+                            aria-label={t('layout.gtm-remove-account-for', {
+                              domain,
+                            })}
+                            onClick={() => setConfirming(imported)}
+                          >
+                            <DsIcon
+                              icon={Trash2}
+                              recipe="main-compact"
+                              aria-hidden
+                            />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {account.sources}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {account.claims}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {account.unknowns}
-                  </TableCell>
+                  {research ? (
+                    <>
+                      <TableCell className="text-right tabular-nums">
+                        {research.signals}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {research.sources}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {research.claims}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {research.unknowns}
+                      </TableCell>
+                    </>
+                  ) : (
+                    <>
+                      <TableCell className="text-right">
+                        <NoCount />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <NoCount />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <NoCount />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <NoCount />
+                      </TableCell>
+                    </>
+                  )}
                   {/* One line: a wrapped date made every row five lines tall
                       at 200% zoom; the table scrolls sideways instead. */}
                   <TableCell className="whitespace-nowrap text-ds-ink-muted-default">
-                    {formatTime(account.lastRunAt)}
+                    {research
+                      ? formatTime(research.lastRunAt)
+                      : t('layout.gtm-imported-at', {
+                          time: formatTime(imported.created_at),
+                        })}
                   </TableCell>
                 </TableRow>
               ))}
@@ -224,6 +410,21 @@ export default function AccountsView({
         onOpenChange={setDialogOpen}
         onSubmit={onResearch}
         defaults={researchDefaults}
+      />
+      <ImportAccountsDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        hasSpace={hasSpace}
+        onImport={onImport}
+        onUndo={onUndoImport}
+        fallbackFocus={importButton}
+      />
+      <RemoveAccountConfirm
+        domain={confirming?.domain ?? null}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming) void remove(confirming);
+        }}
       />
     </div>
   );

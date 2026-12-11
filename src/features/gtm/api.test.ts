@@ -7,6 +7,7 @@ const http = vi.hoisted(() => ({
   fetchGet: vi.fn(),
   fetchPost: vi.fn(),
   fetchPut: vi.fn(),
+  fetchDelete: vi.fn(),
 }));
 vi.mock('@/api/http', () => http);
 
@@ -16,12 +17,16 @@ import {
   getSpaceSettings,
   GtmApiError,
   gtmErrorMessage,
+  importAccounts,
+  listAccounts,
   listReviewItems,
   listRuns,
   moveRunsToSpace,
   rejectReviewItem,
+  removeAccount,
   saveSpaceSettings,
   startRun,
+  undoImport,
 } from './api';
 import { sampleRun } from './mocks/fixtures';
 
@@ -29,6 +34,7 @@ beforeEach(() => {
   http.fetchGet.mockReset();
   http.fetchPost.mockReset();
   http.fetchPut.mockReset();
+  http.fetchDelete.mockReset();
 });
 
 describe('gtm api', () => {
@@ -342,5 +348,72 @@ describe('gtm api', () => {
       'Brain is unreachable'
     );
     expect(gtmErrorMessage(undefined)).toBe('The request failed.');
+  });
+});
+
+describe('imported accounts', () => {
+  /** An HTTP error as the client throws it, with a FastAPI detail object. */
+  const httpError = (status: number, detail: unknown) =>
+    Object.assign(new Error(`HTTP ${status}`), {
+      status,
+      response: { status, data: { detail } },
+    });
+
+  it('imports a CSV into a Space', async () => {
+    const result = { import_id: 'i1', added: 2, existing: 1, skipped: [] };
+    http.fetchPost.mockResolvedValue(result);
+    await expect(
+      importAccounts('space a', 'domain\na.example')
+    ).resolves.toEqual(result);
+    expect(http.fetchPost).toHaveBeenCalledWith(
+      '/gtm/spaces/space%20a/accounts/import',
+      { csv: 'domain\na.example' }
+    );
+  });
+
+  it('carries the code of a refused file', async () => {
+    http.fetchPost.mockRejectedValue(
+      httpError(422, {
+        code: 'no_domain_column',
+        message: 'No domain or website column',
+      })
+    );
+    const error = await importAccounts('s', 'name\nx').catch((e) => e);
+    expect(error).toBeInstanceOf(GtmApiError);
+    expect(error.code).toBe('no_domain_column');
+    expect(error.status).toBe(422);
+    expect(error.message).toBe('No domain or website column');
+  });
+
+  it('carries the code of a 409', async () => {
+    http.fetchDelete.mockRejectedValue(
+      httpError(409, { code: 'has_runs', message: 'The account has runs' })
+    );
+    const error = await removeAccount('a1').catch((e) => e);
+    expect(error.code).toBe('has_runs');
+    expect(error.message).toBe('The account has runs');
+  });
+
+  it('undoes an import', async () => {
+    http.fetchDelete.mockResolvedValue({ removed: 3, kept: 1 });
+    await expect(undoImport('i 1')).resolves.toEqual({ removed: 3, kept: 1 });
+    expect(http.fetchDelete).toHaveBeenCalledWith('/gtm/imports/i%201');
+  });
+
+  it("lists one Space's accounts, or every Space's", async () => {
+    http.fetchGet.mockResolvedValue([]);
+    await listAccounts('space_a');
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/accounts', {
+      space_id: 'space_a',
+    });
+    await listAccounts(null);
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/accounts', undefined);
+  });
+
+  it('removes an account (204)', async () => {
+    // The HTTP client answers a 204 with an empty success envelope.
+    http.fetchDelete.mockResolvedValue({ code: 0, text: '' });
+    await expect(removeAccount('a/1')).resolves.toBeUndefined();
+    expect(http.fetchDelete).toHaveBeenCalledWith('/gtm/accounts/a%2F1');
   });
 });

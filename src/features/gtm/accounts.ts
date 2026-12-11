@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import type { RunRecord, RunState } from './types';
+import type { ImportedAccount, RunRecord, RunState } from './types';
 
 export interface AccountRow {
   /** Normalised company domain: one row per account. */
@@ -10,6 +10,8 @@ export interface AccountRow {
   latest: RunRecord;
   runCount: number;
   status: RunState;
+  /** Signals in the newest brief. */
+  signals: number;
   /** Sources the newest brief rests on. */
   sources: number;
   claims: number;
@@ -55,6 +57,7 @@ export function deriveAccounts(runs: RunRecord[]): AccountRow[] {
       latest,
       runCount: sorted.length,
       status: latest.state,
+      signals: brief?.signals?.length ?? 0,
       sources: brief?.sources.length ?? 0,
       claims: brief?.claims.length ?? 0,
       unknowns: brief?.unknowns.length ?? 0,
@@ -62,6 +65,47 @@ export function deriveAccounts(runs: RunRecord[]): AccountRow[] {
     });
   }
   return rows.sort((a, b) => b.lastRunAt.localeCompare(a.lastRunAt));
+}
+
+/** A row on Accounts: researched, or imported and not researched yet. */
+export type AccountListRow =
+  | { domain: string; at: string; research: AccountRow; imported: null }
+  | { domain: string; at: string; research: null; imported: ImportedAccount };
+
+/**
+ * Every account, one row per domain, by its latest event: the last run, or
+ * the import for an account with no runs. A domain with runs shows its
+ * research; one imported into two Spaces shows the newer import.
+ */
+export function listAccountRows(
+  runs: RunRecord[],
+  imported: ImportedAccount[]
+): AccountListRow[] {
+  const rows = new Map<string, AccountListRow>();
+  for (const research of deriveAccounts(runs)) {
+    rows.set(research.domain, {
+      domain: research.domain,
+      at: research.lastRunAt,
+      research,
+      imported: null,
+    });
+  }
+  for (const account of imported) {
+    const domain = normalizeDomain(account.domain);
+    const current = rows.get(domain);
+    if (current && (current.research || current.at >= account.created_at)) {
+      continue;
+    }
+    rows.set(domain, {
+      domain,
+      at: account.created_at,
+      research: null,
+      imported: account,
+    });
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.at.localeCompare(a.at) || a.domain.localeCompare(b.domain)
+  );
 }
 
 export function runsForAccount(runs: RunRecord[], domain: string): RunRecord[] {

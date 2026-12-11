@@ -167,5 +167,15 @@
   "optional": "Wunschfunktion",
   "enter-field": "{{field}}",
   "google-calendar-description": "Integrierung von Google Kalender für Veranstaltung und Termingeschäft",
-  "notion-description": "Integration des Notions Arbeitsbereichs zur Lesung und Verwaltung von Notion-Seiten"
+  "notion-description": "Integration des Notions Arbeitsbereichs zur Lesung und Verwaltung von Notion-Seiten",
+  "searxng-title": "SearXNG",
+  "searxng-description": "Die Recherche durchsucht das Web über eine SearXNG-Instanz, die Sie betreiben. NorthGTM startet sie nicht.",
+  "searxng-address": "SearXNG-Adresse",
+  "searxng-address-note": "Aktivieren Sie JSON-Ergebnisse in ihrer settings.yml (search.formats).",
+  "searxng-checking": "Wird geprüft…",
+  "searxng-connected": "Verbunden. Die Recherche kann das Web durchsuchen.",
+  "searxng-bad-address": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt.",
+  "searxng-unreachable": "{{address}} ist nicht erreichbar.",
+  "searxng-json-disabled": "Diese Instanz erlaubt keine JSON-Ergebnisse. Fügen Sie json zu search.formats in ihrer settings.yml hinzu.",
+  "searxng-test-failed": "Die Testsuche ist fehlgeschlagen: {{reason}}"
 }
