@@ -10,9 +10,12 @@ What could not be found is recorded as an Unknown instead of being guessed.
 from collections.abc import Collection
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
+
+from .accounts import Signal
 
 
 class SourceOrigin(StrEnum):
@@ -60,14 +63,54 @@ class Provenance(BaseModel):
     created_at: datetime
 
 
+MAX_BRIEF_SIGNALS = 10
+
+
+def _signal_removed(signal_id: object, summary: object, why: str) -> Unknown:
+    return Unknown(topic=f"signal {signal_id}", note=f"{summary}: {why}")
+
+
 class ResearchBrief(BaseModel):
-    """Cited research about one account."""
+    """Cited research about one account.
+
+    Signals are kept apart from claims and, unlike claims, always cite a
+    source: a signal that cites none is removed when the brief is read and
+    recorded as an unknown.
+    """
 
     account_id: str
     claims: list[Claim] = Field(default_factory=list)
+    signals: list[Signal] = Field(default_factory=list, max_length=MAX_BRIEF_SIGNALS)
     unknowns: list[Unknown] = Field(default_factory=list)
     sources: list[Source] = Field(default_factory=list)
     produced_by: Provenance
+
+    @model_validator(mode="before")
+    @classmethod
+    def _uncited_signals_become_unknowns(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or not isinstance(data.get("signals"), list):
+            return data
+        kept: list[Any] = []
+        removed: list[Unknown] = []
+        for signal in data["signals"]:
+            if isinstance(signal, dict) and not signal.get("source_ids"):
+                removed.append(
+                    _signal_removed(
+                        signal.get("id"),
+                        signal.get("summary"),
+                        "cited no source, so it was removed",
+                    )
+                )
+            else:
+                kept.append(signal)
+        if not removed:
+            return data
+        unknowns = data.get("unknowns")
+        return {
+            **data,
+            "signals": kept,
+            "unknowns": [*(unknowns if isinstance(unknowns, list) else []), *removed],
+        }
 
     @model_validator(mode="after")
     def _citations_resolve(self) -> "ResearchBrief":
@@ -77,10 +120,19 @@ class ResearchBrief(BaseModel):
         claim_ids = [claim.id for claim in self.claims]
         if len(set(claim_ids)) != len(claim_ids):
             raise ValueError("claim ids must be unique")
+        signal_ids = [signal.id for signal in self.signals]
+        if len(set(signal_ids)) != len(signal_ids):
+            raise ValueError("signal ids must be unique")
         for claim in self.claims:
             missing = [sid for sid in claim.source_ids if sid not in source_ids]
             if missing:
                 raise ValueError(f"claim {claim.id!r} cites unknown sources: {missing}")
+        for signal in self.signals:
+            missing = [sid for sid in signal.source_ids if sid not in source_ids]
+            if missing:
+                raise ValueError(
+                    f"signal {signal.id!r} cites unknown sources: {missing}"
+                )
         return self
 
     def claim(self, claim_id: str) -> Claim | None:
@@ -133,10 +185,11 @@ def restrict_to_opened_sources(
       such verifier exists for GTM runs yet, so by default every ``crm``,
       ``file`` and ``human`` source is dropped.
 
-    Each dropped source is removed from the brief and from claim citations. A
-    claim left with no source becomes unsupported, so a draft that relies on
-    it fails the ``claims_cited`` check. Each removal is recorded as an
-    unknown, so the reviewer can see it happened.
+    Each dropped source is removed from the brief and from claim and signal
+    citations. A claim left with no source becomes unsupported, so a draft
+    that relies on it fails the ``claims_cited`` check. A signal left with no
+    source is removed. Each removal is recorded as an unknown, so the
+    reviewer can see it happened.
     """
     opened = {n for n in (normalize_url(url) for url in opened_urls) if n}
     trusted = set(verified_origins) - {SourceOrigin.WEB}
@@ -167,10 +220,25 @@ def restrict_to_opened_sources(
         )
         for claim in brief.claims
     ]
+    signals = []
+    removed = []
+    for signal in brief.signals:
+        cited = [i for i in signal.source_ids if i not in notes]
+        if cited:
+            signals.append(signal.model_copy(update={"source_ids": cited}))
+        else:
+            removed.append(
+                _signal_removed(
+                    signal.id,
+                    signal.summary,
+                    "cited no page opened during research, so it was removed",
+                )
+            )
     return brief.model_copy(
         update={
             "sources": [s for s in brief.sources if s.id not in notes],
             "claims": claims,
-            "unknowns": [*brief.unknowns, *notes.values()],
+            "signals": signals,
+            "unknowns": [*brief.unknowns, *notes.values(), *removed],
         }
     )

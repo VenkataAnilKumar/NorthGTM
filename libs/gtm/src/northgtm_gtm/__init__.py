@@ -6,6 +6,16 @@ Plain Python models and rules for the GTM product, independent of the agent
 framework, the local runtime and the hosted platform.
 """
 
+from .account_import import (
+    CsvImportError,
+    ImportRow,
+    ParsedAccounts,
+    SkippedRow,
+    SkipReason,
+    is_domain,
+    normalize_domain,
+    parse_account_csv,
+)
 from .accounts import Account, Contact, FitScore, Seniority, Signal, SignalKind
 from .evidence import (
     Claim,
@@ -51,6 +61,7 @@ from .runner import (
     PlaybookConfigError,
     PlaybookInputError,
     PlaybookRun,
+    ResearchLimits,
     RunStatus,
     check_capabilities,
     recheck_draft,
@@ -78,11 +89,14 @@ __all__ = [
     "CheckResult",
     "Claim",
     "Contact",
+    "CsvImportError",
     "Draft",
     "FitScore",
+    "ImportRow",
     "InputType",
     "MissingCapabilityError",
     "OutputKind",
+    "ParsedAccounts",
     "Playbook",
     "PlaybookConfigError",
     "PlaybookInput",
@@ -95,6 +109,7 @@ __all__ = [
     "normalize_url",
     "restrict_to_opened_sources",
     "ResearchBrief",
+    "ResearchLimits",
     "ReviewError",
     "ReviewItem",
     "ReviewStatus",
@@ -103,6 +118,8 @@ __all__ = [
     "Seniority",
     "Signal",
     "SignalKind",
+    "SkipReason",
+    "SkippedRow",
     "Source",
     "SourceOrigin",
     "Unknown",
@@ -110,8 +127,11 @@ __all__ = [
     "approve",
     "check_capabilities",
     "check_draft",
+    "is_domain",
     "load_playbook",
     "load_playbooks",
+    "normalize_domain",
+    "parse_account_csv",
     "reject",
     "run_playbook",
     "scan_playbooks",

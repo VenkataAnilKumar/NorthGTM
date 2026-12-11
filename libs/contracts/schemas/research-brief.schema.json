@@ -59,6 +59,61 @@
       "title": "Provenance",
       "type": "object"
     },
+    "Signal": {
+      "description": "An event a cited page states, which suggests an account may be ready\nto buy. ``occurred_on`` is the date at the precision the page gives\n(``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``), or null when it gives none.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "funding",
+            "hiring",
+            "leadership_change",
+            "pricing_change",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurred_on": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occurred On"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "summary",
+        "source_ids"
+      ],
+      "title": "Signal",
+      "type": "object"
+    },
     "Source": {
       "description": "Where a fact came from, and when it was read.",
       "properties": {
@@ -130,7 +185,7 @@
       "type": "object"
     }
   },
-  "description": "Cited research about one account.",
+  "description": "Cited research about one account.\n\nSignals are kept apart from claims and, unlike claims, always cite a\nsource: a signal that cites none is removed when the brief is read and\nrecorded as an unknown.",
   "properties": {
     "account_id": {
       "title": "Account Id",
@@ -145,6 +200,14 @@
     },
     "produced_by": {
       "$ref": "#/$defs/Provenance"
+    },
+    "signals": {
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "maxItems": 10,
+      "title": "Signals",
+      "type": "array"
     },
     "sources": {
       "items": {

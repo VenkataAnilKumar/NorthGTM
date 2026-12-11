@@ -147,3 +147,104 @@ def test_bad_cited_url_is_unopened_not_a_crash(brief: ResearchBrief) -> None:
     )
     result = restrict_to_opened_sources(broken, ["https://a.example/x"])
     assert web.id not in [s.id for s in result.sources]
+
+
+def _signal(**overrides) -> dict:
+    return {
+        "id": "g1",
+        "kind": "hiring",
+        "summary": "Opened six SDR roles",
+        "occurred_on": "2026-11",
+        "source_ids": ["s1"],
+        **overrides,
+    }
+
+
+def _with_signals(brief: ResearchBrief, *signals: dict) -> ResearchBrief:
+    data = brief.model_dump(mode="json")
+    data["signals"] = list(signals)
+    return ResearchBrief.model_validate(data)
+
+
+def test_a_brief_stored_before_signals_still_loads(brief: ResearchBrief) -> None:
+    data = brief.model_dump(mode="json")
+    del data["signals"]
+    assert ResearchBrief.model_validate(data).signals == []
+
+
+def test_signals_are_kept_apart_from_claims(brief: ResearchBrief) -> None:
+    result = _with_signals(brief, _signal())
+    [signal] = result.signals
+    assert signal.kind == "hiring" and signal.occurred_on == "2026-11"
+    assert [c.id for c in result.claims] == ["c1", "c2", "c3"]
+
+
+def test_a_signal_with_no_source_becomes_an_unknown(brief: ResearchBrief) -> None:
+    result = _with_signals(
+        brief, _signal(), _signal(id="g2", summary="Raised a round", source_ids=[])
+    )
+    assert [s.id for s in result.signals] == ["g1"]
+    assert result.unknowns[-1].topic == "signal g2"
+    assert "Raised a round" in result.unknowns[-1].note
+
+
+def test_a_signal_citing_a_missing_source_is_rejected(brief: ResearchBrief) -> None:
+    with pytest.raises(ValidationError, match="cites unknown sources"):
+        _with_signals(brief, _signal(source_ids=["nope"]))
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"kind": "web_visit"},  # needs a provider, not research
+        {"kind": "rumour"},
+        {"occurred_on": "2026-13"},
+        {"occurred_on": "2026-02-30"},
+        {"occurred_on": "Nov 2026"},
+        {"summary": ""},
+        {"summary": "x" * 301},
+    ],
+)
+def test_invalid_signals_are_rejected(brief: ResearchBrief, overrides: dict) -> None:
+    with pytest.raises(ValidationError):
+        _with_signals(brief, _signal(**overrides))
+
+
+@pytest.mark.parametrize("date", [None, "2026", "2026-11", "2026-11-30"])
+def test_a_signal_date_has_the_precision_the_page_gives(
+    brief: ResearchBrief, date: str | None
+) -> None:
+    [signal] = _with_signals(brief, _signal(occurred_on=date)).signals
+    assert signal.occurred_on == date
+
+
+def test_at_most_10_signals(brief: ResearchBrief) -> None:
+    ten = [_signal(id=f"g{i}") for i in range(10)]
+    assert len(_with_signals(brief, *ten).signals) == 10
+    with pytest.raises(ValidationError):
+        _with_signals(brief, *ten, _signal(id="g10"))
+
+
+def test_signal_ids_must_be_unique(brief: ResearchBrief) -> None:
+    with pytest.raises(ValidationError, match="must be unique"):
+        _with_signals(brief, _signal(), _signal())
+
+
+def test_restrict_removes_signals_that_cite_only_unopened_pages(brief) -> None:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    with_signals = _with_signals(
+        brief,
+        _signal(id="g1", source_ids=["s1"]),
+        _signal(id="g2", summary="CRM says renewal", source_ids=["s2"]),
+        _signal(id="g3", source_ids=["s1", "s2"]),
+    )
+    result = restrict_to_opened_sources(
+        with_signals, ["https://ledgerline.example/careers"]
+    )
+    assert [(s.id, s.source_ids) for s in result.signals] == [
+        ("g1", ["s1"]),
+        ("g3", ["s1"]),
+    ]
+    removed = [u for u in result.unknowns if u.topic == "signal g2"]
+    assert removed and "no page opened during research" in removed[0].note

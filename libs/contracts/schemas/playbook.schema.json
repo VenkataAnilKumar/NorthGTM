@@ -1,7 +1,7 @@
 {
   "$defs": {
     "Capability": {
-      "description": "What a host must provide for a playbook to run.\n\n``web_fetch`` is reading a public web page by URL with a GET request (the\n``fetch_url`` tool). ``browser`` is an interactive browser and ``search`` a\nweb search tool; neither is provided to GTM runs today.",
+      "description": "What a host provides to a playbook run.\n\n``web_fetch`` is reading a public web page by URL with a GET request.\n``search`` is a web search whose results are not sources. ``browser``\nopens a page in a headless browser that runs its scripts.",
       "enum": [
         "web_fetch",
         "browser",
@@ -152,6 +152,7 @@
       "type": "array"
     },
     "requires": {
+      "description": "Capabilities the run needs; without one it is refused.",
       "items": {
         "$ref": "#/$defs/Capability"
       },
@@ -170,6 +171,14 @@
       },
       "minItems": 1,
       "title": "Steps",
+      "type": "array"
+    },
+    "uses": {
+      "description": "Capabilities the run uses when the host provides them.",
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "title": "Uses",
       "type": "array"
     },
     "version": {

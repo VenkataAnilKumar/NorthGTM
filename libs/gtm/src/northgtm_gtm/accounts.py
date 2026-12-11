@@ -2,10 +2,11 @@
 # Copyright 2026 NorthGTM contributors
 """Accounts, contacts and buying signals."""
 
-from datetime import datetime
+from datetime import date
 from enum import StrEnum
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Seniority(StrEnum):
@@ -57,12 +58,34 @@ class SignalKind(StrEnum):
     OTHER = "other"
 
 
+# The kinds research can find on public pages. The others need a data
+# provider (job changes, web visits, product usage).
+ResearchSignalKind = Literal[
+    SignalKind.FUNDING,
+    SignalKind.HIRING,
+    SignalKind.LEADERSHIP_CHANGE,
+    SignalKind.PRICING_CHANGE,
+    SignalKind.OTHER,
+]
+
+MAX_SIGNAL_SUMMARY_CHARS = 300
+
+
 class Signal(BaseModel):
-    """An event that suggests an account may be ready to buy."""
+    """An event a cited page states, which suggests an account may be ready
+    to buy. ``occurred_on`` is the date at the precision the page gives
+    (``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``), or null when it gives none."""
 
     id: str
-    account_id: str
-    kind: SignalKind
-    summary: str = Field(min_length=1)
-    observed_at: datetime
-    source_id: str | None = None
+    kind: ResearchSignalKind
+    summary: str = Field(min_length=1, max_length=MAX_SIGNAL_SUMMARY_CHARS)
+    occurred_on: str | None = Field(default=None, pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$")
+    source_ids: list[str] = Field(min_length=1)
+
+    @field_validator("occurred_on")
+    @classmethod
+    def _real_date(cls, value: str | None) -> str | None:
+        if value is not None:
+            year, month, day = (value.split("-") + ["01", "01"])[:3]
+            date(int(year), int(month), int(day))  # ValueError if not a date
+        return value

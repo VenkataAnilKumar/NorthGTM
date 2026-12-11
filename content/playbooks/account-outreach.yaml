@@ -6,7 +6,7 @@ description: >-
   Researches one account from public sources, records every claim with its
   source and everything it could not find, then drafts a short message that
   relies only on cited claims. Nothing is sent: the draft goes to Review.
-version: 2
+version: 3
 inputs:
   - name: company_domain
     label: Company website
@@ -22,10 +22,16 @@ steps:
   - id: research
     agent: scout
     instructions: >-
-      Research {company_domain} for a {persona} audience. Return a research
-      brief: every claim must cite at least one source you actually opened,
-      with its URL and retrieval time. List anything you looked for and could
-      not establish as an unknown. Do not guess.
+      Research {company_domain} for a {persona} audience. Start with the
+      company's own pages. When you have a search tool, search for the
+      company to find news and other pages about it, then open the pages you
+      want to cite; a search result alone is not a source. When you have a
+      browser tool, use it for pages that show little text without their
+      scripts. Return a research brief: every claim and signal must cite at
+      least one source you actually opened, with its URL and retrieval time.
+      Record funding, hiring, leadership changes and pricing changes that a
+      page states as signals, with the date the page gives. List anything you
+      looked for and could not establish as an unknown. Do not guess.
     produces: [research_brief]
   - id: draft
     agent: outreach
@@ -41,4 +47,5 @@ outputs:
   - name: draft
     kind: draft
 requires: [web_fetch]
+uses: [search, browser]
 send_policy: human_approval

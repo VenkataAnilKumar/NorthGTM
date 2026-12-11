@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from northgtm_engine import AgentRunner, AgentSpec, EngineError, RunResult
 
 from .accounts import Contact
-from .evidence import Provenance, ResearchBrief
+from .evidence import MAX_BRIEF_SIGNALS, Provenance, ResearchBrief
 from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
 from .playbooks import Capability, InputType, OutputKind, Playbook, PlaybookStep
 from .review import ActionKind, ReviewItem, ReviewStatus
@@ -36,7 +36,9 @@ _NOT_PROVIDED = "not provided"
 # 3: a brief is capped in length; research no longer sees the offer and its
 # claims must come from opened pages; the draft is told the offer is the
 # sender's and which claim ids exist.
-PROMPT_VERSION = "3"
+# 4: research records signals and is told how many pages and searches it
+# has; the draft no longer sees the brief's signals.
+PROMPT_VERSION = "4"
 
 _OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
     OutputKind.RESEARCH_BRIEF: ResearchBrief,
@@ -63,6 +65,14 @@ class MissingCapabilityError(PlaybookConfigError):
 class RunStatus(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
+
+
+class ResearchLimits(BaseModel):
+    """How many pages the research step may open and searches it may run;
+    the host's tools enforce them and the prompt states them."""
+
+    pages: int = Field(ge=1)
+    searches: int = Field(ge=0)
 
 
 class PlaybookRun(BaseModel):
@@ -214,19 +224,42 @@ def _research_prompt(
     contact: Contact,
     now: datetime,
     icp: IdealCustomerProfile | None = None,
+    limits: ResearchLimits | None = None,
 ) -> str:
     return (
         f"{_inputs_block(playbook, inputs, step)}\n\n"
         f"{_icp_block(icp)}"
         f"{_company_facts_line(inputs)}"
+        f"{_limits_line(limits)}"
         f"Use account_id exactly: {contact.account_id}\n"
         f"Current time (for retrieved_at): {now.isoformat()}\n"
         "Only list a source you actually opened. Put anything you could not "
         "establish in `unknowns`. Every claim needs source_ids from `sources`.\n"
-        f"Keep it short: at most {MAX_BRIEF_CLAIMS} claims and "
-        f"{MAX_BRIEF_UNKNOWNS} unknowns, one sentence each.\n"
+        "Record events a page you opened states, such as funding, hiring, a "
+        "leadership change or a pricing change, in `signals`, apart from "
+        "claims. Each signal needs source_ids from `sources`; set occurred_on "
+        "to the date the page gives (YYYY, YYYY-MM or YYYY-MM-DD), or null "
+        "when it gives none.\n"
+        f"Keep it short: at most {MAX_BRIEF_CLAIMS} claims, "
+        f"{MAX_BRIEF_SIGNALS} signals and {MAX_BRIEF_UNKNOWNS} unknowns, one "
+        "sentence each.\n"
         "Return one JSON object matching this schema:\n"
         f"{_schema(ResearchBrief)}"
+    )
+
+
+def _limits_line(limits: ResearchLimits | None) -> str:
+    if limits is None:
+        return ""
+    searches = (
+        f" and run at most {limits.searches} searches. A search result is not "
+        "a source: open the page before you cite it"
+        if limits.searches
+        else ""
+    )
+    return (
+        f"You can open at most {limits.pages} pages in this run, counting any "
+        f"page already opened for you{searches}.\n"
     )
 
 
@@ -276,7 +309,7 @@ def _draft_prompt(
         f"{_icp_block(icp)}"
         f"{_voice_block(voice)}"
         f"Research brief (the only facts you may use):\n"
-        f"{brief.model_dump_json(exclude={'produced_by'})}\n\n"
+        f"{brief.model_dump_json(exclude={'produced_by', 'signals'})}\n\n"
         f"Recipient: {contact.name}, {contact.title or contact.seniority.value}\n"
         f"{_offer_owner_line(inputs)}"
         f"Use exactly: id={draft_id} account_id={contact.account_id} "
@@ -316,6 +349,7 @@ async def run_playbook(
     icp: IdealCustomerProfile | None = None,
     brand_voice: BrandVoice | None = None,
     context_versions: Mapping[str, str] | None = None,
+    limits: ResearchLimits | None = None,
 ) -> PlaybookRun:
     """Run the playbook's research and draft steps and queue the result.
 
@@ -329,6 +363,8 @@ async def run_playbook(
     context for both steps, and the brand voice shapes the draft only.
     ``context_versions`` adds what the host knows about that context (for
     example the Space settings revision) to every step's provenance.
+    ``limits`` are the page and search budgets the host's tools enforce; the
+    research prompt states them.
 
     Raises PlaybookInputError / PlaybookConfigError (including
     MissingCapabilityError) before running anything when the call itself is
@@ -376,7 +412,7 @@ async def run_playbook(
     try:
         research = await runner.run(
             spec(research_step),
-            _research_prompt(playbook, research_step, clean, contact, now, icp),
+            _research_prompt(playbook, research_step, clean, contact, now, icp, limits),
             ResearchBrief,
         )
     except EngineError as error:

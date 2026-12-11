@@ -141,3 +141,15 @@ def test_outreach_playbook_declares_what_it_uses() -> None:
 def test_unknown_capability_is_rejected() -> None:
     with pytest.raises(ValidationError):
         Playbook.model_validate(minimal(requires=["teleport"]))
+
+
+def test_outreach_playbook_uses_search_and_browser_when_provided() -> None:
+    from northgtm_gtm import Capability
+
+    playbook = load_playbook(CONTENT / "account-outreach.yaml")
+    assert playbook.version == 3
+    assert playbook.uses == [Capability.SEARCH, Capability.BROWSER]
+
+
+def test_uses_defaults_to_nothing() -> None:
+    assert Playbook.model_validate(minimal()).uses == []

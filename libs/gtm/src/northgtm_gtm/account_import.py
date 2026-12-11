@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 NorthGTM contributors
+"""Accounts from a CSV file of company domains: the rules, without storage.
+
+The file is UTF-8 text with a header row. The domain comes from the first
+column named ``domain`` or ``website``, ignoring case. Rows count CSV
+records with the header as row 1, so a quoted value that spans lines is one
+row. A file-level problem refuses the whole file; a bad row is skipped with
+its row number and reason.
+"""
+
+import csv
+import io
+import ipaddress
+import re
+from enum import StrEnum
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel
+
+MAX_CSV_BYTES = 1_000_000
+MAX_DATA_ROWS = 1000
+MAX_SHOWN_VALUE_CHARS = 100
+DOMAIN_COLUMNS = ("domain", "website")
+
+_LABEL = re.compile(r"[A-Za-z0-9-]{1,63}")
+
+
+def normalize_domain(value: str) -> str:
+    """A company domain or URL down to its lower-case host without a leading
+    ``www.``, as **Research account** does: ``https://www.acme.example/`` is
+    ``acme.example``. A Unicode name becomes its ``xn--`` form when it has
+    one. A value that isn't a URL is returned lower-cased and trimmed."""
+    text = value.strip().lower()
+    if not text:
+        return ""
+    try:
+        host = urlsplit(text if "://" in text else f"https://{text}").hostname
+    except ValueError:
+        host = None
+    host = (host or text).removeprefix("www.")
+    try:
+        return host.encode("idna").decode("ascii")
+    except UnicodeError:
+        return host
+
+
+def is_domain(value: str) -> bool:
+    """Letters, digits and hyphens in dot-separated labels of 1 to 63
+    characters, at least two labels, at most 253 characters, and a last
+    label that isn't all digits."""
+    labels = value.split(".")
+    return (
+        len(value) <= 253
+        and len(labels) >= 2
+        and all(_LABEL.fullmatch(label) for label in labels)
+        and not labels[-1].isdigit()
+    )
+
+
+def _is_ip_or_localhost(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
+class SkipReason(StrEnum):
+    EMPTY = "empty"
+    NOT_DOMAIN = "not_domain"
+    IP_OR_LOCALHOST = "ip_or_localhost"
+    REPEAT = "repeat"
+
+
+class SkippedRow(BaseModel):
+    row: int
+    reason: SkipReason
+    value: str | None = None
+    repeats_row: int | None = None
+
+
+class ImportRow(BaseModel):
+    row: int
+    domain: str
+
+
+class ParsedAccounts(BaseModel):
+    """The domains to add, each once, and every row skipped."""
+
+    rows: list[ImportRow]
+    skipped: list[SkippedRow]
+
+
+class CsvImportError(ValueError):
+    """The whole file is refused; nothing in it is imported.
+
+    ``code`` is ``too_large``, ``no_domain_column``, ``too_many_rows`` or
+    ``bad_csv``."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def parse_account_csv(text: str) -> ParsedAccounts:
+    """Read the domains in a CSV file's text. Raises CsvImportError for a
+    file over 1,000,000 bytes (UTF-8), with no domain column, with more than
+    1,000 rows after the header, or that isn't valid CSV."""
+    if len(text.encode("utf-8")) > MAX_CSV_BYTES:
+        raise CsvImportError(
+            "too_large", f"the file is larger than {MAX_CSV_BYTES:,} bytes"
+        )
+    reader = csv.reader(io.StringIO(text.removeprefix("﻿"), newline=""), strict=True)
+    try:
+        records = list(reader)
+    except csv.Error as error:
+        raise CsvImportError("bad_csv", f"the file isn't valid CSV: {error}") from error
+    header = [cell.strip().lower() for cell in records[0]] if records else []
+    column = next(
+        (index for index, name in enumerate(header) if name in DOMAIN_COLUMNS), None
+    )
+    if column is None:
+        raise CsvImportError(
+            "no_domain_column", "the file has no domain or website column"
+        )
+    data = records[1:]
+    if len(data) > MAX_DATA_ROWS:
+        raise CsvImportError(
+            "too_many_rows",
+            f"the file has more than {MAX_DATA_ROWS:,} rows after the header",
+        )
+    rows: list[ImportRow] = []
+    skipped: list[SkippedRow] = []
+    first_row: dict[str, int] = {}
+    for row, record in enumerate(data, start=2):
+        value = record[column].strip() if column < len(record) else ""
+        if not value:
+            skipped.append(SkippedRow(row=row, reason=SkipReason.EMPTY))
+            continue
+        shown = value[:MAX_SHOWN_VALUE_CHARS]
+        domain = normalize_domain(value)
+        if _is_ip_or_localhost(domain):
+            reason = SkipReason.IP_OR_LOCALHOST
+        elif not is_domain(domain):
+            reason = SkipReason.NOT_DOMAIN
+        elif domain in first_row:
+            skipped.append(
+                SkippedRow(
+                    row=row,
+                    reason=SkipReason.REPEAT,
+                    value=shown,
+                    repeats_row=first_row[domain],
+                )
+            )
+            continue
+        else:
+            first_row[domain] = row
+            rows.append(ImportRow(row=row, domain=domain))
+            continue
+        skipped.append(SkippedRow(row=row, reason=reason, value=shown))
+    return ParsedAccounts(rows=rows, skipped=skipped)
