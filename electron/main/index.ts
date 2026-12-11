@@ -3376,8 +3376,7 @@ let installationLock: Promise<PromiseReturnType> = Promise.resolve({
 
 // ==================== window create ====================
 async function createWindow() {
-  const existingWindow =
-    win && !win.isDestroyed() ? win : appWindows()[0];
+  const existingWindow = win && !win.isDestroyed() ? win : appWindows()[0];
   if (existingWindow && !existingWindow.isDestroyed()) {
     win = existingWindow;
     win.focus();
