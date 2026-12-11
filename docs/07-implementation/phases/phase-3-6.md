@@ -1,6 +1,6 @@
 # Phase 3.6 plan: large pages
 
-Status: Requirements written 2026-12-11, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design and architecture written, waiting for owner approval · Updated: 2026-12-11
 
 Phase 3.6 fixes [issue 74](../review-log.md#open-issues). It follows the
 [six stages](../phase-process.md).
@@ -42,3 +42,50 @@ bytes, and all of it by 2,000,000.
 - Live: the page reader returns posthog.com's homepage text through this
   container's proxy.
 - The Brain GTM and scripted end-to-end tests pass.
+
+### Owner decisions (2026-12-11)
+
+- Requirements approved, including the 5,000,000-byte limit.
+
+## 2. Design
+
+No screen, copy or setting changes. The only new wording is the tool message
+in L-3, which the agent reads, in English like the other tool messages:
+
+- `Could not read {url}: no readable text in the first 5,000,000 bytes`
+- `Could not read {url}: no readable text in the page`
+
+The account page and **Review** are unchanged: a page with no text is no
+longer a source, so it can't appear there.
+
+## 3. Architecture
+
+All changes are in `backend/app/gtm/fetch_tool.py`. No new dependency, no
+stored data, no API change.
+
+- **Streaming conversion.** `fetch_page` decodes each downloaded chunk with
+  an incremental decoder (`codecs.getincrementaldecoder`, the response's
+  encoding or UTF-8, `errors="replace"`) and feeds it to the same `_Text`
+  HTML parser `html_to_text` uses. The parser counts the visible characters
+  it has kept. Reading stops when that count reaches the text limit or after
+  5,000,000 bytes (`MAX_BYTES`), whichever comes first; then the parser is
+  closed and the text is cut to the limit as today. Plain text and JSON are
+  decoded the same way and stop at the text limit.
+- **Memory.** `html.parser` holds an unclosed `<script>` or `<style>` until
+  its end tag, so memory stays under the 5,000,000-byte cap plus the text.
+- **No text.** If the text is empty after stripping, `fetch_page` returns the
+  L-3 message and doesn't call `opened.add`. `fetch_with_fallbacks` treats
+  that as a result, not an error, so it doesn't try `www.` or `http` forms.
+  `open_homepage` already reports a page that didn't grow `opened` as a failed
+  homepage (L-4), so the prompt needs no change.
+- **`html_to_text`** keeps its signature for its existing callers and tests,
+  as a wrapper that feeds the whole string at once.
+- **Unchanged:** the client, timeouts, redirects, address pinning, robots.txt
+  and request spacing all run before any byte is read, as today (L-5).
+
+### Risks
+
+- A page with 5 MB of scripts and no text costs 5 MB of download instead of
+  400 KB, within the 20-second read timeout per chunk.
+- Stopping early means the link list (`MAX_LINKS`) holds only links before
+  the cut, as the text does today.
