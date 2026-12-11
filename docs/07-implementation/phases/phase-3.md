@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements, design and architecture approved 2026-12-11; implementation in progress · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; implementation and test done 2026-12-11; review next · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -275,3 +275,56 @@ gives the reasons and the options rejected.
 read. A page that streams without a length can't be cut there, so the browser
 is limited by the 20-second load time and the character caps instead. The
 byte limit stays on `fetch_url`.
+
+## 4. Implementation
+
+Built 2026-12-11 on `claude/happy-hawking-in70cq`, in four parts: Electron
+browser host, libraries and Brain, UI, and the platform server's Search
+config names. Two fixes came out of the test stage: research windows are kept
+out of the app's window list, and the homepage note names the search and
+browser tools a run has.
+
+## 5. Test
+
+Run 2026-12-11 in this container: Electron on a virtual display, a local
+SearXNG at `127.0.0.1:8888`, Ollama on CPU with qwen2.5 3B and 7B.
+
+### Exit criteria results
+
+| Criterion                                                                                    | Result      | Evidence                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A playbook that requires `search` or `browser` runs; only opened pages can be cited          | Passed      | `test_a_playbook_requiring_search_and_browser_runs_end_to_end` with a scripted model. In the app, the browser tool opened `https://linear.app/about` through the Electron host and the proxy, and the page was recorded as opened.                                                                                 |
+| Every fetch obeys robots.txt and a per-site rate limit, with tests                           | Passed      | 25 tests in `test_site_rules.py`.                                                                                                                                                                                                                                                                                  |
+| A CSV imports with every skipped row explained, and an import can be undone                  | Passed      | In the app: 2 added, 2 already there, 6 skipped rows each with its reason; **Undo import** removed the 2.                                                                                                                                                                                                          |
+| With a local model and SearXNG, research opens a page found by search; every claim cites one | **Not met** | SearXNG returned real results for a test query, and a query with the contact's name was refused. But in 5 runs, qwen2.5 3B never called search or the browser, including 1 run after the homepage note named them. Its signals were made up from the run's inputs. The 7B run timed out after 1,800 s on this CPU. |
+
+### States
+
+| State                                         | Result      | Notes                                                                                      |
+| --------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Light theme, 100% and 200%                    | Passed      | Accounts, import dialog and result, account page, Search settings.                         |
+| Dark theme, 100% and 200%                     | Passed      | Same surfaces.                                                                             |
+| Keyboard only                                 | Passed      | Import dialog: focus ring, tab order stays inside, Escape returns focus to **Import CSV**. |
+| Longest locale (German), 100% and 200%        | Passed      | No page-wide sideways scroll; at 200% the table scrolls inside its own area.               |
+| 1,000 accounts on **Accounts**                | Passed      | 1,000-row import added 1,000; all rows rendered; scrolling to the end kept frames short.   |
+| SearXNG address wrong                         | Passed      | "Couldn't reach http://127.0.0.1:8899."                                                    |
+| SearXNG with JSON results off                 | Not checked |                                                                                            |
+| Screen reader, Windows and macOS packaged app | Not checked | No packaged build was made; decision 10's smoke test is still to come.                     |
+
+### Automated checks
+
+- Libraries: 166 passed, 1 skipped; ruff, import contracts and the 10
+  contract schemas pass.
+- Brain: GTM and scripted end-to-end tests, 266 passed, 2 skipped; ruff shows
+  only the 5 findings that were already there.
+- Frontend: 411 tests in the GTM, Connectors and browser-host files; type
+  check, import boundaries, i18n parity and design tokens pass.
+- Platform server: 226 passed.
+
+### Found in testing, not fixed
+
+- When research hits the 2,048-token answer limit in its formatting step, the
+  run fails; only the draft step retries (resend.com run).
+- A small model's brief can restate the Space's target companies and the
+  persona as claims about the account, citing the homepage, and all draft
+  checks still pass (issue 63).
