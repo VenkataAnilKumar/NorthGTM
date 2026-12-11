@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements, design and architecture approved 2026-12-11; implementation, test and review done 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; implementation, test and review done; accepted by the owner 2026-12-11, with the search criterion open · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
