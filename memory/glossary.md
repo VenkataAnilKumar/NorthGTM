@@ -17,7 +17,7 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 | Claim                     | One fact in a brief; cites sources                                                            | claim                        |
 | Source                    | A web page the agent opened (`web`); other kinds are dropped as unknowns                      | source                       |
 | Unknown                   | Something the agent looked for and couldn't establish                                         | unknown                      |
-| Supported                 | Claim cites an opened page                                                                    |                              |
+| Supported                 | Claim cites an opened page and its quote is on it                                             |                              |
 | Draft                     | Writer output: email using only cited claims                                                  | `draft`                      |
 | Draft checks              | Five checks that gate Approve                                                                 | `gtm-check-*` labels         |
 | Send policy               | Banned phrases, max words, human-owned seniority threshold                                    | `SendPolicy`                 |

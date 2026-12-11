@@ -36,8 +36,8 @@ Each card shows the account, the draft, its **Checks** and **Evidence**.
 4. For each claim the draft uses, open its source and confirm the page says
    what the claim says.
 
-**Supported** means the agent opened the page, not that the page supports the
-claim. Step 4 is your job.
+**Supported** means the agent opened the page and the claim's quote is on it,
+not that the page supports the claim. Step 4 is your job.
 
 ## Approve a draft
 

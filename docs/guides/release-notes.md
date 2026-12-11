@@ -4,6 +4,11 @@
 
 ### Added
 
+- **Quoted claims.** Each claim and signal carries a quote copied from the
+  page it cites, shown under that source. A claim whose quote isn't on the
+  page becomes **No source**, and a signal is removed, with the reason under
+  **Unknowns**. Briefs from earlier runs show as before.
+  [Research brief](researching-accounts.md#research-brief)
 - **Web search for research.** Set a SearXNG address you run, or Google
   Programmable Search with your key, under **Settings** > **Connectors** >
   **Web search**; saving runs a test search. Research can then find pages

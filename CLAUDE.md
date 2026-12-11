@@ -62,7 +62,7 @@ owner something already decided.
 | **Playbook**          | YAML in `content/playbooks/`; one ships: `account-outreach` (v2)                         |
 | **Run**               | One playbook execution; states running, completed, failed, cancelled                     |
 | **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                        |
-| **Supported**         | Claim cites a page the agent opened (not proof the page says it)                         |
+| **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)          |
 | **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length  |
 | **Review**            | Approve or reject a draft; failing checks block Approve                                  |
 | **Offer**             | Run input; backend name `angle`                                                          |

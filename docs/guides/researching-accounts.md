@@ -149,15 +149,22 @@ Select an account to open it. **All accounts** takes you back.
 **Claims** lists each fact the agent found.
 
 - **Supported**: the claim cites at least one page the agent opened during the
-  run. Each source shows its title, link and **Retrieved** time.
+  run, and its quote appears on that page. Each source shows its title, link
+  and **Retrieved** time; the quote shows under the source it was found on.
 - **No source**: nothing backs the claim. A draft that uses it fails **Claims
   cited**.
 
-**Supported** means the agent opened the page. It doesn't prove the page says
+The agent copies a quote of 20 to 300 characters from the page for each claim
+and signal. NorthGTM looks for it in the text the agent read, ignoring letter
+case, spacing, curly quotes, dash styles and web addresses. A claim whose quote
+isn't there loses its sources, and a signal is removed.
+
+**Supported** means the quote is on the page. It doesn't prove the page means
 what the claim says. Open the source and check before you rely on it.
 
 **Unknowns** lists what the agent couldn't establish. It also lists any source
-NorthGTM removed because the agent cited a page it never opened. Use unknowns
+NorthGTM removed because the agent cited a page it never opened, and any claim
+or signal whose quote wasn't on its page. Use unknowns
 as your list of things to check before you reach out.
 
 ### Draft

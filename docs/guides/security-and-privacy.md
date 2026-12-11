@@ -133,8 +133,8 @@ A steered agent can still open other public pages, and a URL it requests can
 carry the company website or a value encoded another way, such as base64.
 Don't put anything confidential in **Offer** or the other fields.
 
-A claim can be **Supported** and still be false, because a page can say
-anything. Read the sources in **Evidence** before you approve.
+A claim can be **Supported** and still be false: a page can say anything, and
+a quote can be on the page while the claim says something else. Read the sources in **Evidence** before you approve.
 
 ## Other limits
 
