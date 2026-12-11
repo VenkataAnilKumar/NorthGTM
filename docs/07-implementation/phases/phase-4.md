@@ -1,6 +1,6 @@
 # Phase 4 plan: more playbooks
 
-Status: Requirements written and reviewed 2026-12-11, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design written, waiting for owner approval · Updated: 2026-12-11
 
 Phase 4 adds three playbooks, a Playbooks view, and a runner that can run
 them. It covers [US-17, US-18 and US-19](../../04-specs/user-stories.md#playbooks)
@@ -102,3 +102,153 @@ contact, and the UI starts only `account-outreach`
 - The Playbooks view lists the 4 playbooks and starts each from its form, in
   light and dark themes, at 200% zoom, by keyboard, and in German.
 - `account-outreach` tests pass unchanged.
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). It reuses `ContentHeader`,
+`Card`, `Table`, `Dialog`, `DialogContent`, `Input`, `Textarea`, `Select`,
+`Button`, `Tag`, `Alert`, `DsText` and `DsIcon`, and the GTM parts `BriefView`,
+`DraftView`, `CheckList`, `CitedSources`, `SignalItem`, `RunStatusTag` and
+`ReviewStatusTag`. It adds no tokens, primitives or exceptions. Every string
+below is new English copy, translated into the 11 locales; existing keys keep
+their text unless a row says it changes.
+
+### GTM sidebar (P-19)
+
+- **Playbooks** sits between **Accounts** and **Review**, with the `BookOpen`
+  icon at the `main` recipe. It opens `/gtm?view=playbooks`.
+
+### Playbooks view (P-19, P-20)
+
+- Header: **Playbooks**. Description: "Each playbook researches from pages it
+  opens, then writes something for Review. Nothing is sent."
+- One `Card` per playbook, in file order:
+  - its name as an `h2` (`title` role) and its description (`base`, muted);
+  - "Inputs: {labels}", optional ones followed by "(optional)"
+    (existing key), and "Produces: {outputs}", both `meta`;
+  - output names: **Research brief**, **Draft**, **Email sequence**,
+    **Battlecard**, **Launch kit**;
+  - **Start** (`Button` secondary, `sm`) when it can run, or instead a muted
+    `meta` line: "Needs web search. Set it up in Settings > Connectors > Web
+    search." or "Needs the browser, which only the desktop app has.";
+  - **Runs** (`Button` ghost, `sm`) opens the playbook page.
+- Loading shows the Accounts skeleton. A failed load shows "Couldn't load
+  playbooks: {message}" with **Try again**. No playbooks: "No playbooks found.
+  Add a YAML file to content/playbooks."
+
+### Playbook page (P-22)
+
+- `/gtm?view=playbooks&playbook={id}`. **All playbooks** (`Button` ghost, `sm`)
+  goes back; the name is the `h2`; **Start** sits in the header.
+- Its runs in the current Space, newest first, in a `Table`: **Started**,
+  **For** (the company website, competitor website or launch page),
+  **State** (`RunStatusTag`) and **Review** (`ReviewStatusTag`, or "–" with
+  hidden text "No review item"). A row's **For** cell is a link to the run.
+- Draft and sequence runs link to the account page. Battlecard and launch kit
+  runs link to the run page.
+- No runs: "No runs yet." with **Start**.
+
+### Start a playbook (P-21, P-23)
+
+- **Account research and outreach draft** and **Outbound sequence** open the
+  existing **Research account** dialog, which gains a **Playbook** `Select`
+  as its first field with those two options; the default is the first.
+  Choosing **Outbound sequence** changes the subtitle to "The agent reads the
+  company’s public website and writes a cited brief and 3 emails. They go to
+  Review. Nothing is sent." The account page's **Research account** opens the
+  same dialog.
+- Other playbooks open a **Start playbook** dialog (`DialogContent` `lg`):
+  title is the playbook's name, subtitle its description. One field per
+  input, in file order, labelled with the input's label, "(optional)" after
+  optional ones: text as `Input`, number as `Input type="number"`, choice as
+  `Select`, list as `Textarea` with the hint "One per line".
+- Fields named `persona` and `angle` start with the Space's values.
+- Footer: **Cancel** and **Start** (primary). **Start** stays enabled; a
+  missing required field shows "Enter {label}." under it and focus moves to
+  the first such field. A start error shows as the Research account dialog's
+  does.
+- After **Start**, the dialog closes and the run page opens.
+
+### Run page (P-22)
+
+- `/gtm?view=playbooks&playbook={id}&run={run_id}`, for battlecard and launch
+  kit runs. **Back to {playbook name}** goes back. The `h2` is the
+  competitor's domain or the launch page's host.
+- While running, cancelled or failed it shows the account page's cards for
+  those states, with their existing text.
+- Done: the output (**Battlecard** or **Launch kit** as an `h3`), its
+  **Checks**, **Open in Review**, then **Research brief** with `BriefView`.
+
+### Email sequence (P-5 to P-7)
+
+- Shown on the account page in place of **Draft**, under the heading
+  **Email sequence**, and in **Review**.
+- Three blocks, each with an `h4` **Day 1**, **Day 4** or **Day 8**, the
+  subject, the body, "Claims used: {count}" (existing key) and that email's
+  own `CheckList`.
+- New check label: **Adds a claim**.
+- Approve blocked text names the email: "Approval is blocked until these
+  checks pass: Day 4: Adds a claim" (existing key, with "Day n: " before each
+  check).
+
+### Battlecard (P-8 to P-11)
+
+- Six `h4` sections in the order P-9 gives.
+- **Overview**, **Products and pricing** and **Who they sell to** list claims
+  as the brief does, each with its sources and quote. **Recent changes**
+  lists signals with `SignalItem`. An empty section says "Nothing found on
+  the pages opened."
+- **How we position against them**: each point is its text, then
+  **From your Space settings** (`meta`) with the Offer quote as a
+  `blockquote`, then **Based on** (`meta`) with the claims it answers, each
+  with its sources.
+- **Objections and answers**: each point shows **Objection** and **Answer**
+  (`meta` labels) with their text, then the same two blocks.
+- With no Offer, the last two sections are replaced by one `Alert`: "Add an
+  Offer in this Space's GTM settings to get positioning and objections."
+
+### Launch kit (P-12 to P-15)
+
+- Three `h4` sections: **Announcement email** (as `DraftView`), **One-pager**
+  (its title, then paragraphs) and **Slides** (an ordered list: "Slide
+  {n}: {title}", then its bullets).
+- Each piece shows "Claims used: {count}".
+
+### Review (P-16 to P-18)
+
+- Each card gains a kind `Tag` (`xs`, outline, neutral) after its title:
+  **Draft**, **Email sequence**, **Battlecard** or **Launch kit**. The title
+  is the account's domain, the competitor's domain or the launch page's host.
+- Description changes to: "Drafts, sequences, battlecards and launch kits
+  wait here for a person’s decision. Nothing is sent: approving records your
+  decision only."
+- Approved items show, as `Button` outline `sm` with `main` icons:
+  - **Copy** (`Copy` icon) for a draft, a sequence (all 3 emails, each headed
+    "Day n") and a battlecard (as Markdown);
+  - **Copy email**, **Copy one-pager** and **Copy slides** for a launch kit;
+  - **Download** (`Download` icon) for a battlecard (`.md`) and
+    **Download slides** for a launch kit (`.pptx`).
+- After a copy, the button reads **Copied** for 2 seconds and a polite live
+  region says "Copied". A failed copy shows "Couldn't copy. Select the text and
+  copy it instead." A failed download shows "Couldn't download: {message}".
+- The "Nothing is sent" line changes to: "Nothing is sent. Approving records
+  your decision; to send, copy the approved text into your own mail client."
+
+### Files
+
+- Battlecard `.md`, named `battlecard-{domain}-{yyyy-mm-dd}.md`: `#` the
+  domain, a line "Approved by {name} on {date}", `##` per section, claims as
+  list items each followed by its source links, Offer quotes as `>` quotes,
+  and a closing **Sources** list of titles and URLs.
+- Launch kit `.pptx`, named `launch-kit-{host}-{yyyy-mm-dd}.pptx`: one slide
+  per approved slide, using python-pptx's default template and its title and
+  content layout, then a **Sources** slide. No colours, logos or images are
+  added.
+
+### States checked in the test stage
+
+Light and dark themes, 200% zoom, keyboard only (sidebar, cards, Start form,
+Copy and Download), German, a playbook that needs search with search not set
+up, a Space with no Offer, a 3-email sequence with one failing email, a
+launch kit with 8 slides, and a run that failed.
