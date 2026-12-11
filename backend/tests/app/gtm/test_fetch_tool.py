@@ -10,12 +10,31 @@ from app.gtm import fetch_tool
 from app.gtm.fetch_tool import (
     FetchRefused,
     OpenedUrls,
-    build_fetch_tool,
+    RunBudget,
+    build_fetch_tool as _build_fetch_tool,
     check_not_leaking,
     fetch_page,
     html_to_text,
     resolve_and_vet,
 )
+from app.gtm.site_rules import ALLOW_ALL, SiteAccess, SiteRules
+
+
+def build_fetch_tool(opened, **kwargs):
+    return _build_fetch_tool(
+        opened,
+        site=SiteAccess(),
+        budget=RunBudget(pages=12, searches=0),
+        **kwargs,
+    )
+
+
+class _NoRobots(SiteRules):
+    """Every site allows everything, without reading robots.txt."""
+
+    def robots(self, origin, host, **kwargs):
+        return ALLOW_ALL
+
 
 PAGES = {
     "/careers": (
@@ -83,7 +102,7 @@ def site():
 
 
 def fetch(url, opened):
-    return fetch_page(url, opened, allow_private=True)
+    return fetch_page(url, opened, site=SiteAccess(), allow_private=True)
 
 
 def test_fetch_returns_text_and_records_the_url(site):
@@ -212,6 +231,7 @@ def test_connection_is_pinned_to_the_vetted_address(site, monkeypatch):
     text = fetch_page(
         f"http://research.example:{port}/careers",
         OpenedUrls(),
+        site=SiteAccess(_NoRobots(min_interval=0)),
         allow_private=True,
     )
     assert "6 open SDR roles" in text
@@ -378,7 +398,10 @@ def test_falls_back_to_plain_http_when_https_fails(site):
     host = base.removeprefix("http://")
     opened = OpenedUrls()
     text = fetch_tool.fetch_with_fallbacks(
-        f"https://{host}/careers", opened, allow_private=True
+        f"https://{host}/careers",
+        opened,
+        site=SiteAccess(),
+        allow_private=True,
     )
     assert text.startswith(f"URL: {base}/careers")
     assert opened.urls == [f"{base}/careers"]
@@ -393,7 +416,9 @@ def test_a_refusal_does_not_try_other_addresses(monkeypatch):
 
     monkeypatch.setattr(fetch_tool, "fetch_page", refuse)
     with pytest.raises(FetchRefused):
-        fetch_tool.fetch_with_fallbacks("acme.example", OpenedUrls())
+        fetch_tool.fetch_with_fallbacks(
+            "acme.example", OpenedUrls(), site=SiteAccess()
+        )
     assert tried == ["https://acme.example"]
 
 
@@ -407,7 +432,9 @@ def test_an_unknown_host_tries_the_www_form(monkeypatch):
         return f"URL: {url}\n\nhello"
 
     monkeypatch.setattr(fetch_tool, "fetch_page", fetch)
-    text = fetch_tool.fetch_with_fallbacks("acme.example", OpenedUrls())
+    text = fetch_tool.fetch_with_fallbacks(
+        "acme.example", OpenedUrls(), site=SiteAccess()
+    )
     assert tried == ["https://acme.example", "https://www.acme.example"]
     assert text.endswith("hello")
 
@@ -464,10 +491,16 @@ def test_research_goes_through_the_chosen_proxy(
     url, seen = proxy
     monkeypatch.setenv(fetch_tool.FETCH_PROXY_ENV, url)
     opened = OpenedUrls()
-    text = fetch_page("http://research.example/careers", opened)
+    text = fetch_page(
+        "http://research.example/careers", opened, site=SiteAccess()
+    )
     assert "6 open SDR roles" in text
-    # The proxy gets the real URL, not one pinned to the vetted address.
-    assert seen == ["http://research.example/careers"]
+    # The proxy gets the real URLs, not ones pinned to the vetted address;
+    # robots.txt is read through it too.
+    assert seen == [
+        "http://research.example/robots.txt",
+        "http://research.example/careers",
+    ]
     assert opened.urls == ["http://research.example/careers"]
 
 
@@ -490,6 +523,7 @@ def test_a_proxy_still_refuses_urls_carrying_private_inputs(
         fetch_page(
             "http://research.example/careers?who=Head+of+RevOps",
             OpenedUrls(),
+            site=SiteAccess(),
             withheld=["Head of RevOps"],
         )
     assert seen == []
@@ -505,7 +539,7 @@ def test_an_inherited_system_proxy_is_not_used(site, proxy, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     text = fetch(f"{base}/careers", OpenedUrls())
     assert "6 open SDR roles" in text
-    assert seen == [] and len(seen_hosts) == 1
+    assert seen == [] and len(seen_hosts) == 2  # robots.txt and the page
 
 
 def test_a_socks_proxy_is_refused(public_dns, monkeypatch):

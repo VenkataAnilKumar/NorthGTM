@@ -9,6 +9,7 @@ import pytest
 from northgtm_engine import ScriptedRunner
 from northgtm_gtm import (
     Contact,
+    MissingCapabilityError,
     PlaybookInputError,
     ReviewError,
     ReviewStatus,
@@ -573,3 +574,150 @@ async def test_local_models_get_shorter_page_text(make, monkeypatch):
     )
     FakeCamelRunner.tools["fetch_url"].func("https://ledgerline.example")
     assert fetched["max_chars"] == service_module.LOCAL_PAGE_MAX_CHARS
+
+
+SEARXNG = {"provider": "searxng", "url": "http://127.0.0.1:8080"}
+
+
+def _playbook_requiring(tmp_path, *capabilities):
+    """A copy of account-outreach that requires ``capabilities``."""
+    import yaml
+
+    folder = tmp_path / "required"
+    folder.mkdir()
+    data = yaml.safe_load(
+        (default_playbooks_dir() / "account-outreach.yaml").read_text()
+    )
+    data.update(id="deep-research", requires=list(capabilities), uses=[])
+    (folder / "deep-research.yaml").write_text(yaml.safe_dump(data))
+    return folder
+
+
+@pytest.mark.asyncio
+async def test_a_search_provider_gives_the_run_a_search_tool(make):
+    svc = make(brief_json(), draft_json())
+    record = svc.start_run(request(search=SEARXNG))
+    await svc.wait_idle()
+    assert set(FakeCamelRunner.tools) == {"fetch_url", "search_web"}
+    research_agent, research_prompt = FakeCamelRunner.instance.calls[0][:2]
+    assert research_agent == "scout"
+    assert "at most 12 pages" in research_prompt
+    assert "run at most 5 searches" in research_prompt
+    # Only the provider is stored, like the model's key is dropped.
+    stored = svc.store.get_run(record.id).request
+    assert stored["search"] == {"provider": "searxng"}
+
+
+@pytest.mark.asyncio
+async def test_google_keys_are_not_stored(make):
+    svc = make(brief_json(), draft_json())
+    google = {
+        "provider": "google",
+        "api_key": "AIza-secret",
+        "engine_id": "cx9",
+    }
+    record = svc.start_run(request(search=google))
+    await svc.wait_idle()
+    stored = json.dumps(svc.store.get_run(record.id).model_dump(mode="json"))
+    assert "AIza-secret" not in stored and "cx9" not in stored
+    assert '"provider": "google"' in stored
+
+
+@pytest.mark.asyncio
+async def test_without_search_or_browser_the_run_has_only_fetch_url(
+    make, monkeypatch
+):
+    monkeypatch.delenv("NORTHGTM_GTM_BROWSER_URL", raising=False)
+    svc = make(brief_json(), draft_json())
+    svc.start_run(request())
+    await svc.wait_idle()
+    assert set(FakeCamelRunner.tools) == {"fetch_url"}
+    prompt = FakeCamelRunner.instance.calls[0][1]
+    assert "at most 12 pages" in prompt and "searches" not in prompt
+
+
+@pytest.mark.asyncio
+async def test_the_desktop_browser_gives_the_run_a_browser_tool(
+    make, monkeypatch
+):
+    monkeypatch.setenv("NORTHGTM_GTM_BROWSER_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("NORTHGTM_GTM_BROWSER_TOKEN", "token")
+    svc = make(brief_json(), draft_json())
+    svc.start_run(request())
+    await svc.wait_idle()
+    assert set(FakeCamelRunner.tools) == {"fetch_url", "open_in_browser"}
+
+
+@pytest.mark.asyncio
+async def test_local_models_get_smaller_budgets_and_the_homepage_counts(
+    make,
+):
+    svc = make(brief_json(), draft_json())
+    svc.start_run(
+        request(
+            model=ModelSettings(model_platform="ollama", model_type="q"),
+            search=SEARXNG,
+        )
+    )
+    await svc.wait_idle()
+    prompt = FakeCamelRunner.instance.calls[0][1]
+    assert "at most 5 pages" in prompt and "at most 2 searches" in prompt
+    fetch = FakeCamelRunner.tools["fetch_url"].func
+    # The homepage took one of the 5 pages.
+    results = [fetch("https://ledgerline.invalid/") for _ in range(5)]
+    assert not any(r.startswith("Not opened") for r in results[:4])
+    assert results[4].startswith("Not opened: this run has used all 5")
+
+
+def test_a_playbook_that_requires_search_needs_a_provider(make, tmp_path):
+    svc = make(brief_json(), draft_json())
+    svc._playbooks_dir = _playbook_requiring(tmp_path, "web_fetch", "search")
+    with pytest.raises(
+        MissingCapabilityError, match="Settings > Connectors > Search"
+    ):
+        svc.start_run(request(playbook_id="deep-research"))
+    assert svc.store.list_runs() == []
+
+
+def test_a_playbook_that_requires_the_browser_needs_the_desktop_app(
+    make, tmp_path, monkeypatch
+):
+    monkeypatch.delenv("NORTHGTM_GTM_BROWSER_URL", raising=False)
+    svc = make(brief_json(), draft_json())
+    svc._playbooks_dir = _playbook_requiring(tmp_path, "web_fetch", "browser")
+    with pytest.raises(MissingCapabilityError, match="browser"):
+        svc.start_run(request(playbook_id="deep-research", search=SEARXNG))
+    assert svc.store.list_runs() == []
+
+
+@pytest.mark.asyncio
+async def test_a_playbook_that_requires_search_and_browser_runs_with_both(
+    make, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("NORTHGTM_GTM_BROWSER_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("NORTHGTM_GTM_BROWSER_TOKEN", "token")
+    svc = make(brief_json(), draft_json())
+    svc._playbooks_dir = _playbook_requiring(
+        tmp_path, "web_fetch", "search", "browser"
+    )
+    record = svc.start_run(
+        request(playbook_id="deep-research", search=SEARXNG)
+    )
+    await svc.wait_idle()
+    assert svc.store.get_run(record.id).state is RunState.COMPLETED
+    assert set(FakeCamelRunner.tools) == {
+        "fetch_url",
+        "search_web",
+        "open_in_browser",
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_playbook_gets_only_the_tools_it_requires_or_uses(
+    make, tmp_path
+):
+    svc = make(brief_json(), draft_json())
+    svc._playbooks_dir = _playbook_requiring(tmp_path, "web_fetch")
+    svc.start_run(request(playbook_id="deep-research", search=SEARXNG))
+    await svc.wait_idle()
+    assert set(FakeCamelRunner.tools) == {"fetch_url"}

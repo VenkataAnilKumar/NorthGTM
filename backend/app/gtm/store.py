@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
-"""SQLite persistence for GTM playbook runs, review items and Space settings.
+"""SQLite persistence for GTM playbook runs, review items, Space settings and
+imported accounts.
 
 One file, separate from the RunJournal. Review decisions are made inside a
 single immediate transaction, so two reviewers cannot both decide an item,
@@ -12,27 +13,34 @@ before Spaces scoped GTM data have none (the "No Space" group) until they are
 moved into a Space. A pending item's checks always follow the send policy of
 its Space: they are checked again when the run finishes, when the Space's
 settings are saved and when the run is moved into a Space.
+
+An account is a company domain in a Space. Researched accounts come from
+runs; the ``accounts`` table holds the ones imported from a CSV file, at most
+one row per domain in a Space. A run "names" a domain when its
+``company_domain`` input normalizes to it.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlsplit
 
 from northgtm_gtm import (
     Contact,
+    ImportRow,
     PlaybookRun,
     ReviewItem,
     ReviewStatus,
     SendPolicy,
     SpaceSettings,
+    normalize_domain,
     recheck_draft,
 )
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
@@ -63,6 +71,15 @@ CREATE TABLE IF NOT EXISTS space_settings (
     revision INTEGER NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    import_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(space_id, domain)
+);
+CREATE INDEX IF NOT EXISTS accounts_import ON accounts(import_id);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
@@ -185,18 +202,30 @@ class SpaceUsage(BaseModel):
     drafts: DraftCounts = Field(default_factory=DraftCounts)
 
 
-def normalize_domain(value: str) -> str:
-    """A company domain or URL down to its lower-case host, without
-    ``www.``: one account per domain, as the GTM screens group them."""
-    text = value.strip().lower()
-    if not text:
-        return ""
-    try:
-        host = urlsplit(text if "://" in text else f"https://{text}").hostname
-    except ValueError:
-        host = None
-    host = host or text
-    return host.removeprefix("www.")
+class AccountRecord(BaseModel):
+    """An account imported into a Space."""
+
+    id: str
+    space_id: str
+    domain: str
+    import_id: str
+    created_at: datetime
+
+
+class ImportResult(BaseModel):
+    import_id: str
+    added: int = Field(description="Accounts added to the Space.")
+    existing: int = Field(
+        description="Domains already in the Space, imported or researched."
+    )
+
+
+class AccountNotFoundError(KeyError):
+    pass
+
+
+class AccountHasRunsError(ValueError):
+    """A run in the account's Space names its domain; it stays."""
 
 
 def _space_filter(
@@ -625,6 +654,128 @@ class GtmStore:
             runs=RunCounts(**run_counts),
             drafts=DraftCounts(**draft_counts),
         )
+
+    # -- imported accounts ---------------------------------------------
+    @staticmethod
+    def _run_domains(db: sqlite3.Connection, space_id: str) -> set[str]:
+        """The domains the Space's runs name."""
+        domains = {
+            normalize_domain(str(row["domain"] or ""))
+            for row in db.execute(
+                "SELECT DISTINCT json_extract(request_json,"
+                " '$.inputs.company_domain') AS domain"
+                " FROM playbook_runs WHERE space_id=?",
+                (space_id,),
+            )
+        }
+        domains.discard("")
+        return domains
+
+    @staticmethod
+    def _account_from_row(row: sqlite3.Row) -> AccountRecord:
+        return AccountRecord(
+            id=row["id"],
+            space_id=row["space_id"],
+            domain=row["domain"],
+            import_id=row["import_id"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    def import_accounts(
+        self, space_id: str, rows: Sequence[ImportRow]
+    ) -> ImportResult:
+        """Add each domain the Space doesn't have yet, imported or
+        researched, in one transaction."""
+        import_id = uuid.uuid4().hex[:12]
+        now = _now().isoformat()
+        added = 0
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                researched = self._run_domains(db, space_id)
+                for row in rows:
+                    if row.domain in researched:
+                        continue
+                    added += db.execute(
+                        "INSERT OR IGNORE INTO accounts"
+                        "(id, space_id, domain, import_id, created_at)"
+                        " VALUES (?,?,?,?,?)",
+                        (
+                            uuid.uuid4().hex[:12],
+                            space_id,
+                            row.domain,
+                            import_id,
+                            now,
+                        ),
+                    ).rowcount
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        return ImportResult(
+            import_id=import_id, added=added, existing=len(rows) - added
+        )
+
+    def undo_import(self, import_id: str) -> tuple[int, int]:
+        """Remove the accounts an import added, except those a run in their
+        Space names. Returns how many were removed and kept."""
+        removed = kept = 0
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                rows = db.execute(
+                    "SELECT * FROM accounts WHERE import_id=?", (import_id,)
+                ).fetchall()
+                researched: dict[str, set[str]] = {}
+                for row in rows:
+                    space_id = row["space_id"]
+                    if space_id not in researched:
+                        researched[space_id] = self._run_domains(db, space_id)
+                    if row["domain"] in researched[space_id]:
+                        kept += 1
+                        continue
+                    db.execute("DELETE FROM accounts WHERE id=?", (row["id"],))
+                    removed += 1
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        return removed, kept
+
+    def list_accounts(
+        self, space_id: str | None = None
+    ) -> list[AccountRecord]:
+        """Imported accounts, newest first; every Space's without
+        ``space_id``."""
+        query = "SELECT * FROM accounts"
+        args: list[object] = []
+        if space_id is not None:
+            query += " WHERE space_id=?"
+            args.append(space_id)
+        with self._connect() as db:
+            rows = db.execute(
+                query + " ORDER BY created_at DESC, domain", args
+            ).fetchall()
+        return [self._account_from_row(row) for row in rows]
+
+    def remove_account(self, account_id: str) -> None:
+        """Remove an imported account. Raises AccountNotFoundError, or
+        AccountHasRunsError when a run in its Space names its domain."""
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute(
+                    "SELECT * FROM accounts WHERE id=?", (account_id,)
+                ).fetchone()
+                if row is None:
+                    raise AccountNotFoundError(account_id)
+                if row["domain"] in self._run_domains(db, row["space_id"]):
+                    raise AccountHasRunsError(account_id)
+                db.execute("DELETE FROM accounts WHERE id=?", (account_id,))
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
 
     # -- Space settings ------------------------------------------------
     @staticmethod
