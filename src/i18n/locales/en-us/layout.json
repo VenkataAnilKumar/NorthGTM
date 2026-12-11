@@ -1769,6 +1769,7 @@
   "gtm-claim-unsupported": "No source",
   "gtm-source-open": "Open source: {{title}}",
   "gtm-source-retrieved": "Retrieved {{time}}",
+  "gtm-quote": "“{{quote}}”",
   "gtm-origin-web": "Web",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "File",

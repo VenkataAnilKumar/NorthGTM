@@ -1,0 +1,93 @@
+{
+  "account_id": "posthog.com",
+  "claims": [
+    {
+      "id": "head_of_engineering_or_vp_engineering",
+      "text": "The company's homepage is a good starting point to learn about the company and its culture.",
+      "source_ids": [
+        "home"
+      ]
+    },
+    {
+      "id": "b2b_solutions",
+      "text": "Posthog targets B2B software companies with 50 to 500 people who run their own CI pipelines.",
+      "source_ids": [
+        "home"
+      ]
+    },
+    {
+      "id": "head_of_engineering_or_vp_engineering_skills",
+      "text": "The Head of Engineering or VP Engineering role may be looking for experienced individuals who can drive the company's engineering initiatives and culture.",
+      "source_ids": [
+        "home"
+      ]
+    },
+    {
+      "id": "b2_b_b_solutions_segment",
+      "text": "Posthog's target market segment is B2B software companies with 50 to 500 people.",
+      "source_ids": [
+        "home"
+      ]
+    },
+    {
+      "id": "head_of_engineering_or_vp_engineering_looks_for",
+      "text": "The Head of Engineering or VP Engineering role may expect the candidate to be hands-on and involved in the company's CI pipelines.",
+      "source_ids": [
+        "home"
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "id": "b2b_solutions",
+      "kind": "other",
+      "summary": "B2B solutions",
+      "occurred_on": null,
+      "source_ids": [
+        "home"
+      ]
+    },
+    {
+      "id": "head_of_engineering_or_vp_engine_looks_for",
+      "kind": "other",
+      "summary": "Hands-on and involved in CI pipelines",
+      "occurred_on": null,
+      "source_ids": [
+        "home"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "topic": "Recent leadership changes",
+      "note": "Could not establish recent leadership changes"
+    },
+    {
+      "topic": "Recent funding rounds",
+      "note": "Could not establish recent funding rounds"
+    },
+    {
+      "topic": "Recent hiring activities",
+      "note": "Could not establish recent hiring activities"
+    }
+  ],
+  "sources": [
+    {
+      "id": "home",
+      "title": "Homepage",
+      "origin": "web",
+      "url": "https://posthog.com",
+      "retrieved_at": "2026-12-11T16:36:11.655000Z"
+    }
+  ],
+  "produced_by": {
+    "agent": "scout",
+    "agent_version": "3",
+    "context_versions": {
+      "space_settings": "space_5cf89c170ef94aea92e8fabdf625b6aa@1",
+      "playbook": "account-outreach@3",
+      "prompt": "4"
+    },
+    "created_at": "2026-12-11T16:36:11.655367Z"
+  }
+}

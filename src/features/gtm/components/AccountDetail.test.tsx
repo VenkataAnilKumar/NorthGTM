@@ -13,7 +13,13 @@ import {
   sampleReviewView,
   sampleRun,
 } from '../mocks/fixtures';
-import type { ReviewItemView, RunRecord, Signal, Source } from '../types';
+import type {
+  ResearchBrief,
+  ReviewItemView,
+  RunRecord,
+  Signal,
+  Source,
+} from '../types';
 import AccountDetail from './AccountDetail';
 import { isSafeHttpUrl } from './Evidence';
 
@@ -416,5 +422,70 @@ describe('AccountDetail signals', () => {
   it('says when no signals were found, also for briefs from before signals', () => {
     setup({ runs: [withSignals(undefined)] });
     expect(screen.getByText('No signals were found.')).toBeInTheDocument();
+  });
+});
+
+describe('AccountDetail quotes', () => {
+  const withBrief = (
+    edit: (brief: ResearchBrief) => ResearchBrief
+  ): RunRecord => {
+    const run = sampleRun();
+    return {
+      ...run,
+      result: { ...run.result!, brief: edit(run.result!.brief!) },
+    };
+  };
+  const second: Source = {
+    id: 's2',
+    title: 'Acme careers',
+    origin: 'web',
+    url: 'https://acme.example/careers',
+    retrieved_at: '2026-12-01T09:30:00Z',
+  };
+
+  it('shows the quote under the source it was found on only', () => {
+    setup({
+      runs: [
+        withBrief((brief) => ({
+          ...brief,
+          sources: [...brief.sources, second],
+          claims: [
+            {
+              id: 'c1',
+              text: 'Acme sells logistics software.',
+              source_ids: ['s1', 's2'],
+              quote: 'Logistics software for mid-size carriers',
+              quote_source_id: 's2',
+            },
+          ],
+          signals: [
+            {
+              id: 'g1',
+              kind: 'hiring',
+              summary: 'Open sales roles.',
+              occurred_on: null,
+              source_ids: ['s2'],
+              quote: 'We are hiring 6 account executives',
+              quote_source_id: 's2',
+            },
+          ],
+        })),
+      ],
+    });
+    const quote = screen.getByText(
+      '“Logistics software for mid-size carriers”'
+    );
+    expect(quote.closest('blockquote')).not.toBeNull();
+    const item = quote.closest('li')!;
+    expect(within(item).getByText('Acme careers')).toBeInTheDocument();
+    expect(within(item).queryByText('Acme home page')).toBeNull();
+    expect(
+      screen.getByText('“We are hiring 6 account executives”')
+    ).toBeInTheDocument();
+  });
+
+  it('shows no quote for briefs written before quotes', () => {
+    setup({ runs: [sampleRun()] });
+    expect(document.querySelector('blockquote')).toBeNull();
   });
 });

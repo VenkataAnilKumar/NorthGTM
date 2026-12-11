@@ -7,6 +7,32 @@
           "title": "Id",
           "type": "string"
         },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Text copied word for word from a page this cites.",
+          "title": "Quote"
+        },
+        "quote_source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by NorthGTM to the source the quote was found on; leave null.",
+          "title": "Quote Source Id"
+        },
         "source_ids": {
           "items": {
             "type": "string"
@@ -89,6 +115,32 @@
           ],
           "default": null,
           "title": "Occurred On"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Text copied word for word from a page this cites.",
+          "title": "Quote"
+        },
+        "quote_source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by NorthGTM to the source the quote was found on; leave null.",
+          "title": "Quote Source Id"
         },
         "source_ids": {
           "items": {

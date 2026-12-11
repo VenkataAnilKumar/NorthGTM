@@ -1792,6 +1792,7 @@
   "gtm-claim-unsupported": "Nessuna fonte",
   "gtm-source-open": "Apri fonte: {{title}}",
   "gtm-source-retrieved": "Recuperato {{time}}",
+  "gtm-quote": "«{{quote}}»",
   "gtm-origin-web": "Web",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "File",

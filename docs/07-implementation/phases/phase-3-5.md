@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture written, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; implementation in progress · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes
@@ -140,6 +140,6 @@ options rejected.
 - The check runs only on new runs, inside the run; stored briefs aren't
   checked again.
 
-**Requirement change, for approval with the architecture:** Q-3 first said
+**Requirement change, approved 2026-12-11 with the architecture:** Q-3 first said
 only lower case, whitespace, quotes and dashes. The review added NFKC and
 removing web addresses, so a quote can't pass by copying a link.

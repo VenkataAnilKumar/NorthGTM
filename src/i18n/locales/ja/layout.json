@@ -1746,6 +1746,7 @@
   "gtm-claim-unsupported": "出典なし",
   "gtm-source-open": "出典を開く: {{title}}",
   "gtm-source-retrieved": "取得日時 {{time}}",
+  "gtm-quote": "「{{quote}}」",
   "gtm-origin-web": "ウェブ",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "ファイル",

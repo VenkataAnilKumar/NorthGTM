@@ -1815,6 +1815,7 @@
   "gtm-claim-unsupported": "Нет источника",
   "gtm-source-open": "Открыть источник: {{title}}",
   "gtm-source-retrieved": "Получено {{time}}",
+  "gtm-quote": "«{{quote}}»",
   "gtm-origin-web": "Веб",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "Файл",

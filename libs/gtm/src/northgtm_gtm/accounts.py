@@ -81,6 +81,14 @@ class Signal(BaseModel):
     summary: str = Field(min_length=1, max_length=MAX_SIGNAL_SUMMARY_CHARS)
     occurred_on: str | None = Field(default=None, pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$")
     source_ids: list[str] = Field(min_length=1)
+    quote: str | None = Field(
+        default=None,
+        description="Text copied word for word from a page this cites.",
+    )
+    quote_source_id: str | None = Field(
+        default=None,
+        description="Set by NorthGTM to the source the quote was found on; leave null.",
+    )
 
     @field_validator("occurred_on")
     @classmethod

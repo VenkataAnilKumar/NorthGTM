@@ -157,7 +157,12 @@ def brief(base: str) -> str:
                 source("s2", "https://news.example/ledgerline"),
             ],
             "claims": [
-                {"id": "c1", "text": "Plans from $49", "source_ids": ["s1"]}
+                {
+                    "id": "c1",
+                    "text": "Plans from $49",
+                    "source_ids": ["s1"],
+                    "quote": "Plans from $49 a seat.",
+                }
             ],
             "signals": [
                 {
@@ -166,6 +171,7 @@ def brief(base: str) -> str:
                     "summary": "Prices rose",
                     "occurred_on": "2026-11",
                     "source_ids": ["s1"],
+                    "quote": "Prices rose in November 2026.",
                 },
                 {
                     "id": "g2",

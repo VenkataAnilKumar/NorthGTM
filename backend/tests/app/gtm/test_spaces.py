@@ -48,11 +48,15 @@ def start_body(space_id=None, **overrides):
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(service_module, "CamelRunner", FakeCamelRunner)
-    # Every cited source counts as opened, so drafts can pass every check.
+    # Every cited source counts as opened and quoted, so drafts can pass
+    # every check.
     monkeypatch.setattr(
         service_module,
         "restrict_to_opened_sources",
         lambda brief, urls: brief,
+    )
+    monkeypatch.setattr(
+        service_module, "check_quotes", lambda brief, pages: brief
     )
     FakeCamelRunner.script = {
         "scout": [brief_json()] * 10,

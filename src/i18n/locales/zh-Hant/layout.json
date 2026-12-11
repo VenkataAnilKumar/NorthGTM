@@ -1746,6 +1746,7 @@
   "gtm-claim-unsupported": "無來源",
   "gtm-source-open": "開啟來源：{{title}}",
   "gtm-source-retrieved": "取得於 {{time}}",
+  "gtm-quote": "「{{quote}}」",
   "gtm-origin-web": "網頁",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "檔案",

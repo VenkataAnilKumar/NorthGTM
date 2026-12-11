@@ -36,6 +36,7 @@ from northgtm_gtm import (
     SpaceSettings,
     approve,
     check_capabilities,
+    check_quotes,
     reject,
     restrict_to_opened_sources,
     run_playbook,
@@ -667,8 +668,9 @@ class GtmService:
                     contact=request.contact,
                     now=datetime.now(UTC),
                     run_id=run_id,
-                    verify_brief=lambda brief: restrict_to_opened_sources(
-                        brief, opened.urls
+                    verify_brief=lambda brief: check_quotes(
+                        restrict_to_opened_sources(brief, opened.urls),
+                        opened.pages,
                     ),
                     capabilities=granted,
                     icp=context.icp,

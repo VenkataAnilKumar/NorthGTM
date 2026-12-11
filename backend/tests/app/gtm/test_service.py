@@ -42,7 +42,9 @@ NOW = datetime(2026, 12, 4, tzinfo=UTC).isoformat()
 MODEL = ModelSettings(model_platform="openai-compatible-model", model_type="m")
 
 
-def brief_json(url="https://ledgerline.example/careers"):
+def brief_json(
+    url="https://ledgerline.example/careers", quote="We have 6 open SDR roles."
+):
     return {
         "account_id": "ledgerline",
         "sources": [
@@ -54,7 +56,14 @@ def brief_json(url="https://ledgerline.example/careers"):
                 "retrieved_at": NOW,
             }
         ],
-        "claims": [{"id": "c1", "text": "6 SDR roles", "source_ids": ["s1"]}],
+        "claims": [
+            {
+                "id": "c1",
+                "text": "6 SDR roles",
+                "source_ids": ["s1"],
+                "quote": quote,
+            }
+        ],
         "unknowns": [],
         "produced_by": {"agent": "x", "agent_version": "0", "created_at": NOW},
     }
@@ -154,7 +163,7 @@ async def test_run_queues_pending_item_when_the_source_was_opened(
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<p>careers</p>")
+            self.wfile.write(b"<p>We have 6 open SDR roles.</p>")
 
         def log_message(self, *a):
             pass
@@ -485,7 +494,11 @@ async def test_homepage_is_opened_before_research_and_can_be_cited(make):
     try:
         # The scripted agent never calls the tool; the run opens the
         # homepage itself, so a claim citing it is supported.
-        svc = make(brief_json(f"http://{host}"), draft_json(), fetch=None)
+        svc = make(
+            brief_json(f"http://{host}", quote="runs payroll for 400 firms"),
+            draft_json(),
+            fetch=None,
+        )
         record = svc.start_run(
             request(inputs={"company_domain": host, "persona": "RevOps"})
         )
@@ -504,6 +517,36 @@ async def test_homepage_is_opened_before_research_and_can_be_cited(make):
     # cite its id.
     assert '"id": "home"' in research_prompt
     assert f'"url": "http://{host}"' in research_prompt
+
+
+@pytest.mark.asyncio
+async def test_a_claim_whose_quote_is_not_on_its_page_blocks_approval(make):
+    httpd = _serve_homepage()
+    host = f"127.0.0.1:{httpd.server_port}"
+    try:
+        svc = make(
+            brief_json(f"http://{host}", quote="runs payroll for 900 firms"),
+            draft_json(),
+            fetch=None,
+        )
+        record = svc.start_run(
+            request(inputs={"company_domain": host, "persona": "RevOps"})
+        )
+        await svc.wait_idle()
+    finally:
+        httpd.shutdown()
+
+    brief = svc.store.get_run(record.id).result.brief
+    assert brief.claim("c1").source_ids == []
+    assert any(
+        u.topic == "claim c1" and "isn't on any page it cites" in u.note
+        for u in brief.unknowns
+    )
+    [queued] = svc.review_items(ReviewStatus.PENDING)
+    claims_cited = next(
+        c for c in queued.item.checks if c.name == "claims_cited"
+    )
+    assert not claims_cited.passed
 
 
 @pytest.mark.asyncio

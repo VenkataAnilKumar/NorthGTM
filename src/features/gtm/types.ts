@@ -21,6 +21,10 @@ export interface Claim {
   id: string;
   text: string;
   source_ids: string[];
+  /** Copied from a cited page; absent on briefs written before quotes. */
+  quote?: string | null;
+  /** The source the quote was found on. */
+  quote_source_id?: string | null;
 }
 
 export interface Unknown {
@@ -54,6 +58,10 @@ export interface Signal {
   /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, as precise as the page; null when no page states it. */
   occurred_on: string | null;
   source_ids: string[];
+  /** Copied from a cited page; absent on briefs written before quotes. */
+  quote?: string | null;
+  /** The source the quote was found on. */
+  quote_source_id?: string | null;
 }
 
 export interface ResearchBrief {
@@ -270,7 +278,13 @@ type KeyMap<T> = { [K in keyof T]-?: true };
 const keysOf = <T>(map: KeyMap<T>): string[] => Object.keys(map).sort();
 
 export const WIRE_KEYS = {
-  Claim: keysOf<Claim>({ id: true, text: true, source_ids: true }),
+  Claim: keysOf<Claim>({
+    id: true,
+    text: true,
+    source_ids: true,
+    quote: true,
+    quote_source_id: true,
+  }),
   Unknown: keysOf<Unknown>({ topic: true, note: true }),
   Signal: keysOf<Signal>({
     id: true,
@@ -278,6 +292,8 @@ export const WIRE_KEYS = {
     summary: true,
     occurred_on: true,
     source_ids: true,
+    quote: true,
+    quote_source_id: true,
   }),
   Source: keysOf<Source>({
     id: true,

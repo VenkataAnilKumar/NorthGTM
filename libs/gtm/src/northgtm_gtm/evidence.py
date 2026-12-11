@@ -7,7 +7,9 @@ cites sources the brief actually contains, or it is reported as unsupported.
 What could not be found is recorded as an Unknown instead of being guessed.
 """
 
-from collections.abc import Collection
+import re
+import unicodedata
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -41,6 +43,14 @@ class Claim(BaseModel):
     id: str
     text: str = Field(min_length=1)
     source_ids: list[str] = Field(default_factory=list)
+    quote: str | None = Field(
+        default=None,
+        description="Text copied word for word from a page this cites.",
+    )
+    quote_source_id: str | None = Field(
+        default=None,
+        description="Set by NorthGTM to the source the quote was found on; leave null.",
+    )
 
     @property
     def is_supported(self) -> bool:
@@ -240,5 +250,112 @@ def restrict_to_opened_sources(
             "claims": claims,
             "signals": signals,
             "unknowns": [*brief.unknowns, *notes.values(), *removed],
+        }
+    )
+
+
+MIN_QUOTE_CHARS = 20
+MAX_QUOTE_CHARS = 300
+
+_QUOTE_CHARS = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "-",
+    }
+)
+_WEB_ADDRESS = re.compile(r"https?://\S+")
+_SPACES = re.compile(r"\s+")
+
+
+def normalize_quote_text(text: str) -> str:
+    """The form quotes and pages are compared in: NFKC, lower case, straight
+    quotes, plain dashes, no web addresses, single spaces. Addresses go
+    because page text carries its links, and a link would always match."""
+    text = unicodedata.normalize("NFKC", text).lower().translate(_QUOTE_CHARS)
+    text = _WEB_ADDRESS.sub(" ", text)
+    return _SPACES.sub(" ", text).strip()
+
+
+def _quote_source(
+    quote: str | None,
+    source_ids: Sequence[str],
+    source_urls: Mapping[str, str | None],
+    pages: Mapping[str, Sequence[str]],
+) -> str | None:
+    """The first cited source whose page text contains ``quote``, or None."""
+    wanted = normalize_quote_text(quote or "")
+    if not MIN_QUOTE_CHARS <= len(wanted) <= MAX_QUOTE_CHARS:
+        return None
+    for source_id in source_ids:
+        url = source_urls.get(source_id)
+        key = normalize_url(url) if url else None
+        for text in pages.get(key, ()) if key else ():
+            if wanted in normalize_quote_text(text):
+                return source_id
+    return None
+
+
+def _quote_problem(quote: str | None) -> str:
+    if not (quote or "").strip():
+        return "no quote from a cited page"
+    return f"the quote \u201c{quote.strip()}\u201d isn't on any page it cites"
+
+
+def check_quotes(
+    brief: ResearchBrief, pages: Mapping[str, Sequence[str]]
+) -> ResearchBrief:
+    """Keep a claim's sources and a signal only when its quote is on a page it
+    cites.
+
+    ``pages`` maps each opened URL, normalized with ``normalize_url``, to the
+    texts the research tools returned for it. Run it after
+    ``restrict_to_opened_sources``. A claim whose quote is missing, out of
+    range or on none of its pages loses its sources, so it is unsupported; a
+    signal is removed. Each is recorded as an unknown. A match sets
+    ``quote_source_id``.
+    """
+    source_urls = {source.id: source.url for source in brief.sources}
+    unknowns: list[Unknown] = []
+    claims = []
+    for claim in brief.claims:
+        if not claim.source_ids:
+            claims.append(claim)
+            continue
+        matched = _quote_source(claim.quote, claim.source_ids, source_urls, pages)
+        if matched is not None:
+            claims.append(claim.model_copy(update={"quote_source_id": matched}))
+            continue
+        claims.append(
+            claim.model_copy(update={"source_ids": [], "quote_source_id": None})
+        )
+        unknowns.append(
+            Unknown(
+                topic=f"claim {claim.id}",
+                note=f"{claim.text}: {_quote_problem(claim.quote)}, so it is "
+                "unsupported",
+            )
+        )
+    signals = []
+    for signal in brief.signals:
+        matched = _quote_source(signal.quote, signal.source_ids, source_urls, pages)
+        if matched is not None:
+            signals.append(signal.model_copy(update={"quote_source_id": matched}))
+            continue
+        unknowns.append(
+            _signal_removed(
+                signal.id,
+                signal.summary,
+                f"{_quote_problem(signal.quote)}, so it was removed",
+            )
+        )
+    return brief.model_copy(
+        update={
+            "claims": claims,
+            "signals": signals,
+            "unknowns": [*brief.unknowns, *unknowns],
         }
     )

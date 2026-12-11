@@ -200,7 +200,13 @@ export function isSafeHttpUrl(value: string): boolean {
   }
 }
 
-function SourceLink({ source }: { source: Source }) {
+function SourceLink({
+  source,
+  quote,
+}: {
+  source: Source;
+  quote?: string | null;
+}) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
   return (
@@ -240,15 +246,35 @@ function SourceLink({ source }: { source: Source }) {
           })}
         </DsText>
       </div>
+      {quote ? (
+        <blockquote className="m-0">
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-quote', { quote })}
+          </DsText>
+        </blockquote>
+      ) : null}
     </li>
   );
 }
 
-function CitedSources({ sources }: { sources: Source[] }) {
+/** The cited sources; the quote shows under the source it was found on. */
+function CitedSources({
+  sources,
+  quote,
+  quoteSourceId,
+}: {
+  sources: Source[];
+  quote?: string | null;
+  quoteSourceId?: string | null;
+}) {
   return (
     <ul className="m-0 flex list-none flex-col gap-ds-8 border-0 border-x-0 border-y-0 border-s border-solid border-ds-hairline-subtle-default p-0 ps-ds-12">
       {sources.map((source) => (
-        <SourceLink key={source.id} source={source} />
+        <SourceLink
+          key={source.id}
+          source={source}
+          quote={source.id === quoteSourceId ? quote : null}
+        />
       ))}
     </ul>
   );
@@ -278,7 +304,13 @@ function SignalItem({ signal, cited }: { signal: Signal; cited: Source[] }) {
           </DsText>
         </div>
       </div>
-      {cited.length > 0 ? <CitedSources sources={cited} /> : null}
+      {cited.length > 0 ? (
+        <CitedSources
+          sources={cited}
+          quote={signal.quote}
+          quoteSourceId={signal.quote_source_id}
+        />
+      ) : null}
     </li>
   );
 }
@@ -334,7 +366,13 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
                       {claim.text}
                     </DsText>
                   </div>
-                  {supported ? <CitedSources sources={cited} /> : null}
+                  {supported ? (
+                    <CitedSources
+                      sources={cited}
+                      quote={claim.quote}
+                      quoteSourceId={claim.quote_source_id}
+                    />
+                  ) : null}
                 </li>
               );
             })}

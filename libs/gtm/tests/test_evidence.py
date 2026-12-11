@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from northgtm_gtm import Claim, ResearchBrief, SourceOrigin
+from northgtm_gtm.evidence import normalize_url as normalize
 
 
 def test_unsupported_claims_are_reported(brief: ResearchBrief) -> None:
@@ -248,3 +249,124 @@ def test_restrict_removes_signals_that_cite_only_unopened_pages(brief) -> None:
     ]
     removed = [u for u in result.unknowns if u.topic == "signal g2"]
     assert removed and "no page opened during research" in removed[0].note
+
+
+PAGE = (
+    "Ledgerline is hiring. We have 6 open SDR roles in Austin, "
+    "posted this quarter. Apply at https://ledgerline.example/careers/apply"
+)
+PAGES = {"https://ledgerline.example/careers": [PAGE]}
+
+
+def _web_brief(brief: ResearchBrief, **claim_quotes: str | None) -> ResearchBrief:
+    from northgtm_gtm import restrict_to_opened_sources
+
+    web = restrict_to_opened_sources(brief, ["https://ledgerline.example/careers"])
+    claims = [
+        c.model_copy(update={"quote": claim_quotes.get(c.id)}) for c in web.claims
+    ]
+    return web.model_copy(update={"claims": claims})
+
+
+def test_check_quotes_keeps_a_claim_whose_quote_is_on_its_page(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    result = check_quotes(
+        _web_brief(brief, c1="6 open SDR roles in Austin", c2="Ledgerline is hiring"),
+        PAGES,
+    )
+    assert result.claim("c1").source_ids == ["s1"]
+    assert result.claim("c1").quote_source_id == "s1"
+    assert result.claim("c2").quote_source_id == "s1"
+    assert not any(u.topic.startswith("claim") for u in result.unknowns)
+
+
+@pytest.mark.parametrize(
+    ("quote", "problem"),
+    [
+        (None, "no quote from a cited page"),
+        ("   ", "no quote from a cited page"),
+        ("12 open SDR roles in Austin", "isn't on any page it cites"),
+        ("SDR roles", "isn't on any page it cites"),  # under 20 characters
+        ("x" * 301, "isn't on any page it cites"),
+        # A link is always in the page text, so it proves nothing.
+        ("https://ledgerline.example/careers/apply", "isn't on any page it cites"),
+    ],
+)
+def test_check_quotes_unsupports_a_claim_without_a_matching_quote(
+    brief, quote, problem
+) -> None:
+    from northgtm_gtm import check_quotes
+
+    result = check_quotes(_web_brief(brief, c1=quote, c2="Ledgerline is hiring"), PAGES)
+    claim = result.claim("c1")
+    assert claim.source_ids == [] and claim.quote_source_id is None
+    assert not claim.is_supported
+    note = next(u.note for u in result.unknowns if u.topic == "claim c1")
+    assert note.startswith("Six SDR roles opened this quarter: ")
+    assert problem in note and note.endswith("so it is unsupported")
+
+
+def test_check_quotes_ignores_case_spacing_quote_marks_dashes_and_nfkc(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    pages = {
+        "https://ledgerline.example/careers": [
+            "We’re hiring — 6 open SDR roles, ofﬁce in Austin"
+        ]
+    }
+    result = check_quotes(
+        _web_brief(brief, c1="WE'RE HIRING - 6 open  SDR roles, office in Austin"),
+        pages,
+    )
+    assert result.claim("c1").quote_source_id == "s1"
+
+
+def test_check_quotes_looks_in_every_text_opened_for_a_page(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    pages = {"https://ledgerline.example/careers": ["Short fetch text", PAGE]}
+    result = check_quotes(_web_brief(brief, c1="6 open SDR roles in Austin"), pages)
+    assert result.claim("c1").quote_source_id == "s1"
+
+
+def test_check_quotes_finds_pages_by_normalized_url(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    pages = {normalize("HTTPS://Ledgerline.example/careers/"): [PAGE]}
+    result = check_quotes(_web_brief(brief, c1="6 open SDR roles in Austin"), pages)
+    assert result.claim("c1").quote_source_id == "s1"
+
+
+def test_check_quotes_leaves_unsupported_claims_alone(brief) -> None:
+    from northgtm_gtm import check_quotes
+
+    web = _web_brief(brief)
+    assert check_quotes(web, PAGES).claim("c3") == web.claim("c3")
+
+
+def test_check_quotes_removes_a_signal_without_a_matching_quote(brief) -> None:
+    from northgtm_gtm import Signal, check_quotes
+
+    web = _web_brief(brief, c1="6 open SDR roles in Austin")
+    kept = Signal(
+        id="g1",
+        kind="hiring",
+        summary="Hiring six SDRs",
+        source_ids=["s1"],
+        quote="6 open SDR roles in Austin",
+    )
+    dropped = Signal(
+        id="g2", kind="funding", summary="Raised a Series B", source_ids=["s1"]
+    )
+    result = check_quotes(web.model_copy(update={"signals": [kept, dropped]}), PAGES)
+    assert [(s.id, s.quote_source_id) for s in result.signals] == [("g1", "s1")]
+    note = next(u.note for u in result.unknowns if u.topic == "signal g2")
+    assert "no quote from a cited page, so it was removed" in note
+
+
+def test_a_brief_without_quote_fields_still_loads(brief) -> None:
+    data = brief.model_dump()
+    for claim in data["claims"]:
+        del claim["quote"], claim["quote_source_id"]
+    assert ResearchBrief.model_validate(data) == brief

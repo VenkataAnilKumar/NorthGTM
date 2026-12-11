@@ -24,6 +24,7 @@ from .evidence import (
     Source,
     SourceOrigin,
     Unknown,
+    check_quotes,
     normalize_url,
     restrict_to_opened_sources,
 )
@@ -107,6 +108,7 @@ __all__ = [
     "PlaybookStep",
     "Provenance",
     "normalize_url",
+    "check_quotes",
     "restrict_to_opened_sources",
     "ResearchBrief",
     "ResearchLimits",

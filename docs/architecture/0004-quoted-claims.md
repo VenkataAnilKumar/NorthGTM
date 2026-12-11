@@ -1,6 +1,6 @@
 # ADR 0004: Quoted claims
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-11)
 - **Date:** 2026-12-11
 - **Deciders:** project owner
 - **Scope:** where the text of opened pages is kept during a run, how a quote

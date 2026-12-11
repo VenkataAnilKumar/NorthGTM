@@ -116,8 +116,14 @@ def test_fetch_returns_text_and_records_the_url(site):
 def test_redirect_records_the_requested_and_the_final_url(site):
     base, _ = site
     opened = OpenedUrls()
-    fetch(f"{base}/jump", opened)
+    text = fetch(f"{base}/jump", opened)
     assert opened.urls == [f"{base}/jump", f"{base}/careers"]
+    # The exact text the agent got is kept under both addresses, for the
+    # quote check.
+    assert opened.pages == {
+        f"{base}/jump": [text],
+        f"{base}/careers": [text],
+    }
 
 
 def test_claim_citing_the_pre_redirect_url_is_kept(site):
@@ -548,3 +554,13 @@ def test_a_socks_proxy_is_refused(public_dns, monkeypatch):
     result = build_fetch_tool(opened).func("http://research.example/careers")
     assert "Refused" in result and "proxy" in result
     assert opened.urls == []
+
+
+def test_a_page_opened_twice_keeps_both_texts():
+    opened = OpenedUrls()
+    opened.add("https://Acme.example/pricing/", "fetched text")
+    opened.add("https://acme.example/pricing", "rendered text")
+    opened.add("https://acme.example/pricing", "rendered text")
+    assert opened.pages == {
+        "https://acme.example/pricing": ["fetched text", "rendered text"]
+    }

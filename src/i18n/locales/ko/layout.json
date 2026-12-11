@@ -1746,6 +1746,7 @@
   "gtm-claim-unsupported": "출처 없음",
   "gtm-source-open": "출처 열기: {{title}}",
   "gtm-source-retrieved": "수집 {{time}}",
+  "gtm-quote": "“{{quote}}”",
   "gtm-origin-web": "웹",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "파일",

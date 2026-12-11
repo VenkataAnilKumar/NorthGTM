@@ -1861,6 +1861,7 @@
   "gtm-claim-unsupported": "بلا مصدر",
   "gtm-source-open": "فتح المصدر: {{title}}",
   "gtm-source-retrieved": "تم الجلب {{time}}",
+  "gtm-quote": "«{{quote}}»",
   "gtm-origin-web": "ويب",
   "gtm-origin-crm": "CRM",
   "gtm-origin-file": "ملف",

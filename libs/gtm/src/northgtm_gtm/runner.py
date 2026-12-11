@@ -38,7 +38,7 @@ _NOT_PROVIDED = "not provided"
 # sender's and which claim ids exist.
 # 4: research records signals and is told how many pages and searches it
 # has; the draft no longer sees the brief's signals.
-PROMPT_VERSION = "4"
+PROMPT_VERSION = "5"
 
 _OUTPUT_TYPES: dict[OutputKind, type[BaseModel]] = {
     OutputKind.RESEARCH_BRIEF: ResearchBrief,
@@ -234,10 +234,16 @@ def _research_prompt(
         f"Use account_id exactly: {contact.account_id}\n"
         f"Current time (for retrieved_at): {now.isoformat()}\n"
         "Only list a source you actually opened. Put anything you could not "
-        "establish in `unknowns`. Every claim needs source_ids from `sources`.\n"
+        "establish in `unknowns`. Every claim needs source_ids from `sources` "
+        "and a `quote`: one sentence or less copied word for word from one of "
+        "those pages. A claim whose quote isn't on its page is dropped. The "
+        "persona and any ideal customer profile above describe who the "
+        "seller wants to reach, not this company: don't state them as facts "
+        "about it.\n"
         "Record events a page you opened states, such as funding, hiring, a "
         "leadership change or a pricing change, in `signals`, apart from "
-        "claims. Each signal needs source_ids from `sources`; set occurred_on "
+        "claims. Each signal needs source_ids from `sources` and a `quote` from "
+        "that page, as for claims; set occurred_on "
         "to the date the page gives (YYYY, YYYY-MM or YYYY-MM-DD), or null "
         "when it gives none.\n"
         f"Keep it short: at most {MAX_BRIEF_CLAIMS} claims, "

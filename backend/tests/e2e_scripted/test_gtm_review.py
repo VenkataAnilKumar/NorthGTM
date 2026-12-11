@@ -36,7 +36,9 @@ def page() -> Iterator[str]:
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<h1>Careers</h1><p>6 open SDR roles</p>")
+            self.wfile.write(
+                b"<h1>Careers</h1><p>We have 6 open SDR roles</p>"
+            )
 
         def log_message(self, *args):
             pass
@@ -61,7 +63,12 @@ def brief(url: str) -> str:
                 }
             ],
             "claims": [
-                {"id": "c1", "text": "6 SDR roles", "source_ids": ["s1"]}
+                {
+                    "id": "c1",
+                    "text": "6 SDR roles",
+                    "source_ids": ["s1"],
+                    "quote": "We have 6 open SDR roles",
+                }
             ],
             "unknowns": [],
             "produced_by": {
@@ -177,8 +184,8 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     # The draft records which agent and playbook version wrote it.
     assert view["draft"]["produced_by"]["agent"] == "outreach"
     assert view["draft"]["produced_by"]["context_versions"] == {
-        "playbook": "account-outreach@3",
-        "prompt": "4",
+        "playbook": "account-outreach@4",
+        "prompt": "5",
     }
     item_id = view["item"]["id"]
 

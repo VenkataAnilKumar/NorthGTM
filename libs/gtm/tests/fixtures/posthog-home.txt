@@ -1,0 +1,62 @@
+URL: https://posthog.com
+
+(https://posthog.com/) Products Pricing (https://posthog.com/pricing) Docs Community Company More 
+Get started – free (https://app.posthog.com/signup) 
+Home (https://posthog.com/) 
+MCP (https://posthog.com/mcp) 
+Self-driving (https://posthog.com/self-driving) 
+Pricing (https://posthog.com/pricing) 
+Docs (https://posthog.com/docs) 
+Demo (https://posthog.com/demo) 
+Talk to a human (https://posthog.com/talk-to-a-human) 
+About us (https://posthog.com/about) 
+Changelog (https://posthog.com/changelog) 
+Company handbook (https://posthog.com/handbook) 
+Store (https://posthog.com/merch) 
+Careers (https://posthog.com/careers) 
+Trash (https://posthog.com/trash) 
+Home (https://posthog.com/) 
+MCP (https://posthog.com/mcp) 
+Self-driving (https://posthog.com/self-driving) 
+Pricing (https://posthog.com/pricing) 
+Docs (https://posthog.com/docs) 
+Demo (https://posthog.com/demo) 
+Talk to a human (https://posthog.com/talk-to-a-human) 
+About us (https://posthog.com/about) 
+Changelog (https://posthog.com/changelog) 
+Company handbook (https://posthog.com/handbook) 
+Store (https://posthog.com/merch) 
+Careers (https://posthog.com/careers) 
+Trash (https://posthog.com/trash) 
+Your product's context layer 
+PostHog ingests and stores your analytics, errors, replays, and business data so you and your agents can query and act on it. 
+Join 500,000+ teams already shipping with PostHog. 
+Set up for free 
+97% of users pay us $0 
+No credit card required 
+Setup wizard installs PostHog for you 
+Get started (https://app.posthog.com/signup) 
+Install with AI 
+Happier in the terminal? Skip the browser: 
+npx -y @posthog/wizard@latest 
+Ask PostHog anything 
+Give agents product context 
+Ship with PostHog 
+Illustrative demo: PostHog AI investigates falling paid conversion using Google Ads traffic, PostHog funnels, Stripe payments, and GitHub changes. It finds an extra required field at mobile checkout and recommends testing a shorter checkout. All findings are sample data. 
+What can I help you with? 
+Add context Describe the task in detail... 
+Auto Default · Claude Sonnet 5 High 
+Coding Product analytics SQL Session replay SDK setup Feature flags Experiments Surveys Docs 
+PostHog AI Sample data 
+Why are signups growing, but paid conversions falling? 
+I’ll trace the path from ad click to paying customer. 
+Google Ads Compare campaign traffic 
+PostHog Analyze the signup → payment funnel 
+Stripe Check payments and declines 
+GitHub Review recent checkout changes 
+The drop starts before payment. A new required field is losing customers at mobile checkout. 
+Test a shorter mobile checkout. 
+Ask PostHog anything 
+PostHog is the single place to ingest, store, and query your product and company data. Analytics, replays, errors, and logs, stitched together on-the-fly to answer any question you have. 
+Pipe in third party data from 1,500+ sources (https://posthog.com/data-pipelines/sources) for a more complete picture. 
+Get started - free (https://us.posthog.com/signup) Product Analytics (https://posthog.

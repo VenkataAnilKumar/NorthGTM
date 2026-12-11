@@ -147,7 +147,7 @@ def test_outreach_playbook_uses_search_and_browser_when_provided() -> None:
     from northgtm_gtm import Capability
 
     playbook = load_playbook(CONTENT / "account-outreach.yaml")
-    assert playbook.version == 3
+    assert playbook.version == 4
     assert playbook.uses == [Capability.SEARCH, Capability.BROWSER]
 
 

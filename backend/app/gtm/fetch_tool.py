@@ -23,6 +23,7 @@ from urllib.parse import unquote_plus, urljoin, urlsplit
 
 import httpx
 from camel.toolkits import FunctionTool
+from northgtm_gtm.evidence import normalize_url
 
 if TYPE_CHECKING:
     from app.gtm.site_rules import SiteAccess
@@ -208,21 +209,35 @@ class RunBudget:
 
 
 class OpenedUrls:
-    """Thread-safe record of URLs whose content the tool really returned."""
+    """Thread-safe record of URLs whose content the tool really returned,
+    and of that exact text, kept in memory for the run so quotes can be
+    checked against what the agent read."""
 
     def __init__(self) -> None:
         self._urls: list[str] = []
+        self._pages: dict[str, list[str]] = {}
         self._lock = threading.Lock()
 
-    def add(self, url: str) -> None:
+    def add(self, url: str, text: str) -> None:
+        key = normalize_url(url)
         with self._lock:
             if url not in self._urls:
                 self._urls.append(url)
+            if key is not None:
+                texts = self._pages.setdefault(key, [])
+                if text not in texts:
+                    texts.append(text)
 
     @property
     def urls(self) -> list[str]:
         with self._lock:
             return list(self._urls)
+
+    @property
+    def pages(self) -> dict[str, list[str]]:
+        """Each opened URL, normalized, mapped to the texts returned for it."""
+        with self._lock:
+            return {key: list(texts) for key, texts in self._pages.items()}
 
 
 class _Text(HTMLParser):
@@ -400,9 +415,10 @@ def fetch_page(
                 if "html" in kind or not kind
                 else body
             )
-            opened.add(requested)
-            opened.add(current)
-            return f"URL: {current}\n\n{text[: max_chars or MAX_CHARS]}"
+            result = f"URL: {current}\n\n{text[: max_chars or MAX_CHARS]}"
+            opened.add(requested, result)
+            opened.add(current, result)
+            return result
     return f"Could not open {url}: too many redirects"
 
 

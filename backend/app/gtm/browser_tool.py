@@ -151,9 +151,10 @@ def browse(
             current = urljoin(current, str(redirect))
             continue
         final_url = str(page.get("final_url") or current)
-        opened.add(requested)
-        opened.add(final_url)
-        return _page_text(page, final_url, limit)
+        result = _page_text(page, final_url, limit)
+        opened.add(requested, result)
+        opened.add(final_url, result)
+        return result
     return f"Could not open {url}: too many redirects"
 
 

@@ -6,7 +6,7 @@ description: >-
   Researches one account from public sources, records every claim with its
   source and everything it could not find, then drafts a short message that
   relies only on cited claims. Nothing is sent: the draft goes to Review.
-version: 3
+version: 4
 inputs:
   - name: company_domain
     label: Company website
@@ -28,7 +28,8 @@ steps:
       want to cite; a search result alone is not a source. When you have a
       browser tool, use it for pages that show little text without their
       scripts. Return a research brief: every claim and signal must cite at
-      least one source you actually opened, with its URL and retrieval time.
+      least one source you actually opened, with its URL and retrieval time,
+      and quote that page word for word.
       Record funding, hiring, leadership changes and pricing changes that a
       page states as signals, with the date the page gives. List anything you
       looked for and could not establish as an unknown. Do not guess.

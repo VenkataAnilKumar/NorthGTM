@@ -150,6 +150,7 @@ def test_an_opened_page_is_a_source_with_text_and_links(browser, site):
     assert "Links:\nhttps://acme.example/about" in result
     assert "javascript" not in result and "xxxx" not in result
     assert opened.urls == [url]
+    assert opened.pages == {url: [result]}
     assert browser.requests == [{"url": url, "max_chars": 12_000}]
     assert browser.auth == [f"Bearer {TOKEN}"]
     assert site.requests == ["/robots.txt"]  # read by the Brain first
