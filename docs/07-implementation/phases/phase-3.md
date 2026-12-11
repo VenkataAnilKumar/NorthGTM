@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements approved 2026-12-11; design awaiting approval · Updated: 2026-12-11
+Status: Requirements and design approved 2026-12-11; architecture awaiting approval · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -248,3 +248,30 @@ A `Dialog` (`DialogContent size="sm"`, focus returns to **Import CSV**).
 
 Each surface above in light and dark themes, at 200% zoom, by keyboard alone,
 with the longest locale strings, and with 1,000 accounts on **Accounts**.
+
+## 3. Architecture
+
+Recorded in [ADR 0003](../../architecture/0003-research-depth.md), which
+gives the reasons and the options rejected.
+
+| Part                    | Where                                                     | Requirements          |
+| ----------------------- | --------------------------------------------------------- | --------------------- |
+| Browser host            | `electron/main/gtmBrowser.ts`, started by Electron        | R-7 to R-13           |
+| Browser tool            | `backend/app/gtm/browser_tool.py`, calls the host         | R-7, R-10, R-12       |
+| Search tool and test    | `backend/app/gtm/search_tool.py`, `POST /gtm/search/test` | R-1 to R-6            |
+| robots.txt, rate limits | `backend/app/gtm/site_rules.py`                           | R-14 to R-19          |
+| Run budgets, tools      | `backend/app/gtm/service.py`                              | R-3, R-12, R-34, R-35 |
+| Signals                 | `Signal`, `ResearchBrief` in `libs/gtm`; runner prompt    | R-20 to R-23          |
+| Import rules            | `libs/gtm/account_import.py`                              | R-24 to R-28          |
+| Accounts store and API  | `backend/app/gtm/store.py`, `gtm_controller.py`           | R-28 to R-33          |
+| UI                      | `src/features/gtm`, `SearchSettingsPanel`                 | Design section        |
+
+- No new dependency.
+- Contracts: the `playbook`, `research-brief` and `signal` schemas change.
+- Secrets: the search key and address are sent with each run, like the model
+  key, and dropped from the stored request.
+
+**Requirement change for approval:** R-7 limits the browser to 400,000 bytes
+read. A page that streams without a length can't be cut there, so the browser
+is limited by the 20-second load time and the character caps instead. The
+byte limit stays on `fetch_url`.
