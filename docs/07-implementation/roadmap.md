@@ -14,7 +14,7 @@ No dates are set. Nothing has been released.
 | 1     | GTM core                      | Built, unreleased                    |
 | 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
 | 3     | Research depth                | Accepted; search check open          |
-| 3.5   | Quoted claims                 | Requirements written                 |
+| 3.5   | Quoted claims                 | Requirements approved                |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
@@ -141,7 +141,7 @@ built; themes, zoom and keyboard haven't been checked by hand. Mapping:
 ## Phase 3.5: Quoted claims
 
 **Goal:** a claim counts as supported only when its quote appears on the page
-it cites. **Status:** Requirements written. Plan:
+it cites. **Status:** Requirements approved. Plan:
 [phase-3-5.md](./phases/phase-3-5.md). Closes the open part of FR-2 and
 issue 63.
 

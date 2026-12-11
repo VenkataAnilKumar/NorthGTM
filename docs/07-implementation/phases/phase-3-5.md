@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements written 2026-12-11, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design written, waiting for owner approval · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes
@@ -61,11 +61,64 @@ cited the homepage, so every draft check passed.
   3B model, every claim left supported has a quote found on its page.
 - Every claim in the scripted run keeps its sources.
 
-### Questions for the owner
+### Owner decisions (2026-12-11)
 
-1. **Small models may lose most claims.** A 3B model that paraphrases instead
-   of copying gets many claims marked unsupported, so its drafts fail
-   **Claims cited** more often. The requirements accept that: fewer claims
-   that are on the page beat more that aren't. Do you agree?
-2. **Quote length.** 20 to 300 characters is long enough to be specific and
-   short enough for a small context. Keep it?
+- Small models may lose most claims: accepted. Fewer claims that are on the
+  page beat more that aren't.
+- Quotes are 20 to 300 characters.
+
+## 2. Design
+
+Read before writing: [`docs/design-system/design.md`](../../design-system/design.md)
+and the [terminology contract](../../product-terminology.md). Phase 3.5 adds
+no primitive, token or exception, and changes one surface: the brief, shown on
+the account page and in **Review** by the shared `BriefView`. **Bold** words
+are exact UI copy; every new key also goes into the other 10 locales.
+
+### Claims and signals (Q-6, Q-11)
+
+- A claim keeps its tag (**Supported** or **No source**) and text. Under it,
+  the cited sources list as today.
+- The quote shows under the source it matched, inside that source's list
+  item, after the link and retrieval time: a `blockquote` element holding
+  `DsText role="base"` in `text-ds-ink-muted-default`. Its text is
+  **“{{quote}}”**, from the new key `gtm-quote`, so each locale uses its own
+  quotation marks (German „…“, French « … »).
+- A source the claim cites but the quote didn't come from shows without a
+  quote.
+- A signal shows its quote the same way, under its matched source.
+- The quote wraps; at 300 characters it takes about 3 lines at 1440 px and
+  about 8 at 200% zoom. It is never truncated, so nothing needs a tooltip.
+- A claim whose quote didn't match has no sources, so it shows **No source**
+  and no quote, as a claim citing an unopened page does today.
+
+### Unknowns (Q-4, Q-5)
+
+The Brain writes the note, in English like the existing source notes. Each
+note names the item and shows what the model wrote, so the reviewer sees what
+was rejected:
+
+| Case                                  | Topic         | Note                                                                           |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------ |
+| Claim with no quote                   | `claim {id}`  | `{text}: no quote from a cited page, so it is unsupported`                     |
+| Claim whose quote isn't on its pages  | `claim {id}`  | `{text}: the quote “{quote}” isn't on any page it cites, so it is unsupported` |
+| Signal with no quote, or not on pages | `signal {id}` | `{summary}: …, so it was removed` (the same two reasons)                       |
+
+### Briefs from earlier runs (Q-10)
+
+A brief without quotes renders exactly as today: no quote lines, no new
+unknowns.
+
+### Copy changes elsewhere (Q-12)
+
+- Glossary, PRD FR-2 and the research guide define **Supported** as: cites a
+  page the agent opened, and its quote appears on that page. They keep the
+  line that this isn't proof the page means what the claim says.
+- No new control, button, state or setting.
+
+### States checked in the test stage
+
+The brief with quotes in light and dark themes, at 200% zoom, by keyboard
+(the quote isn't focusable; links stay in tab order), in German, and with a
+300-character quote; a brief from an earlier run; and a claim that lost its
+sources to the check.
