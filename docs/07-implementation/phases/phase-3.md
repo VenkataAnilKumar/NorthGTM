@@ -321,10 +321,18 @@ SearXNG at `127.0.0.1:8888`, Ollama on CPU with qwen2.5 3B and 7B.
   check, import boundaries, i18n parity and design tokens pass.
 - Platform server: 226 passed.
 
-### Found in testing, not fixed
+### Found in testing
 
-- When research hits the 2,048-token answer limit in its formatting step, the
-  run fails; only the draft step retries (resend.com run).
-- A small model's brief can restate the Space's target companies and the
-  persona as claims about the account, citing the homepage, and all draft
-  checks still pass (issue 63).
+- Fixed: when research hit the 2,048-token answer limit in its formatting
+  step, the run failed, because only steps without tools retried (resend.com
+  run). The formatting step now asks once more with the JSON requested in the
+  prompt only. Covered by two engine tests; not rerun with a live model.
+- Not fixed: a small model's brief can restate the Space's target companies
+  and the persona as claims about the account, citing the homepage, and all
+  draft checks still pass (issue 63).
+
+### Owner decision on the open criterion (2026-12-11)
+
+Phase 3 goes to review with the search criterion open. It is checked on a
+real machine with a local model of 7B or larger, together with Phase 2's
+exit criteria.

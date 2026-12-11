@@ -317,3 +317,59 @@ async def test_a_second_length_stop_is_an_engine_error(server):
     runner = CamelRunner(lambda spec: _model(server.url))
     with pytest.raises(EngineError):
         await runner.run(SPEC, "x", Brief)
+
+
+async def test_a_length_stop_in_the_formatting_call_is_retried_once(server):
+    # Research with tools: the formatting call is constrained to the schema
+    # and can run into the token cap, like a structured step.
+    server.replies.extend(
+        [
+            {"role": "assistant", "content": "Ledgerline has 6 SDR roles open."},
+            {
+                "role": "assistant",
+                "content": '{"company": "Led',
+                "finish_reason": "length",
+            },
+            {
+                "role": "assistant",
+                "content": '{"company": "Ledgerline", "signals": ["6 SDR roles"]}',
+            },
+        ]
+    )
+    spec = SPEC.model_copy(update={"tools": ["lookup_company"]})
+    runner = CamelRunner(
+        lambda s: _model(server.url), tools={"lookup_company": _lookup_tool([])}
+    )
+    result = await runner.run(spec, "Research Ledgerline", Brief)
+
+    assert result.output.signals == ["6 SDR roles"]
+    assert "response_format" in server.requests[1]
+    retry = server.requests[-1]
+    assert "response_format" not in retry
+    assert "JSON schema" in str(retry["messages"][-1]["content"])
+    # The retry keeps the conversation, so the model still sees what it found.
+    assert "6 SDR roles open" in str(retry["messages"])
+
+
+async def test_a_second_length_stop_in_the_formatting_call_is_an_error(server):
+    server.replies.extend(
+        [
+            {"role": "assistant", "content": "Ledgerline has 6 SDR roles open."},
+            {
+                "role": "assistant",
+                "content": '{"company": "Led',
+                "finish_reason": "length",
+            },
+            {
+                "role": "assistant",
+                "content": '{"company": "Led',
+                "finish_reason": "length",
+            },
+        ]
+    )
+    spec = SPEC.model_copy(update={"tools": ["lookup_company"]})
+    runner = CamelRunner(
+        lambda s: _model(server.url), tools={"lookup_company": _lookup_tool([])}
+    )
+    with pytest.raises(EngineError):
+        await runner.run(spec, "Research Ledgerline", Brief)

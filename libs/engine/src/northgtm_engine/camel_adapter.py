@@ -139,11 +139,19 @@ class CamelRunner:
         try:
             return self._parse(response, agent, output_type), [response.info]
         except EngineError:
+            pass
+        try:
             formatted = await chat.astep(_FORMAT_ANSWER, response_format=output_type)
-            return (
-                self._parse(formatted, agent, output_type),
-                [response.info, formatted.info],
-            )
+        except Exception as error:  # the framework raises many types
+            if not _hit_length_limit(error):
+                raise
+            # Same length stop as in _run_structured: ask once more with the
+            # JSON requested in the prompt only.
+            formatted = await chat.astep(_FORMAT_ANSWER_AS_JSON + schema)
+        return (
+            self._parse(formatted, agent, output_type),
+            [response.info, formatted.info],
+        )
 
     def _parse(
         self, response: Any, agent: AgentSpec, output_type: type[OutputT]
@@ -183,6 +191,11 @@ _ONLY_JSON_ABOVE = (
 _FORMAT_ANSWER = (
     "Give your final answer now as a JSON object that matches the required "
     "format, using only what you found above."
+)
+
+_FORMAT_ANSWER_AS_JSON = (
+    "Give your final answer now, using only what you found above. Reply "
+    "with only a short JSON object that matches this JSON schema: "
 )
 
 _FENCE = re.compile(r"^\s*```[a-zA-Z]*\s*\n(.*?)\n\s*```\s*$", re.S)
