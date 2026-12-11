@@ -17,15 +17,15 @@ cited the homepage, so every draft check passed.
 
 ### Quotes
 
-| ID  | Requirement                                                                                                                                                                                                                                        |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q-1 | Every claim and every signal carries a quote: text copied from one of the pages it cites, 20 to 300 characters.                                                                                                                                    |
-| Q-2 | During the run, NorthGTM keeps the text it returned to the agent for each opened page, in memory only. Pages are still not saved (issue 20 stays open).                                                                                            |
-| Q-3 | After research, NorthGTM checks each quote against the text of the pages the item cites. A quote matches when it appears in one of them after both are lower-cased, with runs of whitespace made one space and curly quotes and dashes made plain. |
-| Q-4 | A claim whose quote is missing or matches none of its cited pages loses its sources, so it is unsupported, and an unknown says why, as for a cited page that wasn't opened. A draft that uses it fails **Claims cited**.                           |
-| Q-5 | A signal whose quote is missing or doesn't match is removed and recorded as an unknown, as for a signal with no opened source.                                                                                                                     |
-| Q-6 | The quote is stored with the claim or signal, along with the source it matched.                                                                                                                                                                    |
-| Q-7 | The check runs in `libs/gtm` with no model call and no new dependency, so it gives the same result for the same brief and pages every time.                                                                                                        |
+| ID  | Requirement                                                                                                                                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q-1 | Every claim and every signal carries a quote: text copied from one of the pages it cites, 20 to 300 characters.                                                                                                                                                                                                     |
+| Q-2 | During the run, NorthGTM keeps the text it returned to the agent for each opened page, in memory only. Pages are still not saved (issue 20 stays open).                                                                                                                                                             |
+| Q-3 | After research, NorthGTM checks each quote against the text of the pages the item cites, as the agent was shown them. A quote matches when it appears in one of them after both are normalized: Unicode NFKC, lower case, straight quotes, plain dashes, web addresses removed and whitespace collapsed (ADR 0004). |
+| Q-4 | A claim whose quote is missing or matches none of its cited pages loses its sources, so it is unsupported, and an unknown says why, as for a cited page that wasn't opened. A draft that uses it fails **Claims cited**.                                                                                            |
+| Q-5 | A signal whose quote is missing or doesn't match is removed and recorded as an unknown, as for a signal with no opened source.                                                                                                                                                                                      |
+| Q-6 | The quote is stored with the claim or signal, along with the source it matched.                                                                                                                                                                                                                                     |
+| Q-7 | The check runs in `libs/gtm` with no model call and no new dependency, so it gives the same result for the same brief and pages every time.                                                                                                                                                                         |
 
 ### Prompts and playbook
 
@@ -139,3 +139,7 @@ options rejected.
 - No new dependency. Nothing new is written to disk.
 - The check runs only on new runs, inside the run; stored briefs aren't
   checked again.
+
+**Requirement change, for approval with the architecture:** Q-3 first said
+only lower case, whitespace, quotes and dashes. The review added NFKC and
+removing web addresses, so a quote can't pass by copying a link.

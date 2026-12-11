@@ -22,7 +22,10 @@ the homepage step return a string to the agent and record only the URLs.
 `OpenedUrls.add(url, text)` records the exact string the tool returned to the
 agent (the `URL:` line, title, text and links, already cut to the page's
 character limit), under the requested and the final URL. `OpenedUrls.pages`
-returns a URL-to-text mapping. It lives in memory for the run and is dropped
+returns each URL, normalized with `normalize_url` as the opened-pages check
+does, with every text returned for it: a page opened twice, say with
+`fetch_url` and then the browser, keeps both texts, and a quote may match
+either. It lives in memory for the run and is dropped
 with it; nothing is written to disk. Checking against what the agent was
 shown, not the full page, means a quote from text the agent never saw can't
 pass.
@@ -32,12 +35,18 @@ pass.
 `check_quotes(brief, pages)` in `libs/gtm/evidence.py` runs after
 `restrict_to_opened_sources`, in the same `verify_brief` hook:
 
-- For each claim, it looks up the pages of the sources the claim still cites
-  and checks the quote against each, in citation order.
-- Matching: both strings are lower-cased, curly quotes become straight,
-  en and em dashes become `-`, and runs of whitespace become one space; then
-  the quote must be a substring of the page. A quote outside 20 to 300
-  characters, after that, doesn't match.
+- For each claim, it looks up the pages of the sources the claim still cites,
+  by `normalize_url(source.url)`, and checks the quote against each, in
+  citation order.
+- Matching: both strings get Unicode NFKC normalization (non-breaking spaces,
+  ligatures and full-width forms become plain), are lower-cased, have curly
+  quotes made straight and en and em dashes made `-`, lose every `http://` or
+  `https://` address, and have runs of whitespace made one space. Then the
+  quote must be a substring of the page. A quote outside 20 to 300
+  characters after this doesn't match.
+- Addresses are removed because page text includes its links: without that,
+  a quote made of a link (`https://example.com/pricing`) would always match
+  and say nothing about the claim.
 - On a match, `quote_source_id` is set to the first source it matched.
 - No match, or no quote: the claim's `source_ids` are emptied and an unknown
   is added (the design's wording). A signal is removed and an unknown added.
@@ -60,8 +69,15 @@ same result.
 ### 4. Prompt and playbook
 
 `PROMPT_VERSION` becomes `"5"`; the research prompt asks for `quote` on each
-claim and signal and says run inputs and Space settings aren't facts about the
-account. `account-outreach` moves to v4.
+claim and signal, copied word for word, one sentence or less, and says run
+inputs and Space settings aren't facts about the account. `account-outreach`
+moves to v4.
+
+A quote costs output tokens: at about 30 tokens for a one-sentence quote, 8
+claims and 10 signals add about 540 tokens to a local model's 2,048-token
+answer. Asking for one sentence, while the check accepts up to 300
+characters, keeps that down; the formatting retry (Phase 3) covers a brief
+that still runs long.
 
 ### 5. UI
 
@@ -88,3 +104,9 @@ section).
   common cases; the rest become unsupported, which the owner accepted.
 - A short generic quote ("Contact us today") can match while the claim says
   something else. The 20-character floor and the reviewer remain the guard.
+- A claim can quote words that are on the page and still restate the Space's
+  settings, if the page happens to use the same words ("B2B software
+  companies"). The check proves the quote is on the page, not that the claim
+  follows from it (out of scope, Q-12).
+- Longer briefs hit the local token cap more often; measured in the test
+  stage.
