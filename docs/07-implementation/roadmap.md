@@ -13,7 +13,7 @@ No dates are set. Nothing has been released.
 | 0     | Base platform                 | Partial                              |
 | 1     | GTM core                      | Built, unreleased                    |
 | 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
-| 3     | Research depth                | Planned                              |
+| 3     | Research depth                | Requirements approved                |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
@@ -122,7 +122,7 @@ built; themes, zoom and keyboard haven't been checked by hand. Mapping:
 **Status:** Planned. Decided by
 [decisions 6](./open-decisions.md#6-research-tools-search-api-or-browser) and
 [7](./open-decisions.md#7-data-providers-and-enrichment) (2026-12-09). Plan:
-[phase 3 plan](./phases/phase-3.md); requirements await approval.
+[phase 3 plan](./phases/phase-3.md); requirements approved 2026-12-11.
 
 - Search and browser tools for GTM runs.
 - Buying signals recorded apart from claims.

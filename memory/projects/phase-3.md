@@ -1,0 +1,19 @@
+# Phase 3: research depth
+
+Plan: [docs/07-implementation/phases/phase-3.md](../../docs/07-implementation/phases/phase-3.md).
+
+## Status
+
+- Requirements R-1 to R-35 approved by the owner 2026-12-11.
+- Next: design (stage 2), then architecture and an ADR. No code before the
+  owner approves both.
+
+## Owner decisions
+
+- Searches containing any private input, including the contact's name, stay
+  refused (R-5). Contact data waits for Phase 6 providers.
+- Accounts with no runs can be removed; an import can be undone. Accounts
+  with runs can't be removed (needs FR-15).
+- SearXNG is run by the user; NorthGTM only connects to it. Google
+  Programmable Search is the optional provider.
+- `account-outreach` keeps working with `fetch_url` alone (R-34).

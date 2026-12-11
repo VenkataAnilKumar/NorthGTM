@@ -101,6 +101,7 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 
 Phase 2.5, the GTM shell: all four parts built 2026-12-08; themes, zoom and
 keyboard checked 2026-12-09. Phase 2's exit criteria still need a run on a
-real machine with a local model. All open decisions (1 to 13) are made.
+real machine with a local model. All open decisions (1 to 13) are made. Phase 3 requirements approved
+2026-12-11; design is next ([memory/projects/phase-3.md](memory/projects/phase-3.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

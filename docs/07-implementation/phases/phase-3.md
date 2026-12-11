@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements, reviewed, awaiting owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design next · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -70,13 +70,15 @@ it.
 | R-29 | **Accounts** lists every account in the Space, imported or researched, one row per domain. The newest-200-runs limit applies to runs, not to imported accounts.                                                                                                                                                                                                                                                                                                                    |
 | R-30 | **Research account** started from an imported account has the website filled in.                                                                                                                                                                                                                                                                                                                                                                                                   |
 | R-31 | The import result shows how many accounts were added, how many were already there, and every skipped row with its reason.                                                                                                                                                                                                                                                                                                                                                          |
+| R-32 | The import result offers **Undo import**, which removes the accounts that import added, except any that have a run.                                                                                                                                                                                                                                                                                                                                                                |
+| R-33 | An account with no runs can be removed from **Accounts**. An account with a run can't be removed in Phase 3.                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### Playbook
 
 | ID   | Requirement                                                                                                                                                                                           |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R-32 | `account-outreach` research uses `search` and `browser` when they're available and still runs with `fetch_url` alone when they aren't, so a new user with only a local model can research an account. |
-| R-33 | A playbook that requires `search` or `browser` runs when they're available. A test playbook that requires both runs end to end with a scripted model.                                                 |
+| R-34 | `account-outreach` research uses `search` and `browser` when they're available and still runs with `fetch_url` alone when they aren't, so a new user with only a local model can research an account. |
+| R-35 | A playbook that requires `search` or `browser` runs when they're available. A test playbook that requires both runs end to end with a scripted model.                                                 |
 
 ### Not in Phase 3
 
@@ -89,25 +91,26 @@ it.
 - Search or browser for the Session Researcher preset; it keeps its current
   tools.
 - Saving page content.
-- Removing an account from **Accounts**, including a mistaken import.
+- Removing an account that has a run; that needs run deletion (FR-15).
 
-### Open questions for the owner
+### Owner decisions (2026-12-11)
 
-- Keep refusing searches that name the contact (R-5)? Searching for a person
-  by name would send their name to the search provider and its engines.
-- Leave account removal out (see above)? A mistaken import of 1,000 rows then
-  stays on **Accounts**.
+- Searches that contain the contact's name stay refused (R-5). Contact data
+  comes from providers in Phase 6 (decision 7).
+- Accounts with no runs can be removed, and an import can be undone (R-32,
+  R-33).
 
 ### Exit criteria
 
 From the roadmap, with the limits above:
 
 - A playbook that requires `search` or `browser` runs; every page opened is a
-  source and unopened results can't be cited (R-4, R-10, R-33).
+  source and unopened results can't be cited (R-4, R-10, R-35).
 - Every fetch obeys robots.txt and a per-site rate limit, with tests (R-14 to
   R-18).
 - A CSV of domains imports into the active Space with every skipped row
-  explained (R-24 to R-31).
+  explained, and a mistaken import can be undone
+  (R-24 to R-33).
 - With a local model and a SearXNG instance, research on a public company
   opens at least one page found by search, and every claim and signal cites an
   opened page or is an unknown.
