@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '@/components/ui/dialog';
+import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -24,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import { NoModelConfiguredError } from '../modelSettings';
+import { useSearchConfigured } from '../searchSettings';
 import type { Seniority } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
 
@@ -72,6 +74,8 @@ export default function ResearchAccountDialog({
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
   const returnFocus = useReturnFocus();
+  // Null until known: the note shows only once no provider is certain.
+  const searchConfigured = useSearchConfigured(open);
   const defaultPersona = defaults?.persona ?? '';
   const defaultAngle = defaults?.angle ?? '';
   const defaultDomain = defaults?.companyDomain ?? '';
@@ -226,6 +230,16 @@ export default function ResearchAccountDialog({
                 </SelectContent>
               </Select>
             </div>
+            {/* Text, not a link: leaving the dialog loses what was typed. */}
+            {searchConfigured === false ? (
+              <DsText
+                as="p"
+                role="meta"
+                className="m-0 text-ds-ink-muted-default"
+              >
+                {t('layout.gtm-research-no-search')}
+              </DsText>
+            ) : null}
             {error ? (
               <Alert tone="error">
                 <AlertDescription>{error}</AlertDescription>

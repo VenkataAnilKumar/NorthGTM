@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { fetchGet, fetchPost, fetchPut } from '@/api/http';
+import { fetchDelete, fetchGet, fetchPost, fetchPut } from '@/api/http';
 import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
   CheckResult,
+  ImportedAccount,
+  ImportResult,
   ModelSettings,
   MoveRunsResult,
   ReviewItem,
@@ -16,6 +18,7 @@ import type {
   SpaceSettingsRecord,
   SpaceSettingsSaved,
   StartRunRequest,
+  UndoImportResult,
 } from './types';
 
 export type GtmErrorKind = 'validation' | 'conflict' | 'request' | 'shape';
@@ -25,17 +28,24 @@ export class GtmApiError extends Error {
   readonly kind: GtmErrorKind;
   readonly status: number | null;
   readonly failedChecks: CheckResult[];
+  /** The Brain's `detail.code`, for errors the screens explain themselves. */
+  readonly code: string | null;
 
   constructor(
     kind: GtmErrorKind,
     message: string,
-    options: { status?: number | null; failedChecks?: CheckResult[] } = {}
+    options: {
+      status?: number | null;
+      failedChecks?: CheckResult[];
+      code?: string | null;
+    } = {}
   ) {
     super(message);
     this.name = 'GtmApiError';
     this.kind = kind;
     this.status = options.status ?? null;
     this.failedChecks = options.failedChecks ?? [];
+    this.code = options.code ?? null;
   }
 }
 
@@ -218,15 +228,18 @@ function toApiError(error: unknown): GtmApiError {
   const response = isRecord(error) ? error.response : null;
   const data = isRecord(response) ? response.data : null;
   const detail = isRecord(data) ? data.detail : null;
+  const code =
+    isRecord(detail) && typeof detail.code === 'string' ? detail.code : null;
   if (status === 409 && isRecord(detail)) {
     return new GtmApiError('conflict', gtmErrorMessage(error), {
       status,
+      code,
       failedChecks: Array.isArray(detail.failed_checks)
         ? (detail.failed_checks as CheckResult[])
         : [],
     });
   }
-  return new GtmApiError('request', gtmErrorMessage(error), { status });
+  return new GtmApiError('request', gtmErrorMessage(error), { status, code });
 }
 
 async function call<T>(
@@ -411,6 +424,47 @@ export async function deleteSessionLink(body: {
   } catch (error) {
     throw toApiError(error);
   }
+}
+
+/**
+ * Import a CSV file's text into a Space. File-level refusals carry a `code`:
+ * `too_large` (413), `no_domain_column`, `too_many_rows` or `bad_csv` (422).
+ */
+export async function importAccounts(
+  spaceId: string,
+  csv: string
+): Promise<ImportResult> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/accounts/import`, { csv }),
+    asObject<ImportResult>()
+  );
+}
+
+/** Remove the accounts one import added, except those with a run. */
+export async function undoImport(importId: string): Promise<UndoImportResult> {
+  return call(
+    () => fetchDelete(`/gtm/imports/${encodeURIComponent(importId)}`),
+    asObject<UndoImportResult>()
+  );
+}
+
+/** Imported accounts of one Space, or of every Space without one. */
+export async function listAccounts(
+  spaceId: string | null
+): Promise<ImportedAccount[]> {
+  return call(
+    () =>
+      fetchGet('/gtm/accounts', spaceId ? { space_id: spaceId } : undefined),
+    asList<ImportedAccount>()
+  );
+}
+
+/** Remove an imported account. 409 (`has_runs`) when a run names it. */
+export async function removeAccount(id: string): Promise<void> {
+  await call(
+    () => fetchDelete(`/gtm/accounts/${encodeURIComponent(id)}`),
+    asObject<unknown>()
+  );
 }
 
 export type { ModelSettings };

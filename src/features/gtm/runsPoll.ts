@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { GtmApiError, gtmErrorMessage, listRuns } from './api';
-import type { RunRecord } from './types';
+import { GtmApiError, gtmErrorMessage, listAccounts, listRuns } from './api';
+import type { ImportedAccount, RunRecord } from './types';
 
 /** Runs refresh this often while a run is researching. */
 export const RUN_POLL_INTERVAL_MS = 3000;
@@ -13,6 +13,8 @@ const RUN_LIST_LIMIT = 200;
 
 export interface RunsSnapshot {
   data: RunRecord[];
+  /** Imported accounts of the scope's Space, or of every Space without one. */
+  accounts: ImportedAccount[];
   loading: boolean;
   error: GtmApiError | null;
 }
@@ -20,6 +22,7 @@ export interface RunsSnapshot {
 /** What a scope shows before its first answer. */
 const LOADING: RunsSnapshot = Object.freeze({
   data: [] as RunRecord[],
+  accounts: [] as ImportedAccount[],
   loading: true,
   error: null,
 }) as RunsSnapshot;
@@ -48,7 +51,7 @@ function newestFirst(...lists: RunRecord[][]): RunRecord[] {
  * can't push the Space's accounts off the list. No Space (`null`) gets the
  * newest 200 runs of any Space.
  */
-async function fetchScope(spaceId: string | null): Promise<RunRecord[]> {
+async function fetchRuns(spaceId: string | null): Promise<RunRecord[]> {
   if (!spaceId) return listRuns(RUN_LIST_LIMIT);
   return newestFirst(
     ...(await Promise.all([
@@ -56,6 +59,20 @@ async function fetchScope(spaceId: string | null): Promise<RunRecord[]> {
       listRuns(RUN_LIST_LIMIT, { spaceId: null, noSpaceOnly: true }),
     ]))
   );
+}
+
+/**
+ * A scope's runs and its imported accounts: the Space's, or every Space's
+ * without one. The run limit doesn't apply to imported accounts.
+ */
+async function fetchScope(
+  spaceId: string | null
+): Promise<Pick<RunsSnapshot, 'data' | 'accounts'>> {
+  const [data, accounts] = await Promise.all([
+    fetchRuns(spaceId),
+    listAccounts(spaceId),
+  ]);
+  return { data, accounts };
 }
 
 interface Scope {
@@ -126,8 +143,8 @@ async function refreshScope(spaceId: string | null): Promise<void> {
     scopes.get(spaceId) === scope && scope.latest === request;
   inFlight += 1;
   try {
-    const data = await fetchScope(spaceId);
-    if (current()) update(scope, { data, loading: false, error: null });
+    const fetched = await fetchScope(spaceId);
+    if (current()) update(scope, { ...fetched, loading: false, error: null });
   } catch (error) {
     if (current()) {
       update(scope, {
@@ -197,6 +214,21 @@ export function replaceRun(record: RunRecord) {
       data: scope.snapshot.data.map((run) =>
         run.id === record.id ? record : run
       ),
+    });
+  }
+}
+
+/**
+ * Take an imported account the Brain just removed out of every scope, so
+ * its row goes at once and focus can move on without waiting for a poll.
+ */
+export function dropAccount(id: string) {
+  for (const scope of scopes.values()) {
+    if (!scope.snapshot.accounts.some((account) => account.id === id)) continue;
+    scope.latest += 1;
+    update(scope, {
+      ...scope.snapshot,
+      accounts: scope.snapshot.accounts.filter((account) => account.id !== id),
     });
   }
 }

@@ -12,6 +12,10 @@ const api = vi.hoisted(() => ({
   rejectReviewItem: vi.fn(),
   cancelRun: vi.fn(),
   moveRunsToSpace: vi.fn(),
+  listAccounts: vi.fn(),
+  importAccounts: vi.fn(),
+  undoImport: vi.fn(),
+  removeAccount: vi.fn(),
 }));
 vi.mock('./api', async () => ({
   ...(await vi.importActual<typeof import('./api')>('./api')),
@@ -19,6 +23,8 @@ vi.mock('./api', async () => ({
 }));
 const model = vi.hoisted(() => ({ resolveModelSettings: vi.fn() }));
 vi.mock('./modelSettings', () => model);
+const search = vi.hoisted(() => ({ resolveSearchSettings: vi.fn() }));
+vi.mock('./searchSettings', () => search);
 
 import {
   IDLE_POLL_INTERVAL_MS,
@@ -27,11 +33,18 @@ import {
   useGtmRuns,
   useReviewItems,
 } from './hooks';
-import { sampleReviewView, sampleRun } from './mocks/fixtures';
+import {
+  sampleImportedAccount,
+  sampleReviewView,
+  sampleRun,
+} from './mocks/fixtures';
 
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
+  api.listAccounts.mockResolvedValue([]);
   model.resolveModelSettings.mockReset();
+  search.resolveSearchSettings.mockReset();
+  search.resolveSearchSettings.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -264,6 +277,40 @@ describe('useGtmRuns', () => {
       email: null,
     });
     expect(body.model.model_platform).toBe('ollama');
+    // No search provider is set on this device.
+    expect(body).not.toHaveProperty('search');
+  });
+
+  it('starts a run with the search provider set on this device', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.startRun.mockResolvedValue(sampleRun());
+    model.resolveModelSettings.mockResolvedValue({
+      model_platform: 'ollama',
+      model_type: 'llama',
+      api_key: '',
+      api_url: '',
+    });
+    search.resolveSearchSettings.mockResolvedValue({
+      provider: 'searxng',
+      url: 'http://localhost:8080',
+    });
+    const { result } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() =>
+      result.current.research({
+        companyDomain: 'acme.example',
+        persona: 'Head of Ops',
+        angle: '',
+        contactName: 'Dana Lee',
+        contactTitle: '',
+        contactEmail: '',
+        seniority: 'director',
+      })
+    );
+    expect(api.startRun.mock.calls[0][0].search).toEqual({
+      provider: 'searxng',
+      url: 'http://localhost:8080',
+    });
   });
 
   it('scopes runs to the Space and starts research in it', async () => {
@@ -429,6 +476,86 @@ describe('useGtmRuns', () => {
       })
     ).rejects.toThrow('none');
     expect(api.startRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGtmRuns imported accounts', () => {
+  it("lists the Space's imported accounts with its runs, and every Space's without one", async () => {
+    vi.useFakeTimers();
+    api.listRuns.mockResolvedValue([]);
+    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
+    const space = renderHook(() => useGtmRuns('space_a'));
+    await flush();
+    expect(space.result.current.accounts).toHaveLength(1);
+    expect(api.listAccounts).toHaveBeenCalledWith('space_a');
+    space.unmount();
+
+    renderHook(() => useGtmRuns(null));
+    await flush();
+    expect(api.listAccounts).toHaveBeenLastCalledWith(null);
+
+    // Polled with the runs, at the same rate.
+    const calls = api.listAccounts.mock.calls.length;
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(api.listAccounts).toHaveBeenCalledTimes(calls + 1);
+  });
+
+  it('imports into the Space and refreshes', async () => {
+    api.listRuns.mockResolvedValue([]);
+    const result = { import_id: 'i1', added: 1, existing: 0, skipped: [] };
+    api.importAccounts.mockResolvedValue(result);
+    const { result: hook } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(hook.current.loading).toBe(false));
+    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
+
+    let imported: unknown;
+    await act(async () => {
+      imported = await hook.current.importAccounts('domain\ngamma.example');
+    });
+    expect(imported).toEqual(result);
+    expect(api.importAccounts).toHaveBeenCalledWith(
+      'space_a',
+      'domain\ngamma.example'
+    );
+    expect(hook.current.accounts).toHaveLength(1);
+  });
+
+  it('refuses to import without a Space', async () => {
+    api.listRuns.mockResolvedValue([]);
+    const { result } = renderHook(() => useGtmRuns(null));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await expect(result.current.importAccounts('domain')).rejects.toThrow();
+    expect(api.importAccounts).not.toHaveBeenCalled();
+  });
+
+  it('undoes an import and refreshes', async () => {
+    api.listRuns.mockResolvedValue([]);
+    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
+    api.undoImport.mockResolvedValue({ removed: 1, kept: 0 });
+    const { result } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+    api.listAccounts.mockResolvedValue([]);
+    await act(() => result.current.undoImport('import-1'));
+    expect(api.undoImport).toHaveBeenCalledWith('import-1');
+    expect(result.current.accounts).toHaveLength(0);
+  });
+
+  it('drops a removed account at once, before the next poll answers', async () => {
+    api.listRuns.mockResolvedValue([]);
+    const account = sampleImportedAccount();
+    api.listAccounts.mockResolvedValue([account]);
+    api.removeAccount.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGtmRuns('space_a'));
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+    // The refresh after removing hasn't answered yet.
+    let answer: (value: unknown) => void = () => undefined;
+    api.listAccounts.mockReturnValue(
+      new Promise((resolve) => (answer = resolve))
+    );
+    await act(() => result.current.removeAccount(account.id));
+    expect(api.removeAccount).toHaveBeenCalledWith(account.id);
+    expect(result.current.accounts).toHaveLength(0);
+    await act(async () => answer([]));
   });
 });
 

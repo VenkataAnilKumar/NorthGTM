@@ -26,6 +26,7 @@ describe('GTM wire types match libs/contracts schemas', () => {
 
   it.each([
     ['ResearchBrief', 'research-brief.schema.json', undefined],
+    ['Signal', 'signal.schema.json', undefined],
     ['Draft', 'draft.schema.json', undefined],
     ['Contact', 'contact.schema.json', undefined],
     ['ReviewItem', 'review-item.schema.json', undefined],

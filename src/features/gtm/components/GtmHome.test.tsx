@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   rejectReviewItem: vi.fn(),
   cancelRun: vi.fn(),
   getSpaceSettings: vi.fn(),
+  listAccounts: vi.fn(),
 }));
 vi.mock('../api', async () => ({
   ...(await vi.importActual<typeof import('../api')>('../api')),
@@ -24,6 +25,12 @@ vi.mock('../modelSettings', async () => ({
     '../modelSettings'
   )),
   ...model,
+}));
+
+// No search provider is set on this device.
+vi.mock('../searchSettings', () => ({
+  resolveSearchSettings: async () => null,
+  useSearchConfigured: () => false,
 }));
 
 vi.mock('@/hooks/useConfiguredModels', () => ({
@@ -52,6 +59,7 @@ import GtmWorkspace from './GtmWorkspace';
 beforeEach(() => {
   useGtmOnboardingStore.setState({ status: 'new' });
   Object.values(api).forEach((mock) => mock.mockReset());
+  api.listAccounts.mockResolvedValue([]);
   model.resolveModelSettings.mockReset();
 });
 afterEach(() => {

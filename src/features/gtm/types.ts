@@ -43,9 +43,24 @@ export interface Provenance {
   created_at: string;
 }
 
+export type SignalKind =
+  'funding' | 'hiring' | 'leadership_change' | 'pricing_change' | 'other';
+
+/** A buying signal from the research step; it cites the pages it rests on. */
+export interface Signal {
+  id: string;
+  kind: SignalKind;
+  summary: string;
+  /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, as precise as the page; null when no page states it. */
+  occurred_on: string | null;
+  source_ids: string[];
+}
+
 export interface ResearchBrief {
   account_id: string;
   claims: Claim[];
+  /** Absent on briefs written before signals were added. */
+  signals?: Signal[];
   unknowns: Unknown[];
   sources: Source[];
   produced_by: Provenance;
@@ -165,6 +180,46 @@ export interface StartRunRequest {
   /** Only for runs without a Space; the Brain refuses it with `space_id`. */
   send_policy?: SendPolicy | null;
   model: ModelSettings;
+  /** The search provider set on this device; absent when none is. */
+  search?: SearchSettings;
+}
+
+/** A search provider for GTM runs, from the platform server's `search` configs. */
+export type SearchSettings =
+  | { provider: 'searxng'; url: string }
+  | { provider: 'google'; api_key: string; engine_id: string };
+
+/** An account imported into a Space, before or without any research. */
+export interface ImportedAccount {
+  id: string;
+  space_id: string;
+  domain: string;
+  import_id: string;
+  created_at: string;
+}
+
+export type SkipReason = 'empty' | 'not_domain' | 'ip_or_localhost' | 'repeat';
+
+export interface SkippedRow {
+  /** The CSV record number, with the header as row 1. */
+  row: number;
+  reason: SkipReason;
+  value: string | null;
+  /** For `repeat`: the row that first had this domain. */
+  repeats_row: number | null;
+}
+
+export interface ImportResult {
+  import_id: string;
+  added: number;
+  existing: number;
+  skipped: SkippedRow[];
+}
+
+export interface UndoImportResult {
+  removed: number;
+  /** Accounts the import added that have research since, so stay. */
+  kept: number;
 }
 
 export interface RunRecord {
@@ -217,6 +272,13 @@ const keysOf = <T>(map: KeyMap<T>): string[] => Object.keys(map).sort();
 export const WIRE_KEYS = {
   Claim: keysOf<Claim>({ id: true, text: true, source_ids: true }),
   Unknown: keysOf<Unknown>({ topic: true, note: true }),
+  Signal: keysOf<Signal>({
+    id: true,
+    kind: true,
+    summary: true,
+    occurred_on: true,
+    source_ids: true,
+  }),
   Source: keysOf<Source>({
     id: true,
     title: true,
@@ -233,6 +295,7 @@ export const WIRE_KEYS = {
   ResearchBrief: keysOf<ResearchBrief>({
     account_id: true,
     claims: true,
+    signals: true,
     unknowns: true,
     sources: true,
     produced_by: true,
