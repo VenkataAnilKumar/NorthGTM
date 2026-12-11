@@ -132,8 +132,9 @@ Settings, **Connectors**, **Search** (the built-in Search connector,
 - `Input` titled **SearXNG address**, optional, placeholder
   `http://localhost:8080`, note **Turn on JSON results in its settings.yml
   (search.formats).**
-- **Save changes** saves the address, then runs one test query. While it runs,
-  the button reads **Checking…** and is disabled.
+- **Save changes** saves the address and, when the address changed, runs one
+  test search for the fixed query `example`. While it runs, the button reads
+  **Checking…** and is disabled.
 - Result, shown under the field with the `Input` note and validation tone:
   - success: **Connected. Research can search the web.**
   - bad address: **Enter an address that starts with http:// or https://.**
@@ -152,9 +153,10 @@ Settings, **Connectors**, **Search** (the built-in Search connector,
 - Opened from an account with no runs, **Company website** is filled in with
   the domain.
 - With no search provider set, a meta line under the fields reads **Research
-  opens the company website and pages it links to. Set up search in Settings
-  to find more pages.** with a text `Button` **Search settings** that opens
-  that panel. With a provider set, no line shows.
+  opens the company website and pages it links to. To find more pages, set up
+  search in Settings, Connectors, Search.** It's text, not a link: leaving the
+  dialog would lose what was typed. With a provider set, or while that isn't
+  known yet, no line shows.
 
 ### Accounts (R-22, R-24, R-28 to R-33)
 
@@ -165,15 +167,20 @@ Settings, **Connectors**, **Search** (the built-in Search connector,
   shows **Research account** as its action and **Import CSV** as its secondary
   action; the empty-state body becomes **Research an account or import a CSV
   of domains to get started. Nothing is sent.**
-- Without an active Space, **Import CSV** is disabled and a tooltip on its
-  wrapper reads **Choose a Space to import accounts.**
+- Without an active Space, **Import CSV** still opens the dialog, which shows
+  only **Choose a Space to import accounts.** and **Close**. A disabled button
+  can't take focus, so a tooltip on it would never reach a keyboard user.
+- Without an active Space, **Accounts** lists the accounts of every Space, as
+  it lists their runs today.
 - Columns: Account, Status, **Signals** (new), Sources, Claims, Unknowns,
   Last run. Signals uses a new key: the existing `gtm-col-signals` key already
   reads "Sources".
 - A row with no runs: Status is a neutral `Tag` **Not researched**; the four
-  counts show **–** with the accessible name **None**; Last run shows
-  **Imported {{time}}**. An icon-only ghost `Button` `xs` (`Trash2`), named
-  **Remove {{domain}}**, sits in the Status cell.
+  counts show **–** followed by visually hidden text **None** (an
+  `aria-label` on a plain `span` isn't read); Last run shows **Imported
+  {{time}}**. An icon-only ghost `Button` `xs` with `Trash2` at
+  `main-compact` (the xs icon slot is 12px), named **Remove {{domain}}**, sits
+  in the Status cell where **Cancel** sits for a running row.
 - **Remove** opens `ConfirmModal`: title **Remove {{domain}}?**, message **It
   hasn't been researched. Nothing else is deleted.**, confirm **Remove**
   (error tone). On success, focus moves to the next row's account button, or
@@ -195,17 +202,22 @@ A `Dialog` (`DialogContent size="sm"`, focus returns to **Import CSV**).
   is chosen; **Importing…** while it runs).
 - File errors, in an error `Alert` above the footer; nothing is imported:
   - **This file is larger than 1 MB.**
-  - **This file has more than 1,000 rows.**
+  - **This file has more than 1,000 rows after the header.**
   - **This file has no domain or website column.**
   - **This file isn't UTF-8 text.**
   - **The import failed: {{reason}}**
 - Result, which replaces the body and is announced (`role="status"`):
-  - **Added {{added}} accounts. {{existing}} were already in this Space.
-    {{skipped}} rows skipped.** Counts of zero are left out of the sentence.
-  - Under **Skipped rows**, a scrolling list (`scrollbar-always-visible`) of
-    **Row {{row}}: {{reason}}**, with row 1 as the header row. Reasons:
-    **Empty**, **Not a domain: {{value}}**, **IP address or localhost:
-    {{value}}**, **Repeats row {{row}}**.
+  - One sentence per count that isn't zero, each a plural key (`_one`,
+    `_other`, and the extra forms Arabic and Russian need), never joined
+    from fragments: **Added {{count}} accounts.**, **{{count}} were already
+    in this Space.**, **Skipped {{count}} rows.**
+  - Under **Skipped rows**, a list of **Row {{row}}: {{reason}}** that
+    scrolls inside the dialog (`scrollbar-always-visible`) so the footer
+    stays visible at 200% zoom. Rows count CSV records with the header as row
+    1, so a quoted value that spans lines is one row. Reasons: **Empty**,
+    **Not a domain: {{value}}**, **IP address or localhost: {{value}}**,
+    **Repeats row {{row}}**. `{{value}}` is cut to 100 characters and shown
+    as text.
   - Footer: **Undo import** (outline) and **Done** (primary). **Undo import**
     replaces the summary with **Import undone. Removed {{removed}} accounts.**,
     plus **Kept {{kept}} that have research.** when any were kept.
@@ -216,17 +228,19 @@ A `Dialog` (`DialogContent size="sm"`, focus returns to **Import CSV**).
 
 `AccountDetail` and `BriefView`:
 
-- An account with no runs reuses the empty state: title **Not researched
-  yet**, body **Imported {{time}}. Research it to get a brief with cited
-  sources and a draft for review.**, action **Research account**, secondary
-  action **Remove account**, which opens the same `ConfirmModal` and returns
-  to **Accounts**.
+- An account with no runs shows the **Not researched** tag beside its name
+  and reuses the empty state: title **Not researched yet**, body **Imported
+  {{time}}. Research it to get a brief with cited sources and a draft for
+  review.**, action **Research account**, secondary action **Remove
+  account**, which opens the same `ConfirmModal` and returns to **Accounts**
+  with focus on **Import CSV**.
 - A **Signals** `Card` between **Claims** and **Unknowns**, empty text **No
   signals were found.** Each signal:
   - a neutral outline `Tag` with its kind: **Funding**, **Hiring**,
     **Leadership change**, **Pricing change** or **Other**;
   - the summary;
-  - meta text with the date, or **Date not stated**;
+    - meta text with the date at the precision the page gave (day, month or
+      year, in the locale's format), or **Date not stated**;
   - its sources, listed as claims list theirs.
 - Pages opened with the browser show as **Web** sources, like fetched pages.
 
