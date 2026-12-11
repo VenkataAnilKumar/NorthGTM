@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements approved 2026-12-11; design written, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture written, waiting for owner approval · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes
@@ -122,3 +122,20 @@ The brief with quotes in light and dark themes, at 200% zoom, by keyboard
 (the quote isn't focusable; links stay in tab order), in German, and with a
 300-character quote; a brief from an earlier run; and a claim that lost its
 sources to the check.
+
+## 3. Architecture
+
+Recorded in [ADR 0004](../../architecture/0004-quoted-claims.md), with the
+options rejected.
+
+| Part                       | Where                                                                                  | Requirements    |
+| -------------------------- | -------------------------------------------------------------------------------------- | --------------- |
+| Page text kept for the run | `OpenedUrls` in `backend/app/gtm/fetch_tool.py`; the fetch, browser and homepage steps | Q-2             |
+| Quote check                | `check_quotes` in `libs/gtm/evidence.py`, run in `verify_brief`                        | Q-1, Q-3 to Q-7 |
+| Claim and signal fields    | `quote`, `quote_source_id` in `libs/gtm`; contract schemas; `types.ts`                 | Q-6, Q-10       |
+| Prompt and playbook        | `runner.py` (`PROMPT_VERSION` 5), `account-outreach` v4                                | Q-8, Q-9        |
+| UI                         | `BriefView` in `src/features/gtm/components/Evidence.tsx`                              | Q-11            |
+
+- No new dependency. Nothing new is written to disk.
+- The check runs only on new runs, inside the run; stored briefs aren't
+  checked again.
