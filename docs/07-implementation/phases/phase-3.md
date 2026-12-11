@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements and design approved 2026-12-11; architecture awaiting approval · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; implementation in progress · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -28,15 +28,15 @@ it.
 
 ### Browser (US-05, decision 6)
 
-| ID   | Requirement                                                                                                                                                                                                                              |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R-7  | GTM runs get a `browser` tool that opens a page in a headless browser, runs its scripts and returns the page text and links, with the same caps as `fetch_url` (400,000 bytes read, 12,000 characters returned, 3,000 for local models). |
-| R-8  | The browser only opens addresses and follows links. It doesn't fill forms, sign in, download files or keep cookies between runs.                                                                                                         |
-| R-9  | Every request the browser makes, including redirects, frames and scripts, to a private, loopback or link-local address is blocked. A test loads a page whose script requests `127.0.0.1` and checks that request was blocked.            |
-| R-10 | A page opened with the browser is a source with origin `web`, the requested and final URL, and the retrieval time, exactly like `fetch_url`. Page content isn't saved.                                                                   |
-| R-11 | A page load stops after 20 seconds and returns an error to the model; the run continues.                                                                                                                                                 |
-| R-12 | A run opens at most 12 pages (5 for local models) across `fetch_url` and the browser, counting the homepage. The next one returns an error to the model and the run continues.                                                           |
-| R-13 | The browser works in the packaged app on Windows, macOS and Linux without a separate download, as decision 10 requires for the libraries.                                                                                                |
+| ID   | Requirement                                                                                                                                                                                                                                                                                                                 |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R-7  | GTM runs get a `browser` tool that opens a page in a headless browser, runs its scripts and returns the page text and links, with the same character caps as `fetch_url` (12,000 characters returned, 3,000 for local models). Unlike `fetch_url`, it has no byte limit; the 20-second load limit (R-11) bounds it instead. |
+| R-8  | The browser only opens addresses and follows links. It doesn't fill forms, sign in, download files or keep cookies between runs.                                                                                                                                                                                            |
+| R-9  | Every request the browser makes, including redirects, frames and scripts, to a private, loopback or link-local address is blocked. A test loads a page whose script requests `127.0.0.1` and checks that request was blocked.                                                                                               |
+| R-10 | A page opened with the browser is a source with origin `web`, the requested and final URL, and the retrieval time, exactly like `fetch_url`. Page content isn't saved.                                                                                                                                                      |
+| R-11 | A page load stops after 20 seconds and returns an error to the model; the run continues.                                                                                                                                                                                                                                    |
+| R-12 | A run opens at most 12 pages (5 for local models) across `fetch_url` and the browser, counting the homepage. The next one returns an error to the model and the run continues.                                                                                                                                              |
+| R-13 | The browser works in the packaged app on Windows, macOS and Linux without a separate download, as decision 10 requires for the libraries.                                                                                                                                                                                   |
 
 ### Fetch rules for every site (decision 6)
 
@@ -271,7 +271,7 @@ gives the reasons and the options rejected.
 - Secrets: the search key and address are sent with each run, like the model
   key, and dropped from the stored request.
 
-**Requirement change for approval:** R-7 limits the browser to 400,000 bytes
+**Requirement change, approved 2026-12-11:** R-7 limits the browser to 400,000 bytes
 read. A page that streams without a length can't be cut there, so the browser
 is limited by the 20-second load time and the character caps instead. The
 byte limit stays on `fetch_url`.

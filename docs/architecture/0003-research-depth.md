@@ -1,6 +1,6 @@
 # ADR 0003: Search, browser, site rules and imported accounts
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-11)
 - **Date:** 2026-12-11
 - **Deciders:** project owner
 - **Scope:** how GTM runs search and browse, where robots.txt and rate limits
@@ -174,7 +174,7 @@ https://www.googleapis.com/customsearch/v1` with the key and engine ID.
 - The browser needs the desktop app. Backend tests use a fake `/open`
   server; the Electron endpoint gets unit tests with mocked sessions and one
   run in the app in the test stage.
-- **Requirement change for approval:** R-7's 400,000-byte read limit can't be
+- **Requirement change, approved 2026-12-11:** R-7's 400,000-byte read limit can't be
   enforced on a page that streams without a length. For the browser, the
   limits are the 20-second load time and the character caps; the byte limit
   stays on `fetch_url`.

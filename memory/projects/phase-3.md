@@ -5,8 +5,7 @@ Plan: [docs/07-implementation/phases/phase-3.md](../../docs/07-implementation/ph
 ## Status
 
 - Requirements R-1 to R-35 and the design approved by the owner 2026-12-11.
-- Architecture: ADR 0003, awaiting approval. Browser runs in Electron main (CDP has no isolated contexts; spike 2026-12-11). No code before the
-  owner approves it.
+- Architecture: ADR 0003, approved 2026-12-11 with the R-7 change (no byte limit for the browser). Browser runs in Electron main (CDP has no isolated contexts; spike 2026-12-11). Implementation in progress.
 
 ## Owner decisions
 
