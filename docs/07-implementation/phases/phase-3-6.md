@@ -24,8 +24,10 @@ bytes, and all of it by 2,000,000.
 | L-2 | It reads at most 5,000,000 bytes of a page (was 400,000). Plain text and JSON stop at the text limit too.                                                                                                                                        | Issue 74       |
 | L-3 | A page with no readable text in what was read returns `Could not read {url}: no readable text in the first {n} bytes` (or `…in the page` when it ended first), is not recorded as opened, and so can't be cited. Today it returns an empty page. | Issue 74, FR-2 |
 | L-4 | When the homepage step gets no text, the research prompt says opening the homepage failed, with that reason, as for any other failure.                                                                                                           | Issue 74       |
-| L-5 | The existing limits are unchanged: 20 seconds per connect, read and write; 4 redirects; content types; link rules; the address guard and robots.txt on every hop.                                                                                | Security guide |
+| L-5 | The other limits are unchanged: 20 seconds per connect, read and write; 4 redirects; content types; link rules; the address guard and robots.txt on every hop.                                                                                   | Security guide |
 | L-6 | Docs say 5,000,000 bytes where they say 400,000: the security guide and the evidence and citation model.                                                                                                                                         | Writing rules  |
+| L-7 | A `<body>` tag ends any `<head>` the page left open. HTML may leave out `</head>`, and today the reader then skips the whole page.                                                                                                               | Review         |
+| L-8 | Reading a page's body stops after 20 seconds in total, keeping the text read so far. Today only each chunk has a 20-second limit, so a page sent a few bytes at a time could hold the tool until the run times out.                              | Review         |
 
 ### Not in Phase 3.6
 
@@ -37,8 +39,10 @@ bytes, and all of it by 2,000,000.
 
 - Tests: a local page with 1,500,000 bytes of `<head>` scripts before its
   text returns that text; a page with no visible text returns the L-3 message
-  and isn't recorded as opened; reading stops at the text limit without
-  downloading the rest (counted on the test server).
+  and isn't recorded as opened; a 3,000,000-byte page whose text comes first
+  stops reading early (the test server can't send it all); a page without
+  `</head>` returns its body text; a page sent slowly stops after the body
+  deadline (lowered for the test) with the text read so far.
 - Live: the page reader returns posthog.com's homepage text through this
   container's proxy.
 - The Brain GTM and scripted end-to-end tests pass.
@@ -67,10 +71,15 @@ stored data, no API change.
   an incremental decoder (`codecs.getincrementaldecoder`, the response's
   encoding or UTF-8, `errors="replace"`) and feeds it to the same `_Text`
   HTML parser `html_to_text` uses. The parser counts the visible characters
-  it has kept. Reading stops when that count reaches the text limit or after
-  5,000,000 bytes (`MAX_BYTES`), whichever comes first; then the parser is
-  closed and the text is cut to the limit as today. Plain text and JSON are
-  decoded the same way and stop at the text limit.
+  it has kept, links included, as they will appear in the result. Reading
+  stops when that count reaches the text limit, after 5,000,000 bytes
+  (`MAX_BYTES`), or after 20 seconds of reading the body (L-8), whichever
+  comes first; then the parser is closed and the text is cut to the limit as
+  today. Blank lines collapsed at the end can leave the result a little under
+  the limit. Plain text and JSON are decoded the same way and stop at the
+  text limit. An encoding Python doesn't know falls back to UTF-8, as today.
+- **`<body>` ends `<head>` (L-7).** `_Text` clears the skip it opened for
+  `head` when a `body` start tag arrives.
 - **Memory.** `html.parser` holds an unclosed `<script>` or `<style>` until
   its end tag, so memory stays under the 5,000,000-byte cap plus the text.
 - **No text.** If the text is empty after stripping, `fetch_page` returns the
@@ -80,12 +89,21 @@ stored data, no API change.
   homepage (L-4), so the prompt needs no change.
 - **`html_to_text`** keeps its signature for its existing callers and tests,
   as a wrapper that feeds the whole string at once.
-- **Unchanged:** the client, timeouts, redirects, address pinning, robots.txt
-  and request spacing all run before any byte is read, as today (L-5).
+- **Unchanged:** the client, per-operation timeouts, redirects, address
+  pinning, robots.txt and request spacing all run before any byte is read, as
+  today (L-5).
+
+### Review (2026-12-11)
+
+Checked against `fetch_tool.py` and its tests before approval. Added L-7 (a
+page leaving out `</head>` read as empty, confirmed with `html_to_text`) and
+L-8 (no deadline on the whole body). Defined how the text limit is counted,
+the encoding fallback, and an early-stop test that doesn't depend on socket
+timing.
 
 ### Risks
 
-- A page with 5 MB of scripts and no text costs 5 MB of download instead of
-  400 KB, within the 20-second read timeout per chunk.
+- A page with 5 MB of scripts and no text costs up to 5 MB of download
+  instead of 400 KB, within the 20-second body deadline.
 - Stopping early means the link list (`MAX_LINKS`) holds only links before
   the cut, as the text does today.
