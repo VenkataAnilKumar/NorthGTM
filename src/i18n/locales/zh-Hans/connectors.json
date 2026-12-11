@@ -167,5 +167,15 @@
   "optional": "可选",
   "enter-field": "输入{{field}}",
   "google-calendar-description": "用于管理活动和日程的 Google Calendar 集成",
-  "notion-description": "用于读取和管理 Notion 页面的 Notion 工作区集成"
+  "notion-description": "用于读取和管理 Notion 页面的 Notion 工作区集成",
+  "searxng-title": "SearXNG",
+  "searxng-description": "调研通过你自己运行的 SearXNG 实例搜索网页。NorthGTM 不会启动它。",
+  "searxng-address": "SearXNG 地址",
+  "searxng-address-note": "请在其 settings.yml（search.formats）中开启 JSON 结果。",
+  "searxng-checking": "正在检查…",
+  "searxng-connected": "已连接。调研可以搜索网页。",
+  "searxng-bad-address": "请输入以 http:// 或 https:// 开头的地址。",
+  "searxng-unreachable": "无法连接 {{address}}。",
+  "searxng-json-disabled": "此实例不允许 JSON 结果。请在其 settings.yml 的 search.formats 中添加 json。",
+  "searxng-test-failed": "测试搜索失败：{{reason}}"
 }

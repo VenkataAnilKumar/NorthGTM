@@ -167,5 +167,15 @@
   "optional": "선택 사항",
   "enter-field": "{{field}} 입력",
   "google-calendar-description": "이벤트와 일정을 관리하는 Google Calendar 연동",
-  "notion-description": "Notion 페이지를 읽고 관리하는 Notion 워크스페이스 연동"
+  "notion-description": "Notion 페이지를 읽고 관리하는 Notion 워크스페이스 연동",
+  "searxng-title": "SearXNG",
+  "searxng-description": "조사는 직접 운영하는 SearXNG 인스턴스를 통해 웹을 검색합니다. NorthGTM은 이를 시작하지 않습니다.",
+  "searxng-address": "SearXNG 주소",
+  "searxng-address-note": "settings.yml(search.formats)에서 JSON 결과를 켜세요.",
+  "searxng-checking": "확인 중…",
+  "searxng-connected": "연결되었습니다. 조사에서 웹을 검색할 수 있습니다.",
+  "searxng-bad-address": "http:// 또는 https://로 시작하는 주소를 입력하세요.",
+  "searxng-unreachable": "{{address}}에 연결하지 못했습니다.",
+  "searxng-json-disabled": "이 인스턴스는 JSON 결과를 허용하지 않습니다. settings.yml의 search.formats에 json을 추가하세요.",
+  "searxng-test-failed": "테스트 검색에 실패했습니다: {{reason}}"
 }

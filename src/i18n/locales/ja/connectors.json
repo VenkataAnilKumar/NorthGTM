@@ -167,5 +167,15 @@
   "optional": "任意",
   "enter-field": "{{field}}を入力",
   "google-calendar-description": "予定やスケジュールを管理する Google カレンダー連携",
-  "notion-description": "Notion ページを読み取り、管理するワークスペース連携"
+  "notion-description": "Notion ページを読み取り、管理するワークスペース連携",
+  "searxng-title": "SearXNG",
+  "searxng-description": "調査では、ご自身で運用している SearXNG インスタンスを通じてウェブを検索します。NorthGTM はこれを起動しません。",
+  "searxng-address": "SearXNG のアドレス",
+  "searxng-address-note": "settings.yml（search.formats）で JSON 結果を有効にしてください。",
+  "searxng-checking": "確認中…",
+  "searxng-connected": "接続しました。調査でウェブを検索できます。",
+  "searxng-bad-address": "http:// または https:// で始まるアドレスを入力してください。",
+  "searxng-unreachable": "{{address}} に接続できませんでした。",
+  "searxng-json-disabled": "このインスタンスは JSON 結果を許可していません。settings.yml の search.formats に json を追加してください。",
+  "searxng-test-failed": "テスト検索に失敗しました: {{reason}}"
 }

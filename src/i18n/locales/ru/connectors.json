@@ -167,5 +167,15 @@
   "optional": "Необязательно",
   "enter-field": "Введите {{field}}",
   "google-calendar-description": "Интеграция с Google Календарём для управления событиями и календарями",
-  "notion-description": "Интеграция с рабочим пространством Notion для чтения страниц Notion и управления ими"
+  "notion-description": "Интеграция с рабочим пространством Notion для чтения страниц Notion и управления ими",
+  "searxng-title": "SearXNG",
+  "searxng-description": "При изучении поиск в интернете идёт через ваш экземпляр SearXNG. NorthGTM его не запускает.",
+  "searxng-address": "Адрес SearXNG",
+  "searxng-address-note": "Включите результаты в JSON в его settings.yml (search.formats).",
+  "searxng-checking": "Проверка…",
+  "searxng-connected": "Подключено. При изучении можно искать в интернете.",
+  "searxng-bad-address": "Введите адрес, который начинается с http:// или https://.",
+  "searxng-unreachable": "Не удалось подключиться к {{address}}.",
+  "searxng-json-disabled": "Этот экземпляр не разрешает результаты в JSON. Добавьте json в search.formats в его settings.yml.",
+  "searxng-test-failed": "Тестовый поиск не удался: {{reason}}"
 }
