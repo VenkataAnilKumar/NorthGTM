@@ -10,7 +10,7 @@ import * as net from 'net';
 import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
-import { ensureGtmBrowserHost } from './gtmBrowser';
+import { appWindows, ensureGtmBrowserHost } from './gtmBrowser';
 import { PromiseReturnType } from './install-deps';
 import { maskProxyUrl, readGlobalEnvKey } from './utils/envUtil';
 import {
@@ -84,7 +84,7 @@ function buildLocalServerUrl(proxyUrl: string | undefined): string | undefined {
 
 // helper function to get main window
 export function getMainWindow(): BrowserWindow | null {
-  const windows = BrowserWindow.getAllWindows();
+  const windows = appWindows();
   return windows.length > 0 ? windows[0] : null;
 }
 

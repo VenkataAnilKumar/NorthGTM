@@ -76,7 +76,7 @@ import { copyBrowserData } from './copy';
 import { getOrCreateDesktopInstanceId } from './desktopIdentity';
 import { inlineContentDisposition, resolveFileByteRange } from './fileRange';
 import { FileReader } from './fileReader';
-import { closeGtmBrowserHost } from './gtmBrowser';
+import { appWindows, closeGtmBrowserHost } from './gtmBrowser';
 import {
   checkToolInstalled,
   findAvailablePort,
@@ -3377,7 +3377,7 @@ let installationLock: Promise<PromiseReturnType> = Promise.resolve({
 // ==================== window create ====================
 async function createWindow() {
   const existingWindow =
-    win && !win.isDestroyed() ? win : BrowserWindow.getAllWindows()[0];
+    win && !win.isDestroyed() ? win : appWindows()[0];
   if (existingWindow && !existingWindow.isDestroyed()) {
     win = existingWindow;
     win.focus();
@@ -4384,7 +4384,7 @@ app.on('window-all-closed', () => {
 
 // ==================== app activate event ====================
 app.on('activate', async () => {
-  const allWindows = BrowserWindow.getAllWindows();
+  const allWindows = appWindows();
   log.info('activate', allWindows.length);
 
   if (allWindows.length) {

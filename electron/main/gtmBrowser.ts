@@ -416,6 +416,19 @@ function loadAndRead(
 }
 
 /** Open one page on a fresh in-memory session; nothing outlives the call. */
+// Hidden research windows, so app code that looks for its main window
+// among all windows can skip them.
+const researchWindows = new WeakSet<BrowserWindow>();
+
+export function isGtmBrowserWindow(win: BrowserWindow): boolean {
+  return researchWindows.has(win);
+}
+
+/** All windows except hidden research windows. */
+export function appWindows(): BrowserWindow[] {
+  return BrowserWindow.getAllWindows().filter((w) => !researchWindows.has(w));
+}
+
 export async function openPage(
   request: OpenRequest,
   options: { proxyUrl: string | null; allowPrivate: boolean }
@@ -438,6 +451,7 @@ export async function openPage(
         javascript: true,
       },
     });
+    researchWindows.add(win);
     return await loadAndRead(win, request, mainFrame);
   } finally {
     if (win && !win.isDestroyed()) win.destroy();

@@ -53,6 +53,7 @@ vi.mock('electron', async () => {
     );
   }
   class FakeWindow {
+    static getAllWindows = () => electron.windows;
     webContents = new FakeContents();
     destroyed = false;
     constructor(readonly options: any) {
@@ -81,6 +82,7 @@ import {
   GtmBrowserHost,
   OpenError,
   PageLimiter,
+  appWindows,
   checkRequestUrl,
   isBlockedAddress,
   openPage,
@@ -419,6 +421,18 @@ describe('openPage', () => {
     expect(ses.clearStorageData).toHaveBeenCalled();
     expect(ses.clearCache).toHaveBeenCalled();
   }
+
+  it('keeps research windows out of the app window list', async () => {
+    const { BrowserWindow } = await import('electron');
+    const appWindow = new BrowserWindow({});
+    const result = openPage(
+      { url: 'https://example.com/', maxChars: 5 },
+      options
+    );
+    await vi.waitFor(() => expect(electron.windows).toHaveLength(2));
+    expect(appWindows()).toEqual([appWindow]);
+    void result.catch(() => {});
+  });
 
   it('reads the page on a locked-down in-memory session', async () => {
     const result = openPage(
