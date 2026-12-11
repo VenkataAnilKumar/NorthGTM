@@ -1,6 +1,6 @@
 # Phase 3 plan: research depth
 
-Status: Requirements approved 2026-12-11; design next · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design awaiting approval · Updated: 2026-12-11
 
 Phase 3 builds on [roadmap Phase 3](../roadmap.md#phase-3-research-depth),
 [decisions 6, 7 and 8](../open-decisions.md), FR-8 and FR-9 in the
@@ -114,3 +114,123 @@ From the roadmap, with the limits above:
 - With a local model and a SearXNG instance, research on a public company
   opens at least one page found by search, and every claim and signal cites an
   opened page or is an unknown.
+
+## 2. Design
+
+Read before writing: [`docs/design-system/design.md`](../../design-system/design.md)
+and the [terminology contract](../../product-terminology.md). Phase 3 adds no
+primitive, token or exception. Copy is English; every new key also goes into
+the other 10 locales. **Bold** words are exact UI copy.
+
+### Search settings (R-1, R-2)
+
+Settings, **Connectors**, **Search** (the built-in Search connector,
+`SearchSettingsPanel`) gains a group above the Querit group. The Querit and Google groups stay as they are.
+
+- Heading **SearXNG**; description **Research searches the web through a
+  SearXNG instance you run. NorthGTM doesn't start it.**
+- `Input` titled **SearXNG address**, optional, placeholder
+  `http://localhost:8080`, note **Turn on JSON results in its settings.yml
+  (search.formats).**
+- **Save changes** saves the address, then runs one test query. While it runs,
+  the button reads **Checking…** and is disabled.
+- Result, shown under the field with the `Input` note and validation tone:
+  - success: **Connected. Research can search the web.**
+  - bad address: **Enter an address that starts with http:// or https://.**
+  - no answer: **Couldn't reach {{address}}.**
+  - JSON off: **This instance doesn't allow JSON results. Add json to
+    search.formats in its settings.yml.**
+  - anything else: **The test search failed: {{reason}}**
+- Clearing the field and saving removes the provider; no test runs.
+- Google Programmable Search keeps its fields. GTM runs use it only when
+  SearXNG isn't set and both Google fields are filled.
+
+### Research account (R-30, R-34)
+
+`ResearchAccountDialog`, unchanged except:
+
+- Opened from an account with no runs, **Company website** is filled in with
+  the domain.
+- With no search provider set, a meta line under the fields reads **Research
+  opens the company website and pages it links to. Set up search in Settings
+  to find more pages.** with a text `Button` **Search settings** that opens
+  that panel. With a provider set, no line shows.
+
+### Accounts (R-22, R-24, R-28 to R-33)
+
+`AccountsView`:
+
+- Header actions: **Import CSV** (`Button` secondary, `sm`, icon `Upload`)
+  before **Research account** (primary). With no accounts, the empty state
+  shows **Research account** as its action and **Import CSV** as its secondary
+  action; the empty-state body becomes **Research an account or import a CSV
+  of domains to get started. Nothing is sent.**
+- Without an active Space, **Import CSV** is disabled and a tooltip on its
+  wrapper reads **Choose a Space to import accounts.**
+- Columns: Account, Status, **Signals** (new), Sources, Claims, Unknowns,
+  Last run. Signals uses a new key: the existing `gtm-col-signals` key already
+  reads "Sources".
+- A row with no runs: Status is a neutral `Tag` **Not researched**; the four
+  counts show **–** with the accessible name **None**; Last run shows
+  **Imported {{time}}**. An icon-only ghost `Button` `xs` (`Trash2`), named
+  **Remove {{domain}}**, sits in the Status cell.
+- **Remove** opens `ConfirmModal`: title **Remove {{domain}}?**, message **It
+  hasn't been researched. Nothing else is deleted.**, confirm **Remove**
+  (error tone). On success, focus moves to the next row's account button, or
+  to **Import CSV** if the list is empty.
+- Rows sort by their latest event, newest first: the last run, or the import
+  time for rows with no runs.
+
+### Import accounts dialog (R-24 to R-27, R-31, R-32)
+
+A `Dialog` (`DialogContent size="sm"`, focus returns to **Import CSV**).
+
+- Title **Import accounts**. Body **Choose a CSV file with a domain or website
+  column, up to 1,000 rows and 1 MB. Importing doesn't start research.**
+- **Choose file** (`Button` outline) opens the file picker (`.csv`); the file
+  name then shows beside it as meta text. No drag-and-drop: the Skills upload
+  drop zone is a clickable `div` that a keyboard can't reach, so it isn't
+  reused.
+- Footer: **Cancel** (ghost) and **Import** (primary, disabled until a file
+  is chosen; **Importing…** while it runs).
+- File errors, in an error `Alert` above the footer; nothing is imported:
+  - **This file is larger than 1 MB.**
+  - **This file has more than 1,000 rows.**
+  - **This file has no domain or website column.**
+  - **This file isn't UTF-8 text.**
+  - **The import failed: {{reason}}**
+- Result, which replaces the body and is announced (`role="status"`):
+  - **Added {{added}} accounts. {{existing}} were already in this Space.
+    {{skipped}} rows skipped.** Counts of zero are left out of the sentence.
+  - Under **Skipped rows**, a scrolling list (`scrollbar-always-visible`) of
+    **Row {{row}}: {{reason}}**, with row 1 as the header row. Reasons:
+    **Empty**, **Not a domain: {{value}}**, **IP address or localhost:
+    {{value}}**, **Repeats row {{row}}**.
+  - Footer: **Undo import** (outline) and **Done** (primary). **Undo import**
+    replaces the summary with **Import undone. Removed {{removed}} accounts.**,
+    plus **Kept {{kept}} that have research.** when any were kept.
+  - Undo is offered only in this result. After **Done**, accounts are removed
+    one at a time.
+
+### Account page (R-21, R-22, R-30, R-33)
+
+`AccountDetail` and `BriefView`:
+
+- An account with no runs reuses the empty state: title **Not researched
+  yet**, body **Imported {{time}}. Research it to get a brief with cited
+  sources and a draft for review.**, action **Research account**, secondary
+  action **Remove account**, which opens the same `ConfirmModal` and returns
+  to **Accounts**.
+- A **Signals** `Card` between **Claims** and **Unknowns**, empty text **No
+  signals were found.** Each signal:
+  - a neutral outline `Tag` with its kind: **Funding**, **Hiring**,
+    **Leadership change**, **Pricing change** or **Other**;
+  - the summary;
+  - meta text with the date, or **Date not stated**;
+  - its sources, listed as claims list theirs.
+- Pages opened with the browser show as **Web** sources, like fetched pages.
+
+### States checked in the test stage
+
+Each surface above in light and dark themes, at 200% zoom, by keyboard alone,
+with the longest locale strings, and with 1,000 accounts on **Accounts**.
