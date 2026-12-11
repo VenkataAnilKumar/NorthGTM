@@ -11,6 +11,6 @@ ADR: [0004](../../docs/architecture/0004-quoted-claims.md).
 - Owner decisions 2026-12-11: small models losing most claims is accepted;
   quotes 20 to 300 characters; Q-3 match rule includes NFKC and removing web
   addresses.
-- Built, tested and reviewed 2026-12-11; waiting for owner acceptance.
+- Built, tested and reviewed 2026-12-11; accepted by the owner 2026-12-11.
 - Issue 63 stays open for drafts that present the prospect's products as the
   offer. Issue 74: pages over 400,000 bytes of HTML read as empty.

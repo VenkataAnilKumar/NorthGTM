@@ -1,6 +1,6 @@
 # Phase 3.5 plan: quoted claims
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; built, tested and reviewed 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-11; architecture approved 2026-12-11 with the Q-3 change; built, tested and reviewed 2026-12-11; accepted by the owner 2026-12-11 · Updated: 2026-12-11
 
 Phase 3.5 closes the open part of FR-2 in the [PRD](../../04-specs/prd.md)
 ("excerpt check") and [issue 63](../review-log.md#open-issues). It comes

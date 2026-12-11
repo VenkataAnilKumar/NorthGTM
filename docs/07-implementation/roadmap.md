@@ -14,7 +14,7 @@ No dates are set. Nothing has been released.
 | 1     | GTM core                      | Built, unreleased                    |
 | 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
 | 3     | Research depth                | Accepted; search check open          |
-| 3.5   | Quoted claims                 | Reviewed; waiting for acceptance     |
+| 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |

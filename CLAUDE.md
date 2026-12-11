@@ -105,7 +105,6 @@ real machine with a local model. All open decisions (1 to 13) are made.
 Phase 3, research depth: accepted by the owner 2026-12-11. Its search exit
 criterion is open until a run on a real
 machine with a 7B-or-larger local model ([memory/projects/phase-3.md](memory/projects/phase-3.md)).
-Phase 3.5, quoted claims: built, tested and reviewed 2026-12-11; waiting for
-owner acceptance ([memory/projects/phase-3-5.md](memory/projects/phase-3-5.md)).
+Phase 3.5, quoted claims: accepted by the owner 2026-12-11 ([memory/projects/phase-3-5.md](memory/projects/phase-3-5.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).
