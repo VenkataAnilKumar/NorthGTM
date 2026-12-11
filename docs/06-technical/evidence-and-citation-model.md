@@ -91,19 +91,19 @@ So `HTTPS://Acme.example/about/` matches `https://acme.example/about`, but
 Code: `backend/app/gtm/fetch_tool.py`. `fetch_url(url)` opens a public page
 and returns its text, prefixed with `URL: <final url>`.
 
-| Setting       | Value                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| Method        | `GET` only, no body                                                                       |
-| Schemes       | `http`, `https`                                                                           |
-| Redirects     | Followed by the tool, at most 4 (`MAX_REDIRECTS`)                                         |
-| Timeout       | 20 seconds per connect, read and write; the whole run stops after 600 seconds             |
-| Content types | `text/html`, `text/plain`, `application/json`, `application/xhtml*`; none is read as HTML |
-| Bytes read    | 400,000 (`MAX_BYTES`)                                                                     |
-| Text returned | 12,000 characters (`MAX_CHARS`)                                                           |
-| HTML          | Converted to text; `script`, `style`, `noscript`, `svg` and `head` skipped                |
-| Links         | Kept as `text (absolute URL)`: first 150 links (`MAX_LINKS`), `http` and `https` only     |
-| Link URLs     | Longer than 300 characters dropped; relative links resolved against the final URL         |
-| User agent    | `NorthGTM-research`                                                                       |
+| Setting       | Value                                                                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Method        | `GET` only, no body                                                                                                                                                               |
+| Schemes       | `http`, `https`                                                                                                                                                                   |
+| Redirects     | Followed by the tool, at most 4 (`MAX_REDIRECTS`)                                                                                                                                 |
+| Timeout       | 20 seconds per connect, read and write; the whole run stops after 600 seconds                                                                                                     |
+| Content types | `text/html`, `text/plain`, `application/json`, `application/xhtml*`; none is read as HTML                                                                                         |
+| Bytes read    | 5,000,000 (`MAX_BYTES`), checked against a 20-second body deadline (`BODY_SECONDS`) as each chunk arrives; text is made while reading, which stops once the text limit is reached |
+| Text returned | 12,000 characters (`MAX_CHARS`)                                                                                                                                                   |
+| HTML          | Converted to text; `script`, `style`, `noscript`, `svg` and `head` skipped; `<body>` ends a `head` left open                                                                      |
+| Links         | Kept as `text (absolute URL)`: first 150 links (`MAX_LINKS`), `http` and `https` only                                                                                             |
+| Link URLs     | Longer than 300 characters dropped; relative links resolved against the final URL                                                                                                 |
+| User agent    | `NorthGTM-research`                                                                                                                                                               |
 
 **Address guard.** On every hop, including the first, the tool resolves the
 host once, refuses the request if any resolved address is private, loopback,
@@ -156,10 +156,9 @@ provenance was added have no `produced_by`.
 - **Model-written metadata.** `title` and `retrieved_at` on a source are
   written by the model (the prompt gives it the current time). Only the URL
   is checked.
-- **Partial pages.** Only the first 400,000 bytes are read and 12,000
-  characters reach the model.
-- **No robots.txt or rate limits.** The tool doesn't read robots.txt and has
-  no per-site rate limit.
+- **Partial pages.** At most 5,000,000 bytes of a page are read, for about
+  20 seconds, and 12,000 characters (3,000 for local models) reach the model. A
+  page with no readable text in what was read isn't recorded as opened.
 - **Non-web sources can't be used.** `crm`, `file` and `human` sources are
   always removed.
 - **Unknowns depend on the model**, apart from those added for removed

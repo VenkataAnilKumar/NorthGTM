@@ -13,4 +13,4 @@ ADR: [0004](../../docs/architecture/0004-quoted-claims.md).
   addresses.
 - Built, tested and reviewed 2026-12-11; accepted by the owner 2026-12-11.
 - Issue 63 stays open for drafts that present the prospect's products as the
-  offer. Issue 74: pages over 400,000 bytes of HTML read as empty.
+  offer. Issue 74 (large pages read as empty) is fixed by Phase 3.6.

@@ -123,8 +123,9 @@ The research tool limits what a steered agent can do:
 - It makes `GET` requests only, over `http` or `https`. It can't submit forms.
 - It refuses private, loopback, link-local and reserved addresses, on every
   redirect, so it can't reach your machine or your local network.
-- It follows at most 4 redirects, reads at most 400,000 bytes, accepts only
-  HTML, plain text and JSON, and gives up after 20 seconds.
+- It follows at most 4 redirects, reads at most 5,000,000 bytes of a page
+  and stops after about 20 seconds of reading it, accepts only HTML, plain text and JSON, and gives up
+  when a connection or read takes over 20 seconds.
 - It refuses any URL, including a redirect, that contains **Who to write to**
   or **Offer** as whole words, in any case or URL encoding.
 - The draft step has no tools.

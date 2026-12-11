@@ -1,6 +1,6 @@
 # Phase 3.6 plan: large pages
 
-Status: Requirements approved 2026-12-11; design and architecture written, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements, design and architecture approved 2026-12-11; built, tested and reviewed 2026-12-11; waiting for owner acceptance · Updated: 2026-12-11
 
 Phase 3.6 fixes [issue 74](../review-log.md#open-issues). It follows the
 [six stages](../phase-process.md).
@@ -18,16 +18,16 @@ bytes, and all of it by 2,000,000.
 
 ### Requirements
 
-| ID  | Requirement                                                                                                                                                                                                                                      | Source         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| L-1 | The page reader turns HTML into text while it downloads and stops once it has the run's text limit (12,000 characters, or 3,000 for local models).                                                                                               | Issue 74       |
-| L-2 | It reads at most 5,000,000 bytes of a page (was 400,000). Plain text and JSON stop at the text limit too.                                                                                                                                        | Issue 74       |
-| L-3 | A page with no readable text in what was read returns `Could not read {url}: no readable text in the first {n} bytes` (or `…in the page` when it ended first), is not recorded as opened, and so can't be cited. Today it returns an empty page. | Issue 74, FR-2 |
-| L-4 | When the homepage step gets no text, the research prompt says opening the homepage failed, with that reason, as for any other failure.                                                                                                           | Issue 74       |
-| L-5 | The other limits are unchanged: 20 seconds per connect, read and write; 4 redirects; content types; link rules; the address guard and robots.txt on every hop.                                                                                   | Security guide |
-| L-6 | Docs say 5,000,000 bytes where they say 400,000: the security guide and the evidence and citation model.                                                                                                                                         | Writing rules  |
-| L-7 | A `<body>` tag ends any `<head>` the page left open. HTML may leave out `</head>`, and today the reader then skips the whole page.                                                                                                               | Review         |
-| L-8 | Reading a page's body stops after 20 seconds in total, keeping the text read so far. Today only each chunk has a 20-second limit, so a page sent a few bytes at a time could hold the tool until the run times out.                              | Review         |
+| ID  | Requirement                                                                                                                                                                                                                                                                    | Source         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| L-1 | The page reader turns HTML into text while it downloads and stops once it has the run's text limit (12,000 characters, or 3,000 for local models).                                                                                                                             | Issue 74       |
+| L-2 | It reads at most 5,000,000 bytes of a page (was 400,000). Plain text and JSON stop at the text limit too.                                                                                                                                                                      | Issue 74       |
+| L-3 | A page with no readable text in what was read returns `Could not read {url}: no readable text in the first {n} bytes`, `…in the first 20 seconds` or `…in the page`, by what ended the read, is not recorded as opened, and so can't be cited. Today it returns an empty page. | Issue 74, FR-2 |
+| L-4 | When the homepage step gets no text, the research prompt says opening the homepage failed, with that reason, as for any other failure.                                                                                                                                         | Issue 74       |
+| L-5 | The other limits are unchanged: 20 seconds per connect, read and write; 4 redirects; content types; link rules; the address guard and robots.txt on every hop.                                                                                                                 | Security guide |
+| L-6 | Docs say 5,000,000 bytes where they say 400,000: the security guide and the evidence and citation model.                                                                                                                                                                       | Writing rules  |
+| L-7 | A `<body>` tag ends any `<head>` the page left open. HTML may leave out `</head>`, and today the reader then skips the whole page.                                                                                                                                             | Review         |
+| L-8 | Reading a page's body stops after 20 seconds in total, keeping the text read so far. Today only each chunk has a 20-second limit, so a page sent a few bytes at a time could hold the tool until the run times out.                                                            | Review         |
 
 ### Not in Phase 3.6
 
@@ -57,6 +57,7 @@ No screen, copy or setting changes. The only new wording is the tool message
 in L-3, which the agent reads, in English like the other tool messages:
 
 - `Could not read {url}: no readable text in the first 5,000,000 bytes`
+- `Could not read {url}: no readable text in the first 20 seconds`
 - `Could not read {url}: no readable text in the page`
 
 The account page and **Review** are unchanged: a page with no text is no
@@ -107,3 +108,35 @@ timing.
   instead of 400 KB, within the 20-second body deadline.
 - Stopping early means the link list (`MAX_LINKS`) holds only links before
   the cut, as the text does today.
+
+## 4. Implementation
+
+Built 2026-12-11 on `claude/happy-hawking-in70cq`, in
+`backend/app/gtm/fetch_tool.py`: `_read_text` makes text while reading and
+stops at the text limit, `MAX_BYTES` (5,000,000) or `BODY_SECONDS` (20);
+`_Text` ends an open `head` at `<body>`; a page with no text isn't opened.
+
+## 5. Test
+
+Run 2026-12-11 in this container.
+
+| Criterion                                                                 | Result | Evidence                                                                                                                       |
+| ------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| A page with 1,500,000 bytes of `<head>` scripts returns the text after it | Passed | `test_text_after_a_large_head_is_read`                                                                                         |
+| A page with no visible text returns the L-3 message and isn't opened      | Passed | `test_a_page_without_text_is_not_opened`, `test_the_byte_cap_reports_how_much_was_read`                                        |
+| Reading stops at the text limit                                           | Passed | `test_reading_stops_at_the_text_limit`: under 200,000 of 3,200,000 bytes read; the old code read 400,000                       |
+| A page without `</head>` returns its body text                            | Passed | `test_a_page_without_a_closing_head_tag_is_read`                                                                               |
+| A slow page stops at the body deadline with the text read so far          | Passed | `test_reading_a_slow_page_stops_at_the_body_deadline` (deadline lowered to 0.3 s); no tag fragment at the cut                  |
+| Live: posthog.com's homepage text comes through                           | Passed | Through this container's proxy in 2.6 s, 3,000 characters for a local model, including "Join 500,000+ teams already shipping…" |
+| Brain GTM and scripted end-to-end tests                                   | Passed | 274 passed, 2 skipped; ruff and import contracts pass                                                                          |
+
+Not checked: a full research run with a local model on posthog.com after the
+fix.
+
+## 6. Review
+
+Code review at medium found 4 issues, all fixed: a page cut off mid-tag
+ended in a fragment of that tag; the body deadline is checked as each chunk
+arrives, so one more 20-second read can pass (docs now say "about 20
+seconds"); a deadline stop was reported as a byte count; and the early-stop
+test depended on socket buffer sizes and passed with the old code.

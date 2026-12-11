@@ -2,6 +2,7 @@
 # Copyright 2025-2026 NorthGTM contributors
 
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -564,3 +565,120 @@ def test_a_page_opened_twice_keeps_both_texts():
     assert opened.pages == {
         "https://acme.example/pricing": ["fetched text", "rendered text"]
     }
+
+
+SCRIPTS = "<script>" + "var x = 1;" * 150_000 + "</script>"  # 1,500,000 bytes
+
+
+@pytest.fixture
+def large_site():
+    """Pages served in 64 KB pieces; /slow in 32-byte pieces."""
+    pages = {
+        "/scripts-first": "<html><head>"
+        + SCRIPTS
+        + "</head><body><p>Join 500 teams shipping with Acme.</p></body></html>",
+        "/text-first": "<p>Acme sells logistics software.</p>"
+        + "<p>more text</p>" * 200_000,  # 3,200,000 bytes
+        "/no-text": "<html><head>" + SCRIPTS + "</head><body></body></html>",
+        "/no-head-close": "<html><head><title>Acme</title><body>"
+        "<p>Acme runs payroll.</p></body></html>",
+        "/slow": "<p>First part of the page.</p>" + "<p>later</p>" * 50,
+    }
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            if self.path not in pages:  # robots.txt: none, so all allowed
+                self.send_response(404)
+                self.end_headers()
+                return
+            body = pages[self.path].encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            step = 32 if self.path == "/slow" else 65_536
+            try:
+                for start in range(0, len(body), step):
+                    self.wfile.write(body[start : start + step])
+                    self.wfile.flush()
+                    if self.path == "/slow":
+                        time.sleep(0.05)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}"
+    httpd.shutdown()
+
+
+def test_text_after_a_large_head_is_read(large_site):
+    base = large_site
+    opened = OpenedUrls()
+    text = fetch(f"{base}/scripts-first", opened)
+    assert text.endswith("Join 500 teams shipping with Acme.")
+    assert opened.urls == [f"{base}/scripts-first"]
+
+
+def test_a_page_without_text_is_not_opened(large_site):
+    base = large_site
+    opened = OpenedUrls()
+    text = fetch(f"{base}/no-text", opened)
+    assert (
+        text == f"Could not read {base}/no-text: no readable text in the page"
+    )
+    assert opened.urls == [] and opened.pages == {}
+
+
+def test_reading_stops_at_the_text_limit(large_site, monkeypatch):
+    base = large_site
+    read = []
+    real = fetch_tool.httpx.Response.iter_bytes
+
+    def counted(self, *args, **kwargs):
+        for chunk in real(self, *args, **kwargs):
+            read.append(len(chunk))
+            yield chunk
+
+    monkeypatch.setattr(fetch_tool.httpx.Response, "iter_bytes", counted)
+    text = fetch_page(
+        f"{base}/text-first",
+        OpenedUrls(),
+        site=SiteAccess(),
+        allow_private=True,
+        max_chars=3000,
+    )
+    body = text.split("\n\n", 1)[1]
+    assert (
+        body.startswith("Acme sells logistics software.") and len(body) <= 3000
+    )
+    # Of the 3,200,000-byte page, only the chunks up to the limit were read.
+    assert sum(read) < 200_000
+
+
+def test_a_page_without_a_closing_head_tag_is_read(large_site):
+    base = large_site
+    text = fetch(f"{base}/no-head-close", OpenedUrls())
+    assert text.endswith("Acme runs payroll.")
+
+
+def test_the_byte_cap_reports_how_much_was_read(large_site, monkeypatch):
+    base = large_site
+    monkeypatch.setattr(fetch_tool, "MAX_BYTES", 200_000)
+    text = fetch(f"{base}/no-text", OpenedUrls())
+    assert text.endswith("no readable text in the first 200,000 bytes")
+
+
+def test_reading_a_slow_page_stops_at_the_body_deadline(
+    large_site, monkeypatch
+):
+    base = large_site
+    monkeypatch.setattr(fetch_tool, "BODY_SECONDS", 0.3)
+    started = time.monotonic()
+    text = fetch(f"{base}/slow", OpenedUrls())
+    assert time.monotonic() - started < 2
+    assert "First part" in text and text.count("later") < 50
+    # A page cut off mid-tag doesn't end in a fragment of that tag.
+    assert "<" not in text

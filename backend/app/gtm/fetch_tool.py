@@ -11,11 +11,13 @@ robots.txt and request spacing allow (see ``site_rules``).
 
 from __future__ import annotations
 
+import codecs
 import ipaddress
 import os
 import re
 import socket
 import threading
+import time
 from collections.abc import Iterable
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
@@ -28,7 +30,9 @@ from northgtm_gtm.evidence import normalize_url
 if TYPE_CHECKING:
     from app.gtm.site_rules import SiteAccess
 
-MAX_BYTES = 400_000
+MAX_BYTES = 5_000_000
+# Reading one page's body stops after this long, keeping what was read.
+BODY_SECONDS = 20.0
 MAX_CHARS = 12_000
 MAX_REDIRECTS = 4
 # Link targets are kept in the page text, but a page full of navigation must
@@ -249,7 +253,9 @@ class _Text(HTMLParser):
     def __init__(self, base_url: str = "") -> None:
         super().__init__()
         self.parts: list[str] = []
+        self.chars = 0  # characters kept so far, links included
         self._skip = 0
+        self._in_head = False
         self._base = base_url
         self._href: str | None = None
         self._links = 0
@@ -267,25 +273,38 @@ class _Text(HTMLParser):
             return None
         return url
 
+    def _keep(self, part: str) -> None:
+        self.parts.append(part)
+        self.chars += len(part)
+
     def handle_starttag(self, tag, attrs):
+        if tag == "body" and self._in_head:
+            # HTML may leave out </head>; the body still starts here.
+            self._in_head = False
+            self._skip -= 1
         if tag in self._SKIP:
             self._skip += 1
+            self._in_head = self._in_head or tag == "head"
         elif tag == "a" and not self._skip and self._links < MAX_LINKS:
             self._href = self._resolve(dict(attrs).get("href"))
 
     def handle_endtag(self, tag):
+        if tag == "head" and not self._in_head:
+            return
         if tag in self._SKIP and self._skip:
             self._skip -= 1
+            if tag == "head":
+                self._in_head = False
         if tag == "a" and self._href:
             self._links += 1
-            self.parts.append(f"({self._href}) ")
+            self._keep(f"({self._href}) ")
             self._href = None
         if tag in {"p", "div", "li", "br", "h1", "h2", "h3", "tr"}:
             self.parts.append("\n")
 
     def handle_data(self, data):
         if not self._skip and data.strip():
-            self.parts.append(data.strip() + " ")
+            self._keep(data.strip() + " ")
 
 
 def html_to_text(html: str, base_url: str = "") -> str:
@@ -293,8 +312,61 @@ def html_to_text(html: str, base_url: str = "") -> str:
     against ``base_url`` (the page's final URL)."""
     parser = _Text(base_url)
     parser.feed(html)
-    text = "".join(parser.parts)
-    return re.sub(r"\n\s*\n+", "\n", text).strip()
+    parser.close()
+    return _joined(parser)
+
+
+def _joined(parser: _Text) -> str:
+    return re.sub(r"\n\s*\n+", "\n", "".join(parser.parts)).strip()
+
+
+def _read_text(
+    response: httpx.Response, kind: str, base_url: str, limit: int
+) -> tuple[str, str]:
+    """Turn the body into text while it downloads.
+
+    Stops once ``limit`` characters are kept, after ``MAX_BYTES`` bytes or
+    after ``BODY_SECONDS`` (checked as each chunk arrives, so one more read
+    timeout can pass). Returns the text and how much was read, for the
+    message when there is no text."""
+    try:
+        decoder = codecs.getincrementaldecoder(response.encoding or "utf-8")(
+            errors="replace"
+        )
+    except LookupError:
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    parser = _Text(base_url) if "html" in kind or not kind else None
+    plain: list[str] = []
+    kept = read = 0
+    stopped = ""
+    deadline = time.monotonic() + BODY_SECONDS
+    for chunk in response.iter_bytes():
+        chunk = chunk[: MAX_BYTES - read]
+        read += len(chunk)
+        decoded = decoder.decode(chunk)
+        if parser is not None:
+            parser.feed(decoded)
+            kept = parser.chars
+        else:
+            plain.append(decoded)
+            kept += len(decoded)
+        if kept >= limit:
+            stopped = "the text limit"
+        elif read >= MAX_BYTES:
+            stopped = f"the first {read:,} bytes"
+        elif time.monotonic() >= deadline:
+            stopped = f"the first {BODY_SECONDS:g} seconds"
+        if stopped:
+            break
+    tail = decoder.decode(b"", final=True)
+    if parser is None:
+        return "".join([*plain, tail]).strip(), stopped or "the page"
+    parser.feed(tail)
+    if not stopped:
+        # Only a page that ended is flushed: close() would turn a tag cut
+        # off mid-way into text.
+        parser.close()
+    return _joined(parser), stopped or "the page"
 
 
 _AGENT = {"User-Agent": "NorthGTM-research"}
@@ -397,25 +469,11 @@ def fetch_page(
                         f"Could not read {current}: "
                         f"unsupported content type {kind}"
                     )
-                raw = bytearray()
-                for chunk in response.iter_bytes():
-                    raw.extend(chunk)
-                    if len(raw) >= MAX_BYTES:
-                        break
-                try:
-                    body = bytes(raw[:MAX_BYTES]).decode(
-                        response.encoding or "utf-8", errors="replace"
-                    )
-                except LookupError:
-                    body = bytes(raw[:MAX_BYTES]).decode(
-                        "utf-8", errors="replace"
-                    )
-            text = (
-                html_to_text(body, current)
-                if "html" in kind or not kind
-                else body
-            )
-            result = f"URL: {current}\n\n{text[: max_chars or MAX_CHARS]}"
+                limit = max_chars or MAX_CHARS
+                text, where = _read_text(response, kind, current, limit)
+            if not text:
+                return f"Could not read {current}: no readable text in {where}"
+            result = f"URL: {current}\n\n{text[:limit]}"
             opened.add(requested, result)
             opened.add(current, result)
             return result

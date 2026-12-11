@@ -15,7 +15,7 @@ No dates are set. Nothing has been released.
 | 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
 | 3     | Research depth                | Accepted; search check open          |
 | 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
-| 3.6   | Large pages                   | Requirements approved                |
+| 3.6   | Large pages                   | Reviewed; waiting for acceptance     |
 | 4     | More playbooks                | Planned                              |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
@@ -149,7 +149,7 @@ issue 63.
 ## Phase 3.6: Large pages
 
 **Goal:** research reads the text of pages whose HTML is over 400,000 bytes.
-**Status:** Requirements approved. Plan: [phase-3-6.md](./phases/phase-3-6.md).
+**Status:** Reviewed; waiting for acceptance. Plan: [phase-3-6.md](./phases/phase-3-6.md).
 Fixes issue 74.
 
 ## Phase 4: More playbooks

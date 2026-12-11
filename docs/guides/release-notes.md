@@ -152,6 +152,9 @@
 
 ### Fixed
 
+- **Large pages.** Research reads pages whose HTML is over 400,000 bytes, such
+  as homepages with large inline scripts, and pages that leave out `</head>`.
+  A page with no readable text is reported to the agent and can't be cited.
 - At 200% zoom, **Accounts** rows stay one line tall, and the **Agents**
   home scrolls instead of cutting off its heading and starters.
 - Closing **Research account**, or choosing **Keep editing** in "Discard
