@@ -53,21 +53,21 @@ owner something already decided.
 
 ## Terms
 
-| Term                  | Meaning                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| **Brain**             | Local Python agent runtime in `backend/`                                                 |
-| **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                       |
-| **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy) and scopes GTM work |
-| **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                            |
-| **Playbook**          | YAML in `content/playbooks/`; four ship: `account-outreach`, `outbound-sequence`, `competitive-battlecard`, `launch-kit`                         |
-| **Run**               | One playbook execution; states running, completed, failed, cancelled                     |
-| **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                        |
-| **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)          |
-| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length  |
-| **Review**            | Approve or reject a draft; failing checks block Approve                                  |
-| **Offer**             | Run input; backend name `angle`                                                          |
-| **Researcher/Writer** | Agent roles; playbook agents `scout`/`outreach`, Session presets `researcher`/`writer`   |
-| **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                             |
+| Term                  | Meaning                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Brain**             | Local Python agent runtime in `backend/`                                                                                 |
+| **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                                                       |
+| **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy) and scopes GTM work                                 |
+| **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                                                            |
+| **Playbook**          | YAML in `content/playbooks/`; four ship: `account-outreach`, `outbound-sequence`, `competitive-battlecard`, `launch-kit` |
+| **Run**               | One playbook execution; states running, completed, failed, cancelled                                                     |
+| **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                                                        |
+| **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)                                          |
+| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length                                  |
+| **Review**            | Approve or reject a draft; failing checks block Approve                                                                  |
+| **Offer**             | Run input; backend name `angle`                                                                                          |
+| **Researcher/Writer** | Agent roles; playbook agents `scout`/`outreach`, Session presets `researcher`/`writer`                                   |
+| **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                                                             |
 
 Full glossary: [memory/glossary.md](memory/glossary.md) and
 [docs/04-specs/glossary.md](docs/04-specs/glossary.md).
