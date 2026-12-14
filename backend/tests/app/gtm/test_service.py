@@ -782,3 +782,30 @@ def test_homepage_block_names_the_tools_the_run_has() -> None:
 
     failed = homepage_block(page, False, ("fetch_url", "search_web"))
     assert "with search_web" in failed
+
+
+def test_the_research_target_is_public_and_other_inputs_are_withheld() -> None:
+    from app.gtm.service import run_target, withheld_inputs
+
+    inputs = {"launch_url": "https://acme.example/launch", "persona": "CFOs"}
+    assert withheld_inputs(inputs) == ["CFOs"]
+    assert run_target(inputs) == ("launch_url", "https://acme.example/launch")
+    assert withheld_inputs({"competitor_domain": "rival.example"}) == []
+
+
+def test_the_launch_page_is_named_in_the_research_prompt() -> None:
+    from app.gtm.service import homepage_block
+
+    opened = homepage_block(
+        "URL: https://acme.example/launch\nText",
+        True,
+        page_name="the launch page",
+    )
+    assert opened.startswith("The launch page, already opened for you.")
+    assert '"title": "Launch page"' in opened
+    failed = homepage_block("timeout", False, page_name="the launch page")
+    assert failed.startswith("Opening the launch page failed:")
+    # account-outreach keeps its wording.
+    assert homepage_block("URL: x\n", True).startswith(
+        "The company's homepage, already opened for you."
+    )

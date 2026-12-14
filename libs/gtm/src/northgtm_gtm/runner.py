@@ -508,6 +508,27 @@ def _failed(run: PlaybookRun, step: str, reason: str, **extra: object) -> Playbo
     )
 
 
+def writing_kind(playbook: Playbook) -> OutputKind:
+    """The kind of the playbook's writing step. Raises PlaybookConfigError
+    unless the playbook is a research step followed by one writing step."""
+    kinds = [_step_kind(playbook, step) for step in playbook.steps]
+    if (
+        len(kinds) != 2
+        or kinds[0] is not OutputKind.RESEARCH_BRIEF
+        or kinds[1] not in _WRITING_KINDS
+    ):
+        raise PlaybookConfigError(
+            "this runner supports a research_brief step followed by one "
+            "draft, sequence, battlecard or launch_kit step"
+        )
+    return kinds[1]
+
+
+def needs_contact(playbook: Playbook) -> bool:
+    """Whether the playbook writes to a person, so a run needs a contact."""
+    return writing_kind(playbook) in _PERSONAL_KINDS
+
+
 def check_output(
     run: PlaybookRun, contact: Contact | None, policy: SendPolicy
 ) -> list[CheckResult]:
@@ -575,17 +596,7 @@ async def run_playbook(
     """
     clean = validate_inputs(playbook, inputs)
     check_capabilities(playbook, capabilities)
-    kinds = [_step_kind(playbook, step) for step in playbook.steps]
-    if (
-        len(kinds) != 2
-        or kinds[0] is not OutputKind.RESEARCH_BRIEF
-        or kinds[1] not in _WRITING_KINDS
-    ):
-        raise PlaybookConfigError(
-            "this runner supports a research_brief step followed by one "
-            "draft, sequence, battlecard or launch_kit step"
-        )
-    kind = kinds[1]
+    kind = writing_kind(playbook)
     if kind in _PERSONAL_KINDS:
         if contact is None:
             raise PlaybookInputError(f"a {kind.value} run needs a contact")

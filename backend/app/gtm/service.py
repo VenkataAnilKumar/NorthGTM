@@ -37,6 +37,8 @@ from northgtm_gtm import (
     approve,
     check_capabilities,
     check_quotes,
+    needs_contact,
+    normalize_domain,
     reject,
     restrict_to_opened_sources,
     run_playbook,
@@ -50,6 +52,7 @@ from app.gtm.browser_tool import (
     browser_endpoint,
     build_browser_tool,
 )
+from app.gtm.exports import battlecard_markdown, export_name, launch_kit_pptx
 from app.gtm.fetch_tool import (
     OpenedUrls,
     RunBudget,
@@ -148,13 +151,25 @@ def gtm_max_concurrent_runs() -> int:
     )
 
 
-# The research target itself: public, and searching for it is the job.
-PUBLIC_INPUTS = frozenset({"company_domain"})
+# The input naming what a run researches: public, and opening and searching
+# for it is the job. A playbook names at most one of them.
+PUBLIC_INPUTS = frozenset(
+    {"company_domain", "competitor_domain", "launch_url"}
+)
+
+
+def run_target(inputs: dict[str, str]) -> tuple[str, str]:
+    """The research target's input name and value, or empty strings."""
+    for name in ("company_domain", "competitor_domain", "launch_url"):
+        value = inputs.get(name, "").strip()
+        if value:
+            return name, value
+    return "", ""
 
 
 def withheld_inputs(inputs: dict[str, str]) -> list[str]:
     """Run input values the fetch tool must never put in a URL (see
-    fetch_tool.check_not_leaking): every input except the company domain."""
+    fetch_tool.check_not_leaking): every input except the research target."""
     return [
         value
         for name, value in inputs.items()
@@ -174,7 +189,11 @@ class ModelSettings(BaseModel):
 class StartRunRequest(BaseModel):
     playbook_id: str
     inputs: dict[str, str] = Field(default_factory=dict)
-    contact: Contact
+    contact: Contact | None = Field(
+        default=None,
+        description="Who a draft or sequence is for; battlecard and launch "
+        "kit runs have none.",
+    )
     space_id: SpaceId | None = Field(
         default=None,
         description=(
@@ -218,6 +237,11 @@ class RunContext(BaseModel):
 
     icp: IdealCustomerProfile | None = None
     brand_voice: BrandVoice | None = None
+    offer: str = Field(
+        default="",
+        description="The Space's Offer: the only facts a battlecard states "
+        "about the seller.",
+    )
     context_versions: dict[str, str] = Field(default_factory=dict)
 
 
@@ -252,6 +276,17 @@ def granted_capabilities(
 
 class UnknownPlaybookError(KeyError):
     pass
+
+
+class ExportNotAvailableError(ValueError):
+    """The review item has no file of the asked format, or isn't approved."""
+
+
+EXPORT_MEDIA_TYPES = {
+    "md": "text/markdown; charset=utf-8",
+    "pptx": "application/vnd.openxmlformats-officedocument."
+    "presentationml.presentation",
+}
 
 
 class InvalidPlaybookError(ValueError):
@@ -313,10 +348,12 @@ class _ResearchTools:
         *,
         tools: list[str],
         homepage: Callable[[], tuple[str, bool]] | None = None,
+        page_name: str = "the company's homepage",
     ) -> None:
         self._inner = inner
         self._tools = tools
         self._homepage = homepage
+        self._page_name = page_name
 
     async def run(
         self, agent: AgentSpec, prompt: str, output_type: type
@@ -325,7 +362,10 @@ class _ResearchTools:
             agent = agent.model_copy(update={"tools": self._tools})
             if self._homepage is not None:
                 page, opened = await asyncio.to_thread(self._homepage)
-                prompt = homepage_block(page, opened, self._tools) + prompt
+                prompt = (
+                    homepage_block(page, opened, self._tools, self._page_name)
+                    + prompt
+                )
         return await self._inner.run(agent, prompt, output_type)
 
 
@@ -344,12 +384,16 @@ def _more_pages_line(tools: Sequence[str]) -> str:
 
 
 def homepage_block(
-    page: str, opened: bool, tools: Sequence[str] = (FETCH_TOOL,)
+    page: str,
+    opened: bool,
+    tools: Sequence[str] = (FETCH_TOOL,),
+    page_name: str = "the company's homepage",
 ) -> str:
-    """The prompt text that hands the agent the company's homepage."""
+    """The prompt text that hands the agent the page the run researches:
+    the company's homepage, or the launch page."""
     if not opened:
         return (
-            "Opening the company's homepage failed:\n"
+            f"Opening {page_name} failed:\n"
             f"{page}\n\n"
             f"{_more_pages_line(tools)}\n\n"
         )
@@ -362,14 +406,17 @@ def homepage_block(
     source = json.dumps(
         {
             "id": HOMEPAGE_SOURCE_ID,
-            "title": "Homepage",
+            "title": "Homepage"
+            if page_name == "the company's homepage"
+            else page_name.removeprefix("the ").capitalize(),
             "origin": "web",
             "url": url,
             "retrieved_at": datetime.now(UTC).isoformat(),
         }
     )
     return (
-        "The company's homepage, already opened for you. Put this entry in "
+        f"{page_name[0].upper()}{page_name[1:]}, already opened for you. "
+        "Put this entry in "
         f'`sources` as it is, and list "{HOMEPAGE_SOURCE_ID}" in the '
         "source_ids of every claim you take from the page:\n"
         f"{source}\n"
@@ -537,6 +584,7 @@ class GtmService:
         context = RunContext(
             icp=settings.icp,
             brand_voice=settings.brand_voice,
+            offer=settings.offer,
             context_versions={
                 "space_settings": f"{request.space_id}@{settings.revision}"
             },
@@ -551,6 +599,15 @@ class GtmService:
         playbook = self.playbook(request.playbook_id)
         request, context = self._apply_space(playbook, request)
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
+        if needs_contact(playbook) != (request.contact is not None):
+            raise PlaybookInputError(
+                f"playbook {playbook.id!r} "
+                + (
+                    "needs a contact"
+                    if request.contact is None
+                    else "takes no contact"
+                )
+            )
         # MissingCapabilityError, before storing
         granted = granted_capabilities(playbook, request)
         model = self._model_builder(
@@ -618,7 +675,8 @@ class GtmService:
         local = is_local_model(request.model)
         max_chars = LOCAL_PAGE_MAX_CHARS if local else None
         withheld = withheld_inputs(request.inputs)
-        domain = request.inputs.get("company_domain", "").strip()
+        target_input, target = run_target(request.inputs)
+        launch = target_input == "launch_url"
         site = SiteAccess()
         searches = LOCAL_MAX_SEARCHES if local else MAX_SEARCHES
         budget = RunBudget(
@@ -644,7 +702,7 @@ class GtmService:
             homepage=(
                 (
                     lambda: open_homepage(
-                        domain,
+                        target,
                         opened,
                         site=site,
                         budget=budget,
@@ -652,9 +710,12 @@ class GtmService:
                         max_chars=max_chars,
                     )
                 )
-                if domain
+                if target
                 else None
             ),
+            page_name="the launch page"
+            if launch
+            else "the company's homepage",
         )
         limit = gtm_run_timeout_seconds(local)
         deadline = asyncio.timeout(limit)
@@ -666,6 +727,12 @@ class GtmService:
                     runner,
                     policy=request.send_policy or SendPolicy(),
                     contact=request.contact,
+                    account_id=(
+                        None
+                        if request.contact is not None
+                        else normalize_domain(target)
+                    ),
+                    offer=context.offer,
                     now=datetime.now(UTC),
                     run_id=run_id,
                     verify_brief=lambda brief: check_quotes(
@@ -748,6 +815,30 @@ class GtmService:
         return self.store.decide(
             item_id, partial(approve, reviewer=reviewer, at=datetime.now(UTC))
         )
+
+    def export(self, item_id: str, fmt: str) -> tuple[str, bytes]:
+        """The file name and bytes for an approved battlecard (``md``) or
+        launch kit (``pptx``). Raises ReviewItemNotFoundError or
+        ExportNotAvailableError."""
+        item = self.store.get_review_item(item_id)
+        if item.item.status is not ReviewStatus.APPROVED:
+            raise ExportNotAvailableError("only an approved item has a file")
+        result = self.store.get_run(item.run_id).result
+        decided = item.item.decided_at or datetime.now(UTC)
+        if result is None or result.brief is None:
+            raise ExportNotAvailableError("the run has no output")
+        if fmt == "md" and result.battlecard is not None:
+            card = result.battlecard
+            text = battlecard_markdown(
+                card, result.brief, item.item.decided_by or "", decided
+            )
+            name = export_name("battlecard", card.account_id, decided, "md")
+            return name, text.encode("utf-8")
+        if fmt == "pptx" and result.launch_kit is not None:
+            kit = result.launch_kit
+            name = export_name("launch-kit", kit.account_id, decided, "pptx")
+            return name, launch_kit_pptx(kit, result.brief)
+        raise ExportNotAvailableError(f"this item has no {fmt} file")
 
     def reject(self, item_id: str, reviewer: str, reason: str) -> ReviewItem:
         return self.store.decide(

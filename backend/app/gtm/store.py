@@ -479,10 +479,15 @@ class GtmStore:
         *,
         space_id: str | None = None,
         include_no_space: bool = False,
+        playbook_id: str | None = None,
     ) -> list[RunRecord]:
         """Newest runs first. With ``space_id`` only that Space's runs, with
-        ``include_no_space`` the runs that have no Space too (or alone)."""
+        ``include_no_space`` the runs that have no Space too (or alone), and
+        with ``playbook_id`` only that playbook's runs."""
         where, args = _space_filter("space_id", space_id, include_no_space)
+        if playbook_id is not None:
+            where += " AND playbook_id=?"
+            args = [*args, playbook_id]
         with self._connect() as db:
             rows = db.execute(
                 f"SELECT * FROM playbook_runs WHERE 1=1{where}"

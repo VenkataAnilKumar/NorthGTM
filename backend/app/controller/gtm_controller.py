@@ -17,15 +17,18 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from fastapi.concurrency import run_in_threadpool
 from northgtm_gtm import (
+    Battlecard,
     CheckResult,
     CsvImportError,
     Draft,
+    LaunchKit,
     Playbook,
     PlaybookInputError,
     ResearchBrief,
     ReviewError,
     ReviewItem,
     ReviewStatus,
+    Sequence,
     SkippedRow,
     SpaceSettings,
     parse_account_csv,
@@ -37,7 +40,9 @@ from app.controller import gtm_session_links_controller
 from app.gtm import StartRunRequest, get_gtm_service
 from app.gtm.search_tool import check_searxng
 from app.gtm.service import (
+    EXPORT_MEDIA_TYPES,
     TOO_MANY_RUNS_DETAIL,
+    ExportNotAvailableError,
     InvalidPlaybookError,
     UnknownPlaybookError,
 )
@@ -64,12 +69,16 @@ router.include_router(gtm_session_links_controller.router)
 
 
 class ReviewItemView(BaseModel):
-    """A review item with the draft and research a reviewer needs to judge it."""
+    """A review item with the output and research a reviewer needs to judge
+    it. One of draft, sequence, battlecard and launch_kit is set."""
 
     run_id: str
     space_id: str | None = None
     item: ReviewItem
     draft: Draft | None = None
+    sequence: Sequence | None = None
+    battlecard: Battlecard | None = None
+    launch_kit: LaunchKit | None = None
     brief: ResearchBrief | None = None
     created_at: datetime
 
@@ -158,6 +167,7 @@ async def list_playbook_runs(
     limit: int = Query(100, ge=1, le=500),
     space_id: SpaceQuery = None,
     no_space: NoSpaceQuery = False,
+    playbook_id: str | None = Query(None, max_length=100),
 ):
     return await run_in_threadpool(
         partial(
@@ -165,6 +175,7 @@ async def list_playbook_runs(
             limit,
             space_id=space_id,
             include_no_space=no_space,
+            playbook_id=playbook_id,
         )
     )
 
@@ -209,6 +220,9 @@ async def list_review_items(
             space_id=record.space_id,
             item=record.item,
             draft=result.draft if result else None,
+            sequence=result.sequence if result else None,
+            battlecard=result.battlecard if result else None,
+            launch_kit=result.launch_kit if result else None,
             brief=result.brief if result else None,
             created_at=record.created_at,
         )
@@ -249,6 +263,24 @@ async def approve_review_item(item_id: str, body: ApproveBody):
         raise HTTPException(404, "review item not found") from error
     except ReviewError as error:
         raise await _conflict(item_id, error) from error
+
+
+@router.get("/review-items/{item_id}/export")
+async def export_review_item(item_id: str, format: Literal["md", "pptx"]):
+    """An approved battlecard as Markdown or launch kit slides as a deck."""
+    try:
+        name, body = await run_in_threadpool(
+            get_gtm_service().export, item_id, format
+        )
+    except ReviewItemNotFoundError as error:
+        raise HTTPException(404, "review item not found") from error
+    except ExportNotAvailableError as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(
+        body,
+        media_type=EXPORT_MEDIA_TYPES[format],
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
 @router.post("/review-items/{item_id}/reject", response_model=ReviewItem)

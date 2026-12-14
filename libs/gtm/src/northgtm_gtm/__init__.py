@@ -80,6 +80,7 @@ from .runner import (
     RunStatus,
     check_capabilities,
     check_output,
+    needs_contact,
     recheck_output,
     run_playbook,
 )
@@ -111,6 +112,7 @@ __all__ = [
     "MIN_WORD_LIMIT",
     "SpaceSettings",
     "check_output",
+    "needs_contact",
     "recheck_output",
     "ActionKind",
     "Capability",
