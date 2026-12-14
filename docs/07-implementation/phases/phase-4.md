@@ -1,6 +1,6 @@
 # Phase 4 plan: more playbooks
 
-Status: Requirements approved 2026-12-11; design written, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-14; architecture written, waiting for owner approval · Updated: 2026-12-11
 
 Phase 4 adds three playbooks, a Playbooks view, and a runner that can run
 them. It covers [US-17, US-18 and US-19](../../04-specs/user-stories.md#playbooks)
@@ -252,3 +252,31 @@ Light and dark themes, 200% zoom, keyboard only (sidebar, cards, Start form,
 Copy and Download), German, a playbook that needs search with search not set
 up, a Space with no Offer, a 3-email sequence with one failing email, a
 launch kit with 8 slides, and a run that failed.
+
+## 3. Architecture
+
+Recorded in [ADR 0005: more playbooks](../../architecture/0005-more-playbooks.md).
+
+- **Runner:** one research step, then a writer chosen by the writing step's
+  kind. Research is unchanged; `contact` is optional; the brief must be about
+  the run's target (P-1 to P-4).
+- **Models and checks:** `libs/gtm/content.py` holds `Sequence`,
+  `Battlecard` and `LaunchKit` and their checks. Battlecard sections other
+  than positioning and objections are lists of claim ids, and **Recent
+  changes** is the brief's signals. `CheckResult` gains an optional `part`.
+- **Model calls:** one each for sequences and battlecards; three for launch
+  kits (P-25).
+- **Review:** `ActionKind.use_content` for battlecards and launch kits;
+  `PlaybookRun` gains one optional field per kind; policy changes recheck
+  every pending kind.
+- **Brain:** three public inputs (P-24); optional contact; Offer passed to
+  battlecards; a `playbook_id` filter on runs; an export endpoint for approved
+  battlecards (`.md`) and launch kits (`.pptx`, python-pptx, already a
+  dependency).
+- **App:** contracts regenerate; the Playbooks view uses the run request's
+  own capability function; new views and dialogs as in the design.
+- **Stored data:** no new table or column. New fields are optional JSON, so
+  stored runs and review items load unchanged.
+- **Build order:** libs (models, checks, runner), then the Brain (service,
+  API, exports), then contracts and app types, then the UI. Each part lands
+  with its tests.

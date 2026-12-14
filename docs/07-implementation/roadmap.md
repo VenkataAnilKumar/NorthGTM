@@ -16,7 +16,7 @@ No dates are set. Nothing has been released.
 | 3     | Research depth                | Accepted; search check open          |
 | 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
 | 3.6   | Large pages                   | Accepted 2026-12-11                  |
-| 4     | More playbooks                | Requirements written                 |
+| 4     | More playbooks                | Design approved; architecture next   |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
 | 7     | Campaigns                     | Planned                              |
