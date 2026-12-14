@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tag } from '@/components/ui/tag';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAuthStore } from '@/store/authStore';
@@ -17,12 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { GtmApiError, gtmErrorMessage } from '../api';
 import { useReviewerStore } from '../reviewerStore';
 import type { ReviewItemView, ReviewStatus } from '../types';
+import ApprovedActions from './ApprovedActions';
+import { OutputView, outputKindOf } from './ContentViews';
 import {
   BriefView,
   CheckList,
-  DraftView,
-  useCheckLabel,
   useFormatTime,
+  useQualifiedCheckLabel,
 } from './Evidence';
 
 export const REVIEW_STATUSES: ReviewStatus[] = [
@@ -237,7 +239,7 @@ function ReviewCard({
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
-  const checkLabel = useCheckLabel();
+  const checkLabel = useQualifiedCheckLabel();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -257,7 +259,7 @@ function ReviewCard({
   const approveBlockedReason =
     failed.length > 0
       ? t('layout.gtm-approve-blocked', {
-          checks: failed.map((check) => checkLabel(check.name)).join(', '),
+          checks: failed.map((check) => checkLabel(check)).join(', '),
         })
       : !name
         ? t('layout.gtm-approve-needs-reviewer')
@@ -286,7 +288,10 @@ function ReviewCard({
     }
   };
 
-  const title = brief?.account_id ?? draft?.account_id ?? item.subject_id;
+  const kind = outputKindOf(view);
+  const output =
+    view.sequence ?? view.battlecard ?? view.launch_kit ?? draft ?? null;
+  const title = brief?.account_id ?? output?.account_id ?? item.subject_id;
 
   return (
     <Card
@@ -300,25 +305,35 @@ function ReviewCard({
             {title}
           </DsText>
         </h3>
+        <Tag
+          size="xs"
+          variant="outline"
+          emphasis="default"
+          tone="neutral"
+          text={t(`layout.gtm-kind-${kind}`)}
+        />
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
           {formatTime(view.created_at)}
         </DsText>
       </div>
 
-      {draft ? (
-        <DraftView draft={draft} />
+      {output ? (
+        <OutputView output={view} brief={brief} checks={item.checks} />
       ) : (
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-review-no-draft')}
         </DsText>
       )}
 
-      <div className="flex flex-col gap-ds-8">
-        <DsText as="h4" role="base" weight="semibold" className="m-0">
-          {t('layout.gtm-checks-title')}
-        </DsText>
-        <CheckList checks={item.checks} />
-      </div>
+      {/* A sequence shows each email's checks under that email. */}
+      {kind !== 'sequence' ? (
+        <div className="flex flex-col gap-ds-8">
+          <DsText as="h4" role="base" weight="semibold" className="m-0">
+            {t('layout.gtm-checks-title')}
+          </DsText>
+          <CheckList checks={item.checks} />
+        </div>
+      ) : null}
 
       {brief ? (
         <details className="flex flex-col gap-ds-12">
@@ -436,6 +451,7 @@ function ReviewCard({
               {t('layout.gtm-decided-reason', { reason: item.reason })}
             </DsText>
           ) : null}
+          {item.status === 'approved' ? <ApprovedActions view={view} /> : null}
         </div>
       )}
       <DsText role="meta" className="m-0 text-ds-ink-muted-default">

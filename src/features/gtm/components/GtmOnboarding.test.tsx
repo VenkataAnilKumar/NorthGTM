@@ -456,6 +456,7 @@ describe('GtmOnboarding', () => {
       expect(props.onStartResearch).toHaveBeenCalledTimes(1);
       // The failed run's company and contact come back in the form.
       expect(props.onStartResearch).toHaveBeenCalledWith({
+        playbookId: 'account-outreach',
         companyDomain: 'beta.example',
         persona: 'Head of Operations',
         angle: '',

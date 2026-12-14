@@ -14,7 +14,9 @@ import {
   cancelRun,
   GtmApiError,
   importAccounts as importAccountsApi,
+  listPlaybooks,
   listReviewItems,
+  listRuns,
   moveRunsToSpace,
   rejectReviewItem,
   removeAccount as removeAccountApi,
@@ -34,7 +36,10 @@ import {
 import { resolveSearchSettings } from './searchSettings';
 import {
   ACCOUNT_OUTREACH_PLAYBOOK_ID,
+  ACCOUNT_PLAYBOOK_IDS,
+  type AccountPlaybookId,
   type ImportResult,
+  type Playbook,
   type ReviewItem,
   type ReviewItemView,
   type ReviewStatus,
@@ -89,7 +94,7 @@ export function useGtmRuns(spaceId: string | null = null) {
       // normalised domain, so both must agree.
       const domain = normalizeDomain(form.companyDomain);
       const record = await startRun({
-        playbook_id: ACCOUNT_OUTREACH_PLAYBOOK_ID,
+        playbook_id: form.playbookId,
         inputs: {
           company_domain: domain,
           persona: form.persona.trim(),
@@ -105,6 +110,29 @@ export function useGtmRuns(spaceId: string | null = null) {
         },
         // The Brain applies the Space's send policy, brand voice and ideal
         // customer profile; a run in No Space uses the default policy.
+        ...(spaceId ? { space_id: spaceId } : {}),
+        model,
+        ...(search ? { search } : {}),
+      });
+      await refresh();
+      return record;
+    },
+    [refresh, spaceId]
+  );
+
+  /**
+   * Start a playbook that takes no contact (battlecard, launch kit) with
+   * the inputs as typed; empty optional inputs are left out.
+   */
+  const startPlaybook = useCallback(
+    async (playbookId: string, inputs: Record<string, string>) => {
+      const [model, search] = await Promise.all([
+        resolveModelSettings(),
+        resolveSearchSettings(),
+      ]);
+      const record = await startRun({
+        playbook_id: playbookId,
+        inputs,
         ...(spaceId ? { space_id: spaceId } : {}),
         model,
         ...(search ? { search } : {}),
@@ -176,6 +204,7 @@ export function useGtmRuns(spaceId: string | null = null) {
     ...state,
     refresh,
     research,
+    startPlaybook,
     cancel,
     moveToSpace,
     importAccounts,
@@ -185,6 +214,7 @@ export function useGtmRuns(spaceId: string | null = null) {
 }
 
 export interface ResearchAccountForm {
+  playbookId: AccountPlaybookId;
   companyDomain: string;
   persona: string;
   angle: string;
@@ -198,13 +228,16 @@ export interface ResearchAccountForm {
 export function researchFormFromRun(run: RunRecord): ResearchAccountForm {
   const { inputs, contact } = run.request;
   return {
-    companyDomain: inputs.company_domain ?? contact.account_id ?? '',
+    playbookId: isAccountPlaybook(run.playbook_id)
+      ? run.playbook_id
+      : ACCOUNT_OUTREACH_PLAYBOOK_ID,
+    companyDomain: inputs.company_domain ?? contact?.account_id ?? '',
     persona: inputs.persona ?? '',
     angle: inputs.angle ?? '',
-    contactName: contact.name ?? '',
-    contactTitle: contact.title ?? '',
-    contactEmail: contact.email ?? '',
-    seniority: contact.seniority,
+    contactName: contact?.name ?? '',
+    contactTitle: contact?.title ?? '',
+    contactEmail: contact?.email ?? '',
+    seniority: contact?.seniority ?? 'director',
   };
 }
 
@@ -306,3 +339,75 @@ export function useReviewItems(
 
 export type GtmRunsState = ReturnType<typeof useGtmRuns>;
 export type ReviewItemsState = ReturnType<typeof useReviewItems>;
+
+export function isAccountPlaybook(id: string): id is AccountPlaybookId {
+  return (ACCOUNT_PLAYBOOK_IDS as readonly string[]).includes(id);
+}
+
+/** The playbooks in `content/playbooks`, loaded once per mount. */
+export function usePlaybooks() {
+  const [state, setState] = useState<Loadable<Playbook[]>>({
+    data: [],
+    loading: true,
+    error: null,
+  });
+  const refresh = useCallback(async () => {
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const data = await listPlaybooks();
+      setState({ data, loading: false, error: null });
+    } catch (caught) {
+      setState({ data: [], loading: false, error: asApiError(caught) });
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { ...state, refresh };
+}
+
+/**
+ * One playbook's runs in the Space (or every Space without one), newest
+ * first. Fetched again whenever `version` changes, which the caller ties to
+ * the shared runs poll so states stay current without a second poll.
+ */
+export function usePlaybookRuns(
+  playbookId: string | null,
+  spaceId: string | null,
+  version: unknown
+) {
+  const [state, setState] = useState<Loadable<RunRecord[]>>({
+    data: [],
+    loading: true,
+    error: null,
+  });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!playbookId) return;
+    let alive = true;
+    listRuns(
+      200,
+      spaceId ? { spaceId, includeNoSpace: false } : undefined,
+      playbookId
+    )
+      .then((data) => {
+        if (alive) setState({ data, loading: false, error: null });
+      })
+      .catch((caught: unknown) => {
+        if (alive)
+          setState((prev) => ({
+            ...prev,
+            loading: false,
+            error: asApiError(caught),
+          }));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [playbookId, spaceId, version, attempt]);
+  const retry = useCallback(() => {
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    setAttempt((n) => n + 1);
+  }, []);
+  return { ...state, retry };
+}

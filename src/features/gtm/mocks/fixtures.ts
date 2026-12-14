@@ -132,6 +132,9 @@ export function sampleReviewView(
     item: { ...result.review_item!, checks, ...overrides },
     draft: result.draft,
     brief: result.brief,
+    sequence: null,
+    battlecard: null,
+    launch_kit: null,
     created_at: run.created_at,
   };
 }

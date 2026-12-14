@@ -258,7 +258,8 @@ export const MAX_WORD_LIMIT = 500;
 export interface StartRunRequest {
   playbook_id: string;
   inputs: Record<string, string>;
-  contact: Contact;
+  /** For draft and sequence playbooks only; the others take none. */
+  contact?: Contact;
   /** The Space whose settings apply; absent for a run in No Space. */
   space_id?: string | null;
   /** Only for runs without a Space; the Brain refuses it with `space_id`. */
@@ -326,7 +327,38 @@ export interface ReviewItemView {
   item: ReviewItem;
   draft: Draft | null;
   brief: ResearchBrief | null;
+  sequence: Sequence | null;
+  battlecard: Battlecard | null;
+  launch_kit: LaunchKit | null;
   created_at: string;
+}
+
+export type PlaybookInputType = 'text' | 'number' | 'choice' | 'list';
+export type Capability = 'web_fetch' | 'browser' | 'search';
+
+export interface PlaybookInput {
+  name: string;
+  label: string;
+  type: PlaybookInputType;
+  required: boolean;
+  options: string[];
+}
+
+export interface PlaybookOutput {
+  name: string;
+  kind: string;
+}
+
+/** A playbook as `GET /gtm/playbooks` lists it (`northgtm_gtm.playbooks`). */
+export interface Playbook {
+  id: string;
+  name: string;
+  description: string;
+  version: number;
+  inputs: PlaybookInput[];
+  outputs: PlaybookOutput[];
+  requires: Capability[];
+  uses: Capability[];
 }
 
 /**
@@ -342,8 +374,15 @@ const RUN_STATE_MAP: { [K in RunState]: true } = {
 };
 export const RUN_STATES = Object.keys(RUN_STATE_MAP).sort() as RunState[];
 
-/** The only playbook the screens start today. */
 export const ACCOUNT_OUTREACH_PLAYBOOK_ID = 'account-outreach';
+export const OUTBOUND_SEQUENCE_PLAYBOOK_ID = 'outbound-sequence';
+
+/** Playbooks started from Research account: they write to one contact. */
+export const ACCOUNT_PLAYBOOK_IDS = [
+  ACCOUNT_OUTREACH_PLAYBOOK_ID,
+  OUTBOUND_SEQUENCE_PLAYBOOK_ID,
+] as const;
+export type AccountPlaybookId = (typeof ACCOUNT_PLAYBOOK_IDS)[number];
 
 /**
  * Every property of each schema-backed type, as an object the compiler

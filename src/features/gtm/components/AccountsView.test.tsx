@@ -225,6 +225,7 @@ describe('AccountsView', () => {
     await waitFor(() =>
       expect(onResearch).toHaveBeenCalledWith(
         expect.objectContaining({
+          playbookId: 'account-outreach',
           companyDomain: 'acme.example',
           persona: 'Head of Ops',
           contactName: 'Dana Lee',

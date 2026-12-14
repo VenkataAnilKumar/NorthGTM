@@ -23,6 +23,7 @@ import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import type { ImportedAccount, ReviewItemView, RunRecord } from '../types';
 import { AccountActivitySection } from './AccountActivity';
+import { SequenceView } from './ContentViews';
 import {
   BriefView,
   CheckList,
@@ -34,7 +35,7 @@ import {
 } from './Evidence';
 import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
-import { RunStateAnnouncer, useRunCancel } from './RunActivity';
+import { RunStateAnnouncer, RunStateCard, useRunCancel } from './RunActivity';
 
 interface AccountDetailProps {
   domain: string;
@@ -107,6 +108,9 @@ export default function AccountDetail({
   const formatTime = useFormatTime();
   const latest = runs[0];
   const result = latest?.result ?? null;
+  const outputTitle = t(
+    result?.sequence ? 'layout.gtm-sequence-title' : 'layout.gtm-draft-title'
+  );
   // Once Cancel succeeds its button is gone; focus moves to the heading of
   // the cancelled state that replaces it.
   const cancelledHeading = useRef<HTMLHeadingElement>(null);
@@ -238,60 +242,13 @@ export default function AccountDetail({
             announce={false}
           />
         )
-      ) : latest.state === 'running' ? (
-        <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
-          <DsText as="h3" role="title" weight="semibold" className="m-0">
-            {t('layout.gtm-run-running')}
-          </DsText>
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-run-running-body')}
-          </DsText>
-          {cancellation.error ? (
-            <Alert tone="error">
-              <AlertDescription>{cancellation.error}</AlertDescription>
-            </Alert>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-ds-8">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={cancellation.cancelling(latest.id)}
-              onClick={() => void cancellation.cancel(latest.id)}
-            >
-              {cancellation.cancelling(latest.id)
-                ? t('layout.gtm-cancelling')
-                : t('layout.gtm-cancel-run')}
-            </Button>
-          </div>
-        </Card>
-      ) : latest.state === 'cancelled' ? (
-        <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
-          {/* DsText does not forward refs, so the focusable heading wraps it. */}
-          <h3 ref={cancelledHeading} tabIndex={-1} className="m-0 outline-none">
-            <DsText as="span" role="title" weight="semibold">
-              {t('layout.gtm-run-cancelled-title')}
-            </DsText>
-          </h3>
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-run-cancelled-body')}
-          </DsText>
-        </Card>
-      ) : latest.state === 'failed' || result?.status === 'failed' ? (
-        <Alert tone="error">
-          <AlertDescription className="flex flex-col gap-ds-4">
-            <DsText role="base" weight="semibold" className="m-0">
-              {t('layout.gtm-run-failed-title')}
-            </DsText>
-            {result?.failed_step ? (
-              <span>
-                {t('layout.gtm-run-failed-step', { step: result.failed_step })}
-              </span>
-            ) : null}
-            <span>{result?.reason ?? latest.error ?? ''}</span>
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      ) : (
+        <RunStateCard
+          run={latest}
+          cancellation={cancellation}
+          cancelledHeading={cancelledHeading}
+        />
+      )}
 
       {result?.brief ? (
         <section
@@ -305,14 +262,11 @@ export default function AccountDetail({
         </section>
       ) : null}
 
-      {result?.draft ? (
-        <section
-          aria-label={t('layout.gtm-draft-title')}
-          className="flex flex-col gap-ds-12"
-        >
+      {result?.draft || result?.sequence ? (
+        <section aria-label={outputTitle} className="flex flex-col gap-ds-12">
           <div className="flex flex-wrap items-center gap-ds-12">
             <DsText as="h3" role="section" weight="semibold" className="m-0">
-              {t('layout.gtm-draft-title')}
+              {outputTitle}
             </DsText>
             {reviewStatus ? <ReviewStatusTag status={reviewStatus} /> : null}
             {result.review_item ? (
@@ -327,13 +281,20 @@ export default function AccountDetail({
             ) : null}
           </div>
           <Card className="flex flex-col gap-ds-16 p-ds-card-inset">
-            <DraftView draft={result.draft} />
-            <div className="flex flex-col gap-ds-8">
-              <DsText as="h4" role="base" weight="semibold" className="m-0">
-                {t('layout.gtm-checks-title')}
-              </DsText>
-              <CheckList checks={result.checks} />
-            </div>
+            {result.sequence ? (
+              // Each email shows its own checks.
+              <SequenceView sequence={result.sequence} checks={result.checks} />
+            ) : result.draft ? (
+              <>
+                <DraftView draft={result.draft} />
+                <div className="flex flex-col gap-ds-8">
+                  <DsText as="h4" role="base" weight="semibold" className="m-0">
+                    {t('layout.gtm-checks-title')}
+                  </DsText>
+                  <CheckList checks={result.checks} />
+                </div>
+              </>
+            ) : null}
           </Card>
         </section>
       ) : null}

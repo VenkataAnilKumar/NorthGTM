@@ -35,6 +35,8 @@ describe('runNotice', () => {
       runId: 'r1',
       kind: 'draft-ready',
       domain: 'acme.example',
+      playbookId: 'account-outreach',
+      opensRunPage: false,
       spaceId: 's1',
       reason: null,
     });
@@ -90,6 +92,8 @@ describe('runNoticeTarget', () => {
     runId: 'r1',
     kind: 'draft-ready',
     domain: 'acme.example',
+    playbookId: 'account-outreach',
+    opensRunPage: false,
     spaceId: 's1',
     reason: null,
     ...overrides,
@@ -104,6 +108,38 @@ describe('runNoticeTarget', () => {
     expect(runNoticeTarget(notice({ spaceId: null }))).toBe(account);
     expect(runNoticeTarget(notice({ kind: 'failed' }))).toBe(account);
     expect(runNoticeTarget(notice({ kind: 'cancelled' }))).toBe(account);
+  });
+
+  it('opens a battlecard or launch kit run on its own page', () => {
+    expect(
+      runNoticeTarget(
+        notice({
+          kind: 'failed',
+          domain: 'rival.example',
+          playbookId: 'competitive-battlecard',
+          opensRunPage: true,
+        })
+      )
+    ).toBe('/gtm?view=playbooks&playbook=competitive-battlecard&run=r1');
+  });
+});
+
+describe('runNotice for a run without an account', () => {
+  it('names the competitor and opens the run page', () => {
+    const base = sampleRun({ id: 'r2', space_id: 's1' });
+    const run = {
+      ...base,
+      playbook_id: 'competitive-battlecard',
+      request: {
+        ...base.request,
+        inputs: { competitor_domain: 'https://Rival.example/' },
+      },
+    };
+    expect(runNotice(run)).toMatchObject({
+      domain: 'rival.example',
+      opensRunPage: true,
+      playbookId: 'competitive-battlecard',
+    });
   });
 });
 

@@ -444,3 +444,39 @@ describe('ReviewView empty state', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('ReviewView kinds', () => {
+  it('tags a sequence and names the email whose check blocks approval', () => {
+    useReviewerStore.setState({ reviewer: 'Dana' });
+    const base = sampleReviewView([
+      { name: 'claims_cited', passed: true, detail: null, part: 'day_1' },
+      {
+        name: 'adds_a_claim',
+        passed: false,
+        detail: 'uses no new claim',
+        part: 'day_4',
+      },
+    ]);
+    const email = (day: number) => ({
+      ...base.draft!,
+      id: `run:sequence:day_${day}`,
+      day,
+    });
+    setup({
+      ...base,
+      draft: null,
+      sequence: {
+        id: 'run:sequence',
+        account_id: 'acme.example',
+        emails: [email(1), email(4), email(8)],
+      },
+    });
+    expect(screen.getByText('Email sequence')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Approval is blocked until these checks pass: Day 4: Adds a claim'
+      )
+    ).toBeInTheDocument();
+  });
+});

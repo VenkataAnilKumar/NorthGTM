@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { DsText } from '@/components/ui/ds-text';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountDomain } from '../accounts';
 import { gtmErrorMessage } from '../api';
@@ -100,4 +110,76 @@ export function useRunCancel(
     error,
     clearError: () => setError(null),
   };
+}
+
+/**
+ * A run that is researching (with Cancel), was cancelled, or failed. A
+ * completed run shows nothing here: its output follows.
+ */
+export function RunStateCard({
+  run,
+  cancellation,
+  cancelledHeading,
+}: {
+  run: RunRecord;
+  cancellation: ReturnType<typeof useRunCancel>;
+  /** Takes focus once Cancel succeeds. */
+  cancelledHeading: RefObject<HTMLHeadingElement>;
+}) {
+  const { t } = useTranslation();
+  const result = run.result;
+  return run.state === 'running' ? (
+    <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
+      <DsText as="h3" role="title" weight="semibold" className="m-0">
+        {t('layout.gtm-run-running')}
+      </DsText>
+      <DsText role="base" className="m-0 text-ds-ink-muted-default">
+        {t('layout.gtm-run-running-body')}
+      </DsText>
+      {cancellation.error ? (
+        <Alert tone="error">
+          <AlertDescription>{cancellation.error}</AlertDescription>
+        </Alert>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-ds-8">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={cancellation.cancelling(run.id)}
+          onClick={() => void cancellation.cancel(run.id)}
+        >
+          {cancellation.cancelling(run.id)
+            ? t('layout.gtm-cancelling')
+            : t('layout.gtm-cancel-run')}
+        </Button>
+      </div>
+    </Card>
+  ) : run.state === 'cancelled' ? (
+    <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
+      {/* DsText does not forward refs, so the focusable heading wraps it. */}
+      <h3 ref={cancelledHeading} tabIndex={-1} className="m-0 outline-none">
+        <DsText as="span" role="title" weight="semibold">
+          {t('layout.gtm-run-cancelled-title')}
+        </DsText>
+      </h3>
+      <DsText role="base" className="m-0 text-ds-ink-muted-default">
+        {t('layout.gtm-run-cancelled-body')}
+      </DsText>
+    </Card>
+  ) : run.state === 'failed' || result?.status === 'failed' ? (
+    <Alert tone="error">
+      <AlertDescription className="flex flex-col gap-ds-4">
+        <DsText role="base" weight="semibold" className="m-0">
+          {t('layout.gtm-run-failed-title')}
+        </DsText>
+        {result?.failed_step ? (
+          <span>
+            {t('layout.gtm-run-failed-step', { step: result.failed_step })}
+          </span>
+        ) : null}
+        <span>{result?.reason ?? run.error ?? ''}</span>
+      </AlertDescription>
+    </Alert>
+  ) : null;
 }

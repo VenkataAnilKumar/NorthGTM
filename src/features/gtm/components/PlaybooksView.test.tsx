@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2025-2026 NorthGTM contributors
+
+import { fetchGet } from '@/api/http';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GtmRunsState } from '../hooks';
+import { sampleBrief, sampleRun } from '../mocks/fixtures';
+import type { Playbook, RunRecord } from '../types';
+import PlaybooksView from './PlaybooksView';
+
+const mocks = vi.hoisted(() => ({ searchConfigured: true as boolean | null }));
+
+vi.mock('@/api/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/http')>()),
+  fetchGet: vi.fn(async () => []),
+}));
+vi.mock('@/client/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/client/platform')>()),
+  isDesktop: () => true,
+}));
+vi.mock('../searchSettings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../searchSettings')>()),
+  useSearchConfigured: () => mocks.searchConfigured,
+}));
+
+function playbook(overrides: Partial<Playbook>): Playbook {
+  return {
+    id: 'competitive-battlecard',
+    name: 'Competitive battlecard',
+    description: 'Researches a competitor and writes a battlecard.',
+    version: 1,
+    inputs: [
+      {
+        name: 'competitor_domain',
+        label: 'Competitor website',
+        type: 'text',
+        required: true,
+        options: [],
+      },
+      {
+        name: 'persona',
+        label: 'Buyer it is for',
+        type: 'text',
+        required: false,
+        options: [],
+      },
+    ],
+    outputs: [
+      { name: 'brief', kind: 'research_brief' },
+      { name: 'card', kind: 'battlecard' },
+    ],
+    requires: ['web_fetch'],
+    uses: ['search', 'browser'],
+    ...overrides,
+  };
+}
+
+const SEQUENCE = playbook({
+  id: 'outbound-sequence',
+  name: 'Outbound sequence',
+  description: 'Researches an account and writes 3 emails.',
+  inputs: [],
+  outputs: [{ name: 'emails', kind: 'sequence' }],
+});
+const BATTLECARD = playbook({});
+const NEEDS_SEARCH = playbook({
+  id: 'market-scan',
+  name: 'Market scan',
+  requires: ['web_fetch', 'search'],
+});
+
+function battlecardRun(overrides: Partial<RunRecord> = {}): RunRecord {
+  const base = sampleRun({ id: 'run-b1', domain: 'rival.example' });
+  return {
+    ...base,
+    playbook_id: 'competitive-battlecard',
+    request: {
+      ...base.request,
+      playbook_id: 'competitive-battlecard',
+      inputs: { competitor_domain: 'rival.example' },
+      contact: undefined,
+    },
+    result: {
+      ...base.result!,
+      draft: null,
+      brief: sampleBrief('rival.example'),
+      battlecard: {
+        id: 'run-b1:battlecard',
+        account_id: 'rival.example',
+        overview: ['c1'],
+        products_and_pricing: [],
+        who_they_sell_to: [],
+        positioning: [],
+        objections: [],
+        offer: '',
+      },
+    },
+    ...overrides,
+  };
+}
+
+function serve(playbooks: Playbook[], runs: RunRecord[] = []) {
+  vi.mocked(fetchGet).mockImplementation(async (url: string) => {
+    if (url === '/gtm/playbooks') return playbooks;
+    if (url === '/gtm/playbook-runs') return runs;
+    return [];
+  });
+}
+
+function setup(
+  props: Partial<Parameters<typeof PlaybooksView>[0]> = {},
+  runs: RunRecord[] = []
+) {
+  const state = {
+    data: runs,
+    research: vi.fn(async () => runs[0]),
+    startPlaybook: vi.fn(async () => battlecardRun()),
+    cancel: vi.fn(async () => runs[0]),
+  } as unknown as GtmRunsState;
+  const handlers = {
+    onOpenPlaybook: vi.fn(),
+    onOpenRun: vi.fn(),
+    onOpenAccount: vi.fn(),
+    onOpenReview: vi.fn(),
+  };
+  render(
+    <PlaybooksView
+      spaceId="s1"
+      runs={state}
+      playbookId={null}
+      runId={null}
+      researchDefaults={{ persona: 'Head of Finance', angle: 'Faster close' }}
+      {...handlers}
+      {...props}
+    />
+  );
+  return { state, ...handlers };
+}
+
+beforeEach(() => {
+  mocks.searchConfigured = true;
+  vi.mocked(fetchGet).mockReset();
+});
+
+describe('PlaybooksView', () => {
+  it('lists each playbook with its inputs, outputs and Start', async () => {
+    serve([SEQUENCE, BATTLECARD]);
+    setup();
+    const card = (
+      await screen.findByRole('heading', { name: 'Competitive battlecard' })
+    ).closest('div')!;
+    expect(
+      within(card).getByText(
+        'Inputs: Competitor website, Buyer it is for (optional)'
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText('Produces: Research brief, Battlecard')
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(2);
+  });
+
+  it('says why a playbook that needs search cannot start', async () => {
+    mocks.searchConfigured = false;
+    serve([NEEDS_SEARCH]);
+    setup();
+    expect(
+      await screen.findByText(
+        'Needs web search. Set it up in Settings > Connectors > Web search.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('starts the outbound sequence from Research account with it chosen', async () => {
+    serve([SEQUENCE]);
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(
+        'The agent reads the company’s public website and writes a cited brief and 3 emails. They go to Review. Nothing is sent.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('asks for a missing required input, then starts and opens the run', async () => {
+    serve([BATTLECARD]);
+    const user = userEvent.setup();
+    const { state, onOpenRun } = setup();
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    const dialog = await screen.findByRole('dialog');
+    // The Space's persona fills the matching input.
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Buyer it is for' })
+    ).toHaveValue('Head of Finance');
+    await user.click(within(dialog).getByRole('button', { name: 'Start' }));
+    expect(
+      within(dialog).getByText('Enter Competitor website.')
+    ).toBeInTheDocument();
+    const competitor = within(dialog).getByRole('textbox', {
+      name: 'Competitor website',
+    });
+    expect(competitor).toHaveFocus();
+    await user.type(competitor, 'rival.example');
+    await user.click(within(dialog).getByRole('button', { name: 'Start' }));
+    expect(state.startPlaybook).toHaveBeenCalledWith('competitive-battlecard', {
+      competitor_domain: 'rival.example',
+      persona: 'Head of Finance',
+    });
+    await waitFor(() =>
+      expect(onOpenRun).toHaveBeenCalledWith('competitive-battlecard', 'run-b1')
+    );
+  });
+
+  it('lists a playbook’s runs, each linking to its run page', async () => {
+    const run = battlecardRun();
+    serve([BATTLECARD], [run]);
+    const user = userEvent.setup();
+    const { onOpenRun } = setup({ playbookId: 'competitive-battlecard' }, [
+      run,
+    ]);
+    const table = await screen.findByRole('table', {
+      name: 'Competitive battlecard',
+    });
+    await user.click(
+      await within(table).findByRole('button', { name: 'rival.example' })
+    );
+    expect(onOpenRun).toHaveBeenCalledWith('competitive-battlecard', 'run-b1');
+    expect(
+      vi
+        .mocked(fetchGet)
+        .mock.calls.some(
+          ([url, params]) =>
+            url === '/gtm/playbook-runs' &&
+            (params as Record<string, unknown>).playbook_id ===
+              'competitive-battlecard'
+        )
+    ).toBe(true);
+  });
+
+  it('shows a battlecard run’s output, checks and brief', async () => {
+    const run = battlecardRun();
+    serve([BATTLECARD], [run]);
+    setup({ playbookId: 'competitive-battlecard', runId: 'run-b1' }, [run]);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Back to Competitive battlecard',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Battlecard' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Add an Offer in this Space's GTM settings to get positioning and objections."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Research brief' })
+    ).toBeInTheDocument();
+  });
+});

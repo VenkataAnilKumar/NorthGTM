@@ -23,10 +23,15 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
-import type { ResearchAccountForm } from '../hooks';
+import { isAccountPlaybook, type ResearchAccountForm } from '../hooks';
 import { NoModelConfiguredError } from '../modelSettings';
 import { useSearchConfigured } from '../searchSettings';
-import type { Seniority } from '../types';
+import {
+  ACCOUNT_OUTREACH_PLAYBOOK_ID,
+  ACCOUNT_PLAYBOOK_IDS,
+  type AccountPlaybookId,
+  type Seniority,
+} from '../types';
 import { useReturnFocus } from '../useReturnFocus';
 
 const SENIORITIES: Seniority[] = [
@@ -38,6 +43,7 @@ const SENIORITIES: Seniority[] = [
 ];
 
 const EMPTY_FORM: ResearchAccountForm = {
+  playbookId: ACCOUNT_OUTREACH_PLAYBOOK_ID,
   companyDomain: '',
   persona: '',
   angle: '',
@@ -61,15 +67,21 @@ interface ResearchAccountDialogProps {
    * replaces what was typed before.
    */
   prefill?: ResearchAccountForm | null;
+  /** The playbook chosen when it opens, as from that playbook's Start. */
+  playbookId?: AccountPlaybookId;
 }
 
-/** Collects what the account-outreach playbook needs and starts a run. */
+/**
+ * Collects what an account playbook needs (account outreach or outbound
+ * sequence: both write to one contact) and starts a run.
+ */
 export default function ResearchAccountDialog({
   open,
   onOpenChange,
   onSubmit,
   defaults,
   prefill,
+  playbookId,
 }: ResearchAccountDialogProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
@@ -89,13 +101,14 @@ export default function ResearchAccountDialog({
     }
     setForm((prev) => ({
       ...prev,
+      playbookId: playbookId ?? prev.playbookId,
       companyDomain: prev.companyDomain.trim()
         ? prev.companyDomain
         : defaultDomain,
       persona: prev.persona.trim() ? prev.persona : defaultPersona,
       angle: prev.angle.trim() ? prev.angle : defaultAngle,
     }));
-  }, [open, prefill, defaultPersona, defaultAngle, defaultDomain]);
+  }, [open, prefill, playbookId, defaultPersona, defaultAngle, defaultDomain]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -145,7 +158,11 @@ export default function ResearchAccountDialog({
       <DialogContent size="lg" overlayVariant="dimmed" {...returnFocus}>
         <DialogHeader
           title={t('layout.gtm-research-account')}
-          subtitle={t('layout.gtm-research-description')}
+          subtitle={t(
+            form.playbookId === ACCOUNT_OUTREACH_PLAYBOOK_ID
+              ? 'layout.gtm-research-description'
+              : 'layout.gtm-research-description-sequence'
+          )}
         />
         <DialogContentSection>
           <form
@@ -153,6 +170,37 @@ export default function ResearchAccountDialog({
             onSubmit={handleSubmit}
             className="flex flex-col gap-ds-16"
           >
+            <div className="flex flex-col gap-ds-4">
+              <span
+                id="gtm-playbook-label"
+                className="text-ds-text-meta font-bold text-ds-ink-default-default"
+              >
+                {t('layout.gtm-field-playbook')}
+              </span>
+              <Select
+                value={form.playbookId}
+                onValueChange={(value) => {
+                  // The select reports "" when its value is reset.
+                  if (isAccountPlaybook(value)) set('playbookId', value);
+                }}
+              >
+                <SelectTrigger
+                  variant="secondary"
+                  aria-labelledby="gtm-playbook-label"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {ACCOUNT_PLAYBOOK_IDS.map((id) => (
+                      <SelectItem key={id} value={id}>
+                        {t(`layout.gtm-playbook-option-${id}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
             <Input
               title={t('layout.gtm-field-company')}
               aria-label={t('layout.gtm-field-company')}

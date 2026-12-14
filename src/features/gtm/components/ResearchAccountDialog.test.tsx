@@ -10,6 +10,7 @@ import type { ResearchAccountForm } from '../hooks';
 import ResearchAccountDialog from './ResearchAccountDialog';
 
 const PREFILL: ResearchAccountForm = {
+  playbookId: 'account-outreach',
   companyDomain: 'beta.example',
   persona: 'Head of Operations',
   angle: 'Faster month-end close',

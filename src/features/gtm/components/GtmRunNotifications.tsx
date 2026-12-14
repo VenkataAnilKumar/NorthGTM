@@ -97,7 +97,9 @@ function RunNotifier() {
         action: {
           label: runNoticeOpensReview(notice)
             ? t('layout.gtm-notify-open-review')
-            : t('layout.gtm-notify-open-account'),
+            : notice.opensRunPage
+              ? t('layout.gtm-notify-open-run')
+              : t('layout.gtm-notify-open-account'),
           onClick: () => open(notice),
         },
       };

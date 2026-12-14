@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { fetchDelete, fetchGet, fetchPost, fetchPut } from '@/api/http';
+import {
+  fetchDelete,
+  fetchGet,
+  fetchGetBlob,
+  fetchPost,
+  fetchPut,
+} from '@/api/http';
 import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
@@ -10,6 +16,7 @@ import type {
   ImportResult,
   ModelSettings,
   MoveRunsResult,
+  Playbook,
   ReviewItem,
   ReviewItemView,
   ReviewStatus,
@@ -295,12 +302,42 @@ function scopeParams(scope?: GtmScope): Record<string, string | boolean> {
 
 export async function listRuns(
   limit = 200,
-  scope?: GtmScope
+  scope?: GtmScope,
+  playbookId?: string
 ): Promise<RunRecord[]> {
   return call(
-    () => fetchGet('/gtm/playbook-runs', { limit, ...scopeParams(scope) }),
+    () =>
+      fetchGet('/gtm/playbook-runs', {
+        limit,
+        ...scopeParams(scope),
+        ...(playbookId ? { playbook_id: playbookId } : {}),
+      }),
     asList<RunRecord>()
   );
+}
+
+export async function listPlaybooks(): Promise<Playbook[]> {
+  return call(() => fetchGet('/gtm/playbooks'), asList<Playbook>());
+}
+
+export type ExportFormat = 'md' | 'pptx';
+
+/**
+ * An approved battlecard as Markdown or launch kit as slides. The Brain
+ * names the file; 409 when the item is not approved or has no such output.
+ */
+export async function exportReviewItem(
+  id: string,
+  format: ExportFormat
+): Promise<Blob> {
+  try {
+    return await fetchGetBlob(
+      `/gtm/review-items/${encodeURIComponent(id)}/export`,
+      { format }
+    );
+  } catch (error) {
+    throw toApiError(error);
+  }
 }
 
 export async function startRun(body: StartRunRequest): Promise<RunRecord> {
@@ -468,3 +505,21 @@ export async function removeAccount(id: string): Promise<void> {
 }
 
 export type { ModelSettings };
+
+/**
+ * The file name the Brain gives an export (`exports.export_name`): the kind,
+ * the account with anything but `a-z0-9.-` replaced, and the decision date.
+ */
+export function exportFileName(
+  kind: 'battlecard' | 'launch-kit',
+  accountId: string,
+  decidedAt: string,
+  format: ExportFormat
+): string {
+  const account =
+    accountId
+      .toLowerCase()
+      .replace(/[^a-z0-9.-]+/g, '-')
+      .replace(/^[.-]+|[.-]+$/g, '') || 'export';
+  return `${kind}-${account}-${decidedAt.slice(0, 10)}.${format}`;
+}

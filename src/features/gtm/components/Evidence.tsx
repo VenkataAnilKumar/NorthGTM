@@ -9,6 +9,7 @@ import { Check, ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   CheckResult,
+  Claim,
   Draft,
   ResearchBrief,
   ReviewStatus,
@@ -30,7 +31,45 @@ const CHECK_LABEL_KEYS: Record<string, string> = {
   merge_fields_filled: 'layout.gtm-check-merge-fields-filled',
   recipient_not_human_owned: 'layout.gtm-check-recipient-not-human-owned',
   length: 'layout.gtm-check-length',
+  adds_a_claim: 'layout.gtm-check-adds-a-claim',
 };
+
+/** Which piece of a sequence or launch kit a check is about. */
+const PART_LABEL_KEYS: Record<string, string> = {
+  email: 'layout.gtm-launch-email-title',
+  one_pager: 'layout.gtm-one-pager-title',
+  slides: 'layout.gtm-slides-title',
+};
+
+/**
+ * "Day 4", "One-pager": the piece a check belongs to. Sequence parts are
+ * `day_<n>`; an unknown part shows as its name in words.
+ */
+export function usePartLabel() {
+  const { t } = useTranslation();
+  return (part: string): string => {
+    const day = /^day_(\d+)$/.exec(part);
+    if (day) return t('layout.gtm-sequence-day', { day: Number(day[1]) });
+    const key = Object.hasOwn(PART_LABEL_KEYS, part)
+      ? PART_LABEL_KEYS[part]
+      : null;
+    return key ? t(key) : humanizeCheckName(part);
+  };
+}
+
+/** A check's label with its piece first, as in "Day 4: Adds a claim". */
+export function useQualifiedCheckLabel() {
+  const { t } = useTranslation();
+  const checkLabel = useCheckLabel();
+  const partLabel = usePartLabel();
+  return (check: CheckResult): string =>
+    check.part
+      ? t('layout.gtm-check-in-part', {
+          part: partLabel(check.part),
+          check: checkLabel(check.name),
+        })
+      : checkLabel(check.name);
+}
 
 /**
  * The visible label of a check. Known checks are translated; a check the UI
@@ -142,17 +181,31 @@ export function ReviewStatusTag({ status }: { status: ReviewStatus }) {
   );
 }
 
-/** One row per check, passed or failed, so a reviewer sees the whole result. */
-export function CheckList({ checks }: { checks: CheckResult[] }) {
+/**
+ * One row per check, passed or failed, so a reviewer sees the whole result.
+ * Checks of a sequence or launch kit name their piece unless `withPart` is
+ * false, as under a piece's own heading.
+ */
+export function CheckList({
+  checks,
+  withPart = true,
+}: {
+  checks: CheckResult[];
+  withPart?: boolean;
+}) {
   const { t } = useTranslation();
   const checkLabel = useCheckLabel();
+  const qualifiedLabel = useQualifiedCheckLabel();
   return (
     <ul
       aria-label={t('layout.gtm-checks-title')}
       className="m-0 flex list-none flex-col gap-ds-8 p-0"
     >
       {checks.map((check) => (
-        <li key={check.name} className="flex items-start gap-ds-8">
+        <li
+          key={`${check.part ?? ''}:${check.name}`}
+          className="flex items-start gap-ds-8"
+        >
           <DsIcon
             icon={check.passed ? Check : X}
             className="mt-0.5"
@@ -161,7 +214,7 @@ export function CheckList({ checks }: { checks: CheckResult[] }) {
           <div className="flex min-w-0 flex-1 flex-col gap-ds-4">
             <div className="flex flex-wrap items-center gap-ds-8">
               <DsText role="base" weight="medium" className="m-0">
-                {checkLabel(check.name)}
+                {withPart ? qualifiedLabel(check) : checkLabel(check.name)}
               </DsText>
               <Tag
                 size="xs"
@@ -258,7 +311,7 @@ function SourceLink({
 }
 
 /** The cited sources; the quote shows under the source it was found on. */
-function CitedSources({
+export function CitedSources({
   sources,
   quote,
   quoteSourceId,
@@ -280,7 +333,13 @@ function CitedSources({
   );
 }
 
-function SignalItem({ signal, cited }: { signal: Signal; cited: Source[] }) {
+export function SignalItem({
+  signal,
+  cited,
+}: {
+  signal: Signal;
+  cited: Source[];
+}) {
   const { t } = useTranslation();
   const formatOccurredOn = useFormatOccurredOn();
   return (
@@ -315,6 +374,48 @@ function SignalItem({ signal, cited }: { signal: Signal; cited: Source[] }) {
   );
 }
 
+/** A claim with its sources and quote, marked supported or unsupported. */
+export function ClaimItem({ claim, cited }: { claim: Claim; cited: Source[] }) {
+  const { t } = useTranslation();
+  const supported = cited.length > 0;
+  return (
+    <li data-supported={supported} className="flex flex-col gap-ds-8">
+      <div className="flex flex-wrap items-start gap-ds-8">
+        <Tag
+          size="xs"
+          variant="primary"
+          emphasis="default"
+          // Information, not warning: a claim without a source is a fact to
+          // weigh, and the claims check blocks it.
+          tone={supported ? 'success' : 'information'}
+          text={t(
+            supported
+              ? 'layout.gtm-claim-supported'
+              : 'layout.gtm-claim-unsupported'
+          )}
+        />
+        <DsText role="base" className="m-0 min-w-0 flex-1">
+          {claim.text}
+        </DsText>
+      </div>
+      {supported ? (
+        <CitedSources
+          sources={cited}
+          quote={claim.quote}
+          quoteSourceId={claim.quote_source_id}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+/** Sources by id, for looking up what claims and signals cite. */
+export function citedSources(brief: ResearchBrief) {
+  const sourcesById = new Map(brief.sources.map((s) => [s.id, s]));
+  return (ids: string[]) =>
+    ids.map((id) => sourcesById.get(id)).filter((s): s is Source => Boolean(s));
+}
+
 /**
  * The research brief: every claim with the sources it cites, claims that cite
  * nothing marked as unsupported, the buying signals found, and what the agent
@@ -322,9 +423,7 @@ function SignalItem({ signal, cited }: { signal: Signal; cited: Source[] }) {
  */
 export function BriefView({ brief }: { brief: ResearchBrief }) {
   const { t } = useTranslation();
-  const sourcesById = new Map(brief.sources.map((s) => [s.id, s]));
-  const citedBy = (ids: string[]) =>
-    ids.map((id) => sourcesById.get(id)).filter((s): s is Source => Boolean(s));
+  const citedBy = citedSources(brief);
   // Briefs written before signals were added have none.
   const signals = brief.signals ?? [];
   return (
@@ -339,43 +438,13 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
           </DsText>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
-            {brief.claims.map((claim) => {
-              const cited = citedBy(claim.source_ids);
-              const supported = cited.length > 0;
-              return (
-                <li
-                  key={claim.id}
-                  data-supported={supported}
-                  className="flex flex-col gap-ds-8"
-                >
-                  <div className="flex flex-wrap items-start gap-ds-8">
-                    <Tag
-                      size="xs"
-                      variant="primary"
-                      emphasis="default"
-                      // Information, not warning: a claim without a source
-                      // is a fact to weigh, and the claims check blocks it.
-                      tone={supported ? 'success' : 'information'}
-                      text={t(
-                        supported
-                          ? 'layout.gtm-claim-supported'
-                          : 'layout.gtm-claim-unsupported'
-                      )}
-                    />
-                    <DsText role="base" className="m-0 min-w-0 flex-1">
-                      {claim.text}
-                    </DsText>
-                  </div>
-                  {supported ? (
-                    <CitedSources
-                      sources={cited}
-                      quote={claim.quote}
-                      quoteSourceId={claim.quote_source_id}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
+            {brief.claims.map((claim) => (
+              <ClaimItem
+                key={claim.id}
+                claim={claim}
+                cited={citedBy(claim.source_ids)}
+              />
+            ))}
           </ul>
         )}
       </Card>
@@ -427,7 +496,11 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
 }
 
 /** The draft as a reviewer reads it: channel, subject, body, claims used. */
-export function DraftView({ draft }: { draft: Draft }) {
+export function DraftView({
+  draft,
+}: {
+  draft: Pick<Draft, 'channel' | 'subject' | 'body' | 'claim_ids'>;
+}) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-ds-8">

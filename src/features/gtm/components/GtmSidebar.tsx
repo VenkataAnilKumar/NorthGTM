@@ -12,6 +12,7 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Tag } from '@/components/ui/tag';
 import {
+  BookOpen,
   Bot,
   Building2,
   ClipboardCheck,
@@ -22,9 +23,14 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import GtmSpaceSwitcher from './GtmSpaceSwitcher';
 
-export type GtmView = 'home' | 'accounts' | 'review';
+export type GtmView = 'home' | 'accounts' | 'playbooks' | 'review';
 
-export const GTM_VIEWS: readonly GtmView[] = ['home', 'accounts', 'review'];
+export const GTM_VIEWS: readonly GtmView[] = [
+  'home',
+  'accounts',
+  'playbooks',
+  'review',
+];
 
 /** `view` from the URL; a missing or unknown value opens Home. */
 export function parseGtmView(value: string | null): GtmView {
@@ -41,7 +47,8 @@ interface GtmSidebarProps {
 }
 
 /**
- * GTM sidebar: the current Space, Home, Accounts and Review, then Agents,
+ * GTM sidebar: the current Space, Home, Accounts, Playbooks and Review, then
+ * Agents,
  * which opens the Session surface.
  */
 export default function GtmSidebar({
@@ -56,6 +63,7 @@ export default function GtmSidebar({
   const items: { id: GtmView; label: string; icon: LucideIcon }[] = [
     { id: 'home', label: t('layout.gtm-home'), icon: House },
     { id: 'accounts', label: t('layout.gtm-accounts'), icon: Building2 },
+    { id: 'playbooks', label: t('layout.gtm-playbooks'), icon: BookOpen },
     { id: 'review', label: t('layout.gtm-review'), icon: ClipboardCheck },
   ];
   const agentsLabel = t('layout.agents');

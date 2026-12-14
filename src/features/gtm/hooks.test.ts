@@ -252,6 +252,7 @@ describe('useGtmRuns', () => {
 
     await act(() =>
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: ' acme.example ',
         persona: 'Head of Ops',
         angle: '',
@@ -298,6 +299,7 @@ describe('useGtmRuns', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(() =>
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: 'acme.example',
         persona: 'Head of Ops',
         angle: '',
@@ -335,6 +337,7 @@ describe('useGtmRuns', () => {
 
     await act(() =>
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: 'acme.example',
         persona: 'Head of Ops',
         angle: '',
@@ -363,6 +366,7 @@ describe('useGtmRuns', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(() =>
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: 'acme.example',
         persona: 'Head of Ops',
         angle: '',
@@ -428,6 +432,7 @@ describe('useGtmRuns', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(() =>
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: 'https://WWW.Example.com/about',
         persona: 'x',
         angle: '',
@@ -466,6 +471,7 @@ describe('useGtmRuns', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await expect(
       result.current.research({
+        playbookId: 'account-outreach',
         companyDomain: 'a.co',
         persona: 'x',
         angle: '',

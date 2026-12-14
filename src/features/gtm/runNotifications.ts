@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { accountDomain } from './accounts';
+import { accountDomain, normalizeDomain } from './accounts';
 import type { RunRecord, RunState } from './types';
 
 /** What a finished run tells the person. */
@@ -10,8 +10,14 @@ export type RunNoticeKind = 'draft-ready' | 'failed' | 'cancelled';
 export interface RunNotice {
   runId: string;
   kind: RunNoticeKind;
-  /** The account's company domain. */
+  /**
+   * The account's company domain, or for a battlecard or launch kit run the
+   * competitor's domain or the launch page's host.
+   */
   domain: string;
+  playbookId: string;
+  /** Battlecard and launch kit runs open their run page, not an account. */
+  opensRunPage: boolean;
   /** Null for a run in No Space. */
   spaceId: string | null;
   /** Why a failed run stopped, when the Brain says. */
@@ -24,9 +30,20 @@ export interface RunNotice {
  * not waiting for review (none was written, or it is already decided).
  */
 export function runNotice(run: RunRecord): RunNotice | null {
-  const domain = accountDomain(run);
+  const account = accountDomain(run);
+  const { competitor_domain: competitor, launch_url: launch } =
+    run.request.inputs;
+  const target = competitor ?? launch;
+  const domain = account || (target ? normalizeDomain(target) : null);
   if (!domain || run.state === 'running') return null;
-  const base = { runId: run.id, domain, spaceId: run.space_id, reason: null };
+  const base = {
+    runId: run.id,
+    domain,
+    playbookId: run.playbook_id,
+    opensRunPage: !account,
+    spaceId: run.space_id,
+    reason: null,
+  };
   if (run.state === 'cancelled') return { ...base, kind: 'cancelled' };
   if (run.state === 'failed' || run.result?.status === 'failed') {
     return {
@@ -42,9 +59,10 @@ export function runNotice(run: RunRecord): RunNotice | null {
 }
 
 /**
- * Where a notice leads in GTM. A draft in a Space opens Review; Review lists
- * only the current Space's drafts, so a No Space draft, a failure and a
- * cancellation open the account instead.
+ * Where a notice leads in GTM. An item for review in a Space opens Review;
+ * Review lists only the current Space's items, so a No Space item, a
+ * failure and a cancellation open the account, or a battlecard or launch
+ * kit run's own page, instead.
  */
 export function runNoticeOpensReview(notice: RunNotice): boolean {
   return notice.kind === 'draft-ready' && notice.spaceId !== null;
@@ -53,6 +71,14 @@ export function runNoticeOpensReview(notice: RunNotice): boolean {
 /** The GTM route a notice opens. */
 export function runNoticeTarget(notice: RunNotice): string {
   if (runNoticeOpensReview(notice)) return '/gtm?view=review';
+  if (notice.opensRunPage) {
+    const search = new URLSearchParams({
+      view: 'playbooks',
+      playbook: notice.playbookId,
+      run: notice.runId,
+    });
+    return `/gtm?${search.toString()}`;
+  }
   const search = new URLSearchParams({
     view: 'accounts',
     account: notice.domain,

@@ -30,6 +30,7 @@ import GtmHome, { isHomeEmpty } from './GtmHome';
 import GtmOnboarding from './GtmOnboarding';
 import type { GtmView } from './GtmSidebar';
 import NoSpaceGroup from './NoSpaceGroup';
+import PlaybooksView from './PlaybooksView';
 import ResearchAccountDialog from './ResearchAccountDialog';
 import ReviewView from './ReviewView';
 
@@ -39,17 +40,22 @@ interface GtmWorkspaceProps {
   space: Space | null;
   /** Domain of the account page being shown, when one is open. */
   account: string | null;
+  /** On Playbooks: the playbook page, and the run page within it. */
+  playbook: string | null;
+  run: string | null;
   /** Runs, shared with the rest of the GTM page. */
   runs: GtmRunsState;
   /** The pending Review queue, shared with the sidebar count. */
   pendingReview: ReviewItemsState;
   onOpenAccount: (domain: string | null) => void;
   onOpenReview: () => void;
+  onOpenPlaybook: (playbook: string | null, run?: string) => void;
 }
 
 const TITLE_KEYS: Record<GtmView, string> = {
   home: 'layout.gtm-home',
   accounts: 'layout.gtm-accounts',
+  playbooks: 'layout.gtm-playbooks',
   review: 'layout.gtm-review',
 };
 
@@ -64,10 +70,13 @@ export default function GtmWorkspace({
   view,
   space,
   account,
+  playbook,
+  run,
   runs,
   pendingReview,
   onOpenAccount,
   onOpenReview,
+  onOpenPlaybook,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
@@ -159,7 +168,7 @@ export default function GtmWorkspace({
       pendingReviewError: pendingReview.error,
     });
   const headingRef = useFocusContentHeading(
-    `${view}:${account ?? ''}:${showOnboarding ? 'setup' : ''}`
+    `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${showOnboarding ? 'setup' : ''}`
   );
   const accountDomain = account ? normalizeDomain(account) : '';
   const accountRuns = useMemo(
@@ -255,6 +264,18 @@ export default function GtmWorkspace({
             prefill={researchPrefill}
           />
         </>
+      ) : view === 'playbooks' ? (
+        <PlaybooksView
+          spaceId={spaceId}
+          runs={runs}
+          playbookId={playbook}
+          runId={run}
+          researchDefaults={researchDefaults}
+          onOpenPlaybook={(id) => onOpenPlaybook(id)}
+          onOpenRun={(id, runId) => onOpenPlaybook(id, runId)}
+          onOpenAccount={(domain) => onOpenAccount(domain)}
+          onOpenReview={onOpenReview}
+        />
       ) : view === 'review' ? (
         <ReviewView
           status={status}

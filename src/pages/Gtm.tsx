@@ -18,8 +18,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 
 /**
- * GTM: Home, Accounts and Review, at
- * `/gtm?view=home|accounts|review&account=<domain>`; a missing or unknown
+ * GTM: Home, Accounts, Playbooks and Review, at
+ * `/gtm?view=home|accounts|playbooks|review&account=<domain>` (Accounts) or
+ * `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
  * `view` opens Home. Desktop app only: the web build has no local Brain for
  * `/gtm` (every call answers 503), so the route sends a web visitor to the
  * Home page instead.
@@ -37,6 +38,8 @@ function GtmPage() {
   );
   const view = parseGtmView(searchParams.get('view'));
   const account = view === 'accounts' ? searchParams.get('account') : null;
+  const playbook = view === 'playbooks' ? searchParams.get('playbook') : null;
+  const run = playbook ? searchParams.get('run') : null;
   // Shared by every view: Home lists both, and the sidebar shows the
   // pending count wherever GTM is open. Both follow the current Space: runs
   // hold the Space's and No Space's (for the No Space group), while the
@@ -70,6 +73,21 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
+  const openPlaybook = useCallback(
+    (id: string | null, runId?: string) =>
+      setSearchParams(
+        id
+          ? {
+              view: 'playbooks',
+              playbook: id,
+              ...(runId ? { run: runId } : {}),
+            }
+          : { view: 'playbooks' },
+        { state: location.state }
+      ),
+    [setSearchParams, location.state]
+  );
+
   const pendingReviewCount =
     pendingReview.loading && pendingReview.data.length === 0
       ? null
@@ -95,10 +113,13 @@ function GtmPage() {
             view={view}
             space={space}
             account={account}
+            playbook={playbook}
+            run={run}
             runs={runs}
             pendingReview={pendingReview}
             onOpenAccount={openAccount}
             onOpenReview={() => openView('review')}
+            onOpenPlaybook={openPlaybook}
           />
         </ContentHeaderFrame>
       </main>
