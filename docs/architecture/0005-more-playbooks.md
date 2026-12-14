@@ -1,6 +1,6 @@
 # ADR 0005: More playbooks
 
-- **Status:** Proposed
+- **Status:** Proposed, reviewed 2026-12-14
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Scope:** how the runner runs writing steps other than one email draft,
@@ -26,15 +26,23 @@ at most 2,048 tokens. `python-pptx` is already a backend dependency.
 - `OutputKind` gains `sequence`, `battlecard` and `launch_kit`. A playbook is
   still a `research_brief` step followed by one writing step; `run_playbook`
   refuses any other shape before running, as today (P-1).
-- `run_playbook` runs research as today, then calls the writer for the
-  writing step's kind. The research step, its prompt and `verify_brief` don't
-  change, so `account-outreach` runs exactly as now (P-4).
+- `run_playbook` runs research, then calls the writer for the writing step's
+  kind. The research prompt takes the run's target id in place of
+  `contact.account_id` (the only place it reads the contact); for
+  `account-outreach` the prompt text stays identical, which a test compares
+  byte for byte (P-4). `verify_brief` doesn't change.
 - `contact` becomes optional. It is required for `draft` and `sequence` and
   refused for the other two (P-2).
 - The brief must be about the run's target: `contact.account_id` for `draft`
   and `sequence`, the normalized `competitor_domain` for a battlecard, and
   the launch page's host for a launch kit.
-- `run_playbook` takes `offer: str` from the Space for battlecards.
+- `run_playbook` takes `offer: str` from the Space for battlecards. The
+  battlecard stores that text as `offer`, and its quotes are checked against
+  the stored copy, so a later Offer edit doesn't change a pending battlecard
+  and a recheck gives the same result. With an empty Offer the prompt asks for
+  no positioning or objections, the schema shown leaves them out, and any the
+  model returns are dropped; the UI shows the P-10 notice when `offer` is
+  empty.
 - Each writer has its own prompt version, recorded in provenance with the
   playbook version (P-3). The draft prompt stays version `5`.
 
@@ -75,6 +83,9 @@ functions like `check_draft`:
   load unchanged.
 - `recheck_draft` becomes `recheck_output`: when the send policy changes, the
   checks of a pending item of any kind are run again, as for drafts today.
+  The store's two recheck paths (`finish_run` and the policy-change recheck)
+  now skip a run without a contact only for `draft` and `sequence`, and no
+  longer skip a run whose output isn't a draft.
 
 ### 5. Brain
 
@@ -84,12 +95,17 @@ functions like `check_draft`:
 - `StartRunRequest.contact` becomes optional; the service passes the Space's
   Offer to battlecard runs.
 - `GET /gtm/playbook-runs` gains a `playbook_id` filter (P-22).
+- `ReviewItemView` (the `GET /gtm/review-items` response) gains `sequence`,
+  `battlecard` and `launch_kit` beside `draft` and `brief` (P-16).
 - `GET /gtm/review-items/{id}/export?format=md|pptx` returns the file for an
   approved battlecard (`md`) or launch kit (`pptx`), and 409 otherwise
   (P-15, P-17). `backend/app/gtm/exports.py` builds both: the Markdown as a
   string, the deck with python-pptx's default template, one title and content
   slide per slide, then a **Sources** slide. File names use the domain or
-  host and the decision date, so nothing the model wrote reaches the name.
+  host, kept to `a-z`, `0-9`, `.` and `-`, and the decision date, so nothing
+  the model wrote reaches the name. In the Markdown, model text has Markdown
+  characters escaped, and links are only the brief's opened `http` and
+  `https` sources, so a claim can't add a link.
 - Accounts and Home already select runs by `$.inputs.company_domain`, so
   battlecard and launch-kit runs stay out of them with no change (P-22).
 
@@ -101,6 +117,9 @@ functions like `check_draft`:
 - The app decides **Start** from the same function that builds a run's
   `search` and `browser` settings, so the Playbooks view and the Brain agree
   on what is provided (P-20).
+- Run notices (`runNotifications.ts`) find their account through
+  `company_domain`, so battlecard and launch-kit runs would get none. A
+  finished run of those kinds gets the same notice, opening its run page.
 - New views: Playbooks, playbook page, **Start playbook** dialog, run page,
   and output views for sequences, battlecards and launch kits. **Copy** builds
   text in the app for drafts, sequences and launch-kit pieces; a battlecard's

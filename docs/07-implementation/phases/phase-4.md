@@ -275,6 +275,13 @@ Recorded in [ADR 0005: more playbooks](../../architecture/0005-more-playbooks.md
   dependency).
 - **App:** contracts regenerate; the Playbooks view uses the run request's
   own capability function; new views and dialogs as in the design.
+- **Review of this architecture (2026-12-14):** the research prompt reads
+  the contact only for the account id, so it takes the target id instead and
+  a test keeps `account-outreach`'s prompt identical; battlecards store the
+  Offer they were checked against; the store's rechecks stop skipping runs
+  with no contact or no draft; `ReviewItemView` carries the new outputs;
+  battlecard and launch-kit runs get run notices; exported Markdown escapes
+  model text and links only opened sources.
 - **Stored data:** no new table or column. New fields are optional JSON, so
   stored runs and review items load unchanged.
 - **Build order:** libs (models, checks, runner), then the Brain (service,
