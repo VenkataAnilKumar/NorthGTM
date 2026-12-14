@@ -62,6 +62,9 @@ def _cited_sources(brief: ResearchBrief, source_ids: set[str]) -> list[Source]:
     return [s for s in brief.sources if s.id in source_ids and _link_url(s)]
 
 
+NOTHING_FOUND = "Nothing found on the pages opened."
+
+
 def battlecard_markdown(
     card: Battlecard, brief: ResearchBrief, reviewer: str, decided_at: datetime
 ) -> str:
@@ -89,8 +92,15 @@ def battlecard_markdown(
         ("Products and pricing", card.products_and_pricing),
         ("Who they sell to", card.who_they_sell_to),
     ):
-        lines += ["", f"## {title}", "", *claim_lines(ids)]
+        lines += [
+            "",
+            f"## {title}",
+            "",
+            *(claim_lines(ids) or [NOTHING_FOUND]),
+        ]
     lines += ["", "## Recent changes", ""]
+    if not brief.signals:
+        lines.append(NOTHING_FOUND)
     for signal in brief.signals:
         cited.update(signal.source_ids)
         date = f"{signal.occurred_on}: " if signal.occurred_on else ""
@@ -100,6 +110,8 @@ def battlecard_markdown(
         )
     if card.offer:
         lines += ["", "## How we position against them", ""]
+        if not card.positioning:
+            lines.append(NOTHING_FOUND)
         for point in card.positioning:
             lines += [
                 f"- {_escape(point.text)}",
@@ -109,6 +121,8 @@ def battlecard_markdown(
                 *(f"  {line}" for line in claim_lines(point.claim_ids)),
             ]
         lines += ["", "## Objections and answers", ""]
+        if not card.objections:
+            lines.append(NOTHING_FOUND)
         for objection in card.objections:
             lines += [
                 f"- **Objection:** {_escape(objection.objection)}",

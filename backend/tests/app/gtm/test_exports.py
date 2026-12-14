@@ -84,6 +84,22 @@ def test_a_battlecard_without_an_offer_has_no_positioning_sections() -> None:
     assert "Objections" not in text
 
 
+def test_an_empty_section_says_nothing_was_found() -> None:
+    card = Battlecard(
+        id="b", account_id="rival.example", overview=["c1"], offer="Our offer."
+    )
+    text = battlecard_markdown(card, BRIEF, "Ana", NOW)
+    for heading in (
+        "Products and pricing",
+        "Who they sell to",
+        "Recent changes",
+        "How we position against them",
+        "Objections and answers",
+    ):
+        assert f"## {heading}\n\nNothing found on the pages opened.\n" in text
+    assert "## Overview\n\nNothing found" not in text
+
+
 def test_file_names_come_from_the_account_and_date() -> None:
     assert export_name("battlecard", "Rival.Example", NOW, "md") == (
         "battlecard-rival.example-2026-12-14.md"
