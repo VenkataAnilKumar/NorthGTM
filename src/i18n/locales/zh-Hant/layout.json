@@ -2089,6 +2089,7 @@
   "gtm-download-slides": "下載投影片",
   "gtm-copied": "已複製",
   "gtm-copy-failed": "無法複製。請選取文字後手動複製。",
+  "gtm-copy-load-failed": "無法複製：{{message}}",
   "gtm-download-failed": "無法下載：{{message}}",
   "gtm-notify-open-run": "開啟執行"
 }

@@ -2089,6 +2089,7 @@
   "gtm-download-slides": "下载幻灯片",
   "gtm-copied": "已复制",
   "gtm-copy-failed": "无法复制。请选中文本后手动复制。",
+  "gtm-copy-load-failed": "无法复制：{{message}}",
   "gtm-download-failed": "无法下载：{{message}}",
   "gtm-notify-open-run": "打开运行"
 }

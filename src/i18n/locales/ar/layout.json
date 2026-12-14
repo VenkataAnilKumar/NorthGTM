@@ -2239,6 +2239,7 @@
   "gtm-download-slides": "تنزيل الشرائح",
   "gtm-copied": "تم النسخ",
   "gtm-copy-failed": "تعذّر النسخ. حدّد النص وانسخه بنفسك.",
+  "gtm-copy-load-failed": "تعذّر النسخ: {{message}}",
   "gtm-download-failed": "تعذّر التنزيل: {{message}}",
   "gtm-notify-open-run": "فتح التشغيل"
 }

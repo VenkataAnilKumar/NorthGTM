@@ -2179,6 +2179,7 @@
   "gtm-download-slides": "Скачать слайды",
   "gtm-copied": "Скопировано",
   "gtm-copy-failed": "Не удалось скопировать. Выделите текст и скопируйте его вручную.",
+  "gtm-copy-load-failed": "Не удалось скопировать: {{message}}",
   "gtm-download-failed": "Не удалось скачать: {{message}}",
   "gtm-notify-open-run": "Открыть запуск"
 }

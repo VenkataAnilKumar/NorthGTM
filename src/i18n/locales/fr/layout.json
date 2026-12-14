@@ -2149,6 +2149,7 @@
   "gtm-download-slides": "Télécharger les diapositives",
   "gtm-copied": "Copié",
   "gtm-copy-failed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même.",
+  "gtm-copy-load-failed": "Copie impossible : {{message}}",
   "gtm-download-failed": "Téléchargement impossible : {{message}}",
   "gtm-notify-open-run": "Ouvrir l’exécution"
 }

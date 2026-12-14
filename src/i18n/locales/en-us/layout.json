@@ -2119,6 +2119,7 @@
   "gtm-download-slides": "Download slides",
   "gtm-copied": "Copied",
   "gtm-copy-failed": "Couldn't copy. Select the text and copy it instead.",
+  "gtm-copy-load-failed": "Couldn't copy: {{message}}",
   "gtm-download-failed": "Couldn't download: {{message}}",
   "gtm-notify-open-run": "Open run"
 }

@@ -2149,6 +2149,7 @@
   "gtm-download-slides": "Descargar diapositivas",
   "gtm-copied": "Copiado",
   "gtm-copy-failed": "No se pudo copiar. Selecciona el texto y cópialo tú.",
+  "gtm-copy-load-failed": "No se pudo copiar: {{message}}",
   "gtm-download-failed": "No se pudo descargar: {{message}}",
   "gtm-notify-open-run": "Abrir ejecución"
 }

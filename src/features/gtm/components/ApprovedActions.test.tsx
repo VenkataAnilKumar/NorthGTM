@@ -106,6 +106,33 @@ describe('ApprovedActions', () => {
     expect(writeText).toHaveBeenCalledWith('# acme.example\n');
   });
 
+  it('names a failed export when copying a battlecard', async () => {
+    vi.mocked(fetchGetBlob).mockRejectedValue(new Error('not approved'));
+    const user = setupUser();
+    render(
+      <ApprovedActions
+        view={approved({
+          draft: null,
+          battlecard: {
+            id: 'run:battlecard',
+            account_id: 'acme.example',
+            overview: [],
+            products_and_pricing: [],
+            who_they_sell_to: [],
+            positioning: [],
+            objections: [],
+            offer: '',
+            positioning_in_offer: [],
+            objections_in_offer: [],
+          },
+        })}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText(/^Couldn't copy: /)).toBeInTheDocument();
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it('reports a failed download', async () => {
     vi.mocked(fetchGetBlob).mockRejectedValue(new Error('not approved'));
     const user = setupUser();

@@ -919,12 +919,11 @@ class GtmStore:
             personal = result.draft is not None or result.sequence is not None
             if personal and contact is None:
                 continue
-            result = recheck_output(
-                result.model_copy(update={"review_item": item}),
-                contact,
-                policy,
-            )
-            if result.review_item is None:
+            before = result.model_copy(update={"review_item": item})
+            result = recheck_output(before, contact, policy)
+            # recheck_output returns the run itself when nothing could be
+            # checked (no brief or no output); that item isn't counted.
+            if result is before or result.review_item is None:
                 continue
             db.execute(
                 "UPDATE review_items SET item_json=? WHERE id=? AND status=?",

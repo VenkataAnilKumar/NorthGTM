@@ -176,10 +176,10 @@ describe('PlaybooksView', () => {
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
-  it('starts the outbound sequence from Research account and opens the run', async () => {
+  it('starts the outbound sequence from Research account and opens the account', async () => {
     serve([SEQUENCE]);
     const user = userEvent.setup();
-    const { state, onOpenRun } = setup();
+    const { state, onOpenAccount } = setup();
     await user.click(await screen.findByRole('button', { name: 'Start' }));
     const dialog = await screen.findByRole('dialog');
     expect(
@@ -191,6 +191,11 @@ describe('PlaybooksView', () => {
       ...battlecardRun(),
       id: 'run-s1',
       playbook_id: 'outbound-sequence',
+      request: {
+        ...battlecardRun().request,
+        playbook_id: 'outbound-sequence',
+        inputs: { company_domain: 'acme.example', persona: 'Head of Finance' },
+      },
     });
     await user.type(
       within(dialog).getByRole('textbox', { name: 'Company website' }),
@@ -204,7 +209,7 @@ describe('PlaybooksView', () => {
       within(dialog).getByRole('button', { name: 'Start research' })
     );
     await waitFor(() =>
-      expect(onOpenRun).toHaveBeenCalledWith('outbound-sequence', 'run-s1')
+      expect(onOpenAccount).toHaveBeenCalledWith('acme.example')
     );
     expect(vi.mocked(state.research).mock.calls[0][0].playbookId).toBe(
       'outbound-sequence'

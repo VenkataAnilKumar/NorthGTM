@@ -376,11 +376,12 @@ export function usePlaybookRuns(
   spaceId: string | null,
   version: unknown
 ) {
-  const [state, setState] = useState<Loadable<RunRecord[]>>({
-    data: [],
-    loading: true,
-    error: null,
-  });
+  // Results are kept with the playbook and Space they were loaded for, so a
+  // switch never shows the previous scope's runs while the new ones load.
+  const scope = `${playbookId ?? ''}\u0000${spaceId ?? ''}`;
+  const [state, setState] = useState<Loadable<RunRecord[]> & { scope: string }>(
+    { data: [], loading: true, error: null, scope }
+  );
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!playbookId) return;
@@ -391,23 +392,28 @@ export function usePlaybookRuns(
       playbookId
     )
       .then((data) => {
-        if (alive) setState({ data, loading: false, error: null });
+        if (alive) setState({ data, loading: false, error: null, scope });
       })
       .catch((caught: unknown) => {
         if (alive)
           setState((prev) => ({
-            ...prev,
+            data: prev.scope === scope ? prev.data : [],
             loading: false,
             error: asApiError(caught),
+            scope,
           }));
       });
     return () => {
       alive = false;
     };
-  }, [playbookId, spaceId, version, attempt]);
+  }, [playbookId, spaceId, scope, version, attempt]);
   const retry = useCallback(() => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     setAttempt((n) => n + 1);
   }, []);
-  return { ...state, retry };
+  const { data, loading, error } =
+    state.scope === scope
+      ? state
+      : { data: [] as RunRecord[], loading: true, error: null };
+  return { data, loading, error, retry };
 }

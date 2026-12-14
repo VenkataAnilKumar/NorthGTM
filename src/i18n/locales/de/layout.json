@@ -2119,6 +2119,7 @@
   "gtm-download-slides": "Folien herunterladen",
   "gtm-copied": "Kopiert",
   "gtm-copy-failed": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn stattdessen.",
+  "gtm-copy-load-failed": "Kopieren nicht möglich: {{message}}",
   "gtm-download-failed": "Herunterladen nicht möglich: {{message}}",
   "gtm-notify-open-run": "Lauf öffnen"
 }

@@ -43,7 +43,8 @@ BRIEF = ResearchBrief(
     claims=[
         Claim(
             id="c1",
-            text="See [deal](https://evil.example) at www.evil.example",
+            text="See [deal](https://evil.example) at www.evil.example"
+            " or sales@evil.example",
             source_ids=["s1", "s2"],
         ),
         Claim(id="c2", text="Unsourced claim"),
@@ -67,6 +68,7 @@ def test_model_text_cannot_add_links_to_the_markdown() -> None:
     text = battlecard_markdown(card, BRIEF, "Ana", NOW)
     assert "\\[deal\\](https\\://evil.example)" in text
     assert "www\\.evil.example" in text
+    assert "sales\\@evil.example" in text
     assert "javascript" not in text
     assert "Unsourced claim" not in text
     assert "- \\# Heading?" in text

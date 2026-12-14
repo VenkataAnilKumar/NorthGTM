@@ -13,7 +13,7 @@ import {
   type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountDomain } from '../accounts';
+import { runTarget } from '../accounts';
 import { gtmErrorMessage } from '../api';
 import type { RunRecord, RunState } from '../types';
 
@@ -49,7 +49,7 @@ export function RunStateAnnouncer({
     setMessage(
       changes
         .map((run) =>
-          t(`layout.gtm-announce-${run.state}`, { domain: accountDomain(run) })
+          t(`layout.gtm-announce-${run.state}`, { domain: runTarget(run) })
         )
         .join('. ')
     );

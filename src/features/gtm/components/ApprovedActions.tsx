@@ -142,8 +142,18 @@ export default function ApprovedActions({ view }: { view: ReviewItemView }) {
 
   const copy = async (action: CopyAction) => {
     setError(null);
+    let text: string;
     try {
-      await navigator.clipboard.writeText(await action.text());
+      text = await action.text();
+    } catch (caught) {
+      // The battlecard's text comes from the export request; say why it failed.
+      setError(
+        t('layout.gtm-copy-load-failed', { message: gtmErrorMessage(caught) })
+      );
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
     } catch {
       setError(t('layout.gtm-copy-failed'));
       return;

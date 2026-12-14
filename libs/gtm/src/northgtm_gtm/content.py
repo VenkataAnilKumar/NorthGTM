@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from .accounts import Contact
 from .evidence import Provenance, ResearchBrief, normalize_quote_text
-from .outreach import CheckResult, Draft, SendPolicy, check_draft
+from .outreach import _MERGE_FIELD, CheckResult, Draft, SendPolicy, check_draft
 
 SEQUENCE_DAYS = (1, 4, 8)
 MAX_BATTLECARD_POINTS = 3
@@ -296,11 +296,21 @@ class LaunchKit(BaseModel):
     produced_by: Provenance | None = None
 
 
+def _merge_result(texts: Iterable[str], part: str) -> CheckResult:
+    unfilled = [m for text in texts for m in _MERGE_FIELD.findall(text)]
+    return CheckResult(
+        name="merge_fields_filled",
+        passed=not unfilled,
+        detail=f"unfilled: {', '.join(unfilled)}" if unfilled else "all filled",
+        part=part,
+    )
+
+
 def check_launch_kit(
     kit: LaunchKit, brief: ResearchBrief, policy: SendPolicy
 ) -> list[CheckResult]:
-    """Claims cited, No banned phrases and Length for each of the three
-    pieces, in the order they are shown."""
+    """Claims cited, No banned phrases, Merge fields filled and Length for
+    each of the three pieces, in the order they are shown."""
     if kit.account_id != brief.account_id:
         raise ValueError("launch kit and research brief belong to different accounts")
     email_words = _words(kit.email.body)
@@ -316,6 +326,8 @@ def check_launch_kit(
             slide_length.append(
                 f"slide {n}: {len(slide.bullets)} bullets (limit {MAX_SLIDE_BULLETS})"
             )
+        if not slide.bullets:
+            slide_claims.append(f"slide {n} has no bullet, so it cites no claim")
         for m, bullet in enumerate(slide.bullets, 1):
             where = f"slide {n}, bullet {m}"
             slide_claims.extend(_claim_problems(bullet.claim_ids, brief, where))
@@ -328,11 +340,17 @@ def check_launch_kit(
         for n, paragraph in enumerate(kit.one_pager.paragraphs, 1)
         for problem in _claim_problems(paragraph.claim_ids, brief, f"paragraph {n}")
     ]
+    email_texts = (kit.email.subject, kit.email.body)
+    pager_texts = [kit.one_pager.title, *(p.text for p in kit.one_pager.paragraphs)]
+    slide_texts = [
+        text for s in kit.slides for text in (s.title, *(b.text for b in s.bullets))
+    ]
     return [
         _claims_result(
             _claim_problems(kit.email.claim_ids, brief, "the email"), "email"
         ),
-        _banned_result((kit.email.subject, kit.email.body), policy, "email"),
+        _banned_result(email_texts, policy, "email"),
+        _merge_result(email_texts, "email"),
         _length_result(
             [f"{email_words} words (limit {policy.max_words})"]
             if email_words > policy.max_words
@@ -341,11 +359,8 @@ def check_launch_kit(
             "email",
         ),
         _claims_result(pager_claims, "one_pager"),
-        _banned_result(
-            [kit.one_pager.title, *(p.text for p in kit.one_pager.paragraphs)],
-            policy,
-            "one_pager",
-        ),
+        _banned_result(pager_texts, policy, "one_pager"),
+        _merge_result(pager_texts, "one_pager"),
         _length_result(
             [f"{pager_words} words (limit {MAX_ONE_PAGER_WORDS})"]
             if pager_words > MAX_ONE_PAGER_WORDS
@@ -354,14 +369,7 @@ def check_launch_kit(
             "one_pager",
         ),
         _claims_result(slide_claims, "slides"),
-        _banned_result(
-            [
-                text
-                for s in kit.slides
-                for text in (s.title, *(b.text for b in s.bullets))
-            ],
-            policy,
-            "slides",
-        ),
+        _banned_result(slide_texts, policy, "slides"),
+        _merge_result(slide_texts, "slides"),
         _length_result(slide_length, f"{len(kit.slides)} slides", "slides"),
     ]

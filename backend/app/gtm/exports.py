@@ -18,7 +18,8 @@ from pptx import Presentation
 
 # Inline Markdown, and a "#" that could start a heading. Addresses get an
 # escaped ":" or "." so viewers that link bare URLs leave them as text.
-_MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|~!#])")
+# "@" too: GFM viewers turn a bare email address into a mailto link.
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|~!#@])")
 _BARE_ADDRESS = re.compile(r"(?i)(://|www\.)")
 _NAME_UNSAFE = re.compile(r"[^a-z0-9.-]+")
 # python-pptx's default template: 0 is the title slide, 1 title and content.

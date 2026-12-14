@@ -37,6 +37,17 @@ export function accountDomain(run: RunRecord): string {
   return normalizeDomain(run.request.inputs?.company_domain ?? '');
 }
 
+/**
+ * What a run is for: the company website, competitor website or launch
+ * page's host, as the Brain names its target.
+ */
+export function runTarget(run: RunRecord): string {
+  const { inputs } = run.request;
+  const value =
+    inputs.company_domain ?? inputs.competitor_domain ?? inputs.launch_url;
+  return value ? normalizeDomain(value) : run.id;
+}
+
 /** One row per company domain, newest run first. */
 export function deriveAccounts(runs: RunRecord[]): AccountRow[] {
   const byDomain = new Map<string, RunRecord[]>();

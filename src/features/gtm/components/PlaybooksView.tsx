@@ -21,7 +21,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
-import { normalizeDomain } from '../accounts';
+import { runTarget } from '../accounts';
 import {
   isAccountPlaybook,
   usePlaybookRuns,
@@ -55,17 +55,6 @@ const OUTPUT_KEYS: Record<string, string> = {
   battlecard: 'layout.gtm-kind-battlecard',
   launch_kit: 'layout.gtm-kind-launch_kit',
 };
-
-/**
- * What a run is for: the company website, competitor website or launch
- * page's host, as the Brain names its target.
- */
-export function runTarget(run: RunRecord): string {
-  const { inputs } = run.request;
-  const value =
-    inputs.company_domain ?? inputs.competitor_domain ?? inputs.launch_url;
-  return value ? normalizeDomain(value) : run.id;
-}
 
 /** Why a playbook can't start here, or null when it can. */
 function useUnavailableReason() {
@@ -225,10 +214,11 @@ export default function PlaybooksView({
         onOpenChange={(open) => {
           if (!open) setResearchPlaybook(null);
         }}
-        // As with Start playbook, the new run's page opens.
+        // The account page shows the run and its draft or sequence, as the
+        // run table does for account playbooks.
         onSubmit={async (form: ResearchAccountForm) => {
           const run = await runs.research(form);
-          onOpenRun(run.playbook_id, run.id);
+          onOpenAccount(runTarget(run));
         }}
         defaults={researchDefaults}
         playbookId={researchPlaybook ?? undefined}

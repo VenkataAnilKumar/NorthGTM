@@ -4,6 +4,7 @@
 """Space GTM settings, Space-scoped runs and review items, and No Space."""
 
 import asyncio
+import json
 import sqlite3
 import time
 
@@ -412,6 +413,23 @@ async def test_a_policy_saved_while_researching_applies_to_the_draft(
 
 
 # -- No Space and moving ----------------------------------------------
+
+
+def test_an_item_with_nothing_to_check_is_not_counted(client):
+    run = run_in(client, "space_a")
+    store = client.service.store
+    with store._connect() as db:
+        (result_json,) = db.execute(
+            "SELECT result_json FROM playbook_runs WHERE id=?", (run.id,)
+        ).fetchone()
+        result = json.loads(result_json)
+        result["brief"] = None
+        db.execute(
+            "UPDATE playbook_runs SET result_json=? WHERE id=?",
+            (json.dumps(result), run.id),
+        )
+    saved = client.put("/gtm/spaces/space_a/settings", json=BANNED)
+    assert saved.json()["rechecked"] == 0
 
 
 def test_moving_runs_from_no_space_rechecks_against_the_space(client):

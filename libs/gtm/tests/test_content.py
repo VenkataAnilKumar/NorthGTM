@@ -203,9 +203,30 @@ def test_a_launch_kit_is_checked_piece_by_piece(brief, policy):
     assert [(c.name, c.part) for c in checks] == [
         (name, part)
         for part in ("email", "one_pager", "slides")
-        for name in ("claims_cited", "no_banned_phrases", "length")
+        for name in (
+            "claims_cited",
+            "no_banned_phrases",
+            "merge_fields_filled",
+            "length",
+        )
     ]
     assert all(c.passed for c in checks)
+
+
+def test_a_slide_without_bullets_cites_nothing(brief, policy):
+    slides = [*kit().slides[:-1], Slide(title="We cut costs 80%")]
+    checks = check_launch_kit(kit(slides=slides), brief, policy)
+    assert "slide 5 has no bullet, so it cites no claim" in (
+        by(checks, "claims_cited", "slides").detail
+    )
+
+
+def test_a_launch_kit_placeholder_fails_merge_fields(brief, policy):
+    base = kit()
+    email = base.email.model_copy(update={"body": "Hi {{first_name}}, it's out."})
+    checks = check_launch_kit(kit(email=email), brief, policy)
+    assert not by(checks, "merge_fields_filled", "email").passed
+    assert by(checks, "merge_fields_filled", "one_pager").passed
 
 
 def test_every_launch_kit_bullet_and_paragraph_needs_a_supported_claim(brief, policy):

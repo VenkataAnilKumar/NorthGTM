@@ -2149,6 +2149,7 @@
   "gtm-download-slides": "Scarica slide",
   "gtm-copied": "Copiato",
   "gtm-copy-failed": "Impossibile copiare. Seleziona il testo e copialo tu.",
+  "gtm-copy-load-failed": "Impossibile copiare: {{message}}",
   "gtm-download-failed": "Impossibile scaricare: {{message}}",
   "gtm-notify-open-run": "Apri esecuzione"
 }

@@ -193,7 +193,7 @@ async def test_a_launch_kit_is_written_in_three_calls(brief, policy):
     assert len(runner.calls) == 4
     assert len(run.launch_kit.slides) == 5
     assert run.review_item.checks_passed
-    assert [c.part for c in run.checks][::3] == ["email", "one_pager", "slides"]
+    assert [c.part for c in run.checks][::4] == ["email", "one_pager", "slides"]
 
 
 async def test_recheck_applies_a_new_policy_to_a_battlecard(brief, policy):

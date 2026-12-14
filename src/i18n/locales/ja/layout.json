@@ -2089,6 +2089,7 @@
   "gtm-download-slides": "スライドをダウンロード",
   "gtm-copied": "コピーしました",
   "gtm-copy-failed": "コピーできませんでした。テキストを選択して手動でコピーしてください。",
+  "gtm-copy-load-failed": "コピーできませんでした: {{message}}",
   "gtm-download-failed": "ダウンロードできませんでした: {{message}}",
   "gtm-notify-open-run": "実行を開く"
 }

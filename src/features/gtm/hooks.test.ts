@@ -31,6 +31,7 @@ import {
   REVIEW_POLL_INTERVAL_MS,
   RUN_POLL_INTERVAL_MS,
   useGtmRuns,
+  usePlaybookRuns,
   useReviewItems,
 } from './hooks';
 import {
@@ -817,5 +818,26 @@ describe('useReviewItems', () => {
       window.dispatchEvent(new Event('focus'));
     });
     expect(api.listReviewItems).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('usePlaybookRuns', () => {
+  it("never shows the previous Space's runs while the new ones load", async () => {
+    const spaceA = [sampleRun({ domain: 'a.example' })];
+    let resolveB: (runs: ReturnType<typeof sampleRun>[]) => void = () => {};
+    api.listRuns
+      .mockResolvedValueOnce(spaceA)
+      .mockReturnValueOnce(new Promise((resolve) => (resolveB = resolve)));
+    const { result, rerender } = renderHook(
+      ({ spaceId }) => usePlaybookRuns('competitive-battlecard', spaceId, 0),
+      { initialProps: { spaceId: 'space-a' } }
+    );
+    await waitFor(() => expect(result.current.data).toEqual(spaceA));
+    rerender({ spaceId: 'space-b' });
+    expect(result.current.data).toEqual([]);
+    expect(result.current.loading).toBe(true);
+    const spaceB = [sampleRun({ domain: 'b.example' })];
+    await act(async () => resolveB(spaceB));
+    expect(result.current.data).toEqual(spaceB);
   });
 });

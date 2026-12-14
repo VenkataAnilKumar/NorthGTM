@@ -2089,6 +2089,7 @@
   "gtm-download-slides": "슬라이드 다운로드",
   "gtm-copied": "복사됨",
   "gtm-copy-failed": "복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.",
+  "gtm-copy-load-failed": "복사하지 못했습니다: {{message}}",
   "gtm-download-failed": "다운로드하지 못했습니다: {{message}}",
   "gtm-notify-open-run": "실행 열기"
 }
