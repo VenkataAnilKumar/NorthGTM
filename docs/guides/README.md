@@ -8,6 +8,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   its offer, brand voice and send policy, and move older accounts into it.
 - [Research an account](researching-accounts.md): fill in **Research account**,
   read the account page and work on an account in a Session.
+- [Run a playbook](running-playbooks.md): write an email sequence, a
+  competitive battlecard or a launch kit, then copy or download it.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send

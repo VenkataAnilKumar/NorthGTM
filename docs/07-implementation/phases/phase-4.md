@@ -291,3 +291,22 @@ Recorded in [ADR 0005: more playbooks](../../architecture/0005-more-playbooks.md
 - **Build order:** libs (models, checks, runner), then the Brain (service,
   API, exports), then contracts and app types, then the UI. Each part lands
   with its tests.
+
+## 4. Implementation
+
+Built 2026-12-14 on `claude/happy-hawking-in70cq` in three parts, each with
+its tests:
+
+- **Libraries** (4492390): `content.py` has the sequence, battlecard and
+  launch-kit models and checks, including **Adds a claim** and checks tagged
+  with the piece they belong to; the runner writes each kind after the same
+  research step. Three playbook files join `account-outreach.yaml`.
+- **Brain** (910791f): the new inputs research may open, runs without a
+  contact, the `playbook_id` filter, rechecks for every kind, and
+  `GET /gtm/review-items/{id}/export` for approved battlecards (`.md`) and
+  launch kits (`.pptx`).
+- **App** (cfec5a6): the **Playbooks** view, playbook and run pages, **Start
+  playbook**, the playbook choice in **Research account**, the sequence,
+  battlecard and launch-kit views, kind tags, **Copy** and **Download** in
+  **Review**, and run notices that open the run page. 65 strings in 11
+  languages.

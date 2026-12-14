@@ -11,7 +11,7 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 | No Space                  | Group for GTM items created before Spaces scoped GTM data (decision 2)                        | `space_id` null              |
 | Session                   | Open-ended agent workspace                                                                    | Project                      |
 | Account                   | A company researched by GTM runs, keyed by domain                                             | `account_id`                 |
-| Playbook                  | YAML steps run by the GTM runner                                                              | `content/playbooks`          |
+| Playbook                  | YAML steps run by the GTM runner; four ship (outreach, sequence, battlecard, launch kit)      | `content/playbooks`          |
 | Run                       | One playbook execution                                                                        | playbook run                 |
 | Research brief            | Researcher output: claims, sources, unknowns                                                  | `research_brief`             |
 | Claim                     | One fact in a brief; cites sources                                                            | claim                        |

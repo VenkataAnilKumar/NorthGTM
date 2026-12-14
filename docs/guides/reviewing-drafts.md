@@ -1,10 +1,11 @@
 # Review and approve drafts
 
-Approve or reject the drafts NorthGTM writes. Every draft waits in **Review**
-until a person decides.
+Approve or reject what NorthGTM writes: drafts, email sequences, battlecards
+and launch kits. Each waits in **Review** until a person decides. A tag after
+the account names its kind.
 
 Approving records your decision. It doesn't send anything: copy the approved
-draft into your own mail client, and check
+text into your own mail client, and check
 [Outreach compliance](outreach-compliance.md) before you send.
 
 ## Open Review
@@ -45,9 +46,14 @@ not that the page supports the claim. Step 4 is your job.
 
 The card moves to **Approved** with "Approved by", your name and the time.
 
+An approved card has **Copy**, and a battlecard or launch kit can be
+downloaded; see [Review and use it](running-playbooks.md#review-and-use-it).
+
 **Approve** is disabled when a check failed ("Approval is blocked until these
 checks pass") or **Reviewing as** is empty ("Enter your name to approve or
-reject."). There's no override.
+reject."). There's no override. For a sequence or launch kit, each failed
+check names its piece, for example "Day 4: Adds a claim". One failing email
+blocks the whole sequence.
 
 ## Reject a draft
 
@@ -76,6 +82,7 @@ pass under the new policy. Otherwise, reject the draft and start a new run.
 | Merge fields filled       | A `{{placeholder}}` is left in the subject or body                          | Research again.                                                 |
 | Recipient not human-owned | The contact is at or above the Space's **Write by hand from** (default VP)  | Write to this person yourself, or raise **Write by hand from**. |
 | Length                    | The body is over the Space's **Word limit** (default 90 words)              | Research again, or raise the **Word limit**.                    |
+| Adds a claim              | Email 2 or 3 of a sequence uses no claim the earlier emails didn't          | Research again.                                                 |
 
 To let drafts to VP contacts be approved, set **Write by hand from** to
 **C-level**. Drafts to C-level contacts always fail. See

@@ -23,6 +23,7 @@ serves its OpenAPI document at `/docs`.
 | `GET`  | [`/gtm/review-items`](#list-review-items)                       |
 | `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
 | `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
+| `GET`  | [`/gtm/review-items/{item_id}/export`](#export-a-review-item)   |
 | `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
 | `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
 | `GET`  | [`/gtm/spaces/{space_id}/usage`](#get-space-usage)              |
@@ -158,10 +159,14 @@ Validates the request, stores a run in state `running`, starts it in the
 background and returns at once. Poll [get a playbook run](#get-a-playbook-run)
 until `state` isn't `running`. Nothing is stored when the call fails.
 
-The runner supports one playbook shape: a `research_brief` step followed by a
-`draft` step. Both steps get every run input; an empty optional input is
-shown as not provided. Each agent turn is capped at 20 model calls
-(`NORTHGTM_GTM_MAX_ITERATIONS`).
+The runner supports one playbook shape: a `research_brief` step followed by
+one writing step, whose output kind is `draft`, `sequence`, `battlecard` or
+`launch_kit`. Draft and sequence playbooks write to one contact; battlecard
+and launch kit playbooks take none. A step gets the required inputs and any
+optional input its instructions name; an empty optional input is shown as not
+provided. The research step opens the run's target first: `company_domain`,
+`competitor_domain` or `launch_url`. Each agent turn is capped at 20 model
+calls (`NORTHGTM_GTM_MAX_ITERATIONS`).
 
 | Limit             | Default     | Setting                            | When reached                                               |
 | ----------------- | ----------- | ---------------------------------- | ---------------------------------------------------------- |
@@ -172,14 +177,14 @@ Both settings take a positive integer; any other value uses the default.
 
 **Request body** (`StartRunRequest`):
 
-| Field         | Type                                                                 | Required | Notes                                                                                                                                |
-| ------------- | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `playbook_id` | string                                                               | Yes      | An id from `GET /gtm/playbooks`                                                                                                      |
-| `inputs`      | object, string to string                                             | No       | Default `{}`. Must match the playbook's inputs                                                                                       |
-| `contact`     | [`Contact`](../../libs/contracts/schemas/contact.schema.json)        | Yes      | `id`, `account_id`, `name`, `seniority` required; `title`, `email` optional. `account_id` becomes the brief's and draft's account id |
-| `space_id`    | string or `null`                                                     | No       | The Space the run belongs to. Its send policy applies, and its persona and offer fill empty `persona` and `angle` inputs             |
-| `send_policy` | [`SendPolicy`](../../libs/contracts/schemas/send-policy.schema.json) | No       | Only without `space_id`. Defaults `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                     |
-| `model`       | `ModelSettings`                                                      | Yes      | `model_platform` (a CAMEL platform, for example `ollama`), `model_type`, optional `api_key`, optional `api_url`                      |
+| Field         | Type                                                                 | Required                          | Notes                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `playbook_id` | string                                                               | Yes                               | An id from `GET /gtm/playbooks`                                                                                                                                                      |
+| `inputs`      | object, string to string                                             | No                                | Default `{}`. Must match the playbook's inputs                                                                                                                                       |
+| `contact`     | [`Contact`](../../libs/contracts/schemas/contact.schema.json)        | Draft and sequence playbooks only | `id`, `account_id`, `name`, `seniority` required; `title`, `email` optional. `account_id` becomes the brief's and draft's account id. Battlecard and launch kit playbooks refuse one |
+| `space_id`    | string or `null`                                                     | No                                | The Space the run belongs to. Its send policy applies, and its persona and offer fill empty `persona` and `angle` inputs                                                             |
+| `send_policy` | [`SendPolicy`](../../libs/contracts/schemas/send-policy.schema.json) | No                                | Only without `space_id`. Defaults `max_words` 90, `banned_phrases` `[]`, `human_owned_from` `vp`                                                                                     |
+| `model`       | `ModelSettings`                                                      | Yes                               | `model_platform` (a CAMEL platform, for example `ollama`), `model_type`, optional `api_key`, optional `api_url`                                                                      |
 
 `seniority` is one of `individual`, `manager`, `director`, `vp`, `c_level`.
 `model.api_key` is never stored. With `space_id`, the stored `request` holds
@@ -219,6 +224,7 @@ the Space's policy as saved when the run finishes.
 | 422                  | `playbook '<id>' is invalid: <file>: <reason>`                                                    |
 | 422                  | `playbook '<id>' requires capabilities this host does not provide: <names> (provided: web_fetch)` |
 | 422                  | `unknown inputs: <names>`, `missing required input: <name>`, `input '<name>' must be one of: ...` |
+| 422                  | `playbook '<id>' needs a contact` or `playbook '<id>' takes no contact`                           |
 | 422                  | `unknown model_platform '<value>'`                                                                |
 | 429                  | `Too many runs in progress. Wait for one to finish or cancel it.`                                 |
 
@@ -228,13 +234,14 @@ the Space's policy as saved when the run finishes.
 
 Returns stored runs, newest first.
 
-| Query      | Type           | Default |
-| ---------- | -------------- | ------- |
-| `limit`    | integer, 1–500 | 100     |
-| `space_id` | Space id       | None    |
-| `no_space` | boolean        | `false` |
+| Query         | Type           | Default |
+| ------------- | -------------- | ------- |
+| `limit`       | integer, 1–500 | 100     |
+| `space_id`    | Space id       | None    |
+| `no_space`    | boolean        | `false` |
+| `playbook_id` | playbook id    | None    |
 
-With neither filter, runs of every Space and of No Space are listed.
+`playbook_id` lists only that playbook's runs. With neither Space filter, runs of every Space and of No Space are listed.
 `space_id` lists that Space's runs, `no_space=true` the runs without a Space,
 and both together the two combined.
 
@@ -404,6 +411,9 @@ run. Returns at most 200 items, with no paging; older items don't show.
 | `space_id`   | string or `null`                                                                     | `null` for an item in No Space      |
 | `item`       | [`ReviewItem`](../../libs/contracts/schemas/review-item.schema.json)                 | Current decision state              |
 | `draft`      | [`Draft`](../../libs/contracts/schemas/draft.schema.json) or `null`                  | From the run result                 |
+| `sequence`   | [`Sequence`](../../libs/contracts/schemas/sequence.schema.json) or `null`            | From the run result                 |
+| `battlecard` | [`Battlecard`](../../libs/contracts/schemas/battlecard.schema.json) or `null`        | From the run result                 |
+| `launch_kit` | [`LaunchKit`](../../libs/contracts/schemas/launch-kit.schema.json) or `null`         | From the run result                 |
 | `brief`      | [`ResearchBrief`](../../libs/contracts/schemas/research-brief.schema.json) or `null` | The restricted brief the draft used |
 | `created_at` | date-time, UTC                                                                       | When the item was queued            |
 
@@ -510,6 +520,20 @@ with failing checks can be rejected.
 | 200 with `code: 100` | `reviewer` or `reason` missing, blank or too long                   |
 | 404                  | `review item not found`                                             |
 | 409                  | `message`: `review item '<id>' is already rejected` (or `approved`) |
+
+## Export a review item
+
+`GET /gtm/review-items/{item_id}/export?format=md|pptx`
+
+Returns an approved battlecard as Markdown (`format=md`) or an approved
+launch kit's slides as a PowerPoint file (`format=pptx`), with a
+`Content-Disposition` file name such as `battlecard-acme.example-2026-12-14.md`.
+Nothing is sent or stored.
+
+| Status | `detail`                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| 404    | `review item not found`                                                                         |
+| 409    | `only an approved item has a file`, `the run has no output` or `this item has no <format> file` |
 
 ## Get Space GTM settings
 

@@ -59,7 +59,7 @@ owner something already decided.
 | **Platform server**   | Local FastAPI + Postgres + Redis in `server/`, on `127.0.0.1:3001`                       |
 | **Space**             | Workspace; holds GTM settings (ICP, offer, brand voice, send policy) and scopes GTM work |
 | **Session**           | Open-ended agent workspace; backend name **Project** (frozen)                            |
-| **Playbook**          | YAML in `content/playbooks/`; one ships: `account-outreach` (v2)                         |
+| **Playbook**          | YAML in `content/playbooks/`; four ship: `account-outreach`, `outbound-sequence`, `competitive-battlecard`, `launch-kit`                         |
 | **Run**               | One playbook execution; states running, completed, failed, cancelled                     |
 | **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                        |
 | **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)          |

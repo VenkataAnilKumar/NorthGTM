@@ -4,6 +4,20 @@
 
 ### Added
 
+- **Playbooks.** A **Playbooks** view lists every playbook, what it needs and
+  its runs. Three playbooks are new: **Outbound sequence** (three emails for
+  Day 1, Day 4 and Day 8, reviewed as one item), **Competitive battlecard**
+  (a competitor's cited claims paired with your Space's Offer) and **Launch
+  kit** (an announcement email, a one-pager and 5 to 8 slides from your
+  launch page). A playbook that needs something not set up says what.
+  [Run a playbook](running-playbooks.md)
+- **Copy and download after approval.** An approved item in **Review** can be
+  copied; a battlecard downloads as `.md` and launch-kit slides as `.pptx`.
+  Nothing is sent or shared.
+  [Review and use it](running-playbooks.md#review-and-use-it)
+- **Adds a claim.** Emails 2 and 3 of a sequence fail this check if they cite
+  no claim the earlier emails didn't use.
+  [Reviewing drafts](reviewing-drafts.md)
 - **Quoted claims.** Each claim and signal carries a quote copied from the
   page it cites, shown under that source. A claim whose quote isn't on the
   page becomes **No source**, and a signal is removed, with the reason under
