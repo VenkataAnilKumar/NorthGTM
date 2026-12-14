@@ -28,7 +28,10 @@
         "accounts",
         "research_brief",
         "draft",
-        "report"
+        "report",
+        "sequence",
+        "battlecard",
+        "launch_kit"
       ],
       "title": "OutputKind",
       "type": "string"

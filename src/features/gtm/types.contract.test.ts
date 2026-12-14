@@ -33,6 +33,9 @@ describe('GTM wire types match libs/contracts schemas', () => {
     ['PlaybookRunResult', 'playbook-run.schema.json', undefined],
     ['SpaceSettings', 'space-settings.schema.json', undefined],
     ['SendPolicy', 'send-policy.schema.json', undefined],
+    ['Sequence', 'sequence.schema.json', undefined],
+    ['Battlecard', 'battlecard.schema.json', undefined],
+    ['LaunchKit', 'launch-kit.schema.json', undefined],
   ] as const)('%s', (name, file) => {
     expect(WIRE_KEYS[name]).toEqual(sorted(load(file).properties));
   });
@@ -42,12 +45,22 @@ describe('GTM wire types match libs/contracts schemas', () => {
     expect(WIRE_KEYS[name]).toEqual(sorted(settings.$defs?.[name]?.properties));
   });
 
-  it.each(['Claim', 'Unknown', 'Source', 'Provenance', 'CheckResult'] as const)(
-    '%s',
-    (name) => {
-      expect(WIRE_KEYS[name]).toEqual(sorted(run.$defs?.[name]?.properties));
-    }
-  );
+  it.each([
+    'Claim',
+    'Unknown',
+    'Source',
+    'Provenance',
+    'CheckResult',
+    'SequenceEmail',
+    'PositioningPoint',
+    'Objection',
+    'LaunchEmail',
+    'OnePager',
+    'Slide',
+    'Paragraph',
+  ] as const)('%s', (name) => {
+    expect(WIRE_KEYS[name]).toEqual(sorted(run.$defs?.[name]?.properties));
+  });
 });
 
 describe('GTM run states match the Brain run store', () => {

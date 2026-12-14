@@ -1,0 +1,48 @@
+# Research a competitor with cited sources, then write a battlecard for
+# review. Validated by northgtm_gtm.playbooks.Playbook (libs/gtm).
+id: competitive-battlecard
+name: Competitive battlecard
+description: >-
+  Researches a competitor from its own pages, groups the cited claims into a
+  battlecard, and pairs them with your Space's Offer for positioning and
+  objections. Nothing is shared: the battlecard goes to Review.
+version: 1
+inputs:
+  - name: competitor_domain
+    label: Competitor website
+    type: text
+  - name: persona
+    label: Buyer it is for
+    type: text
+    required: false
+steps:
+  - id: research
+    agent: scout
+    instructions: >-
+      Research the competitor {competitor_domain}. Start with its own pages:
+      products, pricing, customers and news. When you have a search tool,
+      search for it to find other pages, then open the pages you want to
+      cite; a search result alone is not a source. When you have a browser
+      tool, use it for pages that show little text without their scripts.
+      Return a research brief: every claim and signal must cite at least one
+      source you actually opened, with its URL and retrieval time, and quote
+      that page word for word. Record funding, hiring, leadership changes and
+      pricing changes that a page states as signals, with the date the page
+      gives. List anything you looked for and could not establish as an
+      unknown. Do not guess.
+    produces: [research_brief]
+  - id: battlecard
+    agent: outreach
+    instructions: >-
+      Write a battlecard about {competitor_domain} for selling to the
+      {persona}. Use only claims from the research brief about the
+      competitor, and only the Offer about the seller.
+    produces: [battlecard]
+outputs:
+  - name: research_brief
+    kind: research_brief
+  - name: battlecard
+    kind: battlecard
+requires: [web_fetch]
+uses: [search, browser]
+send_policy: human_approval

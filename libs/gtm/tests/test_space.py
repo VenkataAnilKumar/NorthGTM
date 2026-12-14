@@ -20,7 +20,7 @@ from northgtm_gtm import (
     SpaceSettings,
     approve,
     load_playbook,
-    recheck_draft,
+    recheck_output,
     run_playbook,
 )
 from northgtm_gtm.runner import PROMPT_VERSION
@@ -160,7 +160,7 @@ async def test_recheck_updates_a_pending_item_only(brief, draft, contact) -> Non
     assert result.review_item.checks_passed
 
     stricter = SendPolicy(banned_phrases=["15-minute"])
-    rechecked = recheck_draft(result, contact, stricter)
+    rechecked = recheck_output(result, contact, stricter)
     assert not rechecked.review_item.checks_passed
     assert rechecked.checks == rechecked.review_item.checks
     assert rechecked.draft == result.draft
@@ -168,7 +168,7 @@ async def test_recheck_updates_a_pending_item_only(brief, draft, contact) -> Non
     approved = result.model_copy(
         update={"review_item": approve(result.review_item, "Ana", NOW)}
     )
-    kept = recheck_draft(approved, contact, stricter)
+    kept = recheck_output(approved, contact, stricter)
     assert kept.review_item.status is ReviewStatus.APPROVED
     assert kept.review_item.checks_passed  # decided with the old checks
 
@@ -182,4 +182,4 @@ def test_recheck_without_a_draft_changes_nothing(contact) -> None:
         playbook_version=2,
         status=RunStatus.FAILED,
     )
-    assert recheck_draft(failed, contact, SendPolicy()) is failed
+    assert recheck_output(failed, contact, SendPolicy()) is failed

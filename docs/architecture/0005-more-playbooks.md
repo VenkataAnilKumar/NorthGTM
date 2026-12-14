@@ -1,6 +1,6 @@
 # ADR 0005: More playbooks
 
-- **Status:** Proposed, reviewed 2026-12-14
+- **Status:** Accepted (2026-12-14)
 - **Date:** 2026-12-14
 - **Deciders:** project owner
 - **Scope:** how the runner runs writing steps other than one email draft,

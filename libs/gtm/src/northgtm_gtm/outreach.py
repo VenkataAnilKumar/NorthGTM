@@ -54,6 +54,11 @@ class CheckResult(BaseModel):
     name: str
     passed: bool
     detail: str = ""
+    part: str | None = Field(
+        default=None,
+        description="The part of a larger output the check is about, such as "
+        "day_4 of a sequence or the slides of a launch kit.",
+    )
 
 
 _MERGE_FIELD = re.compile(r"\{\{\s*[\w.-]+\s*\}\}")

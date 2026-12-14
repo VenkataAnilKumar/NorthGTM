@@ -41,7 +41,7 @@ from northgtm_gtm import (
     SendPolicy,
     SpaceSettings,
     normalize_domain,
-    recheck_draft,
+    recheck_output,
 )
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
@@ -355,10 +355,11 @@ class GtmStore:
             ).fetchone()
             space_id = row["space_id"] if row is not None else None
             if space_id is not None and result.review_item is not None:
+                # A battlecard or launch kit has no contact; recheck_output
+                # leaves a draft or sequence without one unchanged.
                 contact = _contact_of(row["request_json"])
-                if contact is not None:
-                    policy = self._space_settings(db, space_id).send_policy
-                    result = recheck_draft(result, contact, policy)
+                policy = self._space_settings(db, space_id).send_policy
+                result = recheck_output(result, contact, policy)
             updated = db.execute(
                 "UPDATE playbook_runs SET state=?, result_json=?, updated_at=?"
                 " WHERE id=? AND state=?",
@@ -908,16 +909,17 @@ class GtmStore:
         checked = 0
         for row in rows:
             contact = _contact_of(row["request_json"])
-            if contact is None:
-                continue
             item = ReviewItem.model_validate_json(row["item_json"])
             result = PlaybookRun.model_validate_json(row["result_json"])
-            result = recheck_draft(
+            personal = result.draft is not None or result.sequence is not None
+            if personal and contact is None:
+                continue
+            result = recheck_output(
                 result.model_copy(update={"review_item": item}),
                 contact,
                 policy,
             )
-            if result.review_item is None or result.draft is None:
+            if result.review_item is None:
                 continue
             db.execute(
                 "UPDATE review_items SET item_json=? WHERE id=? AND status=?",

@@ -19,26 +19,32 @@ from pydantic import BaseModel
 
 from northgtm_gtm import (
     Account,
+    Battlecard,
     Contact,
     Draft,
+    LaunchKit,
     Playbook,
     PlaybookRun,
     ResearchBrief,
     ReviewItem,
     SendPolicy,
+    Sequence,
     Signal,
     SpaceSettings,
 )
 
 CONTRACTS: dict[str, type[BaseModel]] = {
     "account": Account,
+    "battlecard": Battlecard,
     "contact": Contact,
     "draft": Draft,
+    "launch-kit": LaunchKit,
     "playbook": Playbook,
     "playbook-run": PlaybookRun,
     "research-brief": ResearchBrief,
     "review-item": ReviewItem,
     "send-policy": SendPolicy,
+    "sequence": Sequence,
     "space-settings": SpaceSettings,
     "signal": Signal,
 }

@@ -1,0 +1,44 @@
+# Research a launch page with cited sources, then write an announcement
+# email, a one-pager and slides for review.
+# Validated by northgtm_gtm.playbooks.Playbook (libs/gtm).
+id: launch-kit
+name: Launch kit
+description: >-
+  Reads your launch page and the pages it links to on the same site, then
+  writes an announcement email, a one-pager and 5 to 8 slides that rely only
+  on cited claims. Nothing is shared: the kit goes to Review.
+version: 1
+inputs:
+  - name: launch_url
+    label: Launch page
+    type: text
+  - name: persona
+    label: Audience
+    type: text
+    required: false
+steps:
+  - id: research
+    agent: scout
+    instructions: >-
+      Research the launch described at {launch_url}. Open that page and pages
+      it links to on the same site, and no other site. When you have a
+      browser tool, use it for pages that show little text without their
+      scripts. Return a research brief: every claim must cite at least one
+      source you actually opened, with its URL and retrieval time, and quote
+      that page word for word. List anything you looked for and could not
+      establish as an unknown. Do not guess.
+    produces: [research_brief]
+  - id: launch_kit
+    agent: outreach
+    instructions: >-
+      Write the launch kit for the {persona} using only claims from the
+      research brief. Follow the Space's brand voice and send policy.
+    produces: [launch_kit]
+outputs:
+  - name: research_brief
+    kind: research_brief
+  - name: launch_kit
+    kind: launch_kit
+requires: [web_fetch]
+uses: [browser]
+send_policy: human_approval

@@ -1,0 +1,53 @@
+# Research one account with cited sources, then write a 3-email sequence for
+# review. Validated by northgtm_gtm.playbooks.Playbook (libs/gtm).
+id: outbound-sequence
+name: Outbound sequence
+description: >-
+  Researches one account from public sources, then writes 3 emails for day 1,
+  day 4 and day 8 that rely only on cited claims. Nothing is sent or
+  scheduled: the sequence goes to Review as one item.
+version: 1
+inputs:
+  - name: company_domain
+    label: Company website
+    type: text
+  - name: persona
+    label: Who to write to
+    type: text
+  - name: angle
+    label: Offer
+    type: text
+    required: false
+steps:
+  - id: research
+    agent: scout
+    instructions: >-
+      Research {company_domain} for a {persona} audience. Start with the
+      company's own pages. When you have a search tool, search for the
+      company to find news and other pages about it, then open the pages you
+      want to cite; a search result alone is not a source. When you have a
+      browser tool, use it for pages that show little text without their
+      scripts. Return a research brief: every claim and signal must cite at
+      least one source you actually opened, with its URL and retrieval time,
+      and quote that page word for word.
+      Record funding, hiring, leadership changes and pricing changes that a
+      page states as signals, with the date the page gives. List anything you
+      looked for and could not establish as an unknown. Do not guess.
+    produces: [research_brief]
+  - id: sequence
+    agent: outreach
+    instructions: >-
+      Write 3 emails to the {persona} using only claims from the research
+      brief: a first email and two follow-ups, each adding a claim the
+      earlier ones didn't use. Connect the offer, {angle}, to the cited
+      claims; do not invent facts to fit it. Follow the Space's brand voice
+      and send policy.
+    produces: [sequence]
+outputs:
+  - name: research_brief
+    kind: research_brief
+  - name: sequence
+    kind: sequence
+requires: [web_fetch]
+uses: [search, browser]
+send_policy: human_approval

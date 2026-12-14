@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "LaunchEmail": {
+      "properties": {
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "subject": {
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "body"
+      ],
+      "title": "LaunchEmail",
+      "type": "object"
+    },
+    "OnePager": {
+      "properties": {
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/Paragraph"
+          },
+          "minItems": 1,
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "paragraphs"
+      ],
+      "title": "OnePager",
+      "type": "object"
+    },
+    "Paragraph": {
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Paragraph",
+      "type": "object"
+    },
+    "Provenance": {
+      "description": "Which agent, at which version, with which context produced an output.",
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "context_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Context Versions",
+          "type": "object"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "created_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Slide": {
+      "properties": {
+        "bullets": {
+          "items": {
+            "$ref": "#/$defs/Paragraph"
+          },
+          "title": "Bullets",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Slide",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "email": {
+      "$ref": "#/$defs/LaunchEmail"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "one_pager": {
+      "$ref": "#/$defs/OnePager"
+    },
+    "produced_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provenance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/Slide"
+      },
+      "title": "Slides",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "account_id",
+    "email",
+    "one_pager",
+    "slides"
+  ],
+  "title": "LaunchKit",
+  "type": "object"
+}

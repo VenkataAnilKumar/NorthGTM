@@ -4,7 +4,8 @@
       "enum": [
         "send_email",
         "send_linkedin",
-        "crm_write"
+        "crm_write",
+        "use_content"
       ],
       "title": "ActionKind",
       "type": "string"
@@ -19,6 +20,19 @@
         "name": {
           "title": "Name",
           "type": "string"
+        },
+        "part": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The part of a larger output the check is about, such as day_4 of a sequence or the slides of a launch kit.",
+          "title": "Part"
         },
         "passed": {
           "title": "Passed",
@@ -99,7 +113,7 @@
       "default": "pending"
     },
     "subject_id": {
-      "description": "The draft or CRM change under review.",
+      "description": "The draft, sequence, battlecard, launch kit or CRM change under review.",
       "title": "Subject Id",
       "type": "string"
     }

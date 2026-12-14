@@ -46,6 +46,9 @@ class OutputKind(StrEnum):
     RESEARCH_BRIEF = "research_brief"
     DRAFT = "draft"
     REPORT = "report"
+    SEQUENCE = "sequence"
+    BATTLECARD = "battlecard"
+    LAUNCH_KIT = "launch_kit"
 
 
 class PlaybookOutput(BaseModel):

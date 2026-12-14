@@ -18,6 +18,7 @@ class ActionKind(StrEnum):
     SEND_EMAIL = "send_email"
     SEND_LINKEDIN = "send_linkedin"
     CRM_WRITE = "crm_write"
+    USE_CONTENT = "use_content"
 
 
 class ReviewStatus(StrEnum):
@@ -29,7 +30,10 @@ class ReviewStatus(StrEnum):
 class ReviewItem(BaseModel):
     id: str
     action: ActionKind
-    subject_id: str = Field(description="The draft or CRM change under review.")
+    subject_id: str = Field(
+        description="The draft, sequence, battlecard, launch kit or CRM change "
+        "under review."
+    )
     checks: list[CheckResult] = Field(default_factory=list)
     status: ReviewStatus = ReviewStatus.PENDING
     decided_by: str | None = None

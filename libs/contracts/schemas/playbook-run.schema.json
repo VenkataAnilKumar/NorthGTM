@@ -4,10 +4,81 @@
       "enum": [
         "send_email",
         "send_linkedin",
-        "crm_write"
+        "crm_write",
+        "use_content"
       ],
       "title": "ActionKind",
       "type": "string"
+    },
+    "Battlecard": {
+      "properties": {
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "objections": {
+          "items": {
+            "$ref": "#/$defs/Objection"
+          },
+          "title": "Objections",
+          "type": "array"
+        },
+        "offer": {
+          "default": "",
+          "description": "The Space's Offer when the battlecard was written; its quotes are checked against this copy.",
+          "title": "Offer",
+          "type": "string"
+        },
+        "overview": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Overview",
+          "type": "array"
+        },
+        "positioning": {
+          "items": {
+            "$ref": "#/$defs/PositioningPoint"
+          },
+          "title": "Positioning",
+          "type": "array"
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "products_and_pricing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Products And Pricing",
+          "type": "array"
+        },
+        "who_they_sell_to": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Who They Sell To",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "account_id"
+      ],
+      "title": "Battlecard",
+      "type": "object"
     },
     "Channel": {
       "enum": [
@@ -27,6 +98,19 @@
         "name": {
           "title": "Name",
           "type": "string"
+        },
+        "part": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The part of a larger output the check is about, such as day_4 of a sequence or the slides of a launch kit.",
+          "title": "Part"
         },
         "passed": {
           "title": "Passed",
@@ -156,6 +240,182 @@
         "body"
       ],
       "title": "Draft",
+      "type": "object"
+    },
+    "LaunchEmail": {
+      "properties": {
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "subject": {
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "body"
+      ],
+      "title": "LaunchEmail",
+      "type": "object"
+    },
+    "LaunchKit": {
+      "properties": {
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "email": {
+          "$ref": "#/$defs/LaunchEmail"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "one_pager": {
+          "$ref": "#/$defs/OnePager"
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "slides": {
+          "items": {
+            "$ref": "#/$defs/Slide"
+          },
+          "title": "Slides",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "email",
+        "one_pager",
+        "slides"
+      ],
+      "title": "LaunchKit",
+      "type": "object"
+    },
+    "Objection": {
+      "properties": {
+        "answer": {
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "objection": {
+          "minLength": 1,
+          "title": "Objection",
+          "type": "string"
+        },
+        "offer_quote": {
+          "default": "",
+          "description": "Text copied word for word from the Offer.",
+          "title": "Offer Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objection",
+        "answer"
+      ],
+      "title": "Objection",
+      "type": "object"
+    },
+    "OnePager": {
+      "properties": {
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/Paragraph"
+          },
+          "minItems": 1,
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "paragraphs"
+      ],
+      "title": "OnePager",
+      "type": "object"
+    },
+    "Paragraph": {
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Paragraph",
+      "type": "object"
+    },
+    "PositioningPoint": {
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "offer_quote": {
+          "default": "",
+          "description": "Text copied word for word from the Offer.",
+          "title": "Offer Quote",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PositioningPoint",
       "type": "object"
     },
     "Provenance": {
@@ -295,7 +555,7 @@
           "default": "pending"
         },
         "subject_id": {
-          "description": "The draft or CRM change under review.",
+          "description": "The draft, sequence, battlecard, launch kit or CRM change under review.",
           "title": "Subject Id",
           "type": "string"
         }
@@ -324,6 +584,121 @@
       ],
       "title": "RunStatus",
       "type": "string"
+    },
+    "Sequence": {
+      "description": "Three emails to one contact, reviewed and decided together.",
+      "properties": {
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "contact_id": {
+          "title": "Contact Id",
+          "type": "string"
+        },
+        "emails": {
+          "items": {
+            "$ref": "#/$defs/SequenceEmail"
+          },
+          "minItems": 1,
+          "title": "Emails",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "contact_id",
+        "emails"
+      ],
+      "title": "Sequence",
+      "type": "object"
+    },
+    "SequenceEmail": {
+      "properties": {
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "channel": {
+          "$ref": "#/$defs/Channel"
+        },
+        "claim_ids": {
+          "description": "Claims from the research brief this draft relies on.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "contact_id": {
+          "title": "Contact Id",
+          "type": "string"
+        },
+        "day": {
+          "description": "The day the email is meant for: 1, 4 or 8.",
+          "title": "Day",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by the playbook runner from what actually ran. Drafts stored before provenance was recorded have none."
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "contact_id",
+        "channel",
+        "body",
+        "day"
+      ],
+      "title": "SequenceEmail",
+      "type": "object"
     },
     "Signal": {
       "description": "An event a cited page states, which suggests an account may be ready\nto buy. ``occurred_on`` is the date at the precision the page gives\n(``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``), or null when it gives none.",
@@ -406,6 +781,27 @@
       "title": "Signal",
       "type": "object"
     },
+    "Slide": {
+      "properties": {
+        "bullets": {
+          "items": {
+            "$ref": "#/$defs/Paragraph"
+          },
+          "title": "Bullets",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Slide",
+      "type": "object"
+    },
     "Source": {
       "description": "Where a fact came from, and when it was read.",
       "properties": {
@@ -478,6 +874,17 @@
     }
   },
   "properties": {
+    "battlecard": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Battlecard"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "brief": {
       "anyOf": [
         {
@@ -519,6 +926,17 @@
       "default": null,
       "title": "Failed Step"
     },
+    "launch_kit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LaunchKit"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "playbook_id": {
       "title": "Playbook Id",
       "type": "string"
@@ -554,6 +972,17 @@
     "run_id": {
       "title": "Run Id",
       "type": "string"
+    },
+    "sequence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Sequence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "status": {
       "$ref": "#/$defs/RunStatus"

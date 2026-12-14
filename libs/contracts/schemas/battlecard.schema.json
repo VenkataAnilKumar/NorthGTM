@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "Objection": {
+      "properties": {
+        "answer": {
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "objection": {
+          "minLength": 1,
+          "title": "Objection",
+          "type": "string"
+        },
+        "offer_quote": {
+          "default": "",
+          "description": "Text copied word for word from the Offer.",
+          "title": "Offer Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objection",
+        "answer"
+      ],
+      "title": "Objection",
+      "type": "object"
+    },
+    "PositioningPoint": {
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "offer_quote": {
+          "default": "",
+          "description": "Text copied word for word from the Offer.",
+          "title": "Offer Quote",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PositioningPoint",
+      "type": "object"
+    },
+    "Provenance": {
+      "description": "Which agent, at which version, with which context produced an output.",
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "context_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Context Versions",
+          "type": "object"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "created_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "objections": {
+      "items": {
+        "$ref": "#/$defs/Objection"
+      },
+      "title": "Objections",
+      "type": "array"
+    },
+    "offer": {
+      "default": "",
+      "description": "The Space's Offer when the battlecard was written; its quotes are checked against this copy.",
+      "title": "Offer",
+      "type": "string"
+    },
+    "overview": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Overview",
+      "type": "array"
+    },
+    "positioning": {
+      "items": {
+        "$ref": "#/$defs/PositioningPoint"
+      },
+      "title": "Positioning",
+      "type": "array"
+    },
+    "produced_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provenance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "products_and_pricing": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Products And Pricing",
+      "type": "array"
+    },
+    "who_they_sell_to": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Who They Sell To",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "account_id"
+  ],
+  "title": "Battlecard",
+  "type": "object"
+}

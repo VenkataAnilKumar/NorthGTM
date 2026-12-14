@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "Channel": {
+      "enum": [
+        "email",
+        "linkedin"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
+    "Provenance": {
+      "description": "Which agent, at which version, with which context produced an output.",
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "context_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Context Versions",
+          "type": "object"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "created_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SequenceEmail": {
+      "properties": {
+        "account_id": {
+          "title": "Account Id",
+          "type": "string"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "channel": {
+          "$ref": "#/$defs/Channel"
+        },
+        "claim_ids": {
+          "description": "Claims from the research brief this draft relies on.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "contact_id": {
+          "title": "Contact Id",
+          "type": "string"
+        },
+        "day": {
+          "description": "The day the email is meant for: 1, 4 or 8.",
+          "title": "Day",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by the playbook runner from what actually ran. Drafts stored before provenance was recorded have none."
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "contact_id",
+        "channel",
+        "body",
+        "day"
+      ],
+      "title": "SequenceEmail",
+      "type": "object"
+    }
+  },
+  "description": "Three emails to one contact, reviewed and decided together.",
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+    },
+    "emails": {
+      "items": {
+        "$ref": "#/$defs/SequenceEmail"
+      },
+      "minItems": 1,
+      "title": "Emails",
+      "type": "array"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "produced_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provenance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "id",
+    "account_id",
+    "contact_id",
+    "emails"
+  ],
+  "title": "Sequence",
+  "type": "object"
+}

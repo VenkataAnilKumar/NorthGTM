@@ -15,7 +15,8 @@ export type Channel = 'email' | 'linkedin';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 /** `cancelled` is terminal, like `completed` and `failed`, and leaves no review item. */
 export type RunState = 'running' | 'completed' | 'failed' | 'cancelled';
-export type ActionKind = 'send_email' | 'send_linkedin' | 'crm_write';
+export type ActionKind =
+  'send_email' | 'send_linkedin' | 'crm_write' | 'use_content';
 
 export interface Claim {
   id: string;
@@ -90,6 +91,77 @@ export interface CheckResult {
   name: string;
   passed: boolean;
   detail: string;
+  /** The part of a larger output it is about, such as `day_4` or `slides`. */
+  part?: string | null;
+}
+
+export interface SequenceEmail extends Draft {
+  /** The day the email is meant for: 1, 4 or 8. */
+  day: number;
+}
+
+export interface Sequence {
+  id: string;
+  account_id: string;
+  contact_id: string;
+  emails: SequenceEmail[];
+  produced_by?: Provenance | null;
+}
+
+export interface PositioningPoint {
+  text: string;
+  claim_ids: string[];
+  offer_quote: string;
+}
+
+export interface Objection {
+  objection: string;
+  answer: string;
+  claim_ids: string[];
+  offer_quote: string;
+}
+
+export interface Battlecard {
+  id: string;
+  account_id: string;
+  overview: string[];
+  products_and_pricing: string[];
+  who_they_sell_to: string[];
+  positioning: PositioningPoint[];
+  objections: Objection[];
+  /** The Space's Offer when it was written; empty when the Space had none. */
+  offer: string;
+  produced_by?: Provenance | null;
+}
+
+export interface Paragraph {
+  text: string;
+  claim_ids: string[];
+}
+
+export interface LaunchEmail {
+  subject: string;
+  body: string;
+  claim_ids: string[];
+}
+
+export interface OnePager {
+  title: string;
+  paragraphs: Paragraph[];
+}
+
+export interface Slide {
+  title: string;
+  bullets: Paragraph[];
+}
+
+export interface LaunchKit {
+  id: string;
+  account_id: string;
+  email: LaunchEmail;
+  one_pager: OnePager;
+  slides: Slide[];
+  produced_by?: Provenance | null;
 }
 
 export interface ReviewItem {
@@ -121,6 +193,10 @@ export interface PlaybookRunResult {
   reason: string | null;
   brief: ResearchBrief | null;
   draft: Draft | null;
+  /** Absent on runs stored before Phase 4. */
+  sequence?: Sequence | null;
+  battlecard?: Battlecard | null;
+  launch_kit?: LaunchKit | null;
   checks: CheckResult[];
   review_item: ReviewItem | null;
 }
@@ -326,7 +402,68 @@ export const WIRE_KEYS = {
     claim_ids: true,
     produced_by: true,
   }),
-  CheckResult: keysOf<CheckResult>({ name: true, passed: true, detail: true }),
+  CheckResult: keysOf<CheckResult>({
+    name: true,
+    passed: true,
+    detail: true,
+    part: true,
+  }),
+  Sequence: keysOf<Sequence>({
+    id: true,
+    account_id: true,
+    contact_id: true,
+    emails: true,
+    produced_by: true,
+  }),
+  SequenceEmail: keysOf<SequenceEmail>({
+    id: true,
+    account_id: true,
+    contact_id: true,
+    channel: true,
+    subject: true,
+    body: true,
+    claim_ids: true,
+    produced_by: true,
+    day: true,
+  }),
+  Battlecard: keysOf<Battlecard>({
+    id: true,
+    account_id: true,
+    overview: true,
+    products_and_pricing: true,
+    who_they_sell_to: true,
+    positioning: true,
+    objections: true,
+    offer: true,
+    produced_by: true,
+  }),
+  PositioningPoint: keysOf<PositioningPoint>({
+    text: true,
+    claim_ids: true,
+    offer_quote: true,
+  }),
+  Objection: keysOf<Objection>({
+    objection: true,
+    answer: true,
+    claim_ids: true,
+    offer_quote: true,
+  }),
+  LaunchKit: keysOf<LaunchKit>({
+    id: true,
+    account_id: true,
+    email: true,
+    one_pager: true,
+    slides: true,
+    produced_by: true,
+  }),
+  LaunchEmail: keysOf<LaunchEmail>({
+    subject: true,
+    body: true,
+    claim_ids: true,
+  }),
+  OnePager: keysOf<OnePager>({ title: true, paragraphs: true }),
+  Slide: keysOf<Slide>({ title: true, bullets: true }),
+  Paragraph: keysOf<Paragraph>({ text: true, claim_ids: true }),
   ReviewItem: keysOf<ReviewItem>({
     id: true,
     action: true,
@@ -354,6 +491,9 @@ export const WIRE_KEYS = {
     reason: true,
     brief: true,
     draft: true,
+    sequence: true,
+    battlecard: true,
+    launch_kit: true,
     checks: true,
     review_item: true,
   }),
