@@ -310,3 +310,41 @@ its tests:
   battlecard and launch-kit views, kind tags, **Copy** and **Download** in
   **Review**, and run notices that open the run page. 65 strings in 11
   languages.
+
+## 5. Test
+
+Run 2026-12-14 in this container with qwen2.5 3B on CPU.
+
+| Criterion                                                                                            | Result             | Evidence                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each new playbook runs end to end with a scripted model; every statement references supported claims | Passed             | `tests/e2e_scripted/test_gtm_playbooks.py`: sequence, battlecard and launch kit runs, each to a pending item and an export                                                               |
+| Live battlecard with 3B completes (US-19)                                                            | Passed             | Run `403d18840ce4` on posthog.com: 5 min 16 s; 4 of 8 claims quote the homepage. The model quoted PostHog's own text as the Offer, so **Claims cited** failed and Approve stayed blocked |
+| Live launch kit with 3B completes or fails with a stated reason                                      | Failed with reason | Run `a286cdc13b08` on posthog.com/changelog: research returned a brief that isn't valid after 17 min; the run page shows "Research didn't finish" and the step                           |
+| Live outbound sequence with 3B completes or fails with a stated reason                               | Failed with reason | Run `647477beae66` on sentry.io: the same research failure after 19 min                                                                                                                  |
+| An approved launch kit's `.pptx` opens with python-pptx with its slides and a Sources slide          | Passed             | `test_the_deck_has_the_slides_and_a_sources_slide`; live, a downloaded deck had 5 slides and **Sources**                                                                                 |
+| The Playbooks view lists 4 playbooks and starts each from its form                                   | Passed             | Live in light and dark themes, at 200% zoom (720 × 450, no sideways scroll), by keyboard (Tab order, dialog focus, "Enter Competitor website.", focus back on Escape) and in German      |
+| `account-outreach` tests pass unchanged                                                              | Passed             | Libraries 211 passed, 1 skipped; Brain GTM and scripted end-to-end 284 passed, 2 skipped; app GTM 371                                                                                    |
+
+**Approve, Copy and Download** were checked live on two test fixtures: copies
+of run `403d18840ce4` in the local test store whose points quote the real
+Offer, with checks computed by the real code, because no 3B output passed.
+Both approved; **Copy**, **Copy email**, **Copy one-pager** and **Copy slides**
+put the expected text on the clipboard and showed **Copied**; **Download**
+saved `battlecard-posthog.com-2026-12-14.md` and **Download slides**
+`launch-kit-posthog.com-2026-12-14.pptx`.
+
+**Found and fixed in testing:**
+
+- A battlecard showed made-up Offer quotes under **From your Space
+  settings**. It now shows **Not in your Offer** for a quote that isn't in
+  the stored Offer (cb99ecc).
+- Empty sections in the battlecard file had only a heading; they now say
+  "Nothing found on the pages opened." (2e196ba).
+- Starting an account playbook from **Playbooks** left the list unchanged; it
+  now opens the run page (4913ff3).
+- An expired platform-server token stopped every call until sign-out (issue
+  75, d3f7e63).
+
+**Not checked:** a screen reader; a 3B sequence or launch kit that completes;
+a 7B run; the full app test suite; playbook names and descriptions are
+English in every language because they come from the playbook files.
