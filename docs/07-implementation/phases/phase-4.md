@@ -1,6 +1,6 @@
 # Phase 4 plan: more playbooks
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-14; architecture written, waiting for owner approval · Updated: 2026-12-11
+Status: Requirements approved 2026-12-11; design approved 2026-12-14; architecture written and reviewed, waiting for owner approval with the P-11 and P-13 changes
 
 Phase 4 adds three playbooks, a Playbooks view, and a runner that can run
 them. It covers [US-17, US-18 and US-19](../../04-specs/user-stories.md#playbooks)
@@ -53,16 +53,16 @@ contact, and the UI starts only `account-outreach`
 | P-8  | Inputs: `competitor_domain` (required) and `persona`, the buyer it is for (optional). It researches the competitor's own pages, and search results when search is set up.                                                                                                                                                                                                | US-19  |
 | P-9  | Sections, in order: **Overview**, **Products and pricing**, **Who they sell to**, **Recent changes**, **How we position against them**, **Objections and answers**. The first four hold only claims and signals, each with its sources and quote.                                                                                                                        | US-19  |
 | P-10 | Each point in the last two sections names the competitor claim ids it answers and quotes your Space's **Offer** word for word, matched as Phase 3.5 matches quotes. A point whose Offer quote isn't in the Offer fails **Claims cited**. The quote is shown under **From your Space settings**. A Space with no Offer gets neither section, and the battlecard says why. | Owner  |
-| P-11 | Checks: **Claims cited** (every point references supported claims), **No banned phrases**, and **Length** (each point at most 60 words). A failing check blocks **Approve**.                                                                                                                                                                                             | FR-2   |
+| P-11 | Checks: **Claims cited** (every point references supported claims), **No banned phrases**, and **Length** (at most 3 positioning points and 3 objections, each point at most 60 words; the counts added 2026-12-14). A failing check blocks **Approve**.                                                                                                                 | FR-2   |
 
 ### Launch kit (`launch-kit`)
 
-| ID   | Requirement                                                                                                                                                                                                                                                                                                                         | Source |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| P-12 | Inputs: `launch_url` (required) and `persona`, the audience (optional). Research is told to open the launch page and pages on the same site; it has no search.                                                                                                                                                                      | Owner  |
-| P-13 | Outputs: an announcement email (subject and body, the Space's word limit), a one-pager (a title and paragraphs, at most 400 words) and 5 to 8 slides (a title and at most 5 bullets of at most 20 words each). The email records its claim ids as a draft does; each paragraph and each bullet records its own. Titles record none. | Owner  |
-| P-14 | Checks: **Claims cited** (every paragraph and bullet references supported claims), **No banned phrases** (titles included) and **Length** on all three pieces. A failing check blocks **Approve**.                                                                                                                                  | FR-2   |
-| P-15 | The `.pptx` is built by NorthGTM from the approved slides, not by the model, with a last slide listing every cited source's title and URL.                                                                                                                                                                                          | Owner  |
+| ID   | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                           | Source |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| P-12 | Inputs: `launch_url` (required) and `persona`, the audience (optional). Research is told to open the launch page and pages on the same site; it has no search.                                                                                                                                                                                                                                                                        | Owner  |
+| P-13 | Outputs: an announcement email (subject and body, the Space's word limit), a one-pager (a title and paragraphs, at most 400 words) and 5 to 8 slides (a title and at most 4 bullets of at most 15 words each; changed 2026-12-14 from 5 bullets of 20 words, which measured 2,161 tokens, over the local limit). The email records its claim ids as a draft does; each paragraph and each bullet records its own. Titles record none. | Owner  |
+| P-14 | Checks: **Claims cited** (every paragraph and bullet references supported claims), **No banned phrases** (titles included) and **Length** on all three pieces. A failing check blocks **Approve**.                                                                                                                                                                                                                                    | FR-2   |
+| P-15 | The `.pptx` is built by NorthGTM from the approved slides, not by the model, with a last slide listing every cited source's title and URL.                                                                                                                                                                                                                                                                                            | Owner  |
 
 ### Review and export
 
@@ -282,6 +282,10 @@ Recorded in [ADR 0005: more playbooks](../../architecture/0005-more-playbooks.md
   with no contact or no draft; `ReviewItemView` carries the new outputs;
   battlecard and launch-kit runs get run notices; exported Markdown escapes
   model text and links only opened sources.
+- **Answer sizes, measured 2026-12-14** with the qwen2.5 tokenizer on JSON
+  written at every limit: sequence 555 tokens, battlecard 845, launch email
+  138, one-pager 579, slides 1,609 after the P-13 change (2,161 before). All
+  fit the 2,048-token local limit.
 - **Stored data:** no new table or column. New fields are optional JSON, so
   stored runs and review items load unchanged.
 - **Build order:** libs (models, checks, runner), then the Brain (service,

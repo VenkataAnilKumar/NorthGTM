@@ -51,11 +51,11 @@ at most 2,048 tokens. `python-pptx` is already a backend dependency.
 A new module holds the three output models and their checks, as pure
 functions like `check_draft`:
 
-| Kind         | Model                                                                                                                                                                                                                    | Checks                                                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sequence`   | `Sequence`: 3 `Draft`s, each with `day` 1, 4 or 8                                                                                                                                                                        | `check_draft` on each email; `adds_a_claim` on emails 2 and 3 (P-6)                                                                                                                                                   |
-| `battlecard` | `Battlecard`: claim ids for **Overview**, **Products and pricing** and **Who they sell to**; `positioning` points (`text`, `claim_ids`, `offer_quote`); `objections` (`objection`, `answer`, `claim_ids`, `offer_quote`) | `claims_cited` (ids exist and are supported; each `offer_quote` is in the Offer, matched with `normalize_quote_text`), `no_banned_phrases`, `length` (60 words per point; objection and answer together) (P-10, P-11) |
-| `launch_kit` | `LaunchKit`: `email` (subject, body, claim ids), `one_pager` (title, paragraphs with claim ids), `slides` (5 to 8, each a title and up to 5 bullets with claim ids)                                                      | `claims_cited` per paragraph and bullet and on the email, `no_banned_phrases` (titles included), `length` (Space word limit, 400 words, 20 words per bullet, 5 to 8 slides) (P-13, P-14)                              |
+| Kind         | Model                                                                                                                                                                                                                    | Checks                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sequence`   | `Sequence`: 3 `Draft`s, each with `day` 1, 4 or 8                                                                                                                                                                        | `check_draft` on each email; `adds_a_claim` on emails 2 and 3 (P-6)                                                                                                                                                                                                  |
+| `battlecard` | `Battlecard`: claim ids for **Overview**, **Products and pricing** and **Who they sell to**; `positioning` points (`text`, `claim_ids`, `offer_quote`); `objections` (`objection`, `answer`, `claim_ids`, `offer_quote`) | `claims_cited` (ids exist and are supported; each `offer_quote` is in the Offer, matched with `normalize_quote_text`), `no_banned_phrases`, `length` (at most 3 positioning points and 3 objections; 60 words per point, objection and answer together) (P-10, P-11) |
+| `launch_kit` | `LaunchKit`: `email` (subject, body, claim ids), `one_pager` (title, paragraphs with claim ids), `slides` (5 to 8, each a title and up to 4 bullets with claim ids)                                                      | `claims_cited` per paragraph and bullet and on the email, `no_banned_phrases` (titles included), `length` (Space word limit, 400 words, 15 words per bullet, 4 bullets per slide, 5 to 8 slides) (P-13, P-14)                                                        |
 
 - **Recent changes** is the brief's signals, not a model choice, so the model
   can't add or drop one.
@@ -67,10 +67,15 @@ functions like `check_draft`:
 
 ### 3. Model calls
 
-- `sequence` and `battlecard` are one model call each; their answers fit the
-  2,048-token limit (estimated at 700 and 900 tokens at the limits above; the test stage measures them).
+- `sequence` and `battlecard` are one model call each. Measured with the
+  qwen2.5 tokenizer on JSON written at every limit: a sequence is 555 tokens,
+  a battlecard with 3 positioning points and 3 objections 845. Both fit the
+  2,048-token limit.
 - `launch_kit` is three calls, one per piece, with the same agent and
-  instructions (P-25). It makes three calls with hosted models too, so both
+  instructions (P-25). Measured the same way: the email is 138 tokens, the
+  400-word one-pager 579, and 8 slides of 4 bullets of 15 words 1,609. At
+  the first limits (5 bullets of 20 words) the slides were 2,161, over the
+  limit, so P-13 now allows 4 bullets of at most 15 words. It makes three calls with hosted models too, so both
   behave the same.
 - Every call keeps today's one retry when an answer hits the limit.
 
