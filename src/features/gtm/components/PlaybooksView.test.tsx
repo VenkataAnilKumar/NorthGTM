@@ -176,10 +176,10 @@ describe('PlaybooksView', () => {
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
-  it('starts the outbound sequence from Research account with it chosen', async () => {
+  it('starts the outbound sequence from Research account and opens the run', async () => {
     serve([SEQUENCE]);
     const user = userEvent.setup();
-    setup();
+    const { state, onOpenRun } = setup();
     await user.click(await screen.findByRole('button', { name: 'Start' }));
     const dialog = await screen.findByRole('dialog');
     expect(
@@ -187,6 +187,28 @@ describe('PlaybooksView', () => {
         'The agent reads the company’s public website and writes a cited brief and 3 emails. They go to Review. Nothing is sent.'
       )
     ).toBeInTheDocument();
+    vi.mocked(state.research).mockResolvedValue({
+      ...battlecardRun(),
+      id: 'run-s1',
+      playbook_id: 'outbound-sequence',
+    });
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Company website' }),
+      'acme.example'
+    );
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Contact name' }),
+      'Ana Silva'
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Start research' })
+    );
+    await waitFor(() =>
+      expect(onOpenRun).toHaveBeenCalledWith('outbound-sequence', 'run-s1')
+    );
+    expect(vi.mocked(state.research).mock.calls[0][0].playbookId).toBe(
+      'outbound-sequence'
+    );
   });
 
   it('asks for a missing required input, then starts and opens the run', async () => {

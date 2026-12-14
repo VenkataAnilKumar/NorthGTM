@@ -225,7 +225,11 @@ export default function PlaybooksView({
         onOpenChange={(open) => {
           if (!open) setResearchPlaybook(null);
         }}
-        onSubmit={(form: ResearchAccountForm) => runs.research(form)}
+        // As with Start playbook, the new run's page opens.
+        onSubmit={async (form: ResearchAccountForm) => {
+          const run = await runs.research(form);
+          onOpenRun(run.playbook_id, run.id);
+        }}
         defaults={researchDefaults}
         playbookId={researchPlaybook ?? undefined}
       />
