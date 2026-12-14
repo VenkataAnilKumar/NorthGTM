@@ -45,7 +45,6 @@ Code that doesn't match the product intent yet.
 | 71  | **Search** settings show "Google Search is enabled by default. No API key required." in the local app, where Google needs a key.                                                                                                                                                                                                                                                                        | `SearchSettingsPanel.tsx`                                                              | Show it only where the hosted default exists              |
 | 72  | With no Space selected, every Accounts refresh also loads every Space's imported accounts.                                                                                                                                                                                                                                                                                                              | `src/features/gtm/hooks.ts`                                                            | Load them only on Accounts                                |
 | 73  | The shared **Save Changes** button is title case; the design system uses sentence case.                                                                                                                                                                                                                                                                                                                 | Settings locale key                                                                    | Change the shared key and check every screen that uses it |
-| 75  | When the platform server token saved in the app expires, every server call answers "Could not validate credentials" (HTTP 200, code 13), and the app doesn't sign in again because auto-login runs only when no token is saved. Starting a playbook fails until you sign out.                                                                                                                           | `src/api/http.ts`, `src/store/authStore.ts`                                            | Sign in again on code 13                                  |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -684,3 +683,20 @@ all fixed (listed in the plan).
 posthog.com's homepage text came through in 2.6 s.
 
 **Not checked.** A full research run with a local model on posthog.com.
+
+## 2026-12-14: expired platform-server token
+
+**Done.** Fixed issue 75. When the platform server refuses the token the
+local app sent (codes 12, 13 and 14: expired, invalid, revoked), the app
+clears that token, so the route guard's auto-login signs in again. A token
+replaced while the request was in flight is kept. Outside the local app
+nothing changes, except that codes 12 and 14 now throw as 13 already did; no
+caller read them.
+
+**Checked.** Three new tests in `test/unit/api/http.test.ts`; the 116 API
+tests, type check and ESLint pass. Live: with an invalid token saved, a
+reload got one refused call, then auto-login and a new token, and the GTM
+page loaded.
+
+**Not checked.** A token that expires while the app is open; it takes the
+same path on the next server call.

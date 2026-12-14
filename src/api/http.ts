@@ -235,6 +235,19 @@ async function fetchRequest(
   );
 }
 
+// Server codes for a token it refuses: expired, invalid, revoked.
+const TOKEN_REFUSED_CODES = new Set([12, 13, 14]);
+
+// The local app signs in by itself when it has no token, so a saved token
+// the platform server refuses is cleared rather than kept: otherwise every
+// call fails until the person signs out. Only the token this request sent
+// is cleared, so a newer sign-in isn't undone by an older request.
+function clearRefusedLocalToken(sentToken: string | null) {
+  if (import.meta.env.VITE_USE_LOCAL_PROXY !== 'true' || !sentToken) return;
+  const store = getAuthStore();
+  if (store.token === sentToken) store.logout();
+}
+
 async function handleResponse(
   responsePromise: Promise<Response>,
   requestData?: Record<string, any>,
@@ -297,10 +310,8 @@ async function handleResponse(
       return resData;
     }
 
-    if (code === 13) {
-      // const { logout } = getAuthStore()
-      // logout()
-      // window.location.href = '#/login'
+    if (TOKEN_REFUSED_CODES.has(code)) {
+      clearRefusedLocalToken(auth.token);
       throw new Error(text);
     }
 

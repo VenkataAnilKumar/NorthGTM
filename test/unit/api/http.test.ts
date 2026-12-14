@@ -8,7 +8,11 @@ vi.mock('@/store/authStore', () => ({
 }));
 
 const mocked = vi.hoisted(() => ({
-  auth: { token: null as string | null, user_id: 1 },
+  auth: {
+    token: null as string | null,
+    user_id: 1,
+    logout: vi.fn(),
+  },
   getLocalControlCapability: vi.fn(() =>
     Promise.resolve('renderer-capability')
   ),
@@ -54,7 +58,7 @@ import {
 
 describe('api/http handleResponse', () => {
   beforeEach(() => {
-    mocked.auth = { token: null, user_id: 1 };
+    mocked.auth = { token: null, user_id: 1, logout: vi.fn() };
     resetConnectionConfig();
     setConnectionConfig({
       brainEndpoint: 'http://brain.local',
@@ -191,6 +195,54 @@ describe('api/http handleResponse', () => {
     );
 
     await expect(fetchPost('/chat', { question: 'x' })).rejects.toThrow();
+  });
+
+  it('clears a local token the platform server refuses, so the app signs in again', async () => {
+    vi.stubEnv('VITE_USE_LOCAL_PROXY', 'true');
+    for (const code of [12, 13, 14]) {
+      mocked.auth = { token: 'old', user_id: 1, logout: vi.fn() };
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(
+          JSON.stringify({ code, text: 'Could not validate credentials' }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      );
+      await expect(fetchGet('/gtm/playbooks')).rejects.toThrow(
+        'Could not validate credentials'
+      );
+      expect(mocked.auth.logout).toHaveBeenCalledTimes(1);
+    }
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps a token that changed while the refused request was in flight', async () => {
+    vi.stubEnv('VITE_USE_LOCAL_PROXY', 'true');
+    mocked.auth = { token: 'old', user_id: 1, logout: vi.fn() };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      mocked.auth = { ...mocked.auth, token: 'new' };
+      return new Response(JSON.stringify({ code: 13, text: 'refused' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    await expect(fetchGet('/gtm/playbooks')).rejects.toThrow('refused');
+    expect(mocked.auth.logout).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps the token outside the local app', async () => {
+    vi.stubEnv('VITE_USE_LOCAL_PROXY', 'false');
+    mocked.auth = { token: 'old', user_id: 1, logout: vi.fn() };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ code: 13, text: 'refused' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await expect(fetchGet('/gtm/playbooks')).rejects.toThrow('refused');
+    expect(mocked.auth.logout).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it('keeps code-based handling reachable for non-OK JSON responses', async () => {
