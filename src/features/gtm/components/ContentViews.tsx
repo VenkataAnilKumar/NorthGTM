@@ -131,18 +131,29 @@ export function BattlecardView({
       </ul>
     );
   };
-  // The Offer quote, then the competitor claims the point answers.
-  const evidence = (offerQuote: string, claimIds: string[]) => (
+  // The Offer quote, then the competitor claims the point answers. A quote
+  // that isn't in the Offer is never labelled as coming from Space settings.
+  const evidence = (
+    offerQuote: string,
+    inOffer: boolean,
+    claimIds: string[]
+  ) => (
     <>
       <div className="flex flex-col gap-ds-4">
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
-          {t('layout.gtm-battlecard-from-space')}
+          {t(
+            inOffer
+              ? 'layout.gtm-battlecard-from-space'
+              : 'layout.gtm-battlecard-not-in-offer'
+          )}
         </DsText>
-        <blockquote className="m-0">
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-quote', { quote: offerQuote })}
-          </DsText>
-        </blockquote>
+        {offerQuote.trim() ? (
+          <blockquote className="m-0">
+            <DsText role="base" className="m-0 text-ds-ink-muted-default">
+              {t('layout.gtm-quote', { quote: offerQuote })}
+            </DsText>
+          </blockquote>
+        ) : null}
       </div>
       <div className="flex flex-col gap-ds-4">
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
@@ -192,7 +203,11 @@ export function BattlecardView({
                     <DsText role="base" className="m-0">
                       {point.text}
                     </DsText>
-                    {evidence(point.offer_quote, point.claim_ids)}
+                    {evidence(
+                      point.offer_quote,
+                      card.positioning_in_offer[index] ?? false,
+                      point.claim_ids
+                    )}
                   </li>
                 ))}
               </ul>
@@ -230,7 +245,11 @@ export function BattlecardView({
                         {item.answer}
                       </DsText>
                     </div>
-                    {evidence(item.offer_quote, item.claim_ids)}
+                    {evidence(
+                      item.offer_quote,
+                      card.objections_in_offer[index] ?? false,
+                      item.claim_ids
+                    )}
                   </li>
                 ))}
               </ul>

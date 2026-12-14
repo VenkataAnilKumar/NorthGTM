@@ -89,6 +89,8 @@ describe('ApprovedActions', () => {
             positioning: [],
             objections: [],
             offer: '',
+            positioning_in_offer: [],
+            objections_in_offer: [],
           },
         })}
       />

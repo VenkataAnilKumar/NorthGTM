@@ -109,6 +109,14 @@
       "title": "Objections",
       "type": "array"
     },
+    "objections_in_offer": {
+      "items": {
+        "type": "boolean"
+      },
+      "readOnly": true,
+      "title": "Objections In Offer",
+      "type": "array"
+    },
     "offer": {
       "default": "",
       "description": "The Space's Offer when the battlecard was written; its quotes are checked against this copy.",
@@ -127,6 +135,15 @@
         "$ref": "#/$defs/PositioningPoint"
       },
       "title": "Positioning",
+      "type": "array"
+    },
+    "positioning_in_offer": {
+      "description": "Whether each positioning point's quote is in the stored Offer, so\nthe app labels only real Offer text as coming from Space settings.",
+      "items": {
+        "type": "boolean"
+      },
+      "readOnly": true,
+      "title": "Positioning In Offer",
       "type": "array"
     },
     "produced_by": {
@@ -157,7 +174,9 @@
   },
   "required": [
     "id",
-    "account_id"
+    "account_id",
+    "positioning_in_offer",
+    "objections_in_offer"
   ],
   "title": "Battlecard",
   "type": "object"

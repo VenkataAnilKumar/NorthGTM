@@ -61,6 +61,8 @@ function card(overrides: Partial<Battlecard> = {}): Battlecard {
       },
     ],
     offer: 'We help finance teams close the books in days with a faster close.',
+    positioning_in_offer: [true],
+    objections_in_offer: [true],
     ...overrides,
   };
 }
@@ -97,6 +99,17 @@ describe('BattlecardView', () => {
     expect(screen.getByText('“close the books in days”')).toBeInTheDocument();
     expect(screen.getAllByText('From your Space settings')).toHaveLength(2);
     expect(screen.getByText('We already use Acme.')).toBeInTheDocument();
+  });
+
+  it('never labels a quote that is not in the Offer as Space settings', () => {
+    render(
+      <BattlecardView
+        card={card({ positioning_in_offer: [false] })}
+        brief={sampleBrief()}
+      />
+    );
+    expect(screen.getByText('Not in your Offer')).toBeInTheDocument();
+    expect(screen.getAllByText('From your Space settings')).toHaveLength(1);
   });
 
   it('asks for an Offer instead of positioning when the Space had none', () => {

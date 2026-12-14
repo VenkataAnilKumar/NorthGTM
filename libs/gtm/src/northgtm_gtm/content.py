@@ -10,7 +10,7 @@ the checks are pure functions of the output, the brief and the send policy.
 
 from collections.abc import Iterable
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from .accounts import Contact
 from .evidence import Provenance, ResearchBrief, normalize_quote_text
@@ -186,12 +186,28 @@ class Battlecard(BattlecardAnswer):
     )
     produced_by: Provenance | None = None
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def positioning_in_offer(self) -> list[bool]:
+        """Whether each positioning point's quote is in the stored Offer, so
+        the app labels only real Offer text as coming from Space settings."""
+        return [quote_in_offer(p.offer_quote, self.offer) for p in self.positioning]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def objections_in_offer(self) -> list[bool]:
+        return [quote_in_offer(o.offer_quote, self.offer) for o in self.objections]
+
+
+def quote_in_offer(quote: str, offer: str) -> bool:
+    wanted = normalize_quote_text(quote)
+    return bool(wanted) and wanted in normalize_quote_text(offer)
+
 
 def _offer_problem(quote: str, offer: str, where: str) -> str | None:
-    wanted = normalize_quote_text(quote)
-    if not wanted:
+    if not normalize_quote_text(quote):
         return f"{where} quotes nothing from the Offer"
-    if wanted not in normalize_quote_text(offer):
+    if not quote_in_offer(quote, offer):
         return f"{where} quotes text that isn't in the Offer"
     return None
 

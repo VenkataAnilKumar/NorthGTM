@@ -131,6 +131,9 @@ export interface Battlecard {
   objections: Objection[];
   /** The Space's Offer when it was written; empty when the Space had none. */
   offer: string;
+  /** Whether each point's offer_quote is in `offer`, matched as the check does. */
+  positioning_in_offer: boolean[];
+  objections_in_offer: boolean[];
   produced_by?: Provenance | null;
 }
 
@@ -474,6 +477,8 @@ export const WIRE_KEYS = {
     positioning: true,
     objections: true,
     offer: true,
+    positioning_in_offer: true,
+    objections_in_offer: true,
     produced_by: true,
   }),
   PositioningPoint: keysOf<PositioningPoint>({

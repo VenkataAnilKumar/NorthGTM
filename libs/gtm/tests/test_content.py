@@ -119,6 +119,18 @@ def test_an_offer_quote_not_in_the_offer_fails_claims_cited(brief, policy):
     )
 
 
+def test_the_battlecard_says_which_quotes_are_in_the_offer(brief, policy):
+    made_up = PositioningPoint(
+        text="We integrate with GitHub.",
+        claim_ids=["c1"],
+        offer_quote="integrates with GitHub",
+    )
+    base = card()
+    data = card(positioning=[*base.positioning, made_up]).model_dump(mode="json")
+    assert data["positioning_in_offer"] == [True] * len(base.positioning) + [False]
+    assert data["objections_in_offer"] == [True] * len(base.objections)
+
+
 def test_a_quote_checked_against_the_stored_offer_not_a_new_one(brief, policy):
     assert not by(
         check_battlecard(card(offer="Something else."), brief, policy), "claims_cited"
