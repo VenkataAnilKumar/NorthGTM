@@ -182,7 +182,8 @@ Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15. Plan:
 **Goal:** send approved drafts safely, and start runs on a schedule or a
 signal. **Status:** Planned. Follows
 [decision 5](./open-decisions.md#5-first-sending-channel-and-provider): the
-mailbox drafts folder first, then Gmail and Microsoft over OAuth.
+mailbox drafts folder first, then Gmail and Microsoft over OAuth. Requirements for the drafts-folder step written 2026-12-15:
+[phase 5 plan](./phases/phase-5.md).
 
 - Send approved drafts through a connected mailbox, or save them to its
   drafts folder first.
