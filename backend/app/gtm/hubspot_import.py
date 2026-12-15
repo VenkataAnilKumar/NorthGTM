@@ -232,12 +232,15 @@ def _import(
         if domain_of:
             linked = client.company_contacts(list(domain_of))
             wanted: dict[str, list[str]] = {}
+            # Counted once the contacts are stored, so an import stopped
+            # before then doesn't say a company's first 100 were kept.
+            over_100 = 0
             for company_id, found in linked.items():
                 if company_id not in domain_of:
                     continue
                 ids = list(found.contact_ids)
                 if found.more or len(ids) > MAX_CONTACTS_PER_COMPANY:
-                    record.over_100 += 1
+                    over_100 += 1
                 wanted[company_id] = ids[:MAX_CONTACTS_PER_COMPANY]
             room_left = MAX_CONTACTS - record.contacts
             all_ids = list(
@@ -277,6 +280,7 @@ def _import(
             record.contacts += hubspot.write_contacts(
                 record.space_id, record.id, stored
             )
+            record.over_100 += over_100
         hubspot.save_progress(record)
         if contact_limited:
             return "contact_limit"

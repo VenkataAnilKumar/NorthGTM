@@ -11,6 +11,7 @@ import re
 import threading
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -340,6 +341,25 @@ def test_more_than_100_contacts_keeps_the_first_100(client, hub):
     result = run_import(client)
     assert result["over_100"] == 2
     assert len(contacts(client, "big.example")) == 100
+
+
+def test_over_100_counts_only_contacts_that_were_stored(client, hub):
+    hub.company(1, "big.example")
+    for index in range(1000, 1120):
+        hub.contact(str(index), "1", firstname=f"P{index}")
+    connect(client)
+    answer = hub.handle
+
+    def contacts_fail(request):
+        if request.url.path == "/crm/v3/objects/contacts/batch/read":
+            return httpx.Response(500, json={})
+        return answer(request)
+
+    hub.handle = contacts_fail
+    result = run_import(client)
+    assert result["state"] == "failed"
+    assert result["contacts"] == 0
+    assert result["over_100"] == 0
 
 
 def test_a_429_is_waited_out_and_three_stop_the_import(client, hub):
