@@ -4,7 +4,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useFollowImport } from '../hubspot';
+import { useContacts, useFollowImport } from '../hubspot';
 import { sampleImportedAccount } from '../mocks/fixtures';
 import type { HubSpotImport, StoredContact } from '../types';
 import AccountDetail from './AccountDetail';
@@ -241,5 +241,26 @@ describe('useFollowImport', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('keeps the contacts of the account shown when an older read ends last', async () => {
+    let finishA: (value: StoredContact[]) => void = () => undefined;
+    mocks.listContacts.mockImplementation((_space: string, domain: string) =>
+      domain === 'a.example'
+        ? new Promise((resolve) => {
+            finishA = resolve;
+          })
+        : Promise.resolve([contact('Bea', null)])
+    );
+    const { result, rerender } = renderHook(
+      ({ domain }) => useContacts('space_a', domain),
+      { initialProps: { domain: 'a.example' } }
+    );
+    rerender({ domain: 'b.example' });
+    await vi.waitFor(() =>
+      expect(result.current.contacts.map((c) => c.name)).toEqual(['Bea'])
+    );
+    await act(async () => finishA([contact('Al', null)]));
+    expect(result.current.contacts.map((c) => c.name)).toEqual(['Bea']);
   });
 });

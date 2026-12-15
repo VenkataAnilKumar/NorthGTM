@@ -164,16 +164,23 @@ export function useFollowImport(onEnded: (record: HubSpotImport) => void) {
 export function useContacts(spaceId: string | null, domain: string | null) {
   const [contacts, setContacts] = useState<StoredContact[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Only the newest read may answer, so a slow read for the account shown
+  // before can't replace this one's contacts.
+  const latest = useRef(0);
 
   const reload = useCallback(async () => {
+    const request = ++latest.current;
     if (!spaceId || !domain) {
       setContacts([]);
       return;
     }
     try {
-      setContacts(await listContacts(spaceId, domain));
+      const found = await listContacts(spaceId, domain);
+      if (request !== latest.current) return;
+      setContacts(found);
       setError(null);
     } catch (caught) {
+      if (request !== latest.current) return;
       setError(gtmErrorMessage(caught));
     }
   }, [spaceId, domain]);

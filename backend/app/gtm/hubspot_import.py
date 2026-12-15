@@ -186,6 +186,7 @@ class HubSpotService:
             self.hubspot.finish_import(record, state, reason)
             with self._lock:
                 self._cancel.pop(record.id, None)
+                self._threads.pop(record.id, None)
 
 
 def _name(first: str, last: str) -> str:

@@ -265,17 +265,39 @@ class HubSpotStore:
     ) -> int:
         """Store contacts by domain. A domain's contacts from earlier imports
         are deleted the first time this import writes it; later writes in the
-        same import only add (ADR 0008). Returns how many were stored."""
+        same import only add (ADR 0008). A contact this import already stored
+        for the domain, through another company with the same domain, isn't
+        stored again. A domain that is no longer an account in the Space
+        (removed while the import ran) is skipped. Returns how many were
+        stored."""
         now = _now()
         stored = 0
         with self._write() as db:
+            researched = self._store._run_domains(db, space_id)
             for domain, new in contacts.items():
+                listed = db.execute(
+                    "SELECT 1 FROM accounts WHERE space_id=? AND domain=?",
+                    (space_id, domain),
+                ).fetchone()
+                if listed is None and domain not in researched:
+                    continue
                 db.execute(
                     "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?"
                     " AND import_id<>?",
                     (space_id, domain, import_id),
                 )
+                seen = {
+                    row[0]
+                    for row in db.execute(
+                        "SELECT hubspot_id FROM gtm_contacts"
+                        " WHERE space_id=? AND domain=? AND import_id=?",
+                        (space_id, domain, import_id),
+                    )
+                }
                 for contact in new:
+                    if contact.hubspot_id in seen:
+                        continue
+                    seen.add(contact.hubspot_id)
                     db.execute(
                         "INSERT INTO gtm_contacts(id, space_id, domain,"
                         " hubspot_id, name, title, email, import_id,"

@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from app.auth import require_local_control_principal
 from app.controller import gtm_controller, gtm_hubspot_controller
 from app.exception.handler import register_exception_handlers
-from app.gtm import hubspot_import
+from app.gtm import hubspot, hubspot_import
 from app.gtm.hubspot import (
     ALLOWED,
     HubSpotClient,
@@ -341,6 +341,53 @@ def test_more_than_100_contacts_keeps_the_first_100(client, hub):
     result = run_import(client)
     assert result["over_100"] == 2
     assert len(contacts(client, "big.example")) == 100
+
+
+def test_a_contact_of_two_companies_with_one_domain_is_stored_once(
+    client, hub, monkeypatch
+):
+    hub.company(1, "dup.example")
+    hub.company(2, "dup.example")
+    hub.company(3, "two.example")
+    hub.contact("7", "1", firstname="Ana")
+    hub.links["2"] = ["7"]
+    hub.links["3"] = ["8", "8"]
+    hub.contact("8", "3", firstname="Bo")
+    connect(client)
+    result = run_import(client)
+    assert [c["hubspot_id"] for c in contacts(client, "dup.example")] == ["7"]
+    assert [c["hubspot_id"] for c in contacts(client, "two.example")] == ["8"]
+    assert result["contacts"] == 2
+    # Two pages: the second company's contact is already stored.
+    monkeypatch.setattr(hubspot, "PAGE_SIZE", 1)
+    again = run_import(client)
+    assert [c["hubspot_id"] for c in contacts(client, "dup.example")] == ["7"]
+    assert again["contacts"] == 2
+
+
+def test_contacts_of_an_account_removed_during_the_import_are_not_stored(
+    client, hub
+):
+    hub.company(1, "gone.example")
+    hub.contact("7", "1", firstname="Ana")
+    connect(client)
+    store = client.hubspot.hubspot
+
+    def remove_then_write(space_id, import_id, found):
+        gtm = store._store
+        removed = next(
+            a
+            for a in gtm.list_accounts(space_id)
+            if a.domain == "gone.example"
+        )
+        gtm.remove_account(removed.id)
+        return write(space_id, import_id, found)
+
+    write = store.write_contacts
+    store.write_contacts = remove_then_write
+    result = run_import(client)
+    assert result["contacts"] == 0
+    assert contacts(client, "gone.example") == []
 
 
 def test_over_100_counts_only_contacts_that_were_stored(client, hub):
