@@ -117,6 +117,15 @@ settings sections and **Save to drafts** aren't shown (M-1).
 - Fewer than 10 or more than 200 characters: "Enter 10 to 200 characters."
   under the field, and **Save** is disabled, as for the word limit today.
 
+### Where the new parts appear
+
+- The **Mailbox** and **Suppression list** sections appear in the Space's GTM
+  settings tab only, not in GTM onboarding, which reuses the settings form.
+  _(Added in review.)_
+- When the settings are read-only (the existing "read-only" notice), the
+  unsubscribe line, mailbox and suppression list are shown without their
+  actions. _(Added in review.)_
+
 ### Space settings: Mailbox
 
 A new section after the GTM settings form, with its own actions, because its
@@ -133,6 +142,11 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
   (`Input`, empty means "find it", hint "Leave empty to use the folder your
   mail server marks as Drafts."). Actions: **Test and save** (`primary`) and
   **Cancel** (`ghost`).
+- Fields use `autoComplete="off"`, and the password `autoComplete="new-password"`,
+  so the browser engine doesn't offer stored logins. Required fields: server,
+  port (1 to 65535), username, password, sender address (checked as in M-7).
+  An empty or bad one shows "Enter {label}." or "Enter a valid email
+  address." and gets focus. _(Added in review.)_
 - **Testing:** the button reads "Testing" and is disabled. A failure shows an
   `Alert` (error) naming the step: "Couldn't connect to {host}:{port}.",
   "Couldn't start a secure connection.", "The server refused the login. Use an
@@ -143,6 +157,8 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
 - **No encryption available:** the section shows an `Alert` (warning)
   "This computer can't encrypt the mailbox password, so a mailbox can't be
   saved." and no **Set up mailbox**.
+- **Success:** focus moves to the **Mailbox** heading and "Mailbox saved." is
+  announced. _(Added in review.)_
 - **Saved:** a summary list: sender ("{name} <{address}>"), server
   ("{host}:{port}, {security}"), username and drafts folder. The password is
   never shown. Actions: **Change** (opens the form with the password empty;
@@ -164,8 +180,15 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
   the list as for account import: "{added} added, {existing} already on the
   list, {skipped} skipped.", with each skipped row's number and reason.
 - A `Table` with **Entry**, **Added** (time) and a remove button per row
-  (`ghost`, icon `x` at 12 px, label "Remove {entry}"). Removing asks first:
-  "Remove {entry} from the suppression list?" / **Remove** / **Cancel**.
+  (`Button variant="ghost" size="xs" buttonContent="icon-only"`, `DsIcon`
+  `x` with recipe `main-compact`, label "Remove {entry}"). Removing asks
+  first: "Remove {entry} from the suppression list?" / **Remove** /
+  **Cancel**. Focus then moves to the next row's remove button, else the
+  previous row's, else **Address or domain**. _(Revised in review: exact
+  button and icon recipe, and focus.)_
+- The table shows the newest 100 entries and the total ("{count} entries").
+  A **Find** `Input` searches the whole list by text. _(Added in review: a
+  10,000-row import would otherwise render 10,000 rows.)_
 - Empty: "No addresses yet."
 - After a change, a status line reads "Suppression list updated. {count}
   pending drafts checked again." (M-11)
@@ -187,7 +210,11 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
     "Send on {date}" (Day 1 is today, then +3 and +7 days). (M-5)
   - The unsubscribe line is shown as it will appear at the end.
   - Actions: **Save** (`primary`, reads "Saving" while running) and
-    **Cancel**. Focus starts on **To** when shown, else **Save**.
+    **Cancel**. Focus starts on **To** when shown, else **Save**. A typed
+    address that isn't valid shows "Enter a valid email address." under
+    **To**. On close, focus returns to **Save to drafts**; after a save,
+    "Saved to drafts." is announced. _(Revised in review: validation, focus
+    and announcement.)_
 - Errors stay in the dialog as an `Alert`: a failed check ("Can't save:
   {check} fails. {detail}"), a suppressed typed address ("{address} is on the
   suppression list."), a mailbox step as in the mailbox section, or a partial
@@ -210,8 +237,8 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
 
 ### Checks
 
-- **Recipient not suppressed** appears in every draft's and sequence email's
-  check list, after **Recipient not human-owned**. Failing detail: "{address}
+- **Recipient not suppressed** appears wherever **Recipient not human-owned**
+  appears, right after it. Failing detail: "{address}
   is on the suppression list." or "{domain} is on the suppression list."
 
 ### To check in the test stage
