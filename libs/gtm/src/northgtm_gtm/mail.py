@@ -156,7 +156,10 @@ def build_draft_message(
         raise ValueError("recipient isn't a valid email address")
     sender_domain = sender_address.rsplit("@", 1)[1]
     message_id = make_msgid(domain=sender_domain)
-    message = EmailMessage(policy=SMTP)
+    # 998 is RFC 5322's line limit. At SMTP's 78, Python folds a long subject
+    # straight after "Subject:", and the value then reads back with a leading
+    # space.
+    message = EmailMessage(policy=SMTP.clone(max_line_length=998))
     message["From"] = Address(display_name=sender_name, addr_spec=sender_address)
     message["To"] = Address(addr_spec=recipient)
     message["Subject"] = subject

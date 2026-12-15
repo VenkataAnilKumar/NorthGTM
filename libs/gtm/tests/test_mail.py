@@ -181,6 +181,12 @@ def test_the_draft_message() -> None:
     )
 
 
+def test_a_long_subject_reads_back_unchanged() -> None:
+    subject = "Revolutionizing Your CI Pipelines with Posthog: A Hosted Build Cache (1)"
+    message = email.message_from_bytes(build(subject=subject)[0], policy=default)
+    assert message["Subject"] == subject
+
+
 def test_each_message_gets_its_own_id() -> None:
     assert build()[1] != build()[1]
 
