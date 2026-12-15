@@ -34,7 +34,8 @@ newest first, with their state and review status.
 
 ## Read the result
 
-An outreach draft or sequence shows on the account page, like any research.
+An outreach draft or sequence shows on the account page, like any research;
+starting one from **Playbooks** opens that page.
 A battlecard or launch kit run has its own page: select its competitor or
 launch page in the playbook's run list. A notice opens it when the run
 finishes.
@@ -67,7 +68,8 @@ last two sections are left out and the battlecard asks you to add one.
 An **Announcement email**, a **One-pager** of up to 400 words and 5 to 8
 **Slides** of up to 4 bullets of up to 15 words. Every paragraph and bullet
 names the claims it uses, and each piece runs **Claims cited**, **No banned
-phrases** and **Length**.
+phrases**, **Merge fields filled** and **Length**. A slide with no bullets
+cites nothing, so **Claims cited** fails.
 
 ## Review and use it
 

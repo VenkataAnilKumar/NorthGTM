@@ -46,6 +46,7 @@ Code that doesn't match the product intent yet.
 | 72  | With no Space selected, every Accounts refresh also loads every Space's imported accounts.                                                                                                                                                                                                                                                                                                              | `src/features/gtm/hooks.ts`                                                            | Load them only on Accounts                                |
 | 73  | The shared **Save Changes** button is title case; the design system uses sentence case.                                                                                                                                                                                                                                                                                                                 | Settings locale key                                                                    | Change the shared key and check every screen that uses it |
 | 76  | A failed research step says only "returned output that is not a valid ResearchBrief: 2 error(s)", without the fields that were wrong, so a failed run can't be diagnosed from the run page.                                                                                                                                                                                                             | `libs/engine`                                                                          | Name the first errors in the reason                       |
+| 77  | A launch kit records the model and prompt version of its slides call only; its email and one-pager come from two earlier calls.                                                                                                                                                                                                                                                                         | `libs/gtm/src/northgtm_gtm/runner.py`                                                  | Record each piece's call                                  |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -701,3 +702,21 @@ page loaded.
 
 **Not checked.** A token that expires while the app is open; it takes the
 same path on the next server call.
+
+## 2026-12-14: Phase 4, more playbooks
+
+**Done.** Outbound sequence, competitive battlecard and launch kit run after
+research, go to **Review**, and once approved can be copied or downloaded
+(`.md` battlecard, `.pptx` slides). New **Playbooks** view. Nothing is sent.
+Code review found 8 issues, fixed in 5f247cb; the launch-kit provenance gap
+is issue 77. Details in the [Phase 4 plan](phases/phase-4.md#6-review).
+
+**Checked.** Libraries 213 passed, 1 skipped; Brain GTM and scripted
+end-to-end 286 passed, 2 skipped; app GTM and API 490 passed. Live with
+qwen2.5 3B: a battlecard completed in 5 min 16 s; a launch kit and a sequence
+failed in research with a stated reason. Approve, Copy and Download checked
+live on fixtures.
+
+**Not checked.** A 3B or 7B sequence or launch kit that completes; a screen
+reader; the screens changed by the review fixes in the running app; the full
+app test suite.

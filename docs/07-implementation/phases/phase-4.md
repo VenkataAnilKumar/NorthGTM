@@ -341,10 +341,39 @@ saved `battlecard-posthog.com-2026-12-14.md` and **Download slides**
 - Empty sections in the battlecard file had only a heading; they now say
   "Nothing found on the pages opened." (2e196ba).
 - Starting an account playbook from **Playbooks** left the list unchanged; it
-  now opens the run page (4913ff3).
+  now opens the account page, which shows the draft or sequence (4913ff3,
+  then 5f247cb).
 - An expired platform-server token stopped every call until sign-out (issue
   75, d3f7e63).
 
 **Not checked:** a screen reader; a 3B sequence or launch kit that completes;
 a 7B run; the full app test suite; playbook names and descriptions are
 English in every language because they come from the playbook files.
+
+## 6. Review
+
+Code review of `d4da397..5f247cb` on 2026-12-14. Fixed in 5f247cb, each with
+a test that fails without the fix:
+
+| Finding                                                                                              | Fix                                              |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| An account playbook started from **Playbooks** opened the run page, which can't show a draft         | Opens the account page                           |
+| Run notices named battlecard and launch-kit runs with an empty name                                  | Named by their competitor website or launch page |
+| After a Space switch, a playbook's run list showed the previous Space's runs until the new ones came | Shows loading until the new Space's runs arrive  |
+| A launch-kit slide with no bullets passed **Claims cited**                                           | Fails, naming the slide                          |
+| A launch-kit piece left `{{placeholder}}` text unchecked                                             | Each piece runs **Merge fields filled**          |
+| Pending items with nothing to recheck were counted as rechecked                                      | Not counted                                      |
+| An email address in exported Markdown became a mail link                                             | `@` is escaped                                   |
+| **Copy** on a battlecard or launch kit blamed the clipboard when the export failed                   | Says "Couldn't copy: {message}"                  |
+
+**Not fixed:** a launch kit records the model and prompt version of its slides
+call only, though its three pieces come from three calls with the same model
+and prompt version. Logged as issue 77.
+
+**Checks after the fixes:** libraries 213 passed, 1 skipped; Brain GTM and
+scripted end-to-end 286 passed, 2 skipped; app GTM and API 490 passed; type
+check, ESLint on the changed files, translation parity, contract schemas,
+ruff, Prettier and markdownlint pass.
+
+**Not checked after the fixes:** the changed screens in the running app; the
+full app test suite.

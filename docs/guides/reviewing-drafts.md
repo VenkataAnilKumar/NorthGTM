@@ -79,7 +79,7 @@ pass under the new policy. Otherwise, reject the draft and start a new run.
 | ------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Claims cited              | The draft uses no claim, a claim not in the brief, or a **No source** claim | Research again, ideally with a larger model.                    |
 | No banned phrases         | The draft contains one of the Space's **Banned phrases**                    | Research again, or remove the phrase from the Space's policy.   |
-| Merge fields filled       | A `{{placeholder}}` is left in the subject or body                          | Research again.                                                 |
+| Merge fields filled       | A `{{placeholder}}` is left in the subject, body or a launch-kit piece      | Research again.                                                 |
 | Recipient not human-owned | The contact is at or above the Space's **Write by hand from** (default VP)  | Write to this person yourself, or raise **Write by hand from**. |
 | Length                    | The body is over the Space's **Word limit** (default 90 words)              | Research again, or raise the **Word limit**.                    |
 | Adds a claim              | Email 2 or 3 of a sequence uses no claim the earlier emails didn't          | Research again.                                                 |

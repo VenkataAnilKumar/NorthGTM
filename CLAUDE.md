@@ -108,5 +108,7 @@ machine with a 7B-or-larger local model ([memory/projects/phase-3.md](memory/pro
 Phase 3.5, quoted claims: accepted by the owner 2026-12-11 ([memory/projects/phase-3-5.md](memory/projects/phase-3-5.md)).
 Phase 3.6, large pages: accepted by the owner 2026-12-11
 ([phase-3-6.md](docs/07-implementation/phases/phase-3-6.md)).
+Phase 4, more playbooks: reviewed 2026-12-14, waiting for owner acceptance
+([memory/projects/phase-4.md](memory/projects/phase-4.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).
