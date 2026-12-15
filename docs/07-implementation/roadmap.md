@@ -248,16 +248,16 @@ read-only) and [decision 7](./open-decisions.md#7-data-providers-and-enrichment)
 
 ## Not yet in a phase
 
-| Item                                                  | Constraint     | Status  |
-| ----------------------------------------------------- | -------------- | ------- |
-| Edit a draft before approving                         | Before Phase 5 | Planned |
-| Reviewer from the signed-in user                      | —              | Planned |
-| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built   |
-| Data retention and deletion for GTM records           | —              | Planned |
-| Server-side query for Accounts and Review (200 items) | —              | Planned |
-| GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned |
-| Remove `camel-ai` from `server/`                      | —              | Planned |
-| MCP server                                            | After Phase 6  | Planned |
+| Item                                                  | Constraint     | Status                                                          |
+| ----------------------------------------------------- | -------------- | --------------------------------------------------------------- |
+| Edit a draft before approving                         | Before Phase 5 | Phase 4.5: requirements written ([plan](./phases/phase-4-5.md)) |
+| Reviewer from the signed-in user                      | —              | Planned                                                         |
+| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                           |
+| Data retention and deletion for GTM records           | —              | Planned                                                         |
+| Server-side query for Accounts and Review (200 items) | —              | Planned                                                         |
+| GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                         |
+| Remove `camel-ai` from `server/`                      | —              | Planned                                                         |
+| MCP server                                            | After Phase 6  | Planned                                                         |
 
 ## Structure track (ADR 0001)
 
