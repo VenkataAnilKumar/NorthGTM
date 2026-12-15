@@ -76,6 +76,19 @@ class SkipReason(StrEnum):
     REPEAT = "repeat"
 
 
+def domain_or_reason(value: str) -> tuple[str | None, SkipReason | None]:
+    """The domain in a domain or URL value, or why there is none: empty, an
+    IP address or ``localhost``, or not a domain (the Phase 3 rule)."""
+    if not value.strip():
+        return None, SkipReason.EMPTY
+    domain = normalize_domain(value)
+    if _is_ip_or_localhost(domain):
+        return None, SkipReason.IP_OR_LOCALHOST
+    if not is_domain(domain):
+        return None, SkipReason.NOT_DOMAIN
+    return domain, None
+
+
 class SkippedRow(BaseModel):
     row: int
     reason: SkipReason
@@ -160,28 +173,25 @@ def parse_account_csv(text: str) -> ParsedAccounts:
     skipped: list[SkippedRow] = []
     first_row: dict[str, int] = {}
     for row, value in values:
-        if not value:
-            skipped.append(SkippedRow(row=row, reason=SkipReason.EMPTY))
-            continue
-        shown = value[:MAX_SHOWN_VALUE_CHARS]
-        domain = normalize_domain(value)
-        if _is_ip_or_localhost(domain):
-            reason = SkipReason.IP_OR_LOCALHOST
-        elif not is_domain(domain):
-            reason = SkipReason.NOT_DOMAIN
+        domain, reason = domain_or_reason(value)
+        if reason is SkipReason.EMPTY:
+            skipped.append(SkippedRow(row=row, reason=reason))
+        elif domain is None:
+            skipped.append(
+                SkippedRow(
+                    row=row, reason=reason, value=value[:MAX_SHOWN_VALUE_CHARS]
+                )
+            )
         elif domain in first_row:
             skipped.append(
                 SkippedRow(
                     row=row,
                     reason=SkipReason.REPEAT,
-                    value=shown,
+                    value=value[:MAX_SHOWN_VALUE_CHARS],
                     repeats_row=first_row[domain],
                 )
             )
-            continue
         else:
             first_row[domain] = row
             rows.append(ImportRow(row=row, domain=domain))
-            continue
-        skipped.append(SkippedRow(row=row, reason=reason, value=shown))
     return ParsedAccounts(rows=rows, skipped=skipped)

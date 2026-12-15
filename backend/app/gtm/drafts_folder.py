@@ -13,7 +13,6 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Literal
 
 from northgtm_gtm import (
     Channel,
@@ -40,17 +39,16 @@ from app.gtm.mail_store import (
     MailboxSettings,
     MailStore,
 )
-from app.gtm.store import GtmStore
-from app.workspace_bundle.secrets import (
-    WorkspaceSecretBroker,
-    WorkspaceSecretBrokerError,
-    WorkspaceSecretIdentity,
+from app.gtm.space_secrets import (
+    MAILBOX_PASSWORD,
+    SecretState,
+    SecretUnavailableError,
+    SpaceSecrets,
 )
+from app.gtm.store import GtmStore
+from app.workspace_bundle.secrets import WorkspaceSecretBroker
 
-SECRET_REVISION_ID = "gtm-mailbox"
-SECRET_SLOT_ID = "imap-password"
-
-PasswordState = Literal["available", "missing", "needs_rebind", "unknown"]
+PasswordState = SecretState
 
 
 class SaveRefusedError(ValueError):
@@ -90,18 +88,6 @@ class SaveFailedError(RuntimeError):
         self.saves = saves
 
 
-def _identity(
-    space_id: str, secret_ref: str, digest: str
-) -> WorkspaceSecretIdentity:
-    return WorkspaceSecretIdentity(
-        secret_ref=secret_ref,
-        account_scope_digest=digest,
-        space_id=space_id,
-        revision_id=SECRET_REVISION_ID,
-        slot_id=SECRET_SLOT_ID,
-    )
-
-
 def _server(settings: MailboxSettings) -> MailboxServer:
     return MailboxServer(
         host=settings.host,
@@ -126,7 +112,7 @@ class DraftsFolderService:
     ) -> None:
         self._store = store
         self.mail = mail
-        self._broker = broker
+        self._secrets = SpaceSecrets(broker)
         self._open = opener
         self._now = now
         self._saving: set[str] = set()
@@ -135,27 +121,19 @@ class DraftsFolderService:
     # -- password --------------------------------------------------------
     def _password(self, space_id: str, secret_ref: str, digest: str) -> str:
         try:
-            (resolution,) = self._broker().resolve_many(
-                (_identity(space_id, secret_ref, digest),)
+            return self._secrets.value(
+                MAILBOX_PASSWORD, space_id, secret_ref, digest
             )
-        except WorkspaceSecretBrokerError as error:
+        except SecretUnavailableError as error:
             raise PasswordUnavailableError(str(error)) from error
-        return resolution.value
 
     def password_state(self, mailbox: MailboxRecord) -> PasswordState:
-        try:
-            (verification,) = self._broker().verify_many(
-                (
-                    _identity(
-                        mailbox.space_id,
-                        mailbox.secret_ref,
-                        mailbox.account_scope_digest,
-                    ),
-                )
-            )
-        except WorkspaceSecretBrokerError:
-            return "unknown"
-        return verification.state
+        return self._secrets.state(
+            MAILBOX_PASSWORD,
+            mailbox.space_id,
+            mailbox.secret_ref,
+            mailbox.account_scope_digest,
+        )
 
     # -- mailbox ---------------------------------------------------------
     def test_and_save_mailbox(

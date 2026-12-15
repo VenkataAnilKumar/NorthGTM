@@ -44,7 +44,11 @@ from northgtm_gtm.mail import is_suppressed
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.auth import require_local_control_principal
-from app.controller import gtm_mail_controller, gtm_session_links_controller
+from app.controller import (
+    gtm_hubspot_controller,
+    gtm_mail_controller,
+    gtm_session_links_controller,
+)
 from app.gtm import StartRunRequest, get_gtm_service
 from app.gtm.mail_store import DraftSaveRecord, MailStore
 from app.gtm.search_tool import check_searxng
@@ -76,6 +80,7 @@ router = APIRouter(
 )
 router.include_router(gtm_session_links_controller.router)
 router.include_router(gtm_mail_controller.router)
+router.include_router(gtm_hubspot_controller.router)
 
 
 class OriginalOutput(BaseModel):

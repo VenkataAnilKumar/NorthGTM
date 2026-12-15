@@ -1,6 +1,6 @@
 # Phase 6 plan: import accounts from HubSpot
 
-Status: Requirements and design approved 2026-12-15; architecture waiting for owner approval · Updated: 2026-12-15
+Status: Requirements, design and architecture approved 2026-12-15; implementation in progress · Updated: 2026-12-15
 
 Phase 6 builds the first CRM connector from
 [decision 8](../open-decisions.md#8-first-crm-integration-target): a read-only

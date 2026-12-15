@@ -1,6 +1,6 @@
 # ADR 0008: Import accounts and contacts from HubSpot
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-15)
 - **Date:** 2026-12-15
 - **Deciders:** project owner
 - **Scope:** the Space's HubSpot connection and its key, the import job,

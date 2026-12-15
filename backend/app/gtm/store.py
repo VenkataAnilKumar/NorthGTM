@@ -30,7 +30,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from northgtm_gtm import (
     Contact,
@@ -121,6 +121,43 @@ CREATE TABLE IF NOT EXISTS gtm_draft_saves (
 );
 CREATE INDEX IF NOT EXISTS gtm_draft_saves_item
     ON gtm_draft_saves(review_item_id, at);
+CREATE TABLE IF NOT EXISTS gtm_hubspot_connections (
+    space_id TEXT PRIMARY KEY,
+    secret_ref TEXT NOT NULL,
+    account_scope_digest TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gtm_hubspot_imports (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    started_by TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    state TEXT NOT NULL,
+    companies_read INTEGER NOT NULL DEFAULT 0,
+    added INTEGER NOT NULL DEFAULT 0,
+    existing INTEGER NOT NULL DEFAULT 0,
+    contacts INTEGER NOT NULL DEFAULT 0,
+    skipped_json TEXT NOT NULL DEFAULT '[]',
+    over_100 INTEGER NOT NULL DEFAULT 0,
+    reason TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS gtm_hubspot_imports_running
+    ON gtm_hubspot_imports(space_id) WHERE state = 'running';
+CREATE INDEX IF NOT EXISTS gtm_hubspot_imports_space
+    ON gtm_hubspot_imports(space_id, started_at);
+CREATE TABLE IF NOT EXISTS gtm_contacts (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    hubspot_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    title TEXT,
+    email TEXT,
+    import_id TEXT NOT NULL,
+    imported_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gtm_contacts_domain ON gtm_contacts(space_id, domain);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
@@ -251,6 +288,7 @@ class AccountRecord(BaseModel):
     domain: str
     import_id: str
     created_at: datetime
+    source: Literal["csv", "hubspot"] = "csv"
 
 
 class ImportResult(BaseModel):
@@ -294,6 +332,7 @@ class GtmStore:
         with self._connect() as db:
             db.executescript(SCHEMA)
             self._add_space_columns(db)
+            self._add_account_source(db)
             db.executescript(SPACE_INDEXES)
 
     @staticmethod
@@ -311,6 +350,22 @@ class GtmStore:
                 # Another process opened the same file and added it first.
                 if "duplicate column" not in str(error):
                     raise
+
+    @staticmethod
+    def _add_account_source(db: sqlite3.Connection) -> None:
+        """Accounts imported before Phase 6 came from CSV files."""
+        columns = {
+            row["name"] for row in db.execute("PRAGMA table_info(accounts)")
+        }
+        if "source" in columns:
+            return
+        try:
+            db.execute(
+                "ALTER TABLE accounts ADD COLUMN source TEXT NOT NULL DEFAULT 'csv'"
+            )
+        except sqlite3.OperationalError as error:
+            if "duplicate column" not in str(error):
+                raise
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -783,6 +838,7 @@ class GtmStore:
             domain=row["domain"],
             import_id=row["import_id"],
             created_at=datetime.fromisoformat(row["created_at"]),
+            source=row["source"],
         )
 
     def import_accounts(
@@ -839,6 +895,10 @@ class GtmStore:
                         kept += 1
                         continue
                     db.execute("DELETE FROM accounts WHERE id=?", (row["id"],))
+                    db.execute(
+                        "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?",
+                        (space_id, row["domain"]),
+                    )
                     removed += 1
             except BaseException:
                 db.execute("ROLLBACK")
@@ -876,6 +936,10 @@ class GtmStore:
                 if row["domain"] in self._run_domains(db, row["space_id"]):
                     raise AccountHasRunsError(account_id)
                 db.execute("DELETE FROM accounts WHERE id=?", (account_id,))
+                db.execute(
+                    "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?",
+                    (row["space_id"], row["domain"]),
+                )
             except BaseException:
                 db.execute("ROLLBACK")
                 raise

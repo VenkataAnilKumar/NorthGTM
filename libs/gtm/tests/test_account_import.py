@@ -153,3 +153,15 @@ def test_the_size_limit_counts_utf8_bytes() -> None:
 def test_a_row_shorter_than_the_domain_column_is_empty() -> None:
     [skipped] = parse_account_csv("name,domain\nAcme\n").skipped
     assert (skipped.row, skipped.reason) == (2, SkipReason.EMPTY)
+
+
+def test_domain_or_reason():
+    from northgtm_gtm import SkipReason, domain_or_reason
+
+    assert domain_or_reason("https://www.Acme.example/about") == (
+        "acme.example",
+        None,
+    )
+    assert domain_or_reason("  ") == (None, SkipReason.EMPTY)
+    assert domain_or_reason("10.0.0.1") == (None, SkipReason.IP_OR_LOCALHOST)
+    assert domain_or_reason("not a domain") == (None, SkipReason.NOT_DOMAIN)
