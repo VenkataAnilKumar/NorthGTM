@@ -11,9 +11,11 @@ import re
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from .accounts import Contact, Seniority
 from .evidence import Provenance, ResearchBrief
+from .mail import is_suppressed
 
 
 class Channel(StrEnum):
@@ -47,6 +49,12 @@ class SendPolicy(BaseModel):
     human_owned_from: Seniority = Field(
         default=Seniority.VP,
         description="Recipients at or above this seniority are human-written.",
+    )
+    suppressed: SkipJsonSchema[frozenset[str]] = Field(
+        default=frozenset(),
+        exclude=True,
+        description="The Space's suppression list, filled from its own store "
+        "for each check; never saved with the settings.",
     )
 
 
@@ -121,6 +129,15 @@ def _check_recipient(contact: Contact, policy: SendPolicy) -> CheckResult:
     )
 
 
+def _check_suppressed(contact: Contact, policy: SendPolicy) -> CheckResult:
+    entry = is_suppressed(contact.email, policy.suppressed) if contact.email else None
+    return CheckResult(
+        name="recipient_not_suppressed",
+        passed=entry is None,
+        detail=f"{entry} is on the suppression list" if entry else "not on the list",
+    )
+
+
 def _check_length(draft: Draft, policy: SendPolicy) -> CheckResult:
     words = len(draft.body.split())
     return CheckResult(
@@ -146,6 +163,7 @@ def check_draft(
         _check_banned_phrases(draft, policy),
         _check_merge_fields(draft),
         _check_recipient(contact, policy),
+        _check_suppressed(contact, policy),
         _check_length(draft, policy),
     ]
 

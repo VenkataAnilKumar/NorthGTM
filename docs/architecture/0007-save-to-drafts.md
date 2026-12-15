@@ -1,6 +1,6 @@
 # ADR 0007: Save approved emails to the mailbox drafts folder
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-15)
 - **Date:** 2026-12-15
 - **Deciders:** project owner
 - **Scope:** the Space mailbox and its password, the suppression list, the

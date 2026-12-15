@@ -95,6 +95,12 @@
     },
     "send_policy": {
       "$ref": "#/$defs/SendPolicy"
+    },
+    "unsubscribe_line": {
+      "default": "",
+      "description": "Added to the end of every email saved to the drafts folder. Empty until set; 10 to 200 characters when set.",
+      "title": "Unsubscribe Line",
+      "type": "string"
     }
   },
   "title": "SpaceSettings",

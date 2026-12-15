@@ -1,6 +1,6 @@
 # Phase 5 plan: save approved emails to the mailbox drafts folder
 
-Status: Requirements and design approved 2026-12-15; architecture written, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements, design and architecture approved 2026-12-15; implementation in progress · Updated: 2026-12-15
 
 Phase 5 builds the first step of
 [decision 5](../open-decisions.md#5-first-sending-channel-and-provider): an
@@ -85,6 +85,7 @@ place, and records that it happened.
 - Requirements approved 2026-12-15 as revised, with the send day shown only
   in NorthGTM.
 - Design approved 2026-12-15 after review, with the missing states added.
+- Architecture (ADR 0007) approved 2026-12-15.
 - Suppression list and unsubscribe line now; stop-on-reply, bounces,
   verification and caps come with direct sending.
 

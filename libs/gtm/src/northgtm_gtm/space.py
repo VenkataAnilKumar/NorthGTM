@@ -15,6 +15,8 @@ MIN_WORD_LIMIT = 10
 MAX_WORD_LIMIT = 500
 MAX_BANNED_PHRASES = 100
 MAX_PHRASE_LENGTH = 200
+MIN_UNSUBSCRIBE_CHARS = 10
+MAX_UNSUBSCRIBE_CHARS = 200
 
 
 class IdealCustomerProfile(BaseModel):
@@ -60,6 +62,23 @@ class SpaceSettings(BaseModel):
     offer: str = Field(default="", max_length=500)
     brand_voice: BrandVoice = Field(default_factory=BrandVoice)
     send_policy: SendPolicy = Field(default_factory=SendPolicy)
+    unsubscribe_line: str = Field(
+        default="",
+        description="Added to the end of every email saved to the drafts "
+        "folder. Empty until set; 10 to 200 characters when set.",
+    )
+
+    @field_validator("unsubscribe_line")
+    @classmethod
+    def _bounded_unsubscribe_line(cls, line: str) -> str:
+        if "\r" in line or "\n" in line:
+            raise ValueError("the unsubscribe line must be one line")
+        if line and not MIN_UNSUBSCRIBE_CHARS <= len(line) <= MAX_UNSUBSCRIBE_CHARS:
+            raise ValueError(
+                f"the unsubscribe line must be {MIN_UNSUBSCRIBE_CHARS} to "
+                f"{MAX_UNSUBSCRIBE_CHARS} characters"
+            )
+        return line
 
     @field_validator("send_policy")
     @classmethod

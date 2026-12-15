@@ -71,6 +71,7 @@ def _is_ip_or_localhost(host: str) -> bool:
 class SkipReason(StrEnum):
     EMPTY = "empty"
     NOT_DOMAIN = "not_domain"
+    NOT_ADDRESS = "not_address"
     IP_OR_LOCALHOST = "ip_or_localhost"
     REPEAT = "repeat"
 
@@ -106,38 +107,59 @@ class CsvImportError(ValueError):
         self.message = message
 
 
-def parse_account_csv(text: str) -> ParsedAccounts:
-    """Read the domains in a CSV file's text. Raises CsvImportError for a
-    file over 1,000,000 bytes (UTF-8), with no domain column, with more than
-    1,000 rows after the header, or that isn't valid CSV."""
+def read_csv_column(
+    text: str,
+    columns: tuple[str, ...],
+    max_rows: int,
+    missing_code: str,
+    missing_message: str,
+) -> list[tuple[int, str]]:
+    """Each data row's number and its value in the first column named in
+    ``columns`` (ignoring case), trimmed. Raises CsvImportError for a file over
+    1,000,000 bytes (UTF-8), with no such column (``missing_code``), with more
+    than ``max_rows`` rows after the header, or that isn't valid CSV."""
     if len(text.encode("utf-8")) > MAX_CSV_BYTES:
         raise CsvImportError(
             "too_large", f"the file is larger than {MAX_CSV_BYTES:,} bytes"
         )
-    reader = csv.reader(io.StringIO(text.removeprefix("﻿"), newline=""), strict=True)
+    reader = csv.reader(
+        io.StringIO(text.removeprefix("\ufeff"), newline=""), strict=True
+    )
     try:
         records = list(reader)
     except csv.Error as error:
         raise CsvImportError("bad_csv", f"the file isn't valid CSV: {error}") from error
     header = [cell.strip().lower() for cell in records[0]] if records else []
-    column = next(
-        (index for index, name in enumerate(header) if name in DOMAIN_COLUMNS), None
-    )
+    column = next((index for index, name in enumerate(header) if name in columns), None)
     if column is None:
-        raise CsvImportError(
-            "no_domain_column", "the file has no domain or website column"
-        )
+        raise CsvImportError(missing_code, missing_message)
     data = records[1:]
-    if len(data) > MAX_DATA_ROWS:
+    if len(data) > max_rows:
         raise CsvImportError(
             "too_many_rows",
-            f"the file has more than {MAX_DATA_ROWS:,} rows after the header",
+            f"the file has more than {max_rows:,} rows after the header",
         )
+    return [
+        (row, record[column].strip() if column < len(record) else "")
+        for row, record in enumerate(data, start=2)
+    ]
+
+
+def parse_account_csv(text: str) -> ParsedAccounts:
+    """Read the domains in a CSV file's text. Raises CsvImportError for a
+    file over 1,000,000 bytes (UTF-8), with no domain column, with more than
+    1,000 rows after the header, or that isn't valid CSV."""
+    values = read_csv_column(
+        text,
+        DOMAIN_COLUMNS,
+        MAX_DATA_ROWS,
+        "no_domain_column",
+        "the file has no domain or website column",
+    )
     rows: list[ImportRow] = []
     skipped: list[SkippedRow] = []
     first_row: dict[str, int] = {}
-    for row, record in enumerate(data, start=2):
-        value = record[column].strip() if column < len(record) else ""
+    for row, value in values:
         if not value:
             skipped.append(SkippedRow(row=row, reason=SkipReason.EMPTY))
             continue

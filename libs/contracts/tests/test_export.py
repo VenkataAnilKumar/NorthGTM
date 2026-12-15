@@ -71,5 +71,6 @@ def test_space_settings_has_every_group_with_defaults() -> None:
         "icp",
         "offer",
         "send_policy",
+        "unsubscribe_line",
     ]
     assert "required" not in schema

@@ -24,6 +24,7 @@ def test_clean_draft_passes_every_check(brief, contact, draft, policy) -> None:
         "no_banned_phrases",
         "merge_fields_filled",
         "recipient_not_human_owned",
+        "recipient_not_suppressed",
         "length",
     ]
     assert all_passed(results)
