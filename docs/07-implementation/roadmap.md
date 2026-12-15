@@ -215,7 +215,9 @@ built.
 Planned. Follows
 [decision 8](./open-decisions.md#8-first-crm-integration-target) (HubSpot,
 read-only) and [decision 7](./open-decisions.md#7-data-providers-and-enrichment)
-(providers as user-keyed connectors).
+(providers as user-keyed connectors). Requirements for the HubSpot import
+written 2026-12-15: [phase 6 plan](./phases/phase-6.md); providers moved to a
+later phase.
 
 - First CRM connector, read-only import.
 - Enrichment providers as connector presets, user-keyed.
