@@ -62,13 +62,15 @@ def test_gc_retention_and_active_protection(owner_home, monkeypatch):
             os.utime(path, (now - 90000, now - 90000))
             os.utime(path / "package", (now - 90000, now - 90000))
     journal = SimpleNamespace(
-        get_run=lambda run_id: SimpleNamespace(
-            project_id="session",
-            status=statuses[run_id],
-            updated_at=now - (1 if run_id == "fresh" else 90000),
+        get_run=lambda run_id: (
+            SimpleNamespace(
+                project_id="session",
+                status=statuses[run_id],
+                updated_at=now - (1 if run_id == "fresh" else 90000),
+            )
+            if run_id in statuses
+            else None
         )
-        if run_id in statuses
-        else None
     )
     removed = cleanup.collect_runtime_environments(
         journal, project_guard=allow_all, now=now
@@ -231,13 +233,15 @@ async def test_cancel_after_restart_removes_retained_copy(
     release = Mock()
     monkeypatch.setattr(
         "app.run_runtime.task_lock.get_task_lock_if_exists",
-        lambda project: SimpleNamespace(
-            registered_toolkits=[
-                SimpleNamespace(release_run_environment=release)
-            ]
-        )
-        if live_project
-        else None,
+        lambda project: (
+            SimpleNamespace(
+                registered_toolkits=[
+                    SimpleNamespace(release_run_environment=release)
+                ]
+            )
+            if live_project
+            else None
+        ),
     )
     await coordinator._release_terminal_environments("other", journal)
     assert retained.exists() and other.exists()
@@ -412,7 +416,8 @@ async def test_loop_guard_spares_busy_projects_and_held_toolkits(
         background_tasks={background}, registered_toolkits=[toolkit]
     )
     monkeypatch.setattr(
-        "app.run_runtime.task_lock.get_task_lock_if_exists", lambda project: lock
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
+        lambda project: lock,
     )
     guard = cleanup.loop_project_guard(asyncio.get_running_loop())
 

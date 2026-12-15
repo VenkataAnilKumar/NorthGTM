@@ -109,9 +109,9 @@ class Deployment:
         monkeypatch.setattr(
             workspace_resolver,
             "workspace_state_root",
-            lambda _email, user_id=None: root
-            / "bindings"
-            / str(user_id or "legacy"),
+            lambda _email, user_id=None: (
+                root / "bindings" / str(user_id or "legacy")
+            ),
         )
         monkeypatch.setattr(
             local_control,

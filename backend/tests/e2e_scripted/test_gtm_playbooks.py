@@ -75,7 +75,7 @@ def approve(brain: Brain, run_id: str) -> dict:
     [view] = [v for v in pending(brain) if v["run_id"] == run_id]
     response = brain.client.post(
         f"/gtm/review-items/{view['item']['id']}/approve",
-        json={"reviewer": "Ana Reviewer"},
+        json={"revision": 0, "reviewer": "Ana Reviewer"},
     )
     assert response.status_code == 200, response.text
     return view

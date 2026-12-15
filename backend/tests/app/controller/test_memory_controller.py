@@ -24,8 +24,8 @@ def test_memory_routes_are_local_authenticated_and_support_user_crud(
         )
         app = FastAPI()
         register_routers(app)
-        app.dependency_overrides[require_local_control_principal] = (
-            lambda: None
+        app.dependency_overrides[require_local_control_principal] = lambda: (
+            None
         )
         routes = {
             (method, route.path)

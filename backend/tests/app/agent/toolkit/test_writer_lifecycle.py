@@ -218,7 +218,8 @@ def test_terminal_teardown_stops_group_reader_and_settles_once(
     wait_for(lambda: (context.working_directory / "growing.txt").exists())
     task_lock = type("Lock", (), {"registered_toolkits": toolkits})()
     monkeypatch.setattr(
-        "app.run_runtime.task_lock.get_task_lock_if_exists", lambda _: task_lock
+        "app.run_runtime.task_lock.get_task_lock_if_exists",
+        lambda _: task_lock,
     )
     runtime = RunCoordinator(journal)
 
@@ -527,7 +528,9 @@ def test_foreground_process_is_registered_and_stoppable(owned_workspace):
     assert toolkit.shell_sessions["fg"]["process"].poll() is not None
     assert toolkit.shell_sessions["fg"]["process"].stdin.closed
     assert toolkit.shell_sessions["fg"]["process"].stdout.closed
-    assert not toolkit.shell_sessions["fg"]["northgtm_reader_thread"].is_alive()
+    assert not toolkit.shell_sessions["fg"][
+        "northgtm_reader_thread"
+    ].is_alive()
     assert not journal.list_git_mutation_intents(statuses=("prepared",))
 
 

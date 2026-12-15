@@ -442,7 +442,12 @@ def _home_with_app_data(tmp_path, monkeypatch) -> Path:
 @pytest.mark.unit
 @pytest.mark.parametrize(
     "relative",
-    [".northgtm", ".northgtm/alex", ".northgtm/alex/runtime", ".northgtm/workspace"],
+    [
+        ".northgtm",
+        ".northgtm/alex",
+        ".northgtm/alex/runtime",
+        ".northgtm/workspace",
+    ],
 )
 def test_environment_hands_refuses_app_data_folder(
     tmp_path, monkeypatch, relative

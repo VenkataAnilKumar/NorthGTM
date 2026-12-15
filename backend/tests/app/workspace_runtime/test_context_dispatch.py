@@ -53,8 +53,10 @@ def observe_sdk(monkeypatch):
 
 async def settled(d, run_id, outcome):
     await eventually(
-        lambda: (r := d.journal.get_run(run_id)) is not None
-        and r.status == outcome
+        lambda: (
+            (r := d.journal.get_run(run_id)) is not None
+            and r.status == outcome
+        )
     )
     await eventually(lambda: run_id not in d.service._tasks)
     row = d.journal._connection.execute(
@@ -383,10 +385,12 @@ async def test_dispatch_rechecks_frozen_binding_and_actual_budget(
     await d.service.start()
     await send(d, "owner", envelope)
     await eventually(
-        lambda: bool(errors)
-        or (
-            (run := d.journal.get_run("owner")) is not None
-            and run.status in {"failed", "cancelled"}
+        lambda: (
+            bool(errors)
+            or (
+                (run := d.journal.get_run("owner")) is not None
+                and run.status in {"failed", "cancelled"}
+            )
         )
     )
     assert not script.calls

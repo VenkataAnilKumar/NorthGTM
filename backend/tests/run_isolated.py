@@ -22,7 +22,9 @@ def main() -> int:
     sys.dont_write_bytecode = True
     original_expanduser = os.path.expanduser
 
-    with tempfile.TemporaryDirectory(prefix="northgtm-mock-tests-") as temporary:
+    with tempfile.TemporaryDirectory(
+        prefix="northgtm-mock-tests-"
+    ) as temporary:
         state_root = Path(temporary)
 
         def isolated_expanduser(path):

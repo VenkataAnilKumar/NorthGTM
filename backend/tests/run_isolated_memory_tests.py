@@ -18,7 +18,9 @@ from pathlib import Path
 
 def main() -> int:
     backend = Path(__file__).resolve().parents[1]
-    isolation = Path(tempfile.mkdtemp(prefix="northgtm-memory-extraction-test-"))
+    isolation = Path(
+        tempfile.mkdtemp(prefix="northgtm-memory-extraction-test-")
+    )
     original_expanduser = os.path.expanduser
 
     def isolated_expanduser(value):

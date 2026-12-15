@@ -114,9 +114,9 @@ def test_playbook_needing_an_unprovided_capability_is_422(client, playbooks):
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        ("approve", {"reviewer": "   "}),
-        ("reject", {"reviewer": " \t ", "reason": "no source"}),
-        ("reject", {"reviewer": "Ana", "reason": "   "}),
+        ("approve", {"reviewer": "   ", "revision": 0}),
+        ("reject", {"reviewer": " \t ", "reason": "no source", "revision": 0}),
+        ("reject", {"reviewer": "Ana", "reason": "   ", "revision": 0}),
     ],
 )
 def test_whitespace_reviewer_or_reason_is_a_validation_error(
@@ -132,8 +132,11 @@ def test_whitespace_reviewer_or_reason_is_a_validation_error(
 
 
 def test_review_bodies_strip_surrounding_whitespace():
-    assert ApproveBody(reviewer="  Ana Reviewer ").reviewer == "Ana Reviewer"
-    body = RejectBody(reviewer=" Ana ", reason="  no source  ")
+    assert (
+        ApproveBody(reviewer="  Ana Reviewer ", revision=0).reviewer
+        == "Ana Reviewer"
+    )
+    body = RejectBody(reviewer=" Ana ", reason="  no source  ", revision=0)
     assert (body.reviewer, body.reason) == ("Ana", "no source")
 
 

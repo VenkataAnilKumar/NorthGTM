@@ -183,7 +183,7 @@ async def test_run_queues_pending_item_when_the_source_was_opened(
     assert done.state is RunState.COMPLETED
     [queued] = svc.review_items(ReviewStatus.PENDING)
     assert queued.item.checks_passed
-    approved = svc.approve(queued.item.id, "Ana Reviewer")
+    approved = svc.approve(queued.item.id, "Ana Reviewer", 0)
     assert approved.decided_by == "Ana Reviewer"
 
 
@@ -196,12 +196,12 @@ async def test_unopened_source_makes_the_item_unapprovable(make):
     [queued] = svc.review_items(ReviewStatus.PENDING)
     assert not queued.item.checks_passed
     with pytest.raises(ReviewError, match="claims_cited"):
-        svc.approve(queued.item.id, "Ana")
+        svc.approve(queued.item.id, "Ana", 0)
     brief = svc.store.get_run(record.id).result.brief
     assert brief.sources == [] and any(
         "not opened" in u.note for u in brief.unknowns
     )
-    assert svc.reject(queued.item.id, "Ana", "uncited").reason == "uncited"
+    assert svc.reject(queued.item.id, "Ana", "uncited", 0).reason == "uncited"
 
 
 @pytest.mark.asyncio

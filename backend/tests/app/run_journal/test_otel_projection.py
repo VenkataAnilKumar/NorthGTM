@@ -92,7 +92,9 @@ def test_projection_contract_is_versioned_and_excludes_content(
         assert attempt_span.start_time_unix_seconds == attempt.started_at
         assert attempt_span.end_time_unix_seconds is None
         assert attempt_span.span_name == "run_attempt"
-        assert attempt_span.attributes["northgtm.workload.kind"] == "production"
+        assert (
+            attempt_span.attributes["northgtm.workload.kind"] == "production"
+        )
         assert "gen_ai.operation.name" not in attempt_span.attributes
         assert attempt_span.attributes["northgtm.operation.name"] == (
             "run_attempt"
@@ -119,7 +121,9 @@ def test_projection_contract_is_versioned_and_excludes_content(
             model_span.attributes["gen_ai.usage.cache_write.input_tokens"] == 2
         )
         assert "gen_ai.input.messages" not in model_span.attributes
-        assert model_span.attributes["northgtm.otel.content.mode"] == "excluded"
+        assert (
+            model_span.attributes["northgtm.otel.content.mode"] == "excluded"
+        )
         assert "secret" not in str(model_span.attributes)
         assert {
             key for key in model_span.attributes if key.startswith("gen_ai.")

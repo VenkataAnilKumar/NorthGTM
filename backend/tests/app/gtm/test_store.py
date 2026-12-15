@@ -87,7 +87,7 @@ def test_approve_persists_and_decisions_are_final(store):
     store.create_run("r1", "account-outreach", {})
     store.finish_run("r1", completed())
 
-    decided = store.decide("r1:review", lambda i: approve(i, "Ana", NOW))
+    decided = store.decide("r1:review", 0, lambda i: approve(i, "Ana", NOW))
     assert (
         decided.status is ReviewStatus.APPROVED and decided.decided_by == "Ana"
     )
@@ -98,7 +98,7 @@ def test_approve_persists_and_decisions_are_final(store):
 
     with pytest.raises(ReviewError, match="already approved"):
         store.decide(
-            "r1:review", lambda i: reject(i, "Bo", NOW, "changed my mind")
+            "r1:review", 0, lambda i: reject(i, "Bo", NOW, "changed my mind")
         )
     assert store.get_review_item("r1:review").item.decided_by == "Ana"
 
@@ -108,13 +108,13 @@ def test_failing_checks_cannot_be_approved_but_can_be_rejected(store):
     store.finish_run("r1", completed(passed=False))
 
     with pytest.raises(ReviewError, match="claims_cited"):
-        store.decide("r1:review", lambda i: approve(i, "Ana", NOW))
+        store.decide("r1:review", 0, lambda i: approve(i, "Ana", NOW))
     assert (
         store.get_review_item("r1:review").item.status is ReviewStatus.PENDING
     )
 
     rejected = store.decide(
-        "r1:review", lambda i: reject(i, "Ana", NOW, "no source")
+        "r1:review", 0, lambda i: reject(i, "Ana", NOW, "no source")
     )
     assert rejected.reason == "no source"
 
@@ -123,7 +123,7 @@ def test_unknown_ids(store):
     with pytest.raises(RunNotFoundError):
         store.get_run("nope")
     with pytest.raises(ReviewItemNotFoundError):
-        store.decide("nope", lambda i: i)
+        store.decide("nope", 0, lambda i: i)
 
 
 def test_interrupted_runs_are_failed_on_restart(store, tmp_path):
@@ -152,7 +152,7 @@ def test_review_views_join_the_run_in_one_query(store):
         result is not None and result.run_id == record.run_id
         for record, result in views
     )
-    store.decide("r1:review", lambda item: approve(item, "Ana", NOW))
+    store.decide("r1:review", 0, lambda item: approve(item, "Ana", NOW))
     [(only, _)] = store.list_review_views(ReviewStatus.PENDING)
     assert only.run_id == "r2"
 

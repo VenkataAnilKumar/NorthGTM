@@ -1403,7 +1403,9 @@ def test_additional_command_wrappers_cannot_hide_argv_credentials(
     assert "[REDACTED]" in str(display)
 
 
-def test_shell_segments_only_mark_real_northgtm_control_plane_targets(tmp_path):
+def test_shell_segments_only_mark_real_northgtm_control_plane_targets(
+    tmp_path,
+):
     benign = (
         "git commit -m 'update policy for sqlite migration'",
         "cat POLICY.md && sqlite3 analytics.db",

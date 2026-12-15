@@ -28,9 +28,9 @@ def register(registry, state, project="one", **kwargs):
         agent_name="agent",
         label="terminal",
         observe=lambda: (state[0], state[1], state[2]),
-        terminate=lambda: state.__setitem__(0, False)
-        or state.__setitem__(2, True)
-        or "",
+        terminate=lambda: (
+            state.__setitem__(0, False) or state.__setitem__(2, True) or ""
+        ),
         **kwargs,
     )
 

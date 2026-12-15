@@ -192,7 +192,8 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     # An approval needs a named reviewer; only spaces is not a name.
     for name in ("", "   "):
         blank = brain.client.post(
-            f"/gtm/review-items/{item_id}/approve", json={"reviewer": name}
+            f"/gtm/review-items/{item_id}/approve",
+            json={"revision": 0, "reviewer": name},
         )
         assert is_validation_error(blank), blank.text
         assert blank.status_code != 409
@@ -200,7 +201,7 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
 
     approved = brain.client.post(
         f"/gtm/review-items/{item_id}/approve",
-        json={"reviewer": "Ana Reviewer"},
+        json={"revision": 0, "reviewer": "Ana Reviewer"},
     )
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "approved"
@@ -209,7 +210,7 @@ def test_opened_source_run_is_reviewable_and_decisions_are_final(
     # Decisions are final.
     again = brain.client.post(
         f"/gtm/review-items/{item_id}/reject",
-        json={"reviewer": "Bo", "reason": "changed my mind"},
+        json={"revision": 0, "reviewer": "Bo", "reason": "changed my mind"},
     )
     assert again.status_code == 409
     assert "already approved" in again.json()["detail"]["message"]
@@ -231,7 +232,8 @@ def test_source_that_was_never_opened_cannot_be_approved(
     item_id = view["item"]["id"]
 
     blocked = brain.client.post(
-        f"/gtm/review-items/{item_id}/approve", json={"reviewer": "Ana"}
+        f"/gtm/review-items/{item_id}/approve",
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert blocked.status_code == 409
     detail = blocked.json()["detail"]
@@ -239,23 +241,29 @@ def test_source_that_was_never_opened_cannot_be_approved(
 
     # A rejection needs a reason, then it is final too.
     no_reason = brain.client.post(
-        f"/gtm/review-items/{item_id}/reject", json={"reviewer": "Ana"}
+        f"/gtm/review-items/{item_id}/reject",
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert is_validation_error(no_reason), no_reason.text
     blank_reason = brain.client.post(
         f"/gtm/review-items/{item_id}/reject",
-        json={"reviewer": "Ana", "reason": "   "},
+        json={"revision": 0, "reviewer": "Ana", "reason": "   "},
     )
     assert is_validation_error(blank_reason), blank_reason.text
     assert blank_reason.status_code != 409
     rejected = brain.client.post(
         f"/gtm/review-items/{item_id}/reject",
-        json={"reviewer": "Ana", "reason": "claim has no source"},
+        json={
+            "revision": 0,
+            "reviewer": "Ana",
+            "reason": "claim has no source",
+        },
     )
     assert rejected.status_code == 200, rejected.text
     assert rejected.json()["status"] == "rejected"
     still = brain.client.post(
-        f"/gtm/review-items/{item_id}/approve", json={"reviewer": "Ana"}
+        f"/gtm/review-items/{item_id}/approve",
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert still.status_code == 409
 
@@ -276,7 +284,7 @@ def test_claim_citing_a_url_that_redirected_is_kept(
     assert all(c["passed"] for c in view["item"]["checks"]), view["item"]
     approved = brain.client.post(
         f"/gtm/review-items/{view['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert approved.status_code == 200, approved.text
 
@@ -386,11 +394,11 @@ def test_space_banned_phrase_blocks_approval_and_spaces_stay_apart(
     assert not banned["passed"]
     refused = brain.client.post(
         f"/gtm/review-items/{view_a['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert refused.status_code == 409
     approved = brain.client.post(
         f"/gtm/review-items/{view_b['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert approved.status_code == 200, approved.text

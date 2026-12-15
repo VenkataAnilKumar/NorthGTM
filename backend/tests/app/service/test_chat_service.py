@@ -92,8 +92,8 @@ async def test_improve_admission_activates_once_and_deduplicates_retry():
     coordinator.refresh_run_boundary_after_writer_acquired.side_effect = (
         lambda **_kwargs: activation_order.append("boundary")
     )
-    journal.activate_run_attempt.side_effect = (
-        lambda *_args, **_kwargs: activation_order.append("attempt")
+    journal.activate_run_attempt.side_effect = lambda *_args, **_kwargs: (
+        activation_order.append("attempt")
     )
     item = ActionImproveData(
         data=ImprovePayload(question="hello"),

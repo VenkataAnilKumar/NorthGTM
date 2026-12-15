@@ -188,7 +188,9 @@ def test_workspace_git_checkpoint_and_restore_candidate_flow(git_api):
     )
     assert response.status_code == 201
     assert response.json()["checkpoint_id"] == checkpoint_id
-    assert response.json()["candidate_ref"].startswith("refs/northgtm/recovery/")
+    assert response.json()["candidate_ref"].startswith(
+        "refs/northgtm/recovery/"
+    )
     assert response.json()["applied_to_user_worktree"] is False
     assert report.read_text(encoding="utf-8") == "second version\n"
 

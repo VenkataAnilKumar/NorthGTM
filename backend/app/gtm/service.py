@@ -23,6 +23,7 @@ from northgtm_gtm import (
     BrandVoice,
     Capability,
     Contact,
+    EditChange,
     IdealCustomerProfile,
     MissingCapabilityError,
     Playbook,
@@ -34,9 +35,12 @@ from northgtm_gtm import (
     ReviewStatus,
     SendPolicy,
     SpaceSettings,
+    apply_edit,
     approve,
     check_capabilities,
     check_quotes,
+    current_output,
+    discard_edit,
     needs_contact,
     normalize_domain,
     reject,
@@ -811,10 +815,31 @@ class GtmService:
         """Runs, drafts and accounts in No Space, counted locally."""
         return self.store.no_space_usage()
 
-    def approve(self, item_id: str, reviewer: str) -> ReviewItem:
+    def approve(
+        self, item_id: str, reviewer: str, revision: int
+    ) -> ReviewItem:
         return self.store.decide(
-            item_id, partial(approve, reviewer=reviewer, at=datetime.now(UTC))
+            item_id,
+            revision,
+            partial(approve, reviewer=reviewer, at=datetime.now(UTC)),
         )
+
+    def save_edit(
+        self, item_id: str, editor: str, revision: int, change: EditChange
+    ) -> PlaybookRun:
+        """Save ``change`` as the item's edit and check it again (ADR 0006)."""
+        at = datetime.now(UTC)
+        return self.store.save_edit(
+            item_id,
+            revision,
+            lambda run, contact, policy: apply_edit(
+                run, change, editor, at, contact, policy
+            ),
+        )
+
+    def discard_edit(self, item_id: str, revision: int) -> PlaybookRun:
+        """Return the item to the model's original and check it again."""
+        return self.store.save_edit(item_id, revision, discard_edit)
 
     def export(self, item_id: str, fmt: str) -> tuple[str, bytes]:
         """The file name and bytes for an approved battlecard (``md``) or
@@ -827,22 +852,33 @@ class GtmService:
         decided = item.item.decided_at or datetime.now(UTC)
         if result is None or result.brief is None:
             raise ExportNotAvailableError("the run has no output")
-        if fmt == "md" and result.battlecard is not None:
-            card = result.battlecard
+        out = current_output(result)
+        edited_by = result.edit.editor if result.edit else None
+        edited_at = result.edit.edited_at if result.edit else None
+        if fmt == "md" and out.battlecard is not None:
+            card = out.battlecard
             text = battlecard_markdown(
-                card, result.brief, item.item.decided_by or "", decided
+                card,
+                result.brief,
+                item.item.decided_by or "",
+                decided,
+                edited_by=edited_by,
+                edited_at=edited_at,
             )
             name = export_name("battlecard", card.account_id, decided, "md")
             return name, text.encode("utf-8")
-        if fmt == "pptx" and result.launch_kit is not None:
-            kit = result.launch_kit
+        if fmt == "pptx" and out.launch_kit is not None:
+            kit = out.launch_kit
             name = export_name("launch-kit", kit.account_id, decided, "pptx")
             return name, launch_kit_pptx(kit, result.brief)
         raise ExportNotAvailableError(f"this item has no {fmt} file")
 
-    def reject(self, item_id: str, reviewer: str, reason: str) -> ReviewItem:
+    def reject(
+        self, item_id: str, reviewer: str, reason: str, revision: int
+    ) -> ReviewItem:
         return self.store.decide(
             item_id,
+            revision,
             partial(
                 reject, reviewer=reviewer, at=datetime.now(UTC), reason=reason
             ),

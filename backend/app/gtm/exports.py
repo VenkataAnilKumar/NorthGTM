@@ -67,13 +67,24 @@ NOTHING_FOUND = "Nothing found on the pages opened."
 
 
 def battlecard_markdown(
-    card: Battlecard, brief: ResearchBrief, reviewer: str, decided_at: datetime
+    card: Battlecard,
+    brief: ResearchBrief,
+    reviewer: str,
+    decided_at: datetime,
+    *,
+    edited_by: str | None = None,
+    edited_at: datetime | None = None,
 ) -> str:
     lines = [
         f"# Battlecard: {_escape(card.account_id)}",
         "",
         f"Approved by {_escape(reviewer)} on {decided_at.date().isoformat()}",
     ]
+    if edited_by and edited_at:
+        lines[-1] += "  "  # Markdown line break before the edit line.
+        lines.append(
+            f"Edited by {_escape(edited_by)} on {edited_at.date().isoformat()}."
+        )
     cited: set[str] = set()
 
     def claim_lines(ids: list[str]) -> list[str]:

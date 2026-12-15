@@ -21,9 +21,14 @@ from northgtm_gtm import (
     CheckResult,
     CsvImportError,
     Draft,
+    DraftEdit,
+    EditChange,
+    EditError,
     LaunchKit,
+    LaunchKitEdit,
     Playbook,
     PlaybookInputError,
+    PlaybookRun,
     ResearchBrief,
     ReviewError,
     ReviewItem,
@@ -31,9 +36,11 @@ from northgtm_gtm import (
     Sequence,
     SkippedRow,
     SpaceSettings,
+    current_output,
     parse_account_csv,
 )
-from pydantic import BaseModel, Field, StringConstraints
+from northgtm_gtm.content import BattlecardAnswer, SequenceAnswer
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.auth import require_local_control_principal
 from app.controller import gtm_session_links_controller
@@ -68,6 +75,15 @@ router = APIRouter(
 router.include_router(gtm_session_links_controller.router)
 
 
+class OriginalOutput(BaseModel):
+    """The model's output of an edited item; one field is set."""
+
+    draft: Draft | None = None
+    sequence: Sequence | None = None
+    battlecard: Battlecard | None = None
+    launch_kit: LaunchKit | None = None
+
+
 class ReviewItemView(BaseModel):
     """A review item with the output and research a reviewer needs to judge
     it. One of draft, sequence, battlecard and launch_kit is set."""
@@ -81,6 +97,13 @@ class ReviewItemView(BaseModel):
     launch_kit: LaunchKit | None = None
     brief: ResearchBrief | None = None
     created_at: datetime
+    original: OriginalOutput | None = Field(
+        default=None,
+        description="The model's output, set only when a person edited it; "
+        "draft, sequence, battlecard and launch_kit above are then the edit.",
+    )
+    edited_by: str | None = None
+    edited_at: datetime | None = None
 
 
 # Surrounding whitespace is stripped before the length check, so a name or
@@ -96,6 +119,9 @@ RejectReason = Annotated[
 
 class ApproveBody(BaseModel):
     reviewer: ReviewerName
+    revision: int = Field(
+        ge=0, description="The item's revision when the reviewer loaded it."
+    )
 
 
 class RejectBody(ApproveBody):
@@ -215,19 +241,53 @@ async def list_review_items(
         )
     )
     return [
-        ReviewItemView(
-            run_id=record.run_id,
-            space_id=record.space_id,
-            item=record.item,
-            draft=result.draft if result else None,
-            sequence=result.sequence if result else None,
-            battlecard=result.battlecard if result else None,
-            launch_kit=result.launch_kit if result else None,
-            brief=result.brief if result else None,
-            created_at=record.created_at,
+        review_view(
+            record.run_id,
+            record.space_id,
+            record.item,
+            record.created_at,
+            result,
         )
         for record, result in rows
     ]
+
+
+def review_view(
+    run_id: str,
+    space_id: str | None,
+    item: ReviewItem,
+    created_at: datetime,
+    result: PlaybookRun | None,
+) -> ReviewItemView:
+    """The view of an item with its current output (the edit when there is
+    one) and, for an edited item, the model's original."""
+    if result is None:
+        return ReviewItemView(
+            run_id=run_id, space_id=space_id, item=item, created_at=created_at
+        )
+    out = current_output(result)
+    edit = result.edit
+    return ReviewItemView(
+        run_id=run_id,
+        space_id=space_id,
+        item=item,
+        draft=out.draft,
+        sequence=out.sequence,
+        battlecard=out.battlecard,
+        launch_kit=out.launch_kit,
+        brief=result.brief,
+        created_at=created_at,
+        original=OriginalOutput(
+            draft=result.draft,
+            sequence=result.sequence,
+            battlecard=result.battlecard,
+            launch_kit=result.launch_kit,
+        )
+        if edit
+        else None,
+        edited_by=edit.editor if edit else None,
+        edited_at=edit.edited_at if edit else None,
+    )
 
 
 def _failed_checks(
@@ -253,11 +313,111 @@ async def _conflict(item_id: str, error: ReviewError) -> HTTPException:
     )
 
 
+class EditOutput(BaseModel):
+    """The editable fields of the item's kind; exactly one is set. Named
+    fields, not a union: a battlecard's fields all have defaults, so any
+    object would validate as one."""
+
+    draft: DraftEdit | None = None
+    sequence: SequenceAnswer | None = None
+    battlecard: BattlecardAnswer | None = None
+    launch_kit: LaunchKitEdit | None = None
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> EditOutput:
+        set_ = [
+            v
+            for v in (
+                self.draft,
+                self.sequence,
+                self.battlecard,
+                self.launch_kit,
+            )
+            if v is not None
+        ]
+        if len(set_) != 1:
+            raise ValueError(
+                "set exactly one of draft, sequence, battlecard, launch_kit"
+            )
+        return self
+
+    @property
+    def change(self) -> EditChange:
+        return next(
+            v
+            for v in (
+                self.draft,
+                self.sequence,
+                self.battlecard,
+                self.launch_kit,
+            )
+            if v is not None
+        )
+
+
+class EditBody(BaseModel):
+    editor: ReviewerName
+    revision: int = Field(
+        ge=0, description="The item's revision when the editor opened it."
+    )
+    output: EditOutput
+
+
+class DiscardBody(BaseModel):
+    editor: ReviewerName
+    revision: int = Field(ge=0)
+
+
+def _edited_view(item_id: str, run: PlaybookRun) -> ReviewItemView:
+    record = get_gtm_service().store.get_review_item(item_id)
+    return review_view(
+        record.run_id, record.space_id, record.item, record.created_at, run
+    )
+
+
+@router.put("/review-items/{item_id}/edit", response_model=ReviewItemView)
+async def save_review_edit(item_id: str, body: EditBody):
+    """Save a person's edit of a pending item and check it again."""
+    try:
+        run = await run_in_threadpool(
+            get_gtm_service().save_edit,
+            item_id,
+            body.editor,
+            body.revision,
+            body.output.change,
+        )
+    except ReviewItemNotFoundError as error:
+        raise HTTPException(404, "review item not found") from error
+    except EditError as error:
+        raise HTTPException(
+            422, {"message": str(error), "field": error.field}
+        ) from error
+    except ReviewError as error:
+        raise HTTPException(409, {"message": str(error)}) from error
+    return await run_in_threadpool(_edited_view, item_id, run)
+
+
+@router.post(
+    "/review-items/{item_id}/edit/discard", response_model=ReviewItemView
+)
+async def discard_review_edit(item_id: str, body: DiscardBody):
+    """Return a pending item to the model's original and check it again."""
+    try:
+        run = await run_in_threadpool(
+            get_gtm_service().discard_edit, item_id, body.revision
+        )
+    except ReviewItemNotFoundError as error:
+        raise HTTPException(404, "review item not found") from error
+    except ReviewError as error:
+        raise HTTPException(409, {"message": str(error)}) from error
+    return await run_in_threadpool(_edited_view, item_id, run)
+
+
 @router.post("/review-items/{item_id}/approve", response_model=ReviewItem)
 async def approve_review_item(item_id: str, body: ApproveBody):
     try:
         return await run_in_threadpool(
-            get_gtm_service().approve, item_id, body.reviewer
+            get_gtm_service().approve, item_id, body.reviewer, body.revision
         )
     except ReviewItemNotFoundError as error:
         raise HTTPException(404, "review item not found") from error
@@ -287,7 +447,11 @@ async def export_review_item(item_id: str, format: Literal["md", "pptx"]):
 async def reject_review_item(item_id: str, body: RejectBody):
     try:
         return await run_in_threadpool(
-            get_gtm_service().reject, item_id, body.reviewer, body.reason
+            get_gtm_service().reject,
+            item_id,
+            body.reviewer,
+            body.reason,
+            body.revision,
         )
     except ReviewItemNotFoundError as error:
         raise HTTPException(404, "review item not found") from error

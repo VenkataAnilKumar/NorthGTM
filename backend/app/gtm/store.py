@@ -36,12 +36,14 @@ from northgtm_gtm import (
     Contact,
     ImportRow,
     PlaybookRun,
+    ReviewError,
     ReviewItem,
     ReviewStatus,
     SendPolicy,
     SpaceSettings,
     normalize_domain,
     recheck_output,
+    require_revision,
 )
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
@@ -574,12 +576,13 @@ class GtmStore:
             for row in rows
         ]
 
-    def decide(self, item_id: str, decision) -> ReviewItem:
+    def decide(self, item_id: str, revision: int, decision) -> ReviewItem:
         """Apply ``decision(item) -> item`` atomically.
 
         ``decision`` is the libs ``approve``/``reject`` partially applied. It
-        raises ReviewError for a decided item or a failing check, and then
-        nothing is written.
+        raises ReviewError for a decided item or a failing check, and the
+        item must still be at ``revision`` (no edit saved or discarded since
+        the caller loaded it); otherwise nothing is written.
         """
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -589,9 +592,10 @@ class GtmStore:
                 ).fetchone()
                 if row is None:
                     raise ReviewItemNotFoundError(item_id)
-                decided = decision(
-                    ReviewItem.model_validate_json(row["item_json"])
-                )
+                current = ReviewItem.model_validate_json(row["item_json"])
+                if current.status is ReviewStatus.PENDING:
+                    require_revision(current, revision)
+                decided = decision(current)
                 db.execute(
                     "UPDATE review_items SET status=?, item_json=?, decided_at=?"
                     " WHERE id=? AND status=?",
@@ -608,6 +612,61 @@ class GtmStore:
                 raise
             db.execute("COMMIT")
         return decided
+
+    def save_edit(self, item_id: str, revision: int, change) -> PlaybookRun:
+        """Apply ``change(run, contact, policy) -> run`` to a pending item's
+        run (the libs ``apply_edit`` or ``discard_edit`` partially applied)
+        and write the run and its review item in one transaction.
+
+        The policy is the Space's current send policy, or for a run without
+        a Space the one it was started with. Raises ReviewItemNotFoundError,
+        or ReviewError for a decided item, a stale ``revision`` or an edit
+        the libs refuse; then nothing is written.
+        """
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute(
+                    "SELECT i.item_json, i.run_id, r.request_json, r.result_json,"
+                    " r.space_id FROM review_items i"
+                    " JOIN playbook_runs r ON r.id = i.run_id WHERE i.id=?",
+                    (item_id,),
+                ).fetchone()
+                if row is None or not row["result_json"]:
+                    raise ReviewItemNotFoundError(item_id)
+                item = ReviewItem.model_validate_json(row["item_json"])
+                if item.status is not ReviewStatus.PENDING:
+                    raise ReviewError(
+                        f"review item {item_id!r} is already {item.status.value}"
+                    )
+                require_revision(item, revision)
+                run = PlaybookRun.model_validate_json(row["result_json"])
+                run = run.model_copy(update={"review_item": item})
+                if row["space_id"] is not None:
+                    policy = self._space_settings(
+                        db, row["space_id"]
+                    ).send_policy
+                else:
+                    policy = _policy_of(row["request_json"])
+                run = change(run, _contact_of(row["request_json"]), policy)
+                assert run.review_item is not None
+                db.execute(
+                    "UPDATE review_items SET item_json=? WHERE id=? AND status=?",
+                    (
+                        run.review_item.model_dump_json(),
+                        item_id,
+                        ReviewStatus.PENDING.value,
+                    ),
+                )
+                db.execute(
+                    "UPDATE playbook_runs SET result_json=? WHERE id=?",
+                    (run.model_dump_json(), row["run_id"]),
+                )
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        return run
 
     # -- Space usage ---------------------------------------------------
     def space_usage(self, space_id: str) -> SpaceUsage:
@@ -950,6 +1009,15 @@ def _counts(rows: Iterator[sqlite3.Row], known: set[str]) -> dict[str, int]:
             counts[row["key"]] = row["n"]
         counts["total"] += row["n"]
     return counts
+
+
+def _policy_of(request_json: str | None) -> SendPolicy:
+    """The send policy a run without a Space was started with."""
+    try:
+        policy = json.loads(request_json or "{}").get("send_policy")
+        return SendPolicy.model_validate(policy) if policy else SendPolicy()
+    except (ValueError, ValidationError):
+        return SendPolicy()
 
 
 def _contact_of(request_json: str | None) -> Contact | None:

@@ -32,8 +32,8 @@ def test_permission_profile_registered_route_returns_http_default(
         )
         app = FastAPI()
         register_routers(app)
-        app.dependency_overrides[require_local_control_principal] = (
-            lambda: None
+        app.dependency_overrides[require_local_control_principal] = lambda: (
+            None
         )
 
         registered = {

@@ -71,8 +71,11 @@ def observe_capture(monkeypatch, sources, errors, before=None):
 
 async def terminal(deployment, run_id, errors):
     await eventually(
-        lambda: (run := deployment.journal.get_run(run_id)) is not None
-        and run.status in {"completed", "failed", "cancelled", "interrupted"}
+        lambda: (
+            (run := deployment.journal.get_run(run_id)) is not None
+            and run.status
+            in {"completed", "failed", "cancelled", "interrupted"}
+        )
     )
     assert not errors, errors
     assert deployment.completed(run_id)

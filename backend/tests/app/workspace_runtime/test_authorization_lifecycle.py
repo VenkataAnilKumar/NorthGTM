@@ -52,14 +52,16 @@ async def test_scanner_and_two_worker_authorizations_drain_at_production_deadlin
         execution = d.service._executions["authorization-owner"]
         scanner = d.service._authorization_checks["authorization-owner"]
         await eventually(
-            lambda: len(
-                [
-                    task
-                    for task in execution.runtime._authorization_tasks
-                    if not task.done()
-                ]
+            lambda: (
+                len(
+                    [
+                        task
+                        for task in execution.runtime._authorization_tasks
+                        if not task.done()
+                    ]
+                )
+                == 2
             )
-            == 2
         )
         owned = tuple(execution.runtime._authorization_tasks)
         stopping = asyncio.create_task(
@@ -68,8 +70,10 @@ async def test_scanner_and_two_worker_authorizations_drain_at_production_deadlin
             else d.service.close()
         )
         await eventually(
-            lambda: d.journal.get_run("authorization-owner").cancel_request_id
-            is not None
+            lambda: (
+                d.journal.get_run("authorization-owner").cancel_request_id
+                is not None
+            )
         )
         if healthy:
             release.set()
@@ -176,10 +180,10 @@ async def test_cancelled_inflight_authorization_still_rejects_revoked_credential
         assert await entry.refresh() is False
         assert entry.authorize(entry.origin) is False
         await eventually(
-            lambda: d.service.admission.get(
-                "authorization-successor"
-            ).wait_reason
-            is not None
+            lambda: (
+                d.service.admission.get("authorization-successor").wait_reason
+                is not None
+            )
         )
         assert d.journal.get_run("authorization-successor") is None
         assert d.journal.get_run("authorization-owner").status == "cancelled"

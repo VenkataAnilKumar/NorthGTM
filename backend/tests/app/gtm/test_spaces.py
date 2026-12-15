@@ -209,7 +209,7 @@ def test_space_banned_phrase_fails_the_check_and_blocks_approval(client):
 
     refused = client.post(
         f"/gtm/review-items/{view['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert refused.status_code == 409
     failed = [c["name"] for c in refused.json()["detail"]["failed_checks"]]
@@ -240,7 +240,7 @@ def test_c_level_human_owned_lets_a_vp_draft_pass(client):
     assert check(view, "recipient_not_human_owned")["passed"]
     approved = client.post(
         f"/gtm/review-items/{view['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert approved.status_code == 200, approved.text
 
@@ -348,7 +348,7 @@ def test_saving_a_policy_rechecks_pending_drafts_only(client):
     store = client.service.store
     approved = client.post(
         f"/gtm/review-items/{first.id}:review/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert approved.status_code == 200, approved.text
 
@@ -591,12 +591,12 @@ def test_usage_counts_one_space_only(client):
     assert len(views) == 3
     approved = client.post(
         f"/gtm/review-items/{views[0]['item']['id']}/approve",
-        json={"reviewer": "Ana"},
+        json={"revision": 0, "reviewer": "Ana"},
     )
     assert approved.status_code == 200, approved.text
     rejected = client.post(
         f"/gtm/review-items/{views[1]['item']['id']}/reject",
-        json={"reviewer": "Ana", "reason": "Off target"},
+        json={"revision": 0, "reviewer": "Ana", "reason": "Off target"},
     )
     assert rejected.status_code == 200, rejected.text
 
@@ -676,7 +676,7 @@ def test_no_space_usage_counts_only_runs_without_a_space(client):
     assert len(views) == 3
     rejected = client.post(
         f"/gtm/review-items/{views[0]['item']['id']}/reject",
-        json={"reviewer": "Ana", "reason": "Off target"},
+        json={"revision": 0, "reviewer": "Ana", "reason": "Off target"},
     )
     assert rejected.status_code == 200, rejected.text
 

@@ -232,7 +232,9 @@ class TestChatSkillConfigUserId:
             json.dumps({"version": 1, "skills": {"pdf": {"enabled": False}}}),
             encoding="utf-8",
         )
-        monkeypatch.setattr(skill_config_service, "NORTHGTM_ROOT", northgtm_root)
+        monkeypatch.setattr(
+            skill_config_service, "NORTHGTM_ROOT", northgtm_root
+        )
 
         chat = Chat(
             task_id="task-1",
@@ -333,7 +335,11 @@ class TestFileSavePath:
     ):
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
         legacy_path = (
-            tmp_path / "northgtm" / "alice" / "project_project-1" / "task_run-1"
+            tmp_path
+            / "northgtm"
+            / "alice"
+            / "project_project-1"
+            / "task_run-1"
         )
         legacy_path.mkdir(parents=True)
 
@@ -346,7 +352,11 @@ class TestFileSavePath:
     ):
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
         legacy_path = (
-            tmp_path / "northgtm" / "alice" / "project_project-1" / "task_run-1"
+            tmp_path
+            / "northgtm"
+            / "alice"
+            / "project_project-1"
+            / "task_run-1"
         )
         legacy_path.mkdir(parents=True)
 

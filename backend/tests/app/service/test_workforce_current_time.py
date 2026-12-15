@@ -128,8 +128,8 @@ async def test_warm_follow_up_keeps_all_workers_on_attempt_clock(
         toolkit.return_value.get_tools.return_value = []
         monkeypatch.setattr(service, name, toolkit)
     integration = MagicMock()
-    integration.return_value.register_toolkits.side_effect = (
-        lambda toolkit: toolkit
+    integration.return_value.register_toolkits.side_effect = lambda toolkit: (
+        toolkit
     )
     monkeypatch.setattr(service, "ToolkitMessageIntegration", integration)
     monkeypatch.setattr(service, "Workforce", MagicMock())
