@@ -1,6 +1,6 @@
 # Phase 5 plan: save approved emails to the mailbox drafts folder
 
-Status: Built, tested and reviewed 2026-12-15; waiting for owner acceptance · Updated: 2026-12-15
+Status: Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15 · Updated: 2026-12-15
 
 Phase 5 builds the first step of
 [decision 5](../open-decisions.md#5-first-sending-channel-and-provider): an

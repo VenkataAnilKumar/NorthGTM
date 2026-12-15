@@ -16,7 +16,7 @@ ADR: [0007](../../docs/architecture/0007-save-to-drafts.md).
   human-owned**.
 - Needs an app password; OAuth-only mailboxes (Microsoft 365 work accounts,
   Gmail without 2-Step Verification) wait for the Gmail and Microsoft step.
-- Built, tested and reviewed 2026-12-15; waiting for owner acceptance.
+- Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15.
 - Open: a screen reader, real 200% zoom, a real provider mailbox, the
   partly saved sequence live, native-speaker translations. Legal advice on
   email law is still needed before direct sending.

@@ -8,21 +8,21 @@ review: see [how a phase is built](./phase-process.md). Requirements are in the
 decisions that block a phase are in [open decisions](./open-decisions.md).
 No dates are set. Nothing has been released.
 
-| Phase | Name                          | Status                                 |
-| ----- | ----------------------------- | -------------------------------------- |
-| 0     | Base platform                 | Partial                                |
-| 1     | GTM core                      | Built, unreleased                      |
-| 2     | GTM-first UI (first release)  | Built, exit criteria to verify         |
-| 3     | Research depth                | Accepted; search check open            |
-| 3.5   | Quoted claims                 | Accepted 2026-12-11                    |
-| 3.6   | Large pages                   | Accepted 2026-12-11                    |
-| 4     | More playbooks                | Accepted 2026-12-15                    |
-| 4.5   | Edit before approving         | Accepted 2026-12-15                    |
-| 5     | Sending and automations       | Save to drafts: waiting for acceptance |
-| 6     | CRM and enrichment connectors | Planned                                |
-| 7     | Campaigns                     | Planned                                |
-| 8     | Analyst role                  | Planned                                |
-| —     | MCP server                    | Planned, after Phase 6 (unscheduled)   |
+| Phase | Name                          | Status                               |
+| ----- | ----------------------------- | ------------------------------------ |
+| 0     | Base platform                 | Partial                              |
+| 1     | GTM core                      | Built, unreleased                    |
+| 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
+| 3     | Research depth                | Accepted; search check open          |
+| 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
+| 3.6   | Large pages                   | Accepted 2026-12-11                  |
+| 4     | More playbooks                | Accepted 2026-12-15                  |
+| 4.5   | Edit before approving         | Accepted 2026-12-15                  |
+| 5     | Sending and automations       | Save to drafts: accepted             |
+| 6     | CRM and enrichment connectors | Planned                              |
+| 7     | Campaigns                     | Planned                              |
+| 8     | Analyst role                  | Planned                              |
+| —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
 
@@ -183,8 +183,8 @@ Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15. Plan:
 signal. **Status:** Planned. Follows
 [decision 5](./open-decisions.md#5-first-sending-channel-and-provider): the
 mailbox drafts folder first, then Gmail and Microsoft over OAuth. The
-drafts-folder step was built, tested and reviewed 2026-12-15 and waits for
-owner acceptance: [phase 5 plan](./phases/phase-5.md). Direct sending,
+drafts-folder step was built, tested and reviewed 2026-12-15 and accepted by
+the owner 2026-12-15: [phase 5 plan](./phases/phase-5.md). Direct sending,
 stop-on-reply, bounces, address verification, caps and automations are not
 built.
 
