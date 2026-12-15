@@ -52,6 +52,7 @@ import {
 } from '../spaceSettings';
 import type { Seniority, SpaceSettingsSaved } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import GtmHubSpotSettings from './GtmHubSpotSettings';
 import GtmMailboxSettings from './GtmMailboxSettings';
 import GtmSuppressionList from './GtmSuppressionList';
 
@@ -252,8 +253,9 @@ export default function GtmSpaceSettings({
   const exampleNoteId = `${ids}-example-note`;
   const handTriggerId = `${ids}-hand`;
 
-  // The mailbox and suppression list have their own actions, so they sit
-  // after the form; GTM setup (basics) and the web build leave them out.
+  // The mailbox, suppression list and HubSpot connection have their own
+  // actions, so they sit after the form; GTM setup (basics) and the web build
+  // leave them out.
   const mailSections =
     basics || !isDesktop() ? null : (
       <>
@@ -263,6 +265,11 @@ export default function GtmSpaceSettings({
           headingLevel={groupHeadingLevel}
         />
         <GtmSuppressionList
+          spaceId={spaceId}
+          readOnly={readOnly}
+          headingLevel={groupHeadingLevel}
+        />
+        <GtmHubSpotSettings
           spaceId={spaceId}
           readOnly={readOnly}
           headingLevel={groupHeadingLevel}

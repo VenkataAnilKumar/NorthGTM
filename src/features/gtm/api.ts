@@ -14,6 +14,9 @@ import type {
   CheckResult,
   DraftSaveRecord,
   EditOutput,
+  HubSpotConnectionSaved,
+  HubSpotConnectionView,
+  HubSpotImport,
   ImportedAccount,
   ImportResult,
   MailboxSaved,
@@ -30,6 +33,7 @@ import type {
   SpaceSettingsRecord,
   SpaceSettingsSaved,
   StartRunRequest,
+  StoredContact,
   SuppressionPage,
   SuppressionRemoved,
   SuppressionsAdded,
@@ -52,6 +56,8 @@ export class GtmApiError extends Error {
   readonly step: string | null;
   /** Emails a failed save to drafts recorded (`detail.saves`). */
   readonly saves: DraftSaveRecord[];
+  /** The scope a HubSpot key is missing (`detail.scope`). */
+  readonly scope: string | null;
 
   constructor(
     kind: GtmErrorKind,
@@ -63,6 +69,7 @@ export class GtmApiError extends Error {
       field?: string | null;
       step?: string | null;
       saves?: DraftSaveRecord[];
+      scope?: string | null;
     } = {}
   ) {
     super(message);
@@ -74,6 +81,7 @@ export class GtmApiError extends Error {
     this.field = options.field ?? null;
     this.step = options.step ?? null;
     this.saves = options.saves ?? [];
+    this.scope = options.scope ?? null;
   }
 }
 
@@ -279,6 +287,10 @@ function toApiError(error: unknown): GtmApiError {
       isRecord(detail) && Array.isArray(detail.saves)
         ? (detail.saves as DraftSaveRecord[])
         : [],
+    scope:
+      isRecord(detail) && typeof detail.scope === 'string'
+        ? detail.scope
+        : null,
   });
 }
 
@@ -606,6 +618,95 @@ export async function deleteMailbox(spaceId: string): Promise<MailboxView> {
   return call(
     () => fetchDelete(`${spacePath(spaceId)}/mailbox`),
     asObject<MailboxView>()
+  );
+}
+
+/** A Space's HubSpot connection, whether its key can be read, and the newest import. */
+export async function getHubSpot(
+  spaceId: string
+): Promise<HubSpotConnectionView> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/hubspot`),
+    asObject<HubSpotConnectionView>()
+  );
+}
+
+/**
+ * Test the stored key with one read of companies and one of contacts, and
+ * save the connection only if both pass. 422 `bad_key` or `missing_scope`
+ * (with `scope`); 502 `failed` or `rate_limited`; 503 `key_unavailable`.
+ */
+export async function saveHubSpot(
+  spaceId: string,
+  body: { secret_ref: string; account_scope_digest: string }
+): Promise<HubSpotConnectionSaved> {
+  return call(
+    () => fetchPut(`${spacePath(spaceId)}/hubspot`, body),
+    asObject<HubSpotConnectionSaved>()
+  );
+}
+
+/** Cancel a running import and delete the connection; the reply is what was deleted. */
+export async function deleteHubSpot(
+  spaceId: string
+): Promise<HubSpotConnectionView> {
+  return call(
+    () => fetchDelete(`${spacePath(spaceId)}/hubspot`),
+    asObject<HubSpotConnectionView>()
+  );
+}
+
+/** Start an import. 409 `not_connected` or `import_running`; 503 `key_unavailable`. */
+export async function startHubSpotImport(
+  spaceId: string,
+  startedBy: string
+): Promise<HubSpotImport> {
+  return call(
+    () =>
+      fetchPost(`${spacePath(spaceId)}/hubspot/imports`, {
+        started_by: startedBy,
+      }),
+    asObject<HubSpotImport>()
+  );
+}
+
+export async function getHubSpotImport(id: string): Promise<HubSpotImport> {
+  return call(
+    () => fetchGet(`/gtm/hubspot/imports/${encodeURIComponent(id)}`),
+    asObject<HubSpotImport>()
+  );
+}
+
+/** Ask a running import to stop before its next request. */
+export async function cancelHubSpotImport(id: string): Promise<HubSpotImport> {
+  return call(
+    () => fetchPost(`/gtm/hubspot/imports/${encodeURIComponent(id)}/cancel`),
+    asObject<HubSpotImport>()
+  );
+}
+
+/** The HubSpot contacts stored for one domain of a Space. */
+export async function listContacts(
+  spaceId: string,
+  domain: string
+): Promise<StoredContact[]> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/contacts`, { domain }),
+    asList<StoredContact>()
+  );
+}
+
+/** Delete a domain's contacts. 409 `import_running` while an import runs. */
+export async function deleteContacts(
+  spaceId: string,
+  domain: string
+): Promise<{ deleted: number }> {
+  return call(
+    () =>
+      fetchDelete(
+        `${spacePath(spaceId)}/contacts?domain=${encodeURIComponent(domain)}`
+      ),
+    asObject<{ deleted: number }>()
   );
 }
 

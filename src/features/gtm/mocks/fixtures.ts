@@ -156,6 +156,7 @@ export function sampleImportedAccount(
     domain,
     import_id: 'import-1',
     created_at: '2026-12-05T10:00:00Z',
+    source: 'csv',
     ...overrides,
   };
 }

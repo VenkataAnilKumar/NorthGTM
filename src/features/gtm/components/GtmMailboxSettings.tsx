@@ -33,15 +33,19 @@ import {
   saveMailbox,
 } from '../api';
 import {
-  canStorePassword,
-  deletePassword,
   forgetSaveSetup,
   isValidEmail,
   mailboxStepMessage,
   senderLabel,
-  storePassword,
   useMailbox,
 } from '../mailbox';
+import {
+  MAILBOX_PASSWORD,
+  canStoreSecret,
+  deleteSecret,
+  storeSecret,
+  type StoredSecret,
+} from '../spaceSecrets';
 import type { MailboxRecord, MailboxSecurity } from '../types';
 
 interface MailboxForm {
@@ -129,7 +133,7 @@ export default function GtmMailboxSettings({
 
   useEffect(() => {
     let live = true;
-    void canStorePassword().then((available) => {
+    void canStoreSecret().then((available) => {
       if (live) setEncryption(available);
     });
     return () => {
@@ -195,10 +199,9 @@ export default function GtmMailboxSettings({
     }
     setTesting(true);
     setError(null);
-    let stored: { secret_ref: string; account_scope_digest: string } | null =
-      null;
+    let stored: StoredSecret | null = null;
     try {
-      stored = await storePassword(spaceId, form.password);
+      stored = await storeSecret(MAILBOX_PASSWORD, spaceId, form.password);
       const saved = await saveMailbox(spaceId, {
         host: form.host.trim(),
         port: Number(form.port.trim()),
@@ -210,7 +213,8 @@ export default function GtmMailboxSettings({
         ...stored,
       });
       if (saved.replaced_secret_ref && record) {
-        await deletePassword(
+        await deleteSecret(
+          MAILBOX_PASSWORD,
           spaceId,
           saved.replaced_secret_ref,
           record.account_scope_digest
@@ -223,7 +227,8 @@ export default function GtmMailboxSettings({
       document.getElementById(headingId)?.focus();
     } catch (caught) {
       if (stored) {
-        await deletePassword(
+        await deleteSecret(
+          MAILBOX_PASSWORD,
           spaceId,
           stored.secret_ref,
           stored.account_scope_digest
@@ -257,7 +262,8 @@ export default function GtmMailboxSettings({
     try {
       const removed = await deleteMailbox(spaceId);
       if (removed.mailbox) {
-        await deletePassword(
+        await deleteSecret(
+          MAILBOX_PASSWORD,
           spaceId,
           removed.mailbox.secret_ref,
           removed.mailbox.account_scope_digest

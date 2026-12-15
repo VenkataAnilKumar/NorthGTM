@@ -12,6 +12,7 @@ import { ArrowLeft, FileSearch } from 'lucide-react';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -21,8 +22,10 @@ import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
 import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
+import { useContacts } from '../hubspot';
 import type { ImportedAccount, ReviewItemView, RunRecord } from '../types';
 import { AccountActivitySection } from './AccountActivity';
+import ContactsCard from './ContactsCard';
 import { currentOutput, EditedByLine, SequenceView } from './ContentViews';
 import {
   BriefView,
@@ -58,6 +61,8 @@ interface AccountDetailProps {
   researchDefaults?: { persona: string; angle: string };
   /** This account as imported, when it was; shown as not researched until it has runs. */
   imported?: ImportedAccount | null;
+  /** The active Space, whose HubSpot contacts for this domain are shown. */
+  spaceId?: string | null;
   /** Remove the imported account; rejects with the reason when it can't. */
   onRemoveAccount?: (id: string) => Promise<unknown>;
   /** Called once the imported account is removed, to leave its page. */
@@ -83,6 +88,7 @@ export default function AccountDetail({
   onResearch,
   researchDefaults,
   imported = null,
+  spaceId = null,
   onRemoveAccount,
   onAccountRemoved,
   reviewDecisions,
@@ -107,6 +113,8 @@ export default function AccountDetail({
     }
   };
   const formatTime = useFormatTime();
+  const contacts = useContacts(spaceId, domain);
+  const pageHeadingId = useId();
   const latest = runs[0];
   const result = latest?.result ?? null;
   const current = result ? currentOutput(result) : null;
@@ -158,7 +166,14 @@ export default function AccountDetail({
           <DsIcon icon={ArrowLeft} aria-hidden />
           {t('layout.gtm-all-accounts')}
         </Button>
-        <DsText as="h2" role="section" weight="semibold" className="m-0">
+        <DsText
+          as="h2"
+          id={pageHeadingId}
+          tabIndex={-1}
+          role="section"
+          weight="semibold"
+          className="m-0 outline-none"
+        >
           {domain}
         </DsText>
         {latest ? (
@@ -212,9 +227,12 @@ export default function AccountDetail({
               icon={FileSearch}
               headingLevel="h3"
               title={t('layout.gtm-account-not-researched-title')}
-              description={t('layout.gtm-account-imported-body', {
-                time: formatTime(imported.created_at),
-              })}
+              description={t(
+                imported.source === 'hubspot'
+                  ? 'layout.gtm-account-imported-hubspot-body'
+                  : 'layout.gtm-account-imported-body',
+                { time: formatTime(imported.created_at) }
+              )}
               actionLabel={
                 onResearch ? t('layout.gtm-research-account') : undefined
               }
@@ -230,6 +248,7 @@ export default function AccountDetail({
             />
             <RemoveAccountConfirm
               domain={confirmRemove ? imported.domain : null}
+              contactCount={contacts.contacts.length}
               onClose={() => setConfirmRemove(false)}
               onConfirm={() => void removeImported(imported)}
             />
@@ -266,6 +285,18 @@ export default function AccountDetail({
           </DsText>
           <BriefView brief={result.brief} />
         </section>
+      ) : null}
+
+      {spaceId ? (
+        <ContactsCard
+          spaceId={spaceId}
+          domain={domain}
+          contacts={contacts.contacts}
+          onDeleted={() => {
+            contacts.setContacts([]);
+            document.getElementById(pageHeadingId)?.focus();
+          }}
+        />
       ) : null}
 
       {result && (current?.draft || current?.sequence) ? (
@@ -325,6 +356,7 @@ export default function AccountDetail({
           open={researchOpen}
           onOpenChange={setResearchOpen}
           onSubmit={onResearch}
+          contacts={contacts.contacts}
           defaults={{
             persona: researchDefaults?.persona ?? '',
             angle: researchDefaults?.angle ?? '',

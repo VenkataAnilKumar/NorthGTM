@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 NorthGTM contributors
 
-import { createHost } from '@/host/createHost';
-import { workspaceBundleAccountScopeDigest } from '@/service/workspaceBundleInstallApi';
-import { useAuthStore } from '@/store/authStore';
 import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -13,73 +10,6 @@ import {
   gtmErrorMessage,
 } from './api';
 import type { MailboxRecord, MailboxView } from './types';
-
-/** Where the mailbox password sits in the desktop secret store (ADR 0007). */
-const SECRET_REVISION_ID = 'gtm-mailbox';
-const SECRET_SLOT_ID = 'imap-password';
-
-function secretApi() {
-  return createHost().electronAPI ?? null;
-}
-
-/** Whether this computer can encrypt a stored password. */
-export async function canStorePassword(): Promise<boolean> {
-  const api = secretApi();
-  if (!api?.workspaceSecretEncryptionAvailable) return false;
-  try {
-    return await api.workspaceSecretEncryptionAvailable();
-  } catch {
-    return false;
-  }
-}
-
-/** The signed-in account, as the secret store scopes its values. */
-function actorId(): string {
-  const { user_id: userId, email } = useAuthStore.getState();
-  return userId == null ? email || 'local-user' : String(userId);
-}
-
-/** Store a mailbox password; returns its reference and account scope. */
-export async function storePassword(
-  spaceId: string,
-  password: string
-): Promise<{ secret_ref: string; account_scope_digest: string }> {
-  const api = secretApi();
-  if (!api?.workspaceSecretPut) throw new Error('No secret store');
-  const digest = await workspaceBundleAccountScopeDigest(actorId());
-  const stored = await api.workspaceSecretPut({
-    account_scope_digest: digest,
-    space_id: spaceId,
-    revision_id: SECRET_REVISION_ID,
-    slot_id: SECRET_SLOT_ID,
-    value: password,
-  });
-  return {
-    secret_ref: stored.secret_ref,
-    account_scope_digest: stored.account_scope_digest,
-  };
-}
-
-/** Delete a stored password; a failure leaves an unused value behind only. */
-export async function deletePassword(
-  spaceId: string,
-  secretRef: string,
-  accountScopeDigest: string
-): Promise<void> {
-  const api = secretApi();
-  if (!api?.workspaceSecretDelete) return;
-  try {
-    await api.workspaceSecretDelete({
-      secret_ref: secretRef,
-      account_scope_digest: accountScopeDigest,
-      space_id: spaceId,
-      revision_id: SECRET_REVISION_ID,
-      slot_id: SECRET_SLOT_ID,
-    });
-  } catch {
-    // The value is unreachable without its reference, which is now dropped.
-  }
-}
 
 /** A Space's mailbox; nothing is fetched without a Space. */
 export function useMailbox(spaceId: string | null) {

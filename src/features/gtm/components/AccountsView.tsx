@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { isDesktop } from '@/client/platform';
 import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -21,13 +22,16 @@ import { useTranslation } from 'react-i18next';
 import { listAccountRows } from '../accounts';
 import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
+import { useContacts, useFollowImport } from '../hubspot';
 import type {
+  HubSpotImport,
   ImportedAccount,
   ImportResult,
   RunRecord,
   UndoImportResult,
 } from '../types';
 import { NotResearchedTag, RunStatusTag, useFormatTime } from './Evidence';
+import HubSpotImportDialog from './HubSpotImportDialog';
 import ImportAccountsDialog from './ImportAccountsDialog';
 import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
@@ -50,6 +54,10 @@ interface AccountsViewProps {
   importedAccounts: ImportedAccount[];
   /** False without an active Space, where nothing can be imported. */
   hasSpace: boolean;
+  /** The active Space, for HubSpot imports and stored contacts. */
+  spaceId?: string | null;
+  /** Read the accounts again, as after a HubSpot import ends. */
+  onAccountsChanged?: () => void;
   loading: boolean;
   error: GtmApiError | null;
   onRetry: () => void;
@@ -76,6 +84,8 @@ export default function AccountsView({
   runs,
   importedAccounts,
   hasSpace,
+  spaceId = null,
+  onAccountsChanged,
   loading,
   error,
   onRetry,
@@ -93,6 +103,24 @@ export default function AccountsView({
   const formatTime = useFormatTime();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [hubspotOpen, setHubspotOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const hubspotOpenRef = useRef(false);
+  useEffect(() => {
+    hubspotOpenRef.current = hubspotOpen;
+  }, [hubspotOpen]);
+  const onImportEnded = useCallback(
+    (_record: HubSpotImport) => {
+      onAccountsChanged?.();
+      if (!hubspotOpenRef.current) {
+        setAnnouncement(t('layout.gtm-hubspot-import-finished'));
+      }
+    },
+    [onAccountsChanged, t]
+  );
+  const hubspotImport = useFollowImport(onImportEnded);
+  const showHubSpot = isDesktop();
+  const hubspotLabel = t('layout.gtm-hubspot-import');
   const accounts = useMemo(
     () => listAccountRows(runs, importedAccounts),
     [runs, importedAccounts]
@@ -116,14 +144,14 @@ export default function AccountsView({
   const cancellation = useRunCancel(onCancel, focusAccountOfRun);
 
   // Import CSV is in the header, or in the empty state when there are no
-  // accounts; the empty state's is its last button.
+  // accounts; the empty state's is its second button.
   const headerImport = useRef<HTMLButtonElement>(null);
   const emptyState = useRef<HTMLDivElement>(null);
   const importButton = useCallback(
     (): HTMLButtonElement | null =>
       headerImport.current ??
       emptyState.current?.querySelector<HTMLButtonElement>(
-        'button:last-of-type'
+        'button:nth-of-type(2)'
       ) ??
       null,
     []
@@ -139,6 +167,11 @@ export default function AccountsView({
   // one whose removal is on its way, where focus goes once its row is gone,
   // and why the last removal failed.
   const [confirming, setConfirming] = useState<ImportedAccount | null>(null);
+  // Removing an account deletes its HubSpot contacts; the confirmation says so.
+  const confirmingContacts = useContacts(
+    spaceId,
+    confirming?.domain ?? null
+  ).contacts;
   const [removing, setRemoving] = useState<string | null>(null);
   const [focusAfterRemove, setFocusAfterRemove] = useState<{
     removed: ImportedAccount;
@@ -191,6 +224,16 @@ export default function AccountsView({
         <DsIcon icon={Upload} aria-hidden />
         {importLabel}
       </Button>
+      {showHubSpot ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => setHubspotOpen(true)}
+        >
+          {hubspotLabel}
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="primary"
@@ -206,6 +249,9 @@ export default function AccountsView({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-ds-16 p-ds-16">
       <RunStateAnnouncer runs={runs} ready={!loading} />
+      <div aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       <div className="flex items-start justify-between gap-ds-16">
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-accounts-description')}
@@ -261,6 +307,10 @@ export default function AccountsView({
             onAction={() => setDialogOpen(true)}
             secondaryActionLabel={importLabel}
             onSecondaryAction={() => setImportOpen(true)}
+            tertiaryActionLabel={showHubSpot ? hubspotLabel : undefined}
+            onTertiaryAction={
+              showHubSpot ? () => setHubspotOpen(true) : undefined
+            }
             announce={false}
           />
         </div>
@@ -394,9 +444,12 @@ export default function AccountsView({
                   <TableCell className="whitespace-nowrap text-ds-ink-muted-default">
                     {research
                       ? formatTime(research.lastRunAt)
-                      : t('layout.gtm-imported-at', {
-                          time: formatTime(imported.created_at),
-                        })}
+                      : t(
+                          imported.source === 'hubspot'
+                            ? 'layout.gtm-imported-from-hubspot-at'
+                            : 'layout.gtm-imported-at',
+                          { time: formatTime(imported.created_at) }
+                        )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -419,8 +472,21 @@ export default function AccountsView({
         onUndo={onUndoImport}
         fallbackFocus={importButton}
       />
+      {showHubSpot ? (
+        <HubSpotImportDialog
+          open={hubspotOpen}
+          onOpenChange={setHubspotOpen}
+          spaceId={hasSpace ? spaceId : null}
+          record={hubspotImport.record}
+          onRecord={hubspotImport.setRecord}
+          followError={hubspotImport.error}
+          onUndo={onUndoImport}
+          fallbackFocus={importButton}
+        />
+      ) : null}
       <RemoveAccountConfirm
         domain={confirming?.domain ?? null}
+        contactCount={confirmingContacts.length}
         onClose={() => setConfirming(null)}
         onConfirm={() => {
           if (confirming) void remove(confirming);

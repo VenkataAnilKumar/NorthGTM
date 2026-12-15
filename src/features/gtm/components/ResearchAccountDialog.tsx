@@ -31,6 +31,7 @@ import {
   ACCOUNT_PLAYBOOK_IDS,
   type AccountPlaybookId,
   type Seniority,
+  type StoredContact,
 } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
 
@@ -69,7 +70,15 @@ interface ResearchAccountDialogProps {
   prefill?: ResearchAccountForm | null;
   /** The playbook chosen when it opens, as from that playbook's Start. */
   playbookId?: AccountPlaybookId;
+  /**
+   * The account's stored HubSpot contacts, offered in a Contact picker. Only
+   * passed from the account's own page.
+   */
+  contacts?: StoredContact[];
 }
+
+/** The picker's first option: the contact is typed in the fields below. */
+const TYPED_CONTACT = 'typed';
 
 /**
  * Collects what an account playbook needs (account outreach or outbound
@@ -82,9 +91,11 @@ export default function ResearchAccountDialog({
   defaults,
   prefill,
   playbookId,
+  contacts = [],
 }: ResearchAccountDialogProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ResearchAccountForm>(EMPTY_FORM);
+  const [picked, setPicked] = useState(TYPED_CONTACT);
   const returnFocus = useReturnFocus();
   // Null until known: the note shows only once no provider is certain.
   const searchConfigured = useSearchConfigured(open);
@@ -138,6 +149,7 @@ export default function ResearchAccountDialog({
     try {
       await onSubmit(form);
       setForm(EMPTY_FORM);
+      setPicked(TYPED_CONTACT);
       onOpenChange(false);
     } catch (caught) {
       setError(
@@ -226,6 +238,56 @@ export default function ResearchAccountDialog({
               onChange={(event) => set('angle', event.target.value)}
               placeholder={t('layout.gtm-field-angle-placeholder')}
             />
+            {contacts.length > 0 ? (
+              <div className="flex flex-col gap-ds-4">
+                <span
+                  id="gtm-contact-pick-label"
+                  className="text-ds-text-meta font-bold text-ds-ink-default-default"
+                >
+                  {t('layout.gtm-field-contact-pick')}
+                </span>
+                <Select
+                  value={picked}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setPicked(value);
+                    const contact = contacts.find((c) => c.id === value);
+                    if (!contact) return;
+                    // The fields stay editable; seniority is left as it is.
+                    setForm((prev) => ({
+                      ...prev,
+                      contactName: contact.name,
+                      contactTitle: contact.title ?? '',
+                      contactEmail: contact.email ?? '',
+                    }));
+                  }}
+                >
+                  <SelectTrigger
+                    variant="secondary"
+                    aria-labelledby="gtm-contact-pick-label"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={TYPED_CONTACT}>
+                        {t('layout.gtm-field-contact-typed')}
+                      </SelectItem>
+                      {contacts.map((contact) => (
+                        <SelectItem key={contact.id} value={contact.id}>
+                          {contact.title
+                            ? t('layout.gtm-field-contact-option', {
+                                name: contact.name,
+                                title: contact.title,
+                              })
+                            : contact.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
             <Input
               title={t('layout.gtm-field-contact-name')}
               aria-label={t('layout.gtm-field-contact-name')}

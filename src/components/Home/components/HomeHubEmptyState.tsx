@@ -9,8 +9,9 @@ import type { Ref } from 'react';
 
 /**
  * An empty collection: illustration, title, an optional description and up
- * to two actions. With `headingLevel`, the title is a heading that can take
- * focus (for example when the last item in a list is removed).
+ * to three actions. With `headingLevel`, the title is a heading that can take
+ * focus (for example when the last item in a list is removed). A third
+ * action sits after the second, styled like it.
  */
 export default function HomeHubEmptyState({
   icon,
@@ -21,6 +22,8 @@ export default function HomeHubEmptyState({
   actionVariant = 'secondary',
   secondaryActionLabel,
   onSecondaryAction,
+  tertiaryActionLabel,
+  onTertiaryAction,
   headingLevel,
   headingRef,
   announce = true,
@@ -34,6 +37,8 @@ export default function HomeHubEmptyState({
   actionVariant?: 'primary' | 'secondary';
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
+  tertiaryActionLabel?: string;
+  onTertiaryAction?: () => void;
   headingLevel?: 'h2' | 'h3';
   headingRef?: Ref<HTMLHeadingElement>;
   /** Read the state out when it appears (`role="status"`). */
@@ -47,6 +52,7 @@ export default function HomeHubEmptyState({
   );
   const hasPrimary = Boolean(actionLabel && onAction);
   const hasSecondary = Boolean(secondaryActionLabel && onSecondaryAction);
+  const hasTertiary = Boolean(tertiaryActionLabel && onTertiaryAction);
   return (
     <div
       role={announce ? 'status' : undefined}
@@ -77,7 +83,7 @@ export default function HomeHubEmptyState({
           {description}
         </DsText>
       ) : null}
-      {hasPrimary || hasSecondary ? (
+      {hasPrimary || hasSecondary || hasTertiary ? (
         <div className="mt-ds-12 flex flex-wrap items-center justify-center gap-ds-control-gap">
           {hasPrimary ? (
             <Button
@@ -99,6 +105,17 @@ export default function HomeHubEmptyState({
               onClick={onSecondaryAction}
             >
               {secondaryActionLabel}
+            </Button>
+          ) : null}
+          {hasTertiary ? (
+            <Button
+              type="button"
+              variant={hasPrimary ? 'outline' : 'secondary'}
+              size="sm"
+              className="rounded-full"
+              onClick={onTertiaryAction}
+            >
+              {tertiaryActionLabel}
             </Button>
           ) : null}
         </div>

@@ -306,6 +306,7 @@ export default function GtmWorkspace({
           onResearch={runs.research}
           researchDefaults={researchDefaults}
           imported={accountImported}
+          spaceId={spaceId}
           onRemoveAccount={runs.removeAccount}
           onAccountRemoved={() => {
             setFocusImport(true);
@@ -319,6 +320,8 @@ export default function GtmWorkspace({
           runs={inSpace}
           importedAccounts={runs.accounts}
           hasSpace={spaceId !== null}
+          spaceId={spaceId}
+          onAccountsChanged={() => void runs.refresh()}
           researchDefaults={researchDefaults}
           loading={runs.loading}
           error={runs.error}

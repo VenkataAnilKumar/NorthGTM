@@ -303,6 +303,8 @@ export interface ImportedAccount {
   domain: string;
   import_id: string;
   created_at: string;
+  /** How it came in: a CSV file or a HubSpot import. */
+  source: 'csv' | 'hubspot';
 }
 
 export type SkipReason =
@@ -704,3 +706,73 @@ export const WIRE_KEYS = {
   }),
   BrandVoice: keysOf<BrandVoice>({ tone: true, example_email: true }),
 } as const;
+
+/** A Space's HubSpot connection as the Brain keeps it; never the key. */
+export interface HubSpotConnection {
+  space_id: string;
+  secret_ref: string;
+  account_scope_digest: string;
+  updated_at: string;
+}
+
+export type HubSpotImportState =
+  | 'running'
+  | 'finished'
+  | 'company_limit'
+  | 'contact_limit'
+  | 'rate_limited'
+  | 'cancelled'
+  | 'key_rejected'
+  | 'failed'
+  | 'interrupted';
+
+export interface HubSpotSkippedCompany {
+  hubspot_id: string;
+  /** Empty when the company has no name in HubSpot. */
+  name: string;
+  reason: 'empty' | 'not_domain' | 'ip_or_localhost';
+  value: string | null;
+}
+
+export interface HubSpotImport {
+  id: string;
+  space_id: string;
+  started_by: string;
+  started_at: string;
+  ended_at: string | null;
+  state: HubSpotImportState;
+  companies_read: number;
+  added: number;
+  existing: number;
+  contacts: number;
+  skipped: HubSpotSkippedCompany[];
+  /** Companies with more than 100 contacts; the first 100 were kept. */
+  over_100: number;
+  reason: string | null;
+}
+
+export interface HubSpotConnectionView {
+  connection: HubSpotConnection | null;
+  /** Whether the stored key can still be read; null without a connection. */
+  key_state: PasswordState | null;
+  /** The newest import, running or not. */
+  last_import: HubSpotImport | null;
+}
+
+export interface HubSpotConnectionSaved {
+  connection: HubSpotConnection;
+  /** The previous key's reference, for the app to delete. */
+  replaced_secret_ref: string | null;
+}
+
+/** A HubSpot contact stored for one of a Space's domains. */
+export interface StoredContact {
+  id: string;
+  domain: string;
+  hubspot_id: string;
+  name: string;
+  title: string | null;
+  email: string | null;
+  import_id: string;
+  imported_at: string;
+}

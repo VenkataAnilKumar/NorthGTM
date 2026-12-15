@@ -13,12 +13,15 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
-// The mailbox and suppression list have their own tests.
+// The mailbox, suppression list and HubSpot sections have their own tests.
 vi.mock('./GtmMailboxSettings', () => ({
   default: () => <div data-testid="mailbox-section" />,
 }));
 vi.mock('./GtmSuppressionList', () => ({
   default: () => <div data-testid="suppression-section" />,
+}));
+vi.mock('./GtmHubSpotSettings', () => ({
+  default: () => <div data-testid="hubspot-section" />,
 }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
@@ -345,14 +348,16 @@ describe('GtmSpaceSettings', () => {
     );
   });
 
-  it('shows the mailbox and suppression list in the tab, not in GTM setup', async () => {
+  it('shows the mailbox, suppression list and HubSpot in the tab, not in GTM setup', async () => {
     api.getSpaceSettings.mockResolvedValue(record());
     const { unmount } = render(<GtmSpaceSettings spaceId="space_a" />);
     expect(await screen.findByTestId('mailbox-section')).toBeInTheDocument();
     expect(screen.getByTestId('suppression-section')).toBeInTheDocument();
+    expect(screen.getByTestId('hubspot-section')).toBeInTheDocument();
     unmount();
     render(<GtmSpaceSettings spaceId="space_a" variant="basics" />);
     await screen.findByRole('textbox', { name: 'Who to write to' });
     expect(screen.queryByTestId('mailbox-section')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hubspot-section')).not.toBeInTheDocument();
   });
 });

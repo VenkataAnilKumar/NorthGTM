@@ -13,11 +13,14 @@ export default function RemoveAccountConfirm({
   domain,
   onClose,
   onConfirm,
+  contactCount = 0,
 }: {
   /** The account to remove; the dialog is open while this is set. */
   domain: string | null;
   onClose: () => void;
   onConfirm: () => void;
+  /** Its stored HubSpot contacts, which are deleted with it. */
+  contactCount?: number;
 }) {
   const { t } = useTranslation();
   // The title keeps its domain while the dialog animates out.
@@ -29,7 +32,11 @@ export default function RemoveAccountConfirm({
       onClose={onClose}
       onConfirm={onConfirm}
       title={t('layout.gtm-remove-title', { domain: shown ?? '' })}
-      message={t('layout.gtm-remove-body')}
+      message={
+        contactCount > 0
+          ? t('layout.gtm-remove-body-contacts', { count: contactCount })
+          : t('layout.gtm-remove-body')
+      }
       confirmText={t('layout.gtm-remove')}
       cancelText={t('layout.cancel')}
       confirmVariant="primary"
