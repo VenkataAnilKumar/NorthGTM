@@ -20,7 +20,12 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteHubSpot, gtmErrorMessage, saveHubSpot } from '../api';
-import { connectErrorMessage, importEnding, useHubSpot } from '../hubspot';
+import {
+  connectErrorMessage,
+  importEnding,
+  useFollowImport,
+  useHubSpot,
+} from '../hubspot';
 import {
   HUBSPOT_KEY,
   canStoreSecret,
@@ -30,6 +35,8 @@ import {
 } from '../spaceSecrets';
 import type { HubSpotImport } from '../types';
 import { useFormatTime } from './Evidence';
+
+const ignoreEnd = () => undefined;
 
 /**
  * Space settings > HubSpot: the service key imports read with. The key goes
@@ -76,7 +83,21 @@ export default function GtmHubSpotSettings({
   }, [error]);
 
   const connection = hubspot.view?.connection ?? null;
-  const lastImport = hubspot.view?.last_import ?? null;
+  // A running import is read every 2 seconds, so its line moves and ends
+  // with how the import ended (a removed connection cancels it).
+  const viewImport = hubspot.view?.last_import ?? null;
+  const followed = useFollowImport(ignoreEnd);
+  const { setRecord } = followed;
+  const followedId = followed.record?.id ?? null;
+  useEffect(() => {
+    if (viewImport?.state === 'running' && viewImport.id !== followedId) {
+      setRecord(viewImport);
+    }
+  }, [viewImport, followedId, setRecord]);
+  const lastImport =
+    followed.record && followed.record.id === viewImport?.id
+      ? followed.record
+      : viewImport;
 
   const closeForm = () => {
     setEditing(false);

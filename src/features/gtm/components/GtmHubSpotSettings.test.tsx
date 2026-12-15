@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   getHubSpot: vi.fn(),
   saveHubSpot: vi.fn(),
   deleteHubSpot: vi.fn(),
+  getHubSpotImport: vi.fn(),
 }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
@@ -253,5 +254,24 @@ describe('GtmHubSpotSettings', () => {
     expect(
       await screen.findByRole('button', { name: 'Connect HubSpot' })
     ).toBeInTheDocument();
+  });
+
+  it('follows a running import until it ends', async () => {
+    api.getHubSpot.mockResolvedValue({
+      connection: CONNECTION,
+      key_state: 'available',
+      last_import: anImport({ state: 'running', ended_at: null }),
+    });
+    api.getHubSpotImport.mockResolvedValue(
+      anImport({ state: 'cancelled', companies_read: 100 })
+    );
+    show();
+    expect(await screen.findByText(/Read 12 companies…$/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Import cancelled\.$/, undefined, {
+        timeout: 3000,
+      })
+    ).toBeInTheDocument();
+    expect(api.getHubSpotImport).toHaveBeenCalledWith('hs-1');
   });
 });
