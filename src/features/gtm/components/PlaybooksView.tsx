@@ -36,7 +36,7 @@ import type {
   ReviewStatus,
   RunRecord,
 } from '../types';
-import { OutputView } from './ContentViews';
+import { currentOutput, EditedByLine, OutputView } from './ContentViews';
 import {
   BriefView,
   CheckList,
@@ -480,7 +480,8 @@ function RunPage({
     cancelledHeading.current?.focus()
   );
   const result = run?.result ?? null;
-  const output = result?.battlecard ?? result?.launch_kit ?? null;
+  const current = result ? currentOutput(result) : null;
+  const output = current?.battlecard ?? current?.launch_kit ?? null;
   const status = run ? reviewStatus(run) : null;
 
   return (
@@ -549,9 +550,10 @@ function RunPage({
                   </Button>
                 ) : null}
               </div>
+              <EditedByLine result={result} />
               <Card className="flex flex-col gap-ds-16 p-ds-card-inset">
                 <OutputView
-                  output={result}
+                  output={current ?? result}
                   brief={result.brief}
                   checks={result.checks}
                 />

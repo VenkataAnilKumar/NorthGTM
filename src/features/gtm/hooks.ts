@@ -12,6 +12,7 @@ import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
   cancelRun,
+  discardReviewEdit,
   GtmApiError,
   importAccounts as importAccountsApi,
   listPlaybooks,
@@ -20,6 +21,7 @@ import {
   moveRunsToSpace,
   rejectReviewItem,
   removeAccount as removeAccountApi,
+  saveReviewEdit,
   startRun,
   undoImport as undoImportApi,
 } from './api';
@@ -38,6 +40,7 @@ import {
   ACCOUNT_OUTREACH_PLAYBOOK_ID,
   ACCOUNT_PLAYBOOK_IDS,
   type AccountPlaybookId,
+  type EditOutput,
   type ImportResult,
   type Playbook,
   type ReviewItem,
@@ -317,8 +320,12 @@ export function useReviewItems(
   }, [refresh, enabled]);
 
   const approve = useCallback(
-    async (id: string, reviewer: string): Promise<ReviewItem> => {
-      const item = await approveReviewItem(id, reviewer);
+    async (
+      id: string,
+      reviewer: string,
+      revision: number
+    ): Promise<ReviewItem> => {
+      const item = await approveReviewItem(id, reviewer, revision);
       await refresh();
       return item;
     },
@@ -326,15 +333,38 @@ export function useReviewItems(
   );
 
   const reject = useCallback(
-    async (id: string, reviewer: string, reason: string) => {
-      const item = await rejectReviewItem(id, reviewer, reason);
+    async (id: string, reviewer: string, reason: string, revision: number) => {
+      const item = await rejectReviewItem(id, reviewer, reason, revision);
       await refresh();
       return item;
     },
     [refresh]
   );
 
-  return { ...state, refresh, approve, reject };
+  const saveEdit = useCallback(
+    async (
+      id: string,
+      editor: string,
+      revision: number,
+      output: EditOutput
+    ) => {
+      const view = await saveReviewEdit(id, editor, revision, output);
+      await refresh();
+      return view;
+    },
+    [refresh]
+  );
+
+  const discardEdit = useCallback(
+    async (id: string, editor: string, revision: number) => {
+      const view = await discardReviewEdit(id, editor, revision);
+      await refresh();
+      return view;
+    },
+    [refresh]
+  );
+
+  return { ...state, refresh, approve, reject, saveEdit, discardEdit };
 }
 
 export type GtmRunsState = ReturnType<typeof useGtmRuns>;

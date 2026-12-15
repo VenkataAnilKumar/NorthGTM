@@ -103,6 +103,30 @@ describe('AccountDetail load states', () => {
     setup({ runs: [sampleRun()] });
     expect(screen.getByText('Acme sells logistics software.')).toBeTruthy();
   });
+
+  it('shows the edited draft and who edited it', () => {
+    const run = sampleRun();
+    const result = run.result!;
+    run.result = {
+      ...result,
+      edit: {
+        draft: { ...result.draft!, body: 'Edited body.' },
+        sequence: null,
+        battlecard: null,
+        launch_kit: null,
+        editor: 'Dana',
+        edited_at: '2026-12-15T10:00:00Z',
+      },
+    };
+    setup({ runs: [run] });
+    expect(screen.getByText('Edited body.')).toBeInTheDocument();
+    expect(screen.getByText(/^Edited by Dana, /)).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Hi Dana, Acme sells logistics software. Worth a short chat?'
+      )
+    ).toBeNull();
+  });
 });
 
 describe('source links', () => {

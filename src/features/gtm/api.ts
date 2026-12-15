@@ -12,6 +12,7 @@ import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
   CheckResult,
+  EditOutput,
   ImportedAccount,
   ImportResult,
   ModelSettings,
@@ -37,6 +38,8 @@ export class GtmApiError extends Error {
   readonly failedChecks: CheckResult[];
   /** The Brain's `detail.code`, for errors the screens explain themselves. */
   readonly code: string | null;
+  /** The edit field the Brain refused (`detail.field`), such as `body`. */
+  readonly field: string | null;
 
   constructor(
     kind: GtmErrorKind,
@@ -45,6 +48,7 @@ export class GtmApiError extends Error {
       status?: number | null;
       failedChecks?: CheckResult[];
       code?: string | null;
+      field?: string | null;
     } = {}
   ) {
     super(message);
@@ -53,6 +57,7 @@ export class GtmApiError extends Error {
     this.status = options.status ?? null;
     this.failedChecks = options.failedChecks ?? [];
     this.code = options.code ?? null;
+    this.field = options.field ?? null;
   }
 }
 
@@ -246,7 +251,13 @@ function toApiError(error: unknown): GtmApiError {
         : [],
     });
   }
-  return new GtmApiError('request', gtmErrorMessage(error), { status, code });
+  const field =
+    isRecord(detail) && typeof detail.field === 'string' ? detail.field : null;
+  return new GtmApiError('request', gtmErrorMessage(error), {
+    status,
+    code,
+    field,
+  });
 }
 
 async function call<T>(
@@ -405,14 +416,20 @@ export async function moveRunsToSpace(
   );
 }
 
+/**
+ * `revision` is the item's revision when it was loaded: the Brain refuses a
+ * decision on an item edited since, so nobody approves text they haven't seen.
+ */
 export async function approveReviewItem(
   id: string,
-  reviewer: string
+  reviewer: string,
+  revision: number
 ): Promise<ReviewItem> {
   return call(
     () =>
       fetchPost(`/gtm/review-items/${encodeURIComponent(id)}/approve`, {
         reviewer,
+        revision,
       }),
     asObject<ReviewItem>()
   );
@@ -421,15 +438,51 @@ export async function approveReviewItem(
 export async function rejectReviewItem(
   id: string,
   reviewer: string,
-  reason: string
+  reason: string,
+  revision: number
 ): Promise<ReviewItem> {
   return call(
     () =>
       fetchPost(`/gtm/review-items/${encodeURIComponent(id)}/reject`, {
         reviewer,
         reason,
+        revision,
       }),
     asObject<ReviewItem>()
+  );
+}
+
+/** Save a person's edit of a pending item; the Brain checks it again. */
+export async function saveReviewEdit(
+  id: string,
+  editor: string,
+  revision: number,
+  output: EditOutput
+): Promise<ReviewItemView> {
+  return call(
+    () =>
+      fetchPut(`/gtm/review-items/${encodeURIComponent(id)}/edit`, {
+        editor,
+        revision,
+        output,
+      }),
+    asObject<ReviewItemView>()
+  );
+}
+
+/** Return a pending item to the model's original. */
+export async function discardReviewEdit(
+  id: string,
+  editor: string,
+  revision: number
+): Promise<ReviewItemView> {
+  return call(
+    () =>
+      fetchPost(`/gtm/review-items/${encodeURIComponent(id)}/edit/discard`, {
+        editor,
+        revision,
+      }),
+    asObject<ReviewItemView>()
   );
 }
 

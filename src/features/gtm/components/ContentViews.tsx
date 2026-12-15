@@ -11,6 +11,7 @@ import type {
   Draft,
   LaunchKit,
   Paragraph,
+  PlaybookRunResult,
   ResearchBrief,
   Sequence,
 } from '../types';
@@ -20,6 +21,7 @@ import {
   ClaimItem,
   DraftView,
   SignalItem,
+  useFormatTime,
 } from './Evidence';
 
 /** What a run wrote, for the Review kind tag and the copy and file names. */
@@ -34,6 +36,37 @@ export function outputKindOf(output: {
   if (output.battlecard) return 'battlecard';
   if (output.launch_kit) return 'launch_kit';
   return 'draft';
+}
+
+/** A run's current output: a person's saved edit, else the model's. */
+export function currentOutput(result: PlaybookRunResult): {
+  draft: Draft | null;
+  sequence: Sequence | null;
+  battlecard: Battlecard | null;
+  launch_kit: LaunchKit | null;
+} {
+  const source = result.edit ?? result;
+  return {
+    draft: source.draft ?? null,
+    sequence: source.sequence ?? null,
+    battlecard: source.battlecard ?? null,
+    launch_kit: source.launch_kit ?? null,
+  };
+}
+
+/** "Edited by {name}, {time}" under an output a person edited. */
+export function EditedByLine({ result }: { result: PlaybookRunResult }) {
+  const { t } = useTranslation();
+  const formatTime = useFormatTime();
+  if (!result.edit) return null;
+  return (
+    <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+      {t('layout.gtm-edited-by', {
+        name: result.edit.editor,
+        time: formatTime(result.edit.edited_at),
+      })}
+    </DsText>
+  );
 }
 
 function SectionHeading({ children }: { children: ReactNode }) {
@@ -72,10 +105,13 @@ export function SequenceView({
               {t('layout.gtm-sequence-day', { day: email.day })}
             </SectionHeading>
             <DraftView draft={email} />
-            <CheckList
-              checks={checks.filter((check) => check.part === part)}
-              withPart={false}
-            />
+            {/* An original shown beside an edit has no checks of its own. */}
+            {checks.length > 0 ? (
+              <CheckList
+                checks={checks.filter((check) => check.part === part)}
+                withPart={false}
+              />
+            ) : null}
           </li>
         );
       })}

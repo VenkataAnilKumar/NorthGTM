@@ -18,23 +18,32 @@ function setup(
   handlers: Partial<{
     onApprove: () => Promise<unknown>;
     onReject: () => Promise<unknown>;
+    onSaveEdit: () => Promise<unknown>;
+    onDiscardEdit: () => Promise<unknown>;
   }> = {}
 ) {
   const onApprove = vi.fn(handlers.onApprove ?? (async () => undefined));
   const onReject = vi.fn(handlers.onReject ?? (async () => undefined));
-  render(
+  const onSaveEdit = vi.fn(handlers.onSaveEdit ?? (async () => undefined));
+  const onDiscardEdit = vi.fn(
+    handlers.onDiscardEdit ?? (async () => undefined)
+  );
+  const onRetry = vi.fn();
+  const result = render(
     <ReviewView
       status="pending"
       onStatusChange={vi.fn()}
       items={[view]}
       loading={false}
       error={null}
-      onRetry={vi.fn()}
+      onRetry={onRetry}
       onApprove={onApprove}
       onReject={onReject}
+      onSaveEdit={onSaveEdit}
+      onDiscardEdit={onDiscardEdit}
     />
   );
-  return { onApprove, onReject };
+  return { onApprove, onReject, onSaveEdit, onDiscardEdit, onRetry, result };
 }
 
 beforeEach(() => {
@@ -62,7 +71,7 @@ describe('ReviewView reviewer prefill', () => {
     await user.type(field, 'Sam Reviewer');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
-      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer')
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer', 0)
     );
   });
 
@@ -85,7 +94,7 @@ describe('ReviewView reviewer prefill', () => {
     await user.type(field, 'Alex Kim');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
-      expect(onApprove).toHaveBeenCalledWith('item-1', 'Alex Kim')
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Alex Kim', 0)
     );
   });
 
@@ -166,7 +175,7 @@ describe('ReviewView', () => {
     await user.click(approve);
 
     await waitFor(() =>
-      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer')
+      expect(onApprove).toHaveBeenCalledWith('item-1', 'Sam Reviewer', 0)
     );
   });
 
@@ -219,7 +228,8 @@ describe('ReviewView', () => {
       expect(onReject).toHaveBeenCalledWith(
         'item-1',
         'Sam Reviewer',
-        'Too pushy'
+        'Too pushy',
+        0
       )
     );
   });
@@ -350,13 +360,15 @@ describe('ReviewView', () => {
       onRetry: vi.fn(),
       onApprove: vi.fn(async () => undefined),
       onReject: vi.fn(async () => undefined),
+      onSaveEdit: vi.fn(async () => undefined),
+      onDiscardEdit: vi.fn(async () => undefined),
     };
     const { rerender } = render(<ReviewView {...props} items={[a, b, c]} />);
 
     // Approve the middle card: the next one (c) takes its place.
     await user.click(screen.getAllByRole('button', { name: 'Approve' })[1]);
     await waitFor(() =>
-      expect(props.onApprove).toHaveBeenCalledWith('b', 'Sam Reviewer')
+      expect(props.onApprove).toHaveBeenCalledWith('b', 'Sam Reviewer', 0)
     );
     rerender(<ReviewView {...props} items={[a, c]} />);
     await waitFor(() =>
@@ -409,6 +421,8 @@ describe('ReviewView empty state', () => {
         onRetry={vi.fn()}
         onApprove={vi.fn()}
         onReject={vi.fn()}
+        onSaveEdit={vi.fn()}
+        onDiscardEdit={vi.fn()}
         onOpenAccounts={onOpenAccounts}
       />
     );
@@ -433,6 +447,8 @@ describe('ReviewView empty state', () => {
         onRetry={vi.fn()}
         onApprove={vi.fn()}
         onReject={vi.fn()}
+        onSaveEdit={vi.fn()}
+        onDiscardEdit={vi.fn()}
         onOpenAccounts={vi.fn()}
       />
     );

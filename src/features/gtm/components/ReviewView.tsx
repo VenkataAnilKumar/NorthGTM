@@ -3,6 +3,7 @@
 
 import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import ConfirmModal from '@/components/ui/alertDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DsText } from '@/components/ui/ds-text';
@@ -17,9 +18,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GtmApiError, gtmErrorMessage } from '../api';
 import { useReviewerStore } from '../reviewerStore';
-import type { ReviewItemView, ReviewStatus } from '../types';
+import type { EditOutput, ReviewItemView, ReviewStatus } from '../types';
 import ApprovedActions from './ApprovedActions';
 import { OutputView, outputKindOf } from './ContentViews';
+import EditForm, { editableOutput, emptyFields } from './EditForm';
 import {
   BriefView,
   CheckList,
@@ -40,8 +42,29 @@ interface ReviewViewProps {
   loading: boolean;
   error: GtmApiError | null;
   onRetry: () => void;
-  onApprove: (id: string, reviewer: string) => Promise<unknown>;
-  onReject: (id: string, reviewer: string, reason: string) => Promise<unknown>;
+  /** `revision` is the item's revision as loaded; a newer one is refused. */
+  onApprove: (
+    id: string,
+    reviewer: string,
+    revision: number
+  ) => Promise<unknown>;
+  onReject: (
+    id: string,
+    reviewer: string,
+    reason: string,
+    revision: number
+  ) => Promise<unknown>;
+  onSaveEdit: (
+    id: string,
+    editor: string,
+    revision: number,
+    output: EditOutput
+  ) => Promise<unknown>;
+  onDiscardEdit: (
+    id: string,
+    editor: string,
+    revision: number
+  ) => Promise<unknown>;
   /** Go to Accounts, from the empty state. */
   onOpenAccounts?: () => void;
 }
@@ -56,6 +79,8 @@ export default function ReviewView({
   onRetry,
   onApprove,
   onReject,
+  onSaveEdit,
+  onDiscardEdit,
   onOpenAccounts,
 }: ReviewViewProps) {
   const { t } = useTranslation();
@@ -202,6 +227,9 @@ export default function ReviewView({
                 reviewer={reviewerName}
                 onApprove={onApprove}
                 onReject={onReject}
+                onSaveEdit={onSaveEdit}
+                onDiscardEdit={onDiscardEdit}
+                onReload={onRetry}
                 index={index}
                 onDecided={onDecided}
                 headingRef={(node) => {
@@ -222,6 +250,9 @@ function ReviewCard({
   reviewer: name,
   onApprove,
   onReject,
+  onSaveEdit,
+  onDiscardEdit,
+  onReload,
   index,
   onDecided,
   headingRef,
@@ -231,6 +262,10 @@ function ReviewCard({
   reviewer: string;
   onApprove: ReviewViewProps['onApprove'];
   onReject: ReviewViewProps['onReject'];
+  onSaveEdit: ReviewViewProps['onSaveEdit'];
+  onDiscardEdit: ReviewViewProps['onDiscardEdit'];
+  /** Load the queue again, after a conflict. */
+  onReload: () => void;
   /** Position in the list when the decision was made. */
   index: number;
   /** Called once a decision is recorded, to move focus on. */
@@ -253,8 +288,56 @@ function ReviewCard({
     }
   }, [returnToReject, rejecting]);
 
+  // Editing (Phase 4.5): the form's value while open, and what it started
+  // from, to tell whether Cancel would lose changes.
+  const [editing, setEditing] = useState<EditOutput | null>(null);
+  const [editStart, setEditStart] = useState('');
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<'cancel' | 'discard' | null>(
+    null
+  );
+  const [version, setVersion] = useState<'edited' | 'original'>('edited');
+  const [announcement, setAnnouncement] = useState('');
+  const editButton = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const [returnToEdit, setReturnToEdit] = useState(false);
+  useEffect(() => {
+    if (returnToEdit && !editing) {
+      editButton.current?.focus();
+      setReturnToEdit(false);
+    }
+  }, [returnToEdit, editing]);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!editing) {
+      opened.current = false;
+      return;
+    }
+    if (opened.current) return;
+    opened.current = true;
+    formRef.current
+      ?.querySelector<HTMLElement>('input, textarea, button')
+      ?.focus();
+  }, [editing]);
+  const idPrefix = `gtm-edit-${view.item.id}`;
+  const focusField = (path: string) =>
+    requestAnimationFrame(() =>
+      document.getElementById(`${idPrefix}-${path}`)?.focus()
+    );
+
   const { item, draft, brief } = view;
   const pending = item.status === 'pending';
+  const edited = view.edited_by !== null && view.original !== null;
+  const showOriginal = edited && version === 'original' && !editing;
+  const hasSubject = view.draft
+    ? view.draft.channel === 'email'
+    : view.sequence
+      ? view.sequence.emails[0]?.channel === 'email'
+      : true;
+  const editBlockedId = `gtm-edit-blocked-${item.id}`;
   const failed = item.checks.filter((check) => !check.passed);
   const approveBlockedReason =
     failed.length > 0
@@ -278,17 +361,90 @@ function ReviewCard({
       // already have refreshed without this card.
       onDecided(item.id, index);
     } catch (caught) {
-      setError(
-        t('layout.gtm-decision-failed', {
-          message: gtmErrorMessage(caught),
-        })
-      );
+      if (isConflict(caught)) setConflict(true);
+      else
+        setError(
+          t('layout.gtm-decision-failed', {
+            message: gtmErrorMessage(caught),
+          })
+        );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const editFailed = (caught: unknown) => {
+    if (isConflict(caught)) {
+      setConflict(true);
+      return;
+    }
+    setEditError(
+      t('layout.gtm-save-failed', { message: gtmErrorMessage(caught) })
+    );
+    const field = caught instanceof GtmApiError ? caught.field : null;
+    if (field && document.getElementById(`${idPrefix}-${field}`)) {
+      setInvalid([field]);
+      focusField(field);
+    }
+  };
+
+  const startEditing = () => {
+    const value = editableOutput(view);
+    setEditing(value);
+    setEditStart(JSON.stringify(value));
+    setInvalid([]);
+    setEditError(null);
+    setConflict(false);
+    setAnnouncement('');
+  };
+
+  const closeForm = () => {
+    setEditing(null);
+    setInvalid([]);
+    setEditError(null);
+    setReturnToEdit(true);
+  };
+
+  const save = async () => {
+    if (!editing) return;
+    const empty = emptyFields(editing, hasSubject);
+    if (empty.length > 0) {
+      setInvalid(empty);
+      focusField(empty[0]);
+      return;
+    }
+    setSaving(true);
+    setEditError(null);
+    setConflict(false);
+    try {
+      await onSaveEdit(item.id, name, item.revision, editing);
+      setVersion('edited');
+      setAnnouncement(t('layout.gtm-edit-saved'));
+      closeForm();
+    } catch (caught) {
+      editFailed(caught);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const discard = async () => {
+    setBusy(true);
+    setEditError(null);
+    setConflict(false);
+    try {
+      await onDiscardEdit(item.id, name, item.revision);
+      setVersion('edited');
+      setReturnToEdit(true);
+    } catch (caught) {
+      editFailed(caught);
     } finally {
       setBusy(false);
     }
   };
 
   const kind = outputKindOf(view);
+  const shown = showOriginal && view.original ? view.original : view;
   const output =
     view.sequence ?? view.battlecard ?? view.launch_kit ?? draft ?? null;
   const title = brief?.account_id ?? output?.account_id ?? item.subject_id;
@@ -312,21 +468,75 @@ function ReviewCard({
           tone="neutral"
           text={t(`layout.gtm-kind-${kind}`)}
         />
+        {edited ? (
+          <Tag
+            size="xs"
+            variant="outline"
+            emphasis="default"
+            tone="neutral"
+            text={t('layout.gtm-edited')}
+          />
+        ) : null}
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
           {formatTime(view.created_at)}
         </DsText>
       </div>
+      {edited ? (
+        <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+          {t('layout.gtm-edited-by', {
+            name: view.edited_by ?? '',
+            time: formatTime(view.edited_at),
+          })}
+        </DsText>
+      ) : null}
+      <span role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
 
-      {output ? (
-        <OutputView output={view} brief={brief} checks={item.checks} />
+      {edited && !editing ? (
+        <ToggleGroup
+          type="single"
+          value={version}
+          onValueChange={(value) => {
+            if (value) setVersion(value as 'edited' | 'original');
+          }}
+          aria-label={t('layout.gtm-version')}
+          className="justify-start"
+        >
+          <ToggleGroupItem value="edited">
+            {t('layout.gtm-version-edited')}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="original">
+            {t('layout.gtm-version-original')}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ) : null}
+
+      {editing ? (
+        <div ref={formRef}>
+          <EditForm
+            view={view}
+            value={editing}
+            onChange={setEditing}
+            invalid={invalid}
+            idPrefix={idPrefix}
+          />
+        </div>
+      ) : output ? (
+        <OutputView
+          output={shown}
+          brief={brief}
+          checks={showOriginal ? [] : item.checks}
+        />
       ) : (
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-review-no-draft')}
         </DsText>
       )}
 
-      {/* A sequence shows each email's checks under that email. */}
-      {kind !== 'sequence' ? (
+      {/* A sequence shows each email's checks under that email; an original
+          shown beside an edit has none, as only the edit is checked. */}
+      {kind !== 'sequence' && !showOriginal ? (
         <div className="flex flex-col gap-ds-8">
           <DsText as="h4" role="base" weight="semibold" className="m-0">
             {t('layout.gtm-checks-title')}
@@ -367,8 +577,57 @@ function ReviewCard({
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
+          {conflict ? (
+            <Alert tone="error">
+              <AlertDescription className="flex items-center justify-between gap-ds-12">
+                <span>{t('layout.gtm-edit-conflict')}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setConflict(false);
+                    setEditing(null);
+                    setInvalid([]);
+                    onReload();
+                  }}
+                >
+                  {t('layout.gtm-reload')}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {editError ? (
+            <Alert tone="error">
+              <AlertDescription>{editError}</AlertDescription>
+            </Alert>
+          ) : null}
           <div className="flex flex-wrap items-center gap-ds-8">
-            {rejecting ? (
+            {editing ? (
+              <>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => void save()}
+                >
+                  {saving ? t('layout.gtm-saving') : t('layout.gtm-save-edit')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => {
+                    if (JSON.stringify(editing) === editStart) closeForm();
+                    else setConfirming('cancel');
+                  }}
+                >
+                  {t('layout.cancel')}
+                </Button>
+              </>
+            ) : rejecting ? (
               <>
                 <Button
                   type="button"
@@ -378,7 +637,9 @@ function ReviewCard({
                   disabled={busy || !name || !reason.trim()}
                   aria-describedby={!name ? blockedId : undefined}
                   onClick={() =>
-                    void decide(() => onReject(item.id, name, reason.trim()))
+                    void decide(() =>
+                      onReject(item.id, name, reason.trim(), item.revision)
+                    )
                   }
                 >
                   {t('layout.gtm-reject-confirm')}
@@ -408,7 +669,9 @@ function ReviewCard({
                   aria-describedby={
                     approveBlockedReason ? blockedId : undefined
                   }
-                  onClick={() => void decide(() => onApprove(item.id, name))}
+                  onClick={() =>
+                    void decide(() => onApprove(item.id, name, item.revision))
+                  }
                 >
                   {t('layout.gtm-approve')}
                 </Button>
@@ -426,9 +689,55 @@ function ReviewCard({
                 >
                   {t('layout.gtm-reject')}
                 </Button>
+                <Button
+                  ref={editButton}
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy || !name}
+                  aria-describedby={!name ? editBlockedId : undefined}
+                  onClick={startEditing}
+                >
+                  {t('layout.gtm-edit')}
+                </Button>
+                {edited ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy || !name}
+                    aria-describedby={!name ? editBlockedId : undefined}
+                    onClick={() => setConfirming('discard')}
+                  >
+                    {t('layout.gtm-discard-edit')}
+                  </Button>
+                ) : null}
+                {!name
+                  ? blockedReason(
+                      editBlockedId,
+                      t('layout.gtm-edit-needs-reviewer')
+                    )
+                  : null}
               </>
             )}
           </div>
+          <ConfirmModal
+            isOpen={confirming === 'cancel'}
+            onClose={() => setConfirming(null)}
+            onConfirm={closeForm}
+            title={t('layout.gtm-cancel-edit-title')}
+            message={t('layout.gtm-cancel-edit-body')}
+            confirmText={t('layout.gtm-discard')}
+            cancelText={t('layout.gtm-keep-editing')}
+          />
+          <ConfirmModal
+            isOpen={confirming === 'discard'}
+            onClose={() => setConfirming(null)}
+            onConfirm={() => void discard()}
+            title={t('layout.gtm-discard-edit-title')}
+            message={t('layout.gtm-discard-edit-body')}
+            confirmText={t('layout.gtm-discard-edit')}
+          />
           <DsText role="meta" className="m-0 text-ds-ink-muted-default">
             {t('layout.gtm-decision-final')}
           </DsText>
@@ -468,4 +777,9 @@ function blockedReason(id: string, text: string) {
       {text}
     </DsText>
   );
+}
+
+/** The Brain refused because the item changed after it was loaded. */
+function isConflict(caught: unknown): boolean {
+  return caught instanceof GtmApiError && caught.status === 409;
 }

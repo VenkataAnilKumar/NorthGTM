@@ -175,6 +175,8 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         onRetry={noop}
         onApprove={asyncNoop}
         onReject={asyncNoop}
+        onSaveEdit={asyncNoop}
+        onDiscardEdit={asyncNoop}
       />
     );
   }

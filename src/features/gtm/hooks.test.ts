@@ -681,9 +681,9 @@ describe('useReviewItems', () => {
     await waitFor(() => expect(result.current.data).toHaveLength(1));
 
     api.listReviewItems.mockResolvedValue([]);
-    await act(() => result.current.approve('item-1', 'Sam'));
+    await act(() => result.current.approve('item-1', 'Sam', 0));
 
-    expect(api.approveReviewItem).toHaveBeenCalledWith('item-1', 'Sam');
+    expect(api.approveReviewItem).toHaveBeenCalledWith('item-1', 'Sam', 0);
     expect(result.current.data).toHaveLength(0);
   });
 

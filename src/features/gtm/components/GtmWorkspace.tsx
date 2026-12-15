@@ -286,6 +286,8 @@ export default function GtmWorkspace({
           onRetry={() => void review.refresh()}
           onApprove={review.approve}
           onReject={review.reject}
+          onSaveEdit={review.saveEdit}
+          onDiscardEdit={review.discardEdit}
           onOpenAccounts={() => onOpenAccount(null)}
         />
       ) : account ? (

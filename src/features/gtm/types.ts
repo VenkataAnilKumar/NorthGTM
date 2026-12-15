@@ -176,6 +176,8 @@ export interface ReviewItem {
   decided_by: string | null;
   decided_at: string | null;
   reason: string | null;
+  /** Raised by every saved or discarded edit; sent back with a decision. */
+  revision: number;
 }
 
 export interface Contact {
@@ -202,6 +204,18 @@ export interface PlaybookRunResult {
   launch_kit?: LaunchKit | null;
   checks: CheckResult[];
   review_item: ReviewItem | null;
+  /** A person's edit, beside the untouched original; absent before Phase 4.5. */
+  edit?: OutputEdit | null;
+}
+
+/** One output is set, of the run's kind. */
+export interface OutputEdit {
+  draft: Draft | null;
+  sequence: Sequence | null;
+  battlecard: Battlecard | null;
+  launch_kit: LaunchKit | null;
+  editor: string;
+  edited_at: string;
 }
 
 export interface ModelSettings {
@@ -334,6 +348,34 @@ export interface ReviewItemView {
   battlecard: Battlecard | null;
   launch_kit: LaunchKit | null;
   created_at: string;
+  /** The model's output when a person edited it; the fields above are then the edit. */
+  original: OriginalOutput | null;
+  edited_by: string | null;
+  edited_at: string | null;
+}
+
+/** What the Brain accepts as an edit: the editable fields of one kind. */
+export interface EditOutput {
+  draft?: { subject: string | null; body: string; claim_ids: string[] };
+  sequence?: {
+    emails: { subject: string | null; body: string; claim_ids: string[] }[];
+  };
+  battlecard?: Pick<
+    Battlecard,
+    | 'overview'
+    | 'products_and_pricing'
+    | 'who_they_sell_to'
+    | 'positioning'
+    | 'objections'
+  >;
+  launch_kit?: Pick<LaunchKit, 'email' | 'one_pager' | 'slides'>;
+}
+
+export interface OriginalOutput {
+  draft: Draft | null;
+  sequence: Sequence | null;
+  battlecard: Battlecard | null;
+  launch_kit: LaunchKit | null;
 }
 
 export type PlaybookInputType = 'text' | 'number' | 'choice' | 'list';
@@ -517,6 +559,7 @@ export const WIRE_KEYS = {
     decided_by: true,
     decided_at: true,
     reason: true,
+    revision: true,
   }),
   Contact: keysOf<Contact>({
     id: true,
@@ -540,6 +583,15 @@ export const WIRE_KEYS = {
     launch_kit: true,
     checks: true,
     review_item: true,
+    edit: true,
+  }),
+  OutputEdit: keysOf<OutputEdit>({
+    draft: true,
+    sequence: true,
+    battlecard: true,
+    launch_kit: true,
+    editor: true,
+    edited_at: true,
   }),
   SpaceSettings: keysOf<SpaceSettings>({
     icp: true,

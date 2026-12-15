@@ -111,6 +111,7 @@ export function sampleRun(
         decided_by: null,
         decided_at: null,
         reason: null,
+        revision: 0,
       },
     },
     error: null,
@@ -136,6 +137,9 @@ export function sampleReviewView(
     battlecard: null,
     launch_kit: null,
     created_at: run.created_at,
+    original: null,
+    edited_by: null,
+    edited_at: null,
   };
 }
 

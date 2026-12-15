@@ -23,7 +23,7 @@ import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import type { ImportedAccount, ReviewItemView, RunRecord } from '../types';
 import { AccountActivitySection } from './AccountActivity';
-import { SequenceView } from './ContentViews';
+import { currentOutput, EditedByLine, SequenceView } from './ContentViews';
 import {
   BriefView,
   CheckList,
@@ -108,6 +108,7 @@ export default function AccountDetail({
   const formatTime = useFormatTime();
   const latest = runs[0];
   const result = latest?.result ?? null;
+  const current = result ? currentOutput(result) : null;
   const outputTitle = t(
     result?.sequence ? 'layout.gtm-sequence-title' : 'layout.gtm-draft-title'
   );
@@ -262,7 +263,7 @@ export default function AccountDetail({
         </section>
       ) : null}
 
-      {result?.draft || result?.sequence ? (
+      {result && (current?.draft || current?.sequence) ? (
         <section aria-label={outputTitle} className="flex flex-col gap-ds-12">
           <div className="flex flex-wrap items-center gap-ds-12">
             <DsText as="h3" role="section" weight="semibold" className="m-0">
@@ -280,13 +281,17 @@ export default function AccountDetail({
               </Button>
             ) : null}
           </div>
+          <EditedByLine result={result} />
           <Card className="flex flex-col gap-ds-16 p-ds-card-inset">
-            {result.sequence ? (
+            {current.sequence ? (
               // Each email shows its own checks.
-              <SequenceView sequence={result.sequence} checks={result.checks} />
-            ) : result.draft ? (
+              <SequenceView
+                sequence={current.sequence}
+                checks={result.checks}
+              />
+            ) : current.draft ? (
               <>
-                <DraftView draft={result.draft} />
+                <DraftView draft={current.draft} />
                 <div className="flex flex-col gap-ds-8">
                   <DsText as="h4" role="base" weight="semibold" className="m-0">
                     {t('layout.gtm-checks-title')}

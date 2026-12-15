@@ -58,6 +58,7 @@ describe('GTM wire types match libs/contracts schemas', () => {
     'OnePager',
     'Slide',
     'Paragraph',
+    'OutputEdit',
   ] as const)('%s', (name) => {
     expect(WIRE_KEYS[name]).toEqual(sorted(run.$defs?.[name]?.properties));
   });
