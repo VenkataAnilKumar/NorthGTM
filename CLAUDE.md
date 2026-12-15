@@ -114,5 +114,8 @@ Phase 4, more playbooks: accepted by the owner 2026-12-15
 Phase 4.5, edit before approving: accepted by the owner 2026-12-15 ([memory/projects/phase-4-5.md](memory/projects/phase-4-5.md)).
 Phase 5, save to drafts: accepted by the owner 2026-12-15
 ([memory/projects/phase-5.md](memory/projects/phase-5.md)).
+Phase 6, HubSpot import: built, tested and reviewed 2026-12-15; waiting for
+owner acceptance; a run with a real HubSpot account is open
+([memory/projects/phase-6.md](memory/projects/phase-6.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

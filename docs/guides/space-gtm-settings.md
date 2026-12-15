@@ -133,6 +133,36 @@ In **Review**, **Suppress recipient** on a saved item adds its recipient in
 one step. See
 [Save to drafts](reviewing-drafts.md#save-to-drafts).
 
+## Connect HubSpot
+
+A Space can import companies and their contacts from one HubSpot account.
+NorthGTM only reads from HubSpot; it never changes your HubSpot data. The
+**HubSpot** section is on the Space's settings tab in the desktop app only.
+
+1. In HubSpot, create a service key under **Development** > **Keys** >
+   **Service keys** with the scopes `crm.objects.companies.read` and
+   `crm.objects.contacts.read`. A token from an existing private app with the
+   same scopes also works.
+2. In NorthGTM, select **Connect HubSpot**, paste the key into **Service
+   key** and select **Test and save**.
+
+NorthGTM reads one company and one contact to test the key, and saves the
+connection only if both reads work. Each request has 20 seconds. The section
+then says "Connected." and, once an import has run, when it ran and how it
+ended. The key is never shown again.
+
+The key is encrypted with your operating system's keychain and kept on this
+computer, not in NorthGTM's database. If the computer can't encrypt it, the
+section says "This computer can't encrypt the HubSpot key, so it can't be
+saved."
+
+**Change key** keeps the stored key until a new one passes the test.
+**Remove connection** deletes the stored key and cancels a running import;
+imported accounts and contacts stay.
+
+To import, see
+[Import accounts from HubSpot](researching-accounts.md#import-accounts-from-hubspot).
+
 ## Set GTM defaults for new Spaces
 
 Give every new Space the same starting **Who to write to** and **Offer**.

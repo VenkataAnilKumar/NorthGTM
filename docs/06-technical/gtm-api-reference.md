@@ -1,6 +1,6 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-08
+Status: Reference · Updated: 2026-12-15
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
@@ -612,6 +612,46 @@ the app can delete the stored password. Save records stay.
 
 `rechecked` is the number of pending drafts in the Space checked again.
 
+## HubSpot
+
+`GET /gtm/spaces/{space_id}/hubspot` returns `{"connection": …, "key_state":
+…, "last_import": …}`. `connection` is `null` when the Space isn't connected;
+it never holds the key. `key_state` is `available`, `missing`, `needs_rebind`
+or `unknown`. `last_import` is the newest import, running or not.
+
+`PUT /gtm/spaces/{space_id}/hubspot` tests and saves a connection. Body:
+`secret_ref` and `account_scope_digest`; the desktop app stores the key in its
+secret store, and the Brain reads it by `secret_ref` over the loopback secret
+broker. The test reads one company and one contact. Response:
+`{"connection": …, "replaced_secret_ref": …}`; the app deletes the replaced
+key.
+
+| Status | `code`                                     |
+| ------ | ------------------------------------------ |
+| 422    | `bad_key`, or `missing_scope` with `scope` |
+| 502    | `failed` or `rate_limited`                 |
+| 503    | `key_unavailable`                          |
+
+`DELETE /gtm/spaces/{space_id}/hubspot` cancels a running import, deletes the
+connection and returns it, so the app can delete the stored key. Accounts and
+contacts stay.
+
+| Request                                           | Does                                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /gtm/spaces/{space_id}/hubspot/imports`     | Body `{"started_by"}`. Starts an import and returns it, `202`. 409 `not_connected` or `import_running`; 503 `key_unavailable`                   |
+| `GET /gtm/hubspot/imports/{import_id}`            | The import: `state`, `companies_read`, `added`, `existing`, `contacts`, `skipped`, `over_100`, `reason`, `started_by`, `started_at`, `ended_at` |
+| `POST /gtm/hubspot/imports/{import_id}/cancel`    | Asks the import to stop before its next request; returns it                                                                                     |
+| `GET /gtm/spaces/{space_id}/contacts?domain=…`    | The domain's stored contacts: `name`, `title`, `email`, `hubspot_id`, `import_id`, `imported_at`, by name                                       |
+| `DELETE /gtm/spaces/{space_id}/contacts?domain=…` | Deletes them; returns `deleted`. 409 `import_running`                                                                                           |
+
+`state` is `running`, `finished`, `company_limit`, `contact_limit`,
+`rate_limited`, `cancelled`, `key_rejected`, `failed` or `interrupted`. An
+import still `running` when the Brain starts is marked `interrupted`.
+Imported accounts (`GET /gtm/accounts`) have `source` `hubspot` or `csv`.
+**Undo import** is `DELETE /gtm/imports/{import_id}` with the HubSpot
+import's id; it and `DELETE /gtm/accounts/{account_id}` delete the removed
+accounts' contacts too.
+
 ## Get Space GTM settings
 
 `GET /gtm/spaces/{space_id}/settings`
@@ -829,10 +869,10 @@ harmless.
 
 ## Storage
 
-| Item      | Value                                                                              |
-| --------- | ---------------------------------------------------------------------------------- |
-| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`          |
-| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`; WAL journal    |
-| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins |
-| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay     |
-| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`   |
+| Item      | Value                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                         |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`; WAL journal |
+| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                |
+| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                    |
+| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                  |

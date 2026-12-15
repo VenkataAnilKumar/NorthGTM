@@ -1,6 +1,6 @@
 # Phase 6 plan: import accounts from HubSpot
 
-Status: Requirements, design and architecture approved 2026-12-15; implementation in progress · Updated: 2026-12-15
+Status: Requirements, design and architecture approved 2026-12-15; built, tested and reviewed 2026-12-15; waiting for owner acceptance · Updated: 2026-12-15
 
 Phase 6 builds the first CRM connector from
 [decision 8](../open-decisions.md#8-first-crm-integration-target): a read-only
@@ -266,3 +266,122 @@ Recorded in [ADR 0008: import accounts and contacts from HubSpot](../../architec
   contacts too.
 - **Tests:** an `httpx.MockTransport` fake of HubSpot. **No new dependency.**
 - **Build order:** Brain, then the app.
+
+## 4. Implementation
+
+Built 2026-12-15 on `claude/happy-hawking-in70cq`, Brain first, then the app:
+
+- **Brain** (2b2743e): `space_secrets.py` (the mailbox and HubSpot keys
+  through one helper; `drafts_folder.py` uses it), `hubspot.py` (client,
+  four-request allowlist, one 10-a-second limiter, `429` and `5xx` handling),
+  `hubspot_store.py` (the three tables), `hubspot_import.py` (connection test,
+  import job, cancel, `interrupted` at start),
+  `gtm_hubspot_controller.py`; `accounts.source`; undo and removal delete
+  contacts. The libraries gained `domain_or_reason`, so HubSpot domains are
+  cleaned and their skip reasons named by the CSV import's rules; ADR 0008
+  said the libraries were unchanged.
+- **App** (5b5717b): `spaceSecrets.ts` (shared with the mailbox),
+  `hubspot.ts` (connection, polling, contacts), `GtmHubSpotSettings.tsx`,
+  `HubSpotImportDialog.tsx`, `ContactsCard.tsx`, the **Contact** picker in
+  `ResearchAccountDialog.tsx`, **From HubSpot** rows and the third empty-state
+  action in `HomeHubEmptyState`; strings in 11 languages.
+- The import runs in a Brain thread, not an asyncio task with the client in a
+  thread as ADR 0008 says: the client is synchronous, so one thread does the
+  whole job, and cancel and restart work as designed.
+- The **HubSpot** section sits after **Suppression list**, not directly after
+  **Mailbox**, so the mailbox and its suppression list stay together.
+- Found in testing (60958ac, a3aa3dc, b0259c8): a 10,000-company import made
+  **Accounts** crash the window, so the list shows 100 rows at a time with
+  **Show {{count}} more accounts**; a cancelled or failed import said a
+  company's first 100 contacts were kept when none were stored; the
+  **Last import** line in settings stayed on "Read 0 companies…" after the
+  import ended.
+- Strings beyond the design copy: the settings line for a running import
+  ("Read {{count}} companies…"), `gtm-hubspot-removed`,
+  `gtm-hubspot-remove-failed`, `gtm-hubspot-load-error`,
+  `gtm-contacts-delete-failed`, `gtm-accounts-show-more`, and "The import
+  stopped when NorthGTM closed." for an interrupted import. The settings line
+  reuses the dialog's endings ("Import cancelled.", "The import failed:
+  {{reason}}") instead of the shorter "Cancelled." and "Failed: {{reason}}".
+
+## 5. Test
+
+Run 2026-12-15 in this container.
+
+| Criterion                                                                                                                                                                           | Result                           | Evidence                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Library and Brain tests against a fake HubSpot: bad key, missing scope, pages, skips, limits, `429` and `5xx`, cancel, re-import, the key absent from the database, logs and errors | Passed                           | `tests/app/gtm/test_hubspot.py`, 28 tests; Brain GTM and scripted end-to-end 346 passed, 2 skipped; libraries 257 passed, 1 skipped |
+| The connector sends only read requests                                                                                                                                              | Passed                           | `test_the_client_makes_only_read_requests`: the allowlist and a scan of `hubspot.py`                                                |
+| In the app: connection, an import and its result, **From HubSpot** accounts, the **Contact** picker; themes, 200% zoom, keyboard, German                                            | Passed                           | See below; app GTM and Home 449 passed                                                                                              |
+| Earlier phases' tests pass unchanged                                                                                                                                                | Passed                           | Same suites; one expectation in `test_accounts.py` gained the `source` field                                                        |
+| An import from a real HubSpot account                                                                                                                                               | **Open until the owner runs it** | Nothing here can reach a real HubSpot account                                                                                       |
+
+**In the desktop app**, with GNOME Keyring running and the Brain's requests to
+`api.hubapi.com` answered by the test fake (a test-only `sitecustomize`
+outside the repository; the product code is unchanged):
+
+- A wrong key showed the `401` message and a key without the contacts scope
+  named `crm.objects.contacts.read`, each with focus on the alert. The right
+  key saved, announced "HubSpot connected." and moved focus to the
+  **HubSpot** heading. The key wasn't found in `~/.northgtm`, the app config
+  folder or the app and Brain logs; the connection row holds only the vault
+  reference and digest.
+- An import of 250 companies added 128 accounts, found 1 already in the
+  Space, stored 252 contacts, listed 120 skipped companies with their reasons
+  and said 1 company had more than 100 contacts. Closing the dialog kept it
+  running; reopening showed its progress; ending with the dialog closed
+  refreshed the list and announced "HubSpot import finished."
+- Cancel, a key rotated after the first page, and 10,050 companies ended with
+  "Import cancelled.", the key-rejected message and "Stopped at the
+  10,000-company limit."; **Undo import** then removed 10,000 accounts. A
+  re-import after **Delete contacts** brought back all 150 contacts of
+  `big.example`.
+- On the account page: 10 contacts, **Show all 150** with focus on the 11th
+  row, "No title" and "No email", the picker filling name, title and email,
+  the **Remove account** wording with the contact count, and **Delete
+  contacts** announcing "Contacts deleted." with focus on the heading. While
+  an import ran, **Delete contacts** offered only **Close**, and **Remove
+  connection** said the import is cancelled; the import ended `cancelled`
+  and the **Last import** line followed it there.
+- Deleting the stored key from the secret store showed "The stored key can't
+  be read. Enter it again." with **Change key** only; a new key fixed it.
+- Light and dark themes at 1440 × 900 and at 720 × 450 (200% zoom): no
+  sideways scrolling and no page errors on **Accounts**, the account page,
+  Space settings and the dialog's result. German strings fit. By keyboard:
+  Tab reaches **Import from HubSpot**, Enter starts an import, the result
+  takes focus, **Done** returns focus to the opener, and **Show 100 more
+  accounts** moves focus to the first new row.
+
+Not checked live: the web build hiding the HubSpot parts (unit tests), the
+"Contacts refreshed on existing accounts stay." undo line (unit test), and
+the full Brain and app suites (about 13 minutes and longer); only the GTM
+suites ran.
+
+## 6. Review
+
+Code review of 2b2743e..b0259c8, 2026-12-15. Fixed in 513421f, each with a
+test that fails without the fix:
+
+1. A contact linked to two companies with the same domain was stored twice,
+   on one page or across pages, and counted twice.
+2. An account removed while an import ran could get its contacts written
+   again, with no account to show or delete them.
+3. A slow contacts read for the account shown before could replace the
+   current account's contacts.
+4. Finished import threads stayed in the service's thread map.
+
+Not changed: cancelling during a `429` wait takes up to 60 seconds, since
+cancel is checked before each request (H-12); and counts such as "Added 10000
+accounts." aren't number-formatted, like every count in the app (review
+log).
+
+Checked after the fixes: libraries, Brain and app suites above; type check;
+ESLint on the changed files; Ruff on `app/gtm` (5 existing errors elsewhere in
+`app/` are unchanged); import boundaries; translation parity; design tokens;
+Prettier and markdownlint on the docs.
+
+**UI handoff.** Reused: `Input`, `Label`, `Select`, `Button`, `Dialog`,
+`AlertDialog` (`ConfirmModal`), `Alert`, `Table`, `Skeleton`, `DsText`,
+`DsIcon`, `HomeHubEmptyState` and the form field surface. Existing tokens and
+component axes only; no new tokens or registered exceptions. **Show {{count}}
+more accounts** is the CSV preview's `secondary` `sm` button.

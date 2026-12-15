@@ -101,6 +101,25 @@ and $10,000,000 for a business.
 Source: [Canada's Anti-Spam Legislation, S.C. 2010, c. 23](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/FullText.html),
 sections 6, 10, 11 and 20.
 
+## Contacts imported from HubSpot
+
+Contacts imported from HubSpot are personal data: name, job title and email.
+NorthGTM copies them from your HubSpot account into
+`~/.northgtm/gtm.sqlite3` on this computer and doesn't send them to any other
+service. They fill a run's contact only when you pick one, and research and
+search never get them.
+
+To delete them:
+
+- **One account:** **Delete contacts** on the account page. Importing again
+  brings them back, so also remove them in HubSpot if the person objected.
+- **An account you remove**, or one an **Undo import** removes: its contacts
+  are deleted with it.
+- **All of them:** delete NorthGTM's GTM database; see
+  [Delete your data](security-and-privacy.md#delete-your-data).
+
+Under GDPR, a privacy notice should say you got their details from your CRM.
+
 ## Do I have to say a draft was written with AI?
 
 The EU AI Act's transparency rules (Article 50) apply from 2 August 2026. They

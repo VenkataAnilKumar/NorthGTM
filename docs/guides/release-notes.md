@@ -4,6 +4,16 @@
 
 ### Added
 
+- **Import from HubSpot.** Connect a Space to HubSpot with a read-only
+  service key, then import its companies as accounts and up to 100 contacts
+  per company, up to 10,000 companies and 50,000 contacts. NorthGTM never
+  writes to HubSpot. The key is encrypted with your operating system's
+  keychain. Desktop app only.
+  [Import accounts from HubSpot](researching-accounts.md#import-accounts-from-hubspot)
+- **Contacts on the account page.** An account's imported contacts are listed
+  under **Contacts**, can be picked in **Research account**, and can be
+  deleted. [Contacts](researching-accounts.md#contacts)
+- **Accounts shows 100 at a time**, with **Show {n} more accounts**.
 - **Save to drafts.** An approved email draft or sequence can be saved to the
   drafts folder of the Space's mailbox over IMAP, with the Space's unsubscribe
   line at the end. You send it from your mail app; NorthGTM sends nothing.

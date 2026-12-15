@@ -36,6 +36,11 @@ to** and **Contact name** have a value.
 | Contact email   | No       | Stored with the run on your machine. Not sent to the model.                                    |
 | Seniority       | Yes      | **Individual contributor**, **Manager**, **Director** (default), **VP** or **C-level**.        |
 
+For an account with contacts imported from HubSpot, a **Contact** list
+appears above the contact fields. Picking a contact fills **Contact name**,
+**Contact title** and **Contact email**; choose **Seniority** yourself, since
+HubSpot has no matching field. **Type a contact** keeps the fields for typing.
+
 > **Drafts to VP and C-level contacts can't be approved by default.** They fail
 > **Recipient not human-owned** while the Space's **Write by hand from** is
 > **VP**. Write to those contacts yourself, or change the setting.
@@ -81,7 +86,11 @@ Space**; see [Move older accounts into a Space](space-gtm-settings.md#move-older
 - **Sources**: how many sources the brief cites.
 - **Claims**: how many claims the brief makes.
 - **Unknowns**: how many things the agent couldn't establish.
-- **Last run**: when the newest run started.
+- **Last run**: when the newest run started; for an imported account,
+  **Imported** or **From HubSpot** and when.
+
+The list shows 100 accounts at a time; **Show {n} more accounts** adds the
+next 100.
 
 The list refreshes every 3 seconds while a run is researching and every 15
 seconds otherwise. It pauses while the window is hidden and refreshes when you
@@ -132,6 +141,42 @@ offered only until you close the result. After that, remove an account that
 was never researched with the remove button on its row, or **Remove account**
 on its page. Researched accounts can't be removed.
 
+## Import accounts from HubSpot
+
+First connect HubSpot in the Space's settings; see
+[Connect HubSpot](space-gtm-settings.md#connect-hubspot). Desktop app only.
+
+1. On **Accounts**, select **Import from HubSpot**.
+2. Select **Import**.
+
+NorthGTM reads every company in HubSpot, 100 at a time, and adds each
+company's domain the Space doesn't have yet as an account. For each company
+that is an account in the Space, it stores up to 100 of its contacts: name,
+job title and email. A contact without a name isn't stored, and an email that
+isn't a valid address is stored as **No email**. Importing starts no research.
+
+An import reads at most 10,000 companies and 50,000 contacts, and at most 10
+requests a second. It runs in NorthGTM, not in the dialog: close the dialog
+and the import goes on, and the list refreshes when it ends. Select **Import
+from HubSpot** again to see its progress. **Cancel import** stops it before
+its next request; what it already stored stays. Only one import runs in a
+Space at a time.
+
+The result shows how many accounts were added, how many were already in the
+Space, how many contacts were stored, each skipped company with its reason
+(no domain, not a domain, or an IP address or `localhost`), how many
+companies had more than 100 contacts, and how the import ended if it didn't
+finish.
+
+Importing again refreshes contacts: an account's contacts are replaced with
+the ones HubSpot has now, and a contact removed in HubSpot goes. A contact
+linked to several companies with the same domain is stored once.
+
+**Undo import** removes the accounts the import added, except any you've
+started researching, and their contacts. Contacts it refreshed on accounts
+that were already in the Space stay. It's offered only until you select
+**Done**.
+
 ## Cancel a run
 
 Select **Cancel** on the account's row in **Accounts**, or **Cancel research**
@@ -167,11 +212,22 @@ NorthGTM removed because the agent cited a page it never opened, and any claim
 or signal whose quote wasn't on its page. Use unknowns
 as your list of things to check before you reach out.
 
+### Contacts
+
+For an account with contacts from HubSpot, **Contacts** lists their name,
+title and email, and when they were imported. It shows the first 10;
+**Show all {n}** shows the rest.
+
+**Delete contacts** deletes the account's contacts from NorthGTM only;
+importing from HubSpot again brings them back. It's refused while a HubSpot
+import runs in the Space. Removing an account deletes its contacts too.
+
 ### Draft
 
 **Draft** shows the channel, the number of claims used, the subject, the body,
 each check as **Passed** or **Failed**, and the review status. Select **Open
-in Review** to decide. You can't edit a draft in NorthGTM.
+in Review** to edit it or decide; see
+[Edit before approving](reviewing-drafts.md#edit-before-approving).
 
 ### Activity
 

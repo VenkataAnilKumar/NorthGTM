@@ -294,6 +294,80 @@ approved item no longer passes.
 **Fix:** approved items can't be edited. Change the send policy or the
 suppression list if the rule is wrong; otherwise don't write to this person.
 
+## HubSpot problems
+
+### "HubSpot refused this key. It may be wrong, expired or rotated."
+
+**Cause:** HubSpot answered 401 to the test read.
+
+**Fix:** copy the key again from HubSpot under **Development** > **Keys** >
+**Service keys**, or rotate it there and paste the new one.
+
+### "This key is missing the scope {scope}."
+
+**Cause:** HubSpot answered 403; the key lacks `crm.objects.companies.read` or
+`crm.objects.contacts.read`. The message names the one that failed.
+
+**Fix:** add the scope to the key in HubSpot, then select **Test and save**
+again.
+
+### "No answer from HubSpot within 20 seconds."
+
+**Cause:** HubSpot, or the **Network Proxy** if one is set, didn't answer.
+
+**Fix:** check the connection and the proxy setting, then try again. Nothing
+was saved.
+
+### "This computer can't encrypt the HubSpot key, so it can't be saved."
+
+**Cause:** the operating system's keychain isn't available. On Linux, this
+means no Secret Service, such as GNOME Keyring or KWallet, is running.
+
+**Fix:** start a keychain service and restart NorthGTM.
+
+### "The stored key can't be read. Enter it again."
+
+**Cause:** the keychain no longer has the key, for example after a reset.
+
+**Fix:** select **Change key** and paste the key again.
+
+### "HubSpot refused the key during the import. Connect HubSpot again in Space settings."
+
+**Cause:** the key was rotated, deleted or lost a scope while the import ran.
+What the import stored before then stays.
+
+**Fix:** select **Change key** in the Space's settings, paste a working key,
+and import again.
+
+### "HubSpot kept refusing requests (429), so the import stopped."
+
+**Cause:** HubSpot answered 429 three times in a row, usually because another
+app shares the account's request limit. NorthGTM waits as long as HubSpot
+asks, up to 60 seconds, before each retry.
+
+**Fix:** import again later. Accounts and contacts already stored stay.
+
+### "Stopped at the 10,000-company limit." or "Stopped at the 50,000-contact limit."
+
+**Cause:** an import reads at most 10,000 companies and 50,000 contacts.
+
+**Fix:** what the import read stays. To add other companies, import a list
+of their domains with **Import CSV**.
+
+### "The import stopped when NorthGTM closed."
+
+**Cause:** NorthGTM quit while the import ran. What it stored stays.
+
+**Fix:** import again.
+
+### "Contacts can't be deleted while a HubSpot import runs in this Space."
+
+**Cause:** the import could store the contacts again right after you delete
+them.
+
+**Fix:** wait for the import to end, or cancel it, then select **Delete
+contacts** again.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"

@@ -9,6 +9,8 @@ the agent opens.
 | Data                                                                   | Where it's stored                                                                   |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | GTM runs: inputs, contacts, research briefs, drafts, checks, decisions | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
+| Accounts and contacts imported from HubSpot                            | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
+| Mailbox password and HubSpot key, encrypted with the OS keychain       | `~/.northgtm/secure/workspace-secret-vault.v1.json`                                 |
 | Your **Reviewing as** name, **GTM defaults for new Spaces**            | The app's local storage on this device                                              |
 | Account, model settings and API keys, Session chat history             | The local server's PostgreSQL database, in the Docker volume `server_postgres_data` |
 | Session working files                                                  | `~/.northgtm/workspace`, or the path in `NORTHGTM_WORKSPACE`                        |
@@ -30,7 +32,8 @@ prompts:
 - search result titles, addresses and snippets;
 - the research brief, when the draft is written.
 
-The contact email isn't sent to the model. With a local model, such as Ollama
+The contact email isn't sent to the model. A contact picked from HubSpot is
+sent like a typed one; other imported contacts aren't sent. With a local model, such as Ollama
 on `localhost`, none of this leaves your machine.
 
 Each provider has its own rules for logging, retention and training on API
@@ -68,6 +71,15 @@ private addresses, but the proxy looks up each name again. A site that
 changes its DNS answer between the two lookups could then reach an address the
 agent refused.
 
+## What HubSpot sees
+
+With HubSpot connected, NorthGTM reads companies and contacts from
+`api.hubapi.com` over HTTPS with certificates checked, through the
+**Network Proxy** when one is set. It makes only four kinds of read request,
+at most 10 a second, and never writes to HubSpot. HubSpot sees the requests
+and the key, as with any app you give a key to. Imported contacts aren't
+given to research or search.
+
 ## Delete your data
 
 **GTM runs and decisions:**
@@ -77,7 +89,8 @@ agent refused.
    `~/.northgtm/gtm.sqlite3-shm`.
 
 The `-wal` and `-shm` files can hold recent data, so delete all three. You
-can't delete a single run or account from the app.
+can't delete a single run from the app. You can remove an account that was
+never researched, and delete any account's HubSpot contacts from its page.
 
 **Model settings, API keys and chat history:** from the `server` folder, run:
 

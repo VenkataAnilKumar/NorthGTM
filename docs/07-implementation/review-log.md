@@ -774,3 +774,33 @@ light and dark themes, at a simulated 200% zoom, by keyboard and in German.
 **Not checked.** A screen reader; real 200% zoom; a real provider mailbox; a
 partly saved sequence in the live app; a live run after the review fixes; the
 web build hiding the new parts outside unit tests.
+
+## 2026-12-15: Phase 6, HubSpot import
+
+**Done.** A Space connects to HubSpot with a read-only service key (in the
+desktop secret store) and imports companies as accounts and up to 100
+contacts per company, up to 10,000 companies and 50,000 contacts. Contacts
+show on the account page, fill the **Contact** picker and can be deleted.
+Testing found 3 issues: **Accounts** crashed the window with 10,128 accounts
+(fixed in 60958ac), a stopped import reported contacts it never stored
+(a3aa3dc), and the settings line didn't follow a running import (b0259c8).
+Code review found 4 more, fixed in 513421f. Details in the
+[Phase 6 plan](phases/phase-6.md#5-test).
+
+**Checked.** Libraries 257 passed, 1 skipped; Brain GTM and scripted
+end-to-end 346 passed, 2 skipped; app GTM and Home 449 passed. Live in the
+app against a fake HubSpot: setup and its errors, imports that finished,
+were cancelled, lost the key and hit the company limit, undo, re-import,
+contacts, the picker, deleting and disconnecting during an import, an
+unreadable key; light and dark themes, a simulated 200% zoom, keyboard and
+German.
+
+**Not checked.** A real HubSpot account (open until the owner runs it); a
+screen reader; real 200% zoom; the web build hiding the new parts outside
+unit tests; the full Brain and app suites.
+
+**Open.** Counts in messages aren't number-formatted ("Added 10000
+accounts." beside "the 10,000-company limit"); this applies to every count
+in the app. Cancelling during a `429` wait takes up to 60 seconds. The
+research guide said drafts can't be edited, which stopped being true in
+Phase 4.5; corrected here.
