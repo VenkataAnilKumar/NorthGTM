@@ -121,8 +121,11 @@ async def test_returns_validated_output_and_usage(server):
 async def test_invalid_output_raises_engine_error(server):
     server.replies.append({"role": "assistant", "content": '{"company": 3}'})
     runner = CamelRunner(lambda spec: _model(server.url))
-    with pytest.raises(EngineError, match="not a valid Brief"):
+    with pytest.raises(EngineError, match="not a valid Brief") as raised:
         await runner.run(SPEC, "x", Brief)
+    # The reason names the field, never the value the model returned.
+    assert "company: Input should be a valid string" in str(raised.value)
+    assert "input_value" not in str(raised.value)
 
 
 async def test_tool_call_runs_the_registered_tool(server):

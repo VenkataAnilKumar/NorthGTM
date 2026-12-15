@@ -79,7 +79,8 @@ at draft", and one of these reasons.
 ### "… returned output that is not a valid ResearchBrief" (or Draft)
 
 **Cause:** the model's answer didn't match the required format. Small local
-models do this more often.
+models do this more often. The message names up to 3 wrong fields, for
+example `claims.2.quote: Field required`.
 
 **Fix:** start a new run. If it keeps failing, use a larger model.
 

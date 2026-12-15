@@ -66,5 +66,14 @@ def validate_output(raw: Any, output_type: type[OutputT], agent: AgentSpec) -> O
     except ValidationError as error:
         raise EngineError(
             f"{agent.name}@{agent.version} returned output that is not a valid "
-            f"{output_type.__name__}: {error.error_count()} error(s)"
+            f"{output_type.__name__}: {error.error_count()} error(s): "
+            + _first_errors(error)
         ) from error
+
+
+def _first_errors(error: ValidationError) -> str:
+    # Field and message only: the input value may hold run inputs or page text.
+    return "; ".join(
+        f"{'.'.join(str(part) for part in item['loc']) or 'output'}: {item['msg']}"
+        for item in error.errors(include_input=False, include_url=False)[:3]
+    )

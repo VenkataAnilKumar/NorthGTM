@@ -45,7 +45,6 @@ Code that doesn't match the product intent yet.
 | 71  | **Search** settings show "Google Search is enabled by default. No API key required." in the local app, where Google needs a key.                                                                                                                                                                                                                                                                        | `SearchSettingsPanel.tsx`                                                              | Show it only where the hosted default exists              |
 | 72  | With no Space selected, every Accounts refresh also loads every Space's imported accounts.                                                                                                                                                                                                                                                                                                              | `src/features/gtm/hooks.ts`                                                            | Load them only on Accounts                                |
 | 73  | The shared **Save Changes** button is title case; the design system uses sentence case.                                                                                                                                                                                                                                                                                                                 | Settings locale key                                                                    | Change the shared key and check every screen that uses it |
-| 76  | A failed research step says only "returned output that is not a valid ResearchBrief: 2 error(s)", without the fields that were wrong, so a failed run can't be diagnosed from the run page.                                                                                                                                                                                                             | `libs/engine`                                                                          | Name the first errors in the reason                       |
 | 77  | A launch kit records the model and prompt version of its slides call only; its email and one-pager come from two earlier calls.                                                                                                                                                                                                                                                                         | `libs/gtm/src/northgtm_gtm/runner.py`                                                  | Record each piece's call                                  |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
@@ -720,3 +719,17 @@ live on fixtures.
 **Not checked.** A 3B or 7B sequence or launch kit that completes; a screen
 reader; the screens changed by the review fixes in the running app; the full
 app test suite.
+
+## 2026-12-15: research errors named
+
+**Done.** Fixed issue 76. When a model's answer doesn't match the required
+format, the run's reason now names the first 3 wrong fields and what is wrong
+with each, for example `company: Input should be a valid string`. It never
+includes the value the model returned, which can hold run inputs or page text.
+
+**Checked.** The adapter test checks the field is named and the value isn't;
+it fails without the fix. Libraries 213 passed, 1 skipped; Brain GTM and
+scripted end-to-end 286 passed, 2 skipped.
+
+**Not checked.** A live run that fails this way; the failed sequence and
+launch-kit runs weren't rerun.
