@@ -64,6 +64,9 @@
   test: two Spaces may use the same HubSpot key, and HubSpot counts the
   limit per key. A `429` waits `Retry-After` (at most 60 seconds) and
   retries; 3 in a row stop the import with `rate_limited`.
+- A `5xx` answer or a network error is retried twice, 2 seconds apart;
+  then the import stops as `failed` with the status or error, and keeps what
+  it stored. Timeouts count as network errors.
 - `401` maps to `bad_key`; `403` maps to `missing_scope` with the scope of the
   endpoint that refused (`crm.objects.companies.read` for companies,
   `crm.objects.contacts.read` for contacts and associations).
@@ -103,6 +106,13 @@ Rules, each in one `BEGIN IMMEDIATE` transaction:
 - `remove_account`, `undo_import` and a new `delete_contacts` (by Space and
   domain) delete the domain's contacts with the account.
 - On Brain start, imports left `running` become `interrupted`.
+- While an import runs in a Space, `delete_contacts` for that Space is
+  refused with `409 import_running`, so the import can't write back contacts
+  the person just deleted. **Remove account** stays allowed; a removed domain
+  the import reaches later is added again and counted as added.
+- **Remove connection** while an import runs sets its cancel flag first; the
+  import ends as `cancelled` at its next request, and the key is deleted only
+  after the connection row is gone.
 
 ### Import job
 
@@ -183,3 +193,6 @@ import, so two Spaces with one key could exceed HubSpot's limit; association
 results with more than one page were unspecified; how a failed key change
 keeps the old key; where the key state and a running import are read from;
 column lists rewritten so they render.
+
+Second pass: `5xx` answers and network errors, deleting contacts while an
+import runs, and removing the connection while an import runs.
