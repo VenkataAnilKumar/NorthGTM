@@ -33,7 +33,7 @@ the companies and contacts already in their HubSpot account.
 | H-13 | An import is recorded: who started it, when, the counts and how it ended (finished, stopped at a limit, cancelled or failed with the reason). The last import shows under the connection.                                                                                                                                                                                                                                                                                                                                                                                                                               | FR-3                     |
 | H-14 | Contact details from HubSpot are used only to fill a run's contact and the draft's recipient. They are never given to research or search, and aren't sent to any other service.                                                                                                                                                                                                                                                                                                                                                                                                                                         | Phase 3 R-5              |
 | H-15 | HubSpot is reached at `api.hubapi.com` over HTTPS with certificates verified. It uses the research proxy setting when one is set, because it is a public internet service.                                                                                                                                                                                                                                                                                                                                                                                                                                              | Phase 2 proxy            |
-| H-16 | Contacts are personal data. The outreach compliance guide says where they come from, that they stay on this computer, and how to delete them (remove the account). _(Added in review.)_                                                                                                                                                                                                                                                                                                                                                                                                                                 | GDPR guide               |
+| H-16 | Contacts are personal data. The outreach compliance guide says where they come from, that they stay on this computer, and how to delete them. An account's stored contacts can be deleted from its page whether or not it was researched (researched accounts can't be removed, so removal alone couldn't delete theirs); removing an account deletes its contacts too. _(Added in review; revised after the design review: deleting contacts of a researched account.)_                                                                                                                                                | GDPR guide               |
 
 ### Not in Phase 6
 
@@ -183,10 +183,19 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
 - A **Contacts** card, after the brief (or after the empty state), when the
   account has stored contacts: a `Table` with **Name**, **Title** and
   **Email** ("No title" and "No email" when empty), the note "From HubSpot,
-  imported {{time}}." and no actions. With more than 10, the first 10 and
+  imported {{time}}." and **Delete contacts**. With more than 10, the first 10 and
   **Show all {{count}}**; after it is selected, focus moves to the 11th row.
   Contacts show for any account that matched a HubSpot company, researched
   or not.
+- **Delete contacts:** confirm "Delete {{count}} contacts of {{domain}}?" /
+  "They're deleted from NorthGTM only. Importing from HubSpot again brings
+  them back." / **Delete**. Afterwards the card is gone, "Contacts deleted."
+  is announced and focus moves to the page heading. Runs already started
+  keep the contact they used.
+- **Remove account** on an imported account with stored contacts: the
+  confirmation body becomes "It hasn't been researched. Its {{count}}
+  contacts from HubSpot are deleted too." instead of "Nothing else is
+  deleted."
 
 ### Research account dialog
 
@@ -207,6 +216,22 @@ dialog closed, a key rejected mid-import, a cancelled and a limited import,
 120 skipped companies, an undo after a re-import, an account with 150
 contacts, a contact without a title or email, and the web build hiding the
 parts.
+
+### Requirement gaps carried into the design (2026-12-15)
+
+The 9 requirement fixes from review each have a place here: contacts for
+accounts already in the Space and re-imports replacing them (**Contacts**
+card, import result); shared domains and `www.` or full addresses (no screen:
+one account, counted once); **Undo import** and removal (result, **Remove
+account** wording); personal data (H-16, **Delete contacts**); the
+**Contacts** card; both scopes tested (the `403` message names the scope);
+imports that keep running, an interrupted import, and the 100-contact cap
+(running state, **Last import**, result).
+
+Checking them found two more, now fixed: **Remove account** said "Nothing
+else is deleted." even when contacts would go with it, and a researched
+account's contacts couldn't be deleted at all, because researched accounts
+can't be removed. H-16 now adds **Delete contacts**.
 
 ### Gaps fixed after review (2026-12-15)
 
