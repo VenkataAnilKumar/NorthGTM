@@ -12,9 +12,13 @@ import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
   CheckResult,
+  DraftSaveRecord,
   EditOutput,
   ImportedAccount,
   ImportResult,
+  MailboxSaved,
+  MailboxSettings,
+  MailboxView,
   ModelSettings,
   MoveRunsResult,
   Playbook,
@@ -26,6 +30,10 @@ import type {
   SpaceSettingsRecord,
   SpaceSettingsSaved,
   StartRunRequest,
+  SuppressionPage,
+  SuppressionRemoved,
+  SuppressionsAdded,
+  SuppressionsImported,
   UndoImportResult,
 } from './types';
 
@@ -40,6 +48,10 @@ export class GtmApiError extends Error {
   readonly code: string | null;
   /** The edit field the Brain refused (`detail.field`), such as `body`. */
   readonly field: string | null;
+  /** The mailbox step that failed (`detail.step`), such as `login`. */
+  readonly step: string | null;
+  /** Emails a failed save to drafts recorded (`detail.saves`). */
+  readonly saves: DraftSaveRecord[];
 
   constructor(
     kind: GtmErrorKind,
@@ -49,6 +61,8 @@ export class GtmApiError extends Error {
       failedChecks?: CheckResult[];
       code?: string | null;
       field?: string | null;
+      step?: string | null;
+      saves?: DraftSaveRecord[];
     } = {}
   ) {
     super(message);
@@ -58,6 +72,8 @@ export class GtmApiError extends Error {
     this.failedChecks = options.failedChecks ?? [];
     this.code = options.code ?? null;
     this.field = options.field ?? null;
+    this.step = options.step ?? null;
+    this.saves = options.saves ?? [];
   }
 }
 
@@ -257,6 +273,12 @@ function toApiError(error: unknown): GtmApiError {
     status,
     code,
     field,
+    step:
+      isRecord(detail) && typeof detail.step === 'string' ? detail.step : null,
+    saves:
+      isRecord(detail) && Array.isArray(detail.saves)
+        ? (detail.saves as DraftSaveRecord[])
+        : [],
   });
 }
 
@@ -554,6 +576,107 @@ export async function removeAccount(id: string): Promise<void> {
   await call(
     () => fetchDelete(`/gtm/accounts/${encodeURIComponent(id)}`),
     asObject<unknown>()
+  );
+}
+
+/** A Space's mailbox and whether its password can still be read. */
+export async function getMailbox(spaceId: string): Promise<MailboxView> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/mailbox`),
+    asObject<MailboxView>()
+  );
+}
+
+/**
+ * Test the mailbox and save it only when every step passes. 422
+ * `mailbox_test` names the failed `step`; 503 `password_unavailable`.
+ */
+export async function saveMailbox(
+  spaceId: string,
+  body: MailboxSettings & { secret_ref: string; account_scope_digest: string }
+): Promise<MailboxSaved> {
+  return call(
+    () => fetchPut(`${spacePath(spaceId)}/mailbox`, body),
+    asObject<MailboxSaved>()
+  );
+}
+
+/** Delete the mailbox; the reply is what was deleted. */
+export async function deleteMailbox(spaceId: string): Promise<MailboxView> {
+  return call(
+    () => fetchDelete(`${spacePath(spaceId)}/mailbox`),
+    asObject<MailboxView>()
+  );
+}
+
+/** The newest entries containing `query`, and the size of the whole list. */
+export async function listSuppressions(
+  spaceId: string,
+  query = ''
+): Promise<SuppressionPage> {
+  return call(
+    () =>
+      fetchGet(
+        `${spacePath(spaceId)}/suppressions`,
+        query ? { q: query } : undefined
+      ),
+    asObject<SuppressionPage>()
+  );
+}
+
+/** Add an address or `@domain`. 422 `not_address` for anything else. */
+export async function addSuppression(
+  spaceId: string,
+  entry: string
+): Promise<SuppressionsAdded> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/suppressions`, { entry }),
+    asObject<SuppressionsAdded>()
+  );
+}
+
+export async function removeSuppression(
+  spaceId: string,
+  entry: string
+): Promise<SuppressionRemoved> {
+  return call(
+    () =>
+      fetchDelete(
+        `${spacePath(spaceId)}/suppressions?entry=${encodeURIComponent(entry)}`
+      ),
+    asObject<SuppressionRemoved>()
+  );
+}
+
+/**
+ * Import a CSV file's `email` column. File-level refusals carry a `code`:
+ * `too_large` (413), `no_email_column`, `too_many_rows` or `bad_csv` (422).
+ */
+export async function importSuppressions(
+  spaceId: string,
+  csv: string
+): Promise<SuppressionsImported> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/suppressions/import`, { csv }),
+    asObject<SuppressionsImported>()
+  );
+}
+
+/**
+ * Save an approved email, or the unsaved emails of an approved sequence, to
+ * the Space mailbox's drafts folder. Nothing is sent.
+ */
+export async function saveToDrafts(
+  id: string,
+  body: { saved_by: string; recipient?: string; again?: boolean }
+): Promise<{ saves: DraftSaveRecord[] }> {
+  return call(
+    () =>
+      fetchPost(
+        `/gtm/review-items/${encodeURIComponent(id)}/save-to-drafts`,
+        body
+      ),
+    asObject<{ saves: DraftSaveRecord[] }>()
   );
 }
 

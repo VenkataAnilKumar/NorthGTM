@@ -140,6 +140,8 @@ export function sampleReviewView(
     original: null,
     edited_by: null,
     edited_at: null,
+    saves: [],
+    contact_email: null,
   };
 }
 

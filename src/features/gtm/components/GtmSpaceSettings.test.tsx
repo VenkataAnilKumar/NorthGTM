@@ -13,6 +13,13 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
+// The mailbox and suppression list have their own tests.
+vi.mock('./GtmMailboxSettings', () => ({
+  default: () => <div data-testid="mailbox-section" />,
+}));
+vi.mock('./GtmSuppressionList', () => ({
+  default: () => <div data-testid="suppression-section" />,
+}));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
@@ -313,5 +320,39 @@ describe('GtmSpaceSettings', () => {
     const saved = api.saveSpaceSettings.mock.calls[0][1] as SpaceSettings;
     expect(saved.icp.persona).toBe('Head of Sales');
     expect(saved.send_policy).toEqual(record().send_policy);
+  });
+
+  it('saves the unsubscribe line and refuses one shorter than 10 characters', async () => {
+    const user = userEvent.setup();
+    await loaded();
+    const line = screen.getByRole('textbox', { name: 'Unsubscribe line' });
+    await user.type(line, 'Reply');
+    expect(line).toHaveAttribute('aria-invalid', 'true');
+    expect(line).toHaveAccessibleDescription('Enter 10 to 200 characters.');
+    expect(
+      screen.getByRole('button', { name: 'Save GTM settings' })
+    ).toBeDisabled();
+    await user.type(line, " 'stop' to opt out.");
+    api.saveSpaceSettings.mockResolvedValue({ ...record(), rechecked: 0 });
+    await user.click(screen.getByRole('button', { name: 'Save GTM settings' }));
+    await waitFor(() =>
+      expect(api.saveSpaceSettings).toHaveBeenCalledWith(
+        'space_a',
+        expect.objectContaining({
+          unsubscribe_line: "Reply 'stop' to opt out.",
+        })
+      )
+    );
+  });
+
+  it('shows the mailbox and suppression list in the tab, not in GTM setup', async () => {
+    api.getSpaceSettings.mockResolvedValue(record());
+    const { unmount } = render(<GtmSpaceSettings spaceId="space_a" />);
+    expect(await screen.findByTestId('mailbox-section')).toBeInTheDocument();
+    expect(screen.getByTestId('suppression-section')).toBeInTheDocument();
+    unmount();
+    render(<GtmSpaceSettings spaceId="space_a" variant="basics" />);
+    await screen.findByRole('textbox', { name: 'Who to write to' });
+    expect(screen.queryByTestId('mailbox-section')).not.toBeInTheDocument();
   });
 });

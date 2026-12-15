@@ -14,6 +14,11 @@ import {
   type ExportFormat,
 } from '../api';
 import type { LaunchKit, ReviewItemView } from '../types';
+import {
+  DraftSavesLine,
+  SaveToDraftsActions,
+  canSaveToDrafts,
+} from './SaveToDrafts';
 
 const COPIED_MS = 2000;
 
@@ -49,10 +54,20 @@ interface DownloadAction {
 }
 
 /**
- * Copy and Download for an approved item. Nothing is sent: the text goes to
- * the clipboard, or a file is saved, for the person to use themselves.
+ * Copy and Download for an approved item, and Save to drafts for an email
+ * or sequence when `saveAs` names who saves. Nothing is sent: the text goes
+ * to the clipboard, a file, or the person's own drafts folder.
  */
-export default function ApprovedActions({ view }: { view: ReviewItemView }) {
+export default function ApprovedActions({
+  view,
+  saveAs,
+  onSaved,
+}: {
+  view: ReviewItemView;
+  /** The name in Reviewing as; Save to drafts shows only with it given. */
+  saveAs?: string;
+  onSaved?: () => void;
+}) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +191,7 @@ export default function ApprovedActions({ view }: { view: ReviewItemView }) {
 
   return (
     <div className="flex flex-col gap-ds-8">
+      <DraftSavesLine view={view} />
       <div className="flex flex-wrap items-center gap-ds-8">
         {copies.map((action) => (
           <Button
@@ -199,6 +215,13 @@ export default function ApprovedActions({ view }: { view: ReviewItemView }) {
             <DsIcon icon={Download} aria-hidden />
             {download.label}
           </Button>
+        ) : null}
+        {saveAs !== undefined && canSaveToDrafts(view) ? (
+          <SaveToDraftsActions
+            view={view}
+            reviewer={saveAs}
+            onSaved={() => onSaved?.()}
+          />
         ) : null}
       </div>
       <span role="status" aria-live="polite" className="sr-only">

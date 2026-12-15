@@ -763,7 +763,9 @@ function ReviewCard({
               {t('layout.gtm-decided-reason', { reason: item.reason })}
             </DsText>
           ) : null}
-          {item.status === 'approved' ? <ApprovedActions view={view} /> : null}
+          {item.status === 'approved' ? (
+            <ApprovedActions view={view} saveAs={name} onSaved={onReload} />
+          ) : null}
         </div>
       )}
       <DsText role="meta" className="m-0 text-ds-ink-muted-default">

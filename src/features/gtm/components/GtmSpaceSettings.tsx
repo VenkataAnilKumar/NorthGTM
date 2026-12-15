@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { isDesktop } from '@/client/platform';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,6 +43,7 @@ import {
 } from '../spaceDefaults';
 import {
   fromForm,
+  isValidUnsubscribeLine,
   isValidWordLimit,
   sameSettings,
   toForm,
@@ -50,6 +52,8 @@ import {
 } from '../spaceSettings';
 import type { Seniority, SpaceSettingsSaved } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import GtmMailboxSettings from './GtmMailboxSettings';
+import GtmSuppressionList from './GtmSuppressionList';
 
 const SENIORITIES: Seniority[] = [
   'individual',
@@ -127,6 +131,10 @@ export default function GtmSpaceSettings({
 
   const dirty = Boolean(form && baseline && !sameSettings(form, baseline));
   const wordLimitValid = form ? isValidWordLimit(form.wordLimit) : true;
+  const unsubscribeValid = form
+    ? isValidUnsubscribeLine(form.unsubscribeLine)
+    : true;
+  const formValid = wordLimitValid && unsubscribeValid;
 
   // Leaving the tab with unsaved changes asks first (Home routes every tab
   // change through this guard).
@@ -168,7 +176,7 @@ export default function GtmSpaceSettings({
 
   const handleSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (!form || !dirty || !wordLimitValid || saving || readOnly) return;
+    if (!form || !dirty || !formValid || saving || readOnly) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -240,272 +248,327 @@ export default function GtmSpaceSettings({
   const wordLimitNoteId = `${ids}-word-limit-note`;
   const bannedNoteId = `${ids}-banned-note`;
   const handNoteId = `${ids}-hand-note`;
+  const unsubscribeNoteId = `${ids}-unsubscribe-note`;
   const exampleNoteId = `${ids}-example-note`;
   const handTriggerId = `${ids}-hand`;
 
+  // The mailbox and suppression list have their own actions, so they sit
+  // after the form; GTM setup (basics) and the web build leave them out.
+  const mailSections =
+    basics || !isDesktop() ? null : (
+      <>
+        <GtmMailboxSettings
+          spaceId={spaceId}
+          readOnly={readOnly}
+          headingLevel={groupHeadingLevel}
+        />
+        <GtmSuppressionList
+          spaceId={spaceId}
+          readOnly={readOnly}
+          headingLevel={groupHeadingLevel}
+        />
+      </>
+    );
+
   return (
-    <form
-      ref={formRef}
-      onSubmit={handleSubmit}
-      aria-label={t('layout.gtm-space-tab')}
-      className="flex flex-col gap-ds-stack-section"
-    >
-      {basics ? (
-        <DsText role="base" className="m-0 text-ds-ink-muted-default">
-          {t('layout.gtm-space-basics-description')}
-        </DsText>
-      ) : settings.data?.revision === 0 && !readOnly ? (
-        // Never saved: say what to do first.
-        <div className="flex flex-col gap-ds-4">
-          <DsText as="h2" role="title" weight="semibold" className="m-0">
-            {t('layout.gtm-space-empty-title')}
-          </DsText>
+    <div className="flex flex-col gap-ds-stack-section">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        aria-label={t('layout.gtm-space-tab')}
+        className="flex flex-col gap-ds-stack-section"
+      >
+        {basics ? (
           <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-space-empty-body')}
+            {t('layout.gtm-space-basics-description')}
           </DsText>
-        </div>
-      ) : (
-        <DsText role="base" className="m-0 text-ds-ink-muted-default">
-          {t('layout.gtm-space-description')}
-        </DsText>
-      )}
-
-      {prefilled && dirty ? (
-        <Alert tone="information" role="note">
-          <AlertDescription>
-            {t('layout.gtm-space-defaults-prefilled')}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {readOnly ? (
-        <Alert tone="information" role="note">
-          <AlertDescription>{t('layout.gtm-space-read-only')}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <Group
-        id={`${ids}-icp`}
-        level={groupHeadingLevel}
-        title={t('layout.gtm-space-icp')}
-      >
-        <Input
-          title={t('layout.gtm-space-persona')}
-          aria-label={t('layout.gtm-space-persona')}
-          value={form.persona}
-          maxLength={200}
-          disabled={readOnly}
-          placeholder={t('layout.gtm-space-persona-placeholder')}
-          onChange={(event) => set('persona', event.target.value)}
-        />
-        <Textarea
-          variant="outlined"
-          title={t('layout.gtm-space-targets')}
-          aria-label={t('layout.gtm-space-targets')}
-          value={form.targetCompanies}
-          maxLength={2000}
-          disabled={readOnly}
-          placeholder={t('layout.gtm-space-targets-placeholder')}
-          onChange={(event) => set('targetCompanies', event.target.value)}
-        />
-        <Input
-          title={t('layout.gtm-space-offer')}
-          aria-label={t('layout.gtm-space-offer')}
-          value={form.offer}
-          maxLength={500}
-          disabled={readOnly}
-          placeholder={t('layout.gtm-space-offer-placeholder')}
-          onChange={(event) => set('offer', event.target.value)}
-        />
-      </Group>
-
-      {basics ? null : (
-        <>
-          <Group
-            id={`${ids}-voice`}
-            level={groupHeadingLevel}
-            title={t('layout.gtm-space-brand-voice')}
-          >
-            <Textarea
-              variant="outlined"
-              title={t('layout.gtm-space-tone')}
-              aria-label={t('layout.gtm-space-tone')}
-              value={form.tone}
-              maxLength={2000}
-              disabled={readOnly}
-              placeholder={t('layout.gtm-space-tone-placeholder')}
-              onChange={(event) => set('tone', event.target.value)}
-            />
-            <div className="flex flex-col gap-ds-4">
-              <Textarea
-                variant="outlined"
-                title={t('layout.gtm-space-example-email')}
-                aria-label={t('layout.gtm-space-example-email')}
-                aria-describedby={exampleNoteId}
-                value={form.exampleEmail}
-                maxLength={5000}
-                disabled={readOnly}
-                onChange={(event) => set('exampleEmail', event.target.value)}
-              />
-              <Note id={exampleNoteId}>
-                {t('layout.gtm-space-example-email-hint')}
-              </Note>
-            </div>
-          </Group>
-
-          <Group
-            id={`${ids}-policy`}
-            level={groupHeadingLevel}
-            title={t('layout.gtm-space-send-policy')}
-          >
-            <div className="flex flex-col gap-ds-4">
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={10}
-                max={500}
-                step={1}
-                title={t('layout.gtm-space-word-limit')}
-                aria-label={t('layout.gtm-space-word-limit')}
-                aria-invalid={!wordLimitValid}
-                aria-describedby={wordLimitNoteId}
-                state={wordLimitValid ? 'default' : 'error'}
-                value={form.wordLimit}
-                disabled={readOnly}
-                onChange={(event) => set('wordLimit', event.target.value)}
-              />
-              <Note id={wordLimitNoteId} error={!wordLimitValid}>
-                {wordLimitValid
-                  ? t('layout.gtm-space-word-limit-hint')
-                  : t('layout.gtm-space-word-limit-invalid')}
-              </Note>
-            </div>
-            <div className="flex flex-col gap-ds-4">
-              <Textarea
-                variant="outlined"
-                title={t('layout.gtm-space-banned-phrases')}
-                aria-label={t('layout.gtm-space-banned-phrases')}
-                aria-describedby={bannedNoteId}
-                value={form.bannedPhrases}
-                disabled={readOnly}
-                placeholder={t('layout.gtm-space-banned-phrases-placeholder')}
-                onChange={(event) => set('bannedPhrases', event.target.value)}
-              />
-              <Note id={bannedNoteId}>
-                {t('layout.gtm-space-banned-phrases-hint')}
-              </Note>
-            </div>
-            <div className="flex flex-col gap-ds-4">
-              <Label
-                htmlFor={handTriggerId}
-                className="font-bold text-ds-ink-default-default"
-              >
-                {t('layout.gtm-space-human-owned-from')}
-              </Label>
-              <Select
-                value={form.humanOwnedFrom}
-                disabled={readOnly}
-                onValueChange={(value) =>
-                  set('humanOwnedFrom', value as Seniority)
-                }
-              >
-                <SelectTrigger id={handTriggerId} aria-describedby={handNoteId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {SENIORITIES.map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {t(`layout.gtm-seniority-${level}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <Note id={handNoteId}>
-                {t('layout.gtm-space-human-owned-from-hint')}
-              </Note>
-            </div>
-            <Alert tone="information" role="note">
-              <AlertDescription>
-                {t('layout.gtm-space-policy-note')}
-              </AlertDescription>
-            </Alert>
-          </Group>
-        </>
-      )}
-
-      {saveError ? (
-        <Alert tone="error" role="alert">
-          <AlertDescription>{saveError}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-end gap-ds-control-gap">
-        {/* Announced politely: saved, or that there are unsaved changes.
-            Focus lands here after a save disables the Save button. */}
-        <div
-          ref={statusRef}
-          tabIndex={-1}
-          aria-live="polite"
-          className="mr-auto outline-none"
-        >
-          <DsText as="p" role="meta" className="m-0 text-ds-ink-muted-default">
-            {saving
-              ? t('layout.gtm-space-saving')
-              : dirty
-                ? t('layout.gtm-space-unsaved')
-                : status}
+        ) : settings.data?.revision === 0 && !readOnly ? (
+          // Never saved: say what to do first.
+          <div className="flex flex-col gap-ds-4">
+            <DsText as="h2" role="title" weight="semibold" className="m-0">
+              {t('layout.gtm-space-empty-title')}
+            </DsText>
+            <DsText role="base" className="m-0 text-ds-ink-muted-default">
+              {t('layout.gtm-space-empty-body')}
+            </DsText>
+          </div>
+        ) : (
+          <DsText role="base" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-space-description')}
           </DsText>
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={!dirty || saving || readOnly}
-          onClick={discard}
-        >
-          {t('layout.gtm-space-discard')}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!dirty || !wordLimitValid || saving || readOnly}
-        >
-          {t('layout.gtm-space-save')}
-        </Button>
-      </div>
+        )}
 
-      <Dialog
-        open={leaving !== null}
-        onOpenChange={(open) => {
-          if (!open) answerLeave(false);
-        }}
-      >
-        <DialogContent size="sm" overlayVariant="dimmed" {...returnFocus}>
-          <DialogHeader
-            title={t('layout.gtm-space-leave-title')}
-            subtitle={t('layout.gtm-space-leave-body')}
+        {prefilled && dirty ? (
+          <Alert tone="information" role="note">
+            <AlertDescription>
+              {t('layout.gtm-space-defaults-prefilled')}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {readOnly ? (
+          <Alert tone="information" role="note">
+            <AlertDescription>
+              {t('layout.gtm-space-read-only')}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <Group
+          id={`${ids}-icp`}
+          level={groupHeadingLevel}
+          title={t('layout.gtm-space-icp')}
+        >
+          <Input
+            title={t('layout.gtm-space-persona')}
+            aria-label={t('layout.gtm-space-persona')}
+            value={form.persona}
+            maxLength={200}
+            disabled={readOnly}
+            placeholder={t('layout.gtm-space-persona-placeholder')}
+            onChange={(event) => set('persona', event.target.value)}
           />
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => answerLeave(false)}
+          <Textarea
+            variant="outlined"
+            title={t('layout.gtm-space-targets')}
+            aria-label={t('layout.gtm-space-targets')}
+            value={form.targetCompanies}
+            maxLength={2000}
+            disabled={readOnly}
+            placeholder={t('layout.gtm-space-targets-placeholder')}
+            onChange={(event) => set('targetCompanies', event.target.value)}
+          />
+          <Input
+            title={t('layout.gtm-space-offer')}
+            aria-label={t('layout.gtm-space-offer')}
+            value={form.offer}
+            maxLength={500}
+            disabled={readOnly}
+            placeholder={t('layout.gtm-space-offer-placeholder')}
+            onChange={(event) => set('offer', event.target.value)}
+          />
+        </Group>
+
+        {basics ? null : (
+          <>
+            <Group
+              id={`${ids}-voice`}
+              level={groupHeadingLevel}
+              title={t('layout.gtm-space-brand-voice')}
             >
-              {t('layout.gtm-space-leave-stay')}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              tone="error"
-              onClick={() => answerLeave(true)}
+              <Textarea
+                variant="outlined"
+                title={t('layout.gtm-space-tone')}
+                aria-label={t('layout.gtm-space-tone')}
+                value={form.tone}
+                maxLength={2000}
+                disabled={readOnly}
+                placeholder={t('layout.gtm-space-tone-placeholder')}
+                onChange={(event) => set('tone', event.target.value)}
+              />
+              <div className="flex flex-col gap-ds-4">
+                <Textarea
+                  variant="outlined"
+                  title={t('layout.gtm-space-example-email')}
+                  aria-label={t('layout.gtm-space-example-email')}
+                  aria-describedby={exampleNoteId}
+                  value={form.exampleEmail}
+                  maxLength={5000}
+                  disabled={readOnly}
+                  onChange={(event) => set('exampleEmail', event.target.value)}
+                />
+                <Note id={exampleNoteId}>
+                  {t('layout.gtm-space-example-email-hint')}
+                </Note>
+              </div>
+            </Group>
+
+            <Group
+              id={`${ids}-policy`}
+              level={groupHeadingLevel}
+              title={t('layout.gtm-space-send-policy')}
             >
-              {t('layout.gtm-space-leave-discard')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </form>
+              <div className="flex flex-col gap-ds-4">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={10}
+                  max={500}
+                  step={1}
+                  title={t('layout.gtm-space-word-limit')}
+                  aria-label={t('layout.gtm-space-word-limit')}
+                  aria-invalid={!wordLimitValid}
+                  aria-describedby={wordLimitNoteId}
+                  state={wordLimitValid ? 'default' : 'error'}
+                  value={form.wordLimit}
+                  disabled={readOnly}
+                  onChange={(event) => set('wordLimit', event.target.value)}
+                />
+                <Note id={wordLimitNoteId} error={!wordLimitValid}>
+                  {wordLimitValid
+                    ? t('layout.gtm-space-word-limit-hint')
+                    : t('layout.gtm-space-word-limit-invalid')}
+                </Note>
+              </div>
+              <div className="flex flex-col gap-ds-4">
+                <Textarea
+                  variant="outlined"
+                  title={t('layout.gtm-space-banned-phrases')}
+                  aria-label={t('layout.gtm-space-banned-phrases')}
+                  aria-describedby={bannedNoteId}
+                  value={form.bannedPhrases}
+                  disabled={readOnly}
+                  placeholder={t('layout.gtm-space-banned-phrases-placeholder')}
+                  onChange={(event) => set('bannedPhrases', event.target.value)}
+                />
+                <Note id={bannedNoteId}>
+                  {t('layout.gtm-space-banned-phrases-hint')}
+                </Note>
+              </div>
+              <div className="flex flex-col gap-ds-4">
+                <Textarea
+                  variant="outlined"
+                  rows={2}
+                  title={t('layout.gtm-space-unsubscribe-line')}
+                  aria-label={t('layout.gtm-space-unsubscribe-line')}
+                  aria-invalid={!unsubscribeValid}
+                  aria-describedby={unsubscribeNoteId}
+                  state={unsubscribeValid ? 'default' : 'error'}
+                  value={form.unsubscribeLine}
+                  disabled={readOnly}
+                  placeholder={t(
+                    'layout.gtm-space-unsubscribe-line-placeholder'
+                  )}
+                  onChange={(event) =>
+                    set('unsubscribeLine', event.target.value)
+                  }
+                />
+                <Note id={unsubscribeNoteId} error={!unsubscribeValid}>
+                  {unsubscribeValid
+                    ? t('layout.gtm-space-unsubscribe-line-hint')
+                    : t('layout.gtm-space-unsubscribe-line-invalid')}
+                </Note>
+              </div>
+              <div className="flex flex-col gap-ds-4">
+                <Label
+                  htmlFor={handTriggerId}
+                  className="font-bold text-ds-ink-default-default"
+                >
+                  {t('layout.gtm-space-human-owned-from')}
+                </Label>
+                <Select
+                  value={form.humanOwnedFrom}
+                  disabled={readOnly}
+                  onValueChange={(value) =>
+                    set('humanOwnedFrom', value as Seniority)
+                  }
+                >
+                  <SelectTrigger
+                    id={handTriggerId}
+                    aria-describedby={handNoteId}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {SENIORITIES.map((level) => (
+                        <SelectItem key={level} value={level}>
+                          {t(`layout.gtm-seniority-${level}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <Note id={handNoteId}>
+                  {t('layout.gtm-space-human-owned-from-hint')}
+                </Note>
+              </div>
+              <Alert tone="information" role="note">
+                <AlertDescription>
+                  {t('layout.gtm-space-policy-note')}
+                </AlertDescription>
+              </Alert>
+            </Group>
+          </>
+        )}
+
+        {saveError ? (
+          <Alert tone="error" role="alert">
+            <AlertDescription>{saveError}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-end gap-ds-control-gap">
+          {/* Announced politely: saved, or that there are unsaved changes.
+            Focus lands here after a save disables the Save button. */}
+          <div
+            ref={statusRef}
+            tabIndex={-1}
+            aria-live="polite"
+            className="mr-auto outline-none"
+          >
+            <DsText
+              as="p"
+              role="meta"
+              className="m-0 text-ds-ink-muted-default"
+            >
+              {saving
+                ? t('layout.gtm-space-saving')
+                : dirty
+                  ? t('layout.gtm-space-unsaved')
+                  : status}
+            </DsText>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!dirty || saving || readOnly}
+            onClick={discard}
+          >
+            {t('layout.gtm-space-discard')}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!dirty || !formValid || saving || readOnly}
+          >
+            {t('layout.gtm-space-save')}
+          </Button>
+        </div>
+
+        <Dialog
+          open={leaving !== null}
+          onOpenChange={(open) => {
+            if (!open) answerLeave(false);
+          }}
+        >
+          <DialogContent size="sm" overlayVariant="dimmed" {...returnFocus}>
+            <DialogHeader
+              title={t('layout.gtm-space-leave-title')}
+              subtitle={t('layout.gtm-space-leave-body')}
+            />
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => answerLeave(false)}
+              >
+                {t('layout.gtm-space-leave-stay')}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                tone="error"
+                onClick={() => answerLeave(true)}
+              >
+                {t('layout.gtm-space-leave-discard')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </form>
+      {mailSections}
+    </div>
   );
 }
 

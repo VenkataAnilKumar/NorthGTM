@@ -9,7 +9,9 @@ import {
   saveSpaceSettings,
 } from './api';
 import {
+  MAX_UNSUBSCRIBE_CHARS,
   MAX_WORD_LIMIT,
+  MIN_UNSUBSCRIBE_CHARS,
   MIN_WORD_LIMIT,
   type Seniority,
   type SpaceSettings,
@@ -28,6 +30,7 @@ export interface SpaceSettingsForm {
   /** One phrase per line. */
   bannedPhrases: string;
   humanOwnedFrom: Seniority;
+  unsubscribeLine: string;
 }
 
 export function toForm(settings: SpaceSettings): SpaceSettingsForm {
@@ -40,6 +43,7 @@ export function toForm(settings: SpaceSettings): SpaceSettingsForm {
     wordLimit: String(settings.send_policy.max_words),
     bannedPhrases: settings.send_policy.banned_phrases.join('\n'),
     humanOwnedFrom: settings.send_policy.human_owned_from,
+    unsubscribeLine: settings.unsubscribe_line ?? '',
   };
 }
 
@@ -49,6 +53,21 @@ export function isValidWordLimit(value: string): boolean {
   if (!/^\d+$/.test(trimmed)) return false;
   const words = Number(trimmed);
   return words >= MIN_WORD_LIMIT && words <= MAX_WORD_LIMIT;
+}
+
+/** The unsubscribe line as saved: one line, spaces collapsed. */
+export function normalizeUnsubscribeLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/** Empty, or 10 to 200 characters, as the Brain accepts. */
+export function isValidUnsubscribeLine(text: string): boolean {
+  const line = normalizeUnsubscribeLine(text);
+  return (
+    line === '' ||
+    (line.length >= MIN_UNSUBSCRIBE_CHARS &&
+      line.length <= MAX_UNSUBSCRIBE_CHARS)
+  );
 }
 
 /** Banned phrases from the one-per-line field: trimmed, no blanks or repeats. */
@@ -81,6 +100,7 @@ export function fromForm(form: SpaceSettingsForm): SpaceSettings {
       banned_phrases: parseBannedPhrases(form.bannedPhrases),
       human_owned_from: form.humanOwnedFrom,
     },
+    unsubscribe_line: normalizeUnsubscribeLine(form.unsubscribeLine),
   };
 }
 

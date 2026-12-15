@@ -19,6 +19,9 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
+// The mailbox and suppression list have their own tests.
+vi.mock('./GtmMailboxSettings', () => ({ default: () => null }));
+vi.mock('./GtmSuppressionList', () => ({ default: () => null }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,

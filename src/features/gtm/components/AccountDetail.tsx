@@ -36,6 +36,7 @@ import {
 import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
 import { RunStateAnnouncer, RunStateCard, useRunCancel } from './RunActivity';
+import { DraftSavesLine } from './SaveToDrafts';
 
 interface AccountDetailProps {
   domain: string;
@@ -130,13 +131,17 @@ export default function AccountDetail({
   // The run keeps its review item as it was queued; a decision made since is
   // in the review items.
   const reviewItem = result?.review_item ?? null;
-  const reviewStatus = useMemo(() => {
-    if (!reviewItem) return null;
-    const decided = decisions.data.find(
-      (view) => view.item.id === reviewItem.id
-    );
-    return decided?.item.status ?? reviewItem.status;
-  }, [decisions.data, reviewItem]);
+  const decidedView = useMemo(
+    () =>
+      reviewItem
+        ? (decisions.data.find((view) => view.item.id === reviewItem.id) ??
+          null)
+        : null,
+    [decisions.data, reviewItem]
+  );
+  const reviewStatus = reviewItem
+    ? (decidedView?.item.status ?? reviewItem.status)
+    : null;
   const latestState = latest?.state;
   useEffect(() => {
     if (focusCancelled && latestState === 'cancelled') {
@@ -282,6 +287,7 @@ export default function AccountDetail({
             ) : null}
           </div>
           <EditedByLine result={result} />
+          {decidedView ? <DraftSavesLine view={decidedView} /> : null}
           <Card className="flex flex-col gap-ds-16 p-ds-card-inset">
             {current.sequence ? (
               // Each email shows its own checks.

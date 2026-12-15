@@ -391,6 +391,7 @@ def test_suppressing_a_contact_blocks_its_pending_draft(client):
     view = client.get("/gtm/review-items", params={"space_id": SPACE}).json()[
         0
     ]
+    assert view["contact_email"] == "dev@ledgerline.example"
     failing = next(
         c
         for c in view["item"]["checks"]

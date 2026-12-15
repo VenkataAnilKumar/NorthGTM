@@ -30,6 +30,7 @@ const CHECK_LABEL_KEYS: Record<string, string> = {
   no_banned_phrases: 'layout.gtm-check-no-banned-phrases',
   merge_fields_filled: 'layout.gtm-check-merge-fields-filled',
   recipient_not_human_owned: 'layout.gtm-check-recipient-not-human-owned',
+  recipient_not_suppressed: 'layout.gtm-check-recipient-not-suppressed',
   length: 'layout.gtm-check-length',
   adds_a_claim: 'layout.gtm-check-adds-a-claim',
 };

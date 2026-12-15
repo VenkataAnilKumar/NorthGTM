@@ -248,6 +248,8 @@ export interface SpaceSettings {
   offer: string;
   brand_voice: BrandVoice;
   send_policy: SendPolicy;
+  /** Ends every email saved to the drafts folder; empty until set. */
+  unsubscribe_line: string;
 }
 
 /** What the Brain returns for a Space: the defaults at revision 0. */
@@ -271,6 +273,9 @@ export interface MoveRunsResult {
 /** Word limits a Space may set, as `northgtm_gtm.space` enforces them. */
 export const MIN_WORD_LIMIT = 10;
 export const MAX_WORD_LIMIT = 500;
+/** Bounds of a Space's unsubscribe line when it is set. */
+export const MIN_UNSUBSCRIBE_CHARS = 10;
+export const MAX_UNSUBSCRIBE_CHARS = 200;
 
 export interface StartRunRequest {
   playbook_id: string;
@@ -300,7 +305,8 @@ export interface ImportedAccount {
   created_at: string;
 }
 
-export type SkipReason = 'empty' | 'not_domain' | 'ip_or_localhost' | 'repeat';
+export type SkipReason =
+  'empty' | 'not_domain' | 'not_address' | 'ip_or_localhost' | 'repeat';
 
 export interface SkippedRow {
   /** The CSV record number, with the header as row 1. */
@@ -352,6 +358,91 @@ export interface ReviewItemView {
   original: OriginalOutput | null;
   edited_by: string | null;
   edited_at: string | null;
+  /** Each attempt to save this item to the drafts folder, oldest first. */
+  saves: DraftSaveRecord[];
+  /** The run's contact address as entered; set in the review list. */
+  contact_email: string | null;
+}
+
+export type MailboxSecurity = 'tls' | 'starttls';
+
+/** A Space's IMAP mailbox as the Brain keeps it; never the password. */
+export interface MailboxSettings {
+  host: string;
+  port: number;
+  security: MailboxSecurity;
+  username: string;
+  sender_name: string;
+  sender_address: string;
+  /** Empty: use the folder the server marks as Drafts. */
+  drafts_folder: string;
+}
+
+export interface MailboxRecord extends MailboxSettings {
+  space_id: string;
+  secret_ref: string;
+  account_scope_digest: string;
+  updated_at: string;
+}
+
+/** Whether the desktop secret store still holds the mailbox password. */
+export type PasswordState =
+  'available' | 'missing' | 'needs_rebind' | 'unknown';
+
+export interface MailboxView {
+  mailbox: MailboxRecord | null;
+  password_state: PasswordState | null;
+}
+
+export interface MailboxSaved {
+  mailbox: MailboxRecord;
+  drafts_folder: string;
+  /** The previous password's reference, for the app to delete. */
+  replaced_secret_ref: string | null;
+}
+
+export interface SuppressionRecord {
+  entry: string;
+  added_at: string;
+}
+
+export interface SuppressionPage {
+  entries: SuppressionRecord[];
+  total: number;
+}
+
+export interface SuppressionsAdded {
+  added: number;
+  existing: number;
+  rechecked: number;
+}
+
+export interface SuppressionsImported extends SuppressionsAdded {
+  skipped: SkippedRow[];
+}
+
+export interface SuppressionRemoved {
+  removed: boolean;
+  rechecked: number;
+}
+
+/** One email of one attempt to save an item to the drafts folder. */
+export interface DraftSaveRecord {
+  id: string;
+  review_item_id: string;
+  space_id: string;
+  /** The sequence day; null for a single draft. */
+  day: number | null;
+  saved_by: string;
+  approver: string;
+  mailbox_address: string;
+  recipient: string;
+  folder: string;
+  message_id: string | null;
+  status: 'saved' | 'failed';
+  failed_step: string | null;
+  detail: string | null;
+  at: string;
 }
 
 /** What the Brain accepts as an edit: the editable fields of one kind. */
@@ -598,6 +689,7 @@ export const WIRE_KEYS = {
     offer: true,
     brand_voice: true,
     send_policy: true,
+    unsubscribe_line: true,
   }),
   SendPolicy: keysOf<SendPolicy>({
     max_words: true,

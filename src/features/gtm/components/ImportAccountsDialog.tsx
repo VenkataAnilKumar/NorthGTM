@@ -15,12 +15,9 @@ import type { TFunction } from 'i18next';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GtmApiError, gtmErrorMessage } from '../api';
-import type { ImportResult, SkippedRow, UndoImportResult } from '../types';
+import { MAX_CSV_BYTES, NotUtf8Error, readCsv, skipReason } from '../csvFile';
+import type { ImportResult, UndoImportResult } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
-
-/** The Brain refuses a larger file whole; checked here before sending. */
-const MAX_IMPORT_BYTES = 1_000_000;
-const MAX_VALUE_SHOWN = 100;
 
 /** File-level refusals the dialog explains, by the Brain's `detail.code`. */
 const FILE_ERROR_KEYS: Record<string, string> = {
@@ -28,18 +25,6 @@ const FILE_ERROR_KEYS: Record<string, string> = {
   too_many_rows: 'layout.gtm-import-too-many-rows',
   no_domain_column: 'layout.gtm-import-no-domain-column',
 };
-
-class NotUtf8Error extends Error {}
-
-/** The file's text; a byte-order mark is dropped, anything not UTF-8 throws. */
-async function readCsv(file: File): Promise<string> {
-  const bytes = await file.arrayBuffer();
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    throw new NotUtf8Error();
-  }
-}
 
 function importErrorMessage(error: unknown, t: TFunction): string {
   if (error instanceof NotUtf8Error) return t('layout.gtm-import-not-utf8');
@@ -51,28 +36,6 @@ function importErrorMessage(error: unknown, t: TFunction): string {
     return t(FILE_ERROR_KEYS[code]);
   }
   return t('layout.gtm-import-failed', { reason: gtmErrorMessage(error) });
-}
-
-function shortValue(value: string | null): string {
-  const text = value ?? '';
-  return text.length > MAX_VALUE_SHOWN
-    ? `${text.slice(0, MAX_VALUE_SHOWN)}…`
-    : text;
-}
-
-function skipReason(row: SkippedRow, t: TFunction): string {
-  switch (row.reason) {
-    case 'empty':
-      return t('layout.gtm-import-reason-empty');
-    case 'not_domain':
-      return t('layout.gtm-import-reason-not-domain', {
-        value: shortValue(row.value),
-      });
-    case 'ip_or_localhost':
-      return t('layout.gtm-import-reason-ip', { value: shortValue(row.value) });
-    case 'repeat':
-      return t('layout.gtm-import-reason-repeat', { row: row.repeats_row });
-  }
 }
 
 interface ImportAccountsDialogProps {
@@ -130,7 +93,7 @@ export default function ImportAccountsDialog({
   const handleImport = async () => {
     if (!file || busy) return;
     setError(null);
-    if (file.size > MAX_IMPORT_BYTES) {
+    if (file.size > MAX_CSV_BYTES) {
       setError(t('layout.gtm-import-too-large'));
       return;
     }

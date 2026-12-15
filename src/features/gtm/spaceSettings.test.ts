@@ -20,6 +20,7 @@ const SETTINGS: SpaceSettings = {
     banned_phrases: ['synergy', 'circle back'],
     human_owned_from: 'vp',
   },
+  unsubscribe_line: "Reply 'stop' and I won't write again.",
 };
 
 describe('space settings form', () => {

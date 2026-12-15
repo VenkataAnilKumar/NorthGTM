@@ -263,3 +263,16 @@ class MailStore:
             record = DraftSaveRecord(**dict(row))
             saves.setdefault(record.review_item_id, []).append(record)
         return saves
+
+    def contact_emails(self, run_ids: list[str]) -> dict[str, str | None]:
+        """Each run's contact address as entered, for the save dialog."""
+        if not run_ids:
+            return {}
+        marks = ",".join("?" * len(run_ids))
+        with self._store._connect() as db:
+            rows = db.execute(
+                "SELECT id, json_extract(request_json, '$.contact.email')"
+                f" AS email FROM playbook_runs WHERE id IN ({marks})",
+                run_ids,
+            ).fetchall()
+        return {row["id"]: row["email"] for row in rows}

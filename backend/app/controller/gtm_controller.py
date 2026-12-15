@@ -110,6 +110,11 @@ class ReviewItemView(BaseModel):
         default_factory=list,
         description="Every save of this item to a drafts folder, oldest first.",
     )
+    contact_email: str | None = Field(
+        default=None,
+        description="The run's contact address as entered; set in the "
+        "review list, where Save to drafts needs it.",
+    )
 
 
 # Surrounding whitespace is stripped before the length check, so a name or
@@ -246,9 +251,12 @@ async def list_review_items(
             include_no_space=no_space,
         )
     )
+    mail = MailStore(get_gtm_service().store)
     saves = await run_in_threadpool(
-        MailStore(get_gtm_service().store).saves_for,
-        [record.item.id for record, _ in rows],
+        mail.saves_for, [record.item.id for record, _ in rows]
+    )
+    emails = await run_in_threadpool(
+        mail.contact_emails, list({record.run_id for record, _ in rows})
     )
     return [
         review_view(
@@ -258,7 +266,7 @@ async def list_review_items(
             record.created_at,
             result,
             saves.get(record.item.id, []),
-        )
+        ).model_copy(update={"contact_email": emails.get(record.run_id)})
         for record, result in rows
     ]
 
