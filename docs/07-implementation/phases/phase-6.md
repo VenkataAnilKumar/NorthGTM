@@ -1,6 +1,6 @@
 # Phase 6 plan: import accounts from HubSpot
 
-Status: Requirements approved 2026-12-15; design next · Updated: 2026-12-15
+Status: Requirements and design approved 2026-12-15; architecture waiting for owner approval · Updated: 2026-12-15
 
 Phase 6 builds the first CRM connector from
 [decision 8](../open-decisions.md#8-first-crm-integration-target): a read-only
@@ -240,3 +240,24 @@ until a new one passes; starting, cancelling and the dialog closed when an
 import ends; a key rejected mid-import; companies without a name or with an
 IP address; what **Undo import** can't restore; contacts without a title or
 email and focus after **Show all**; when the **Contact** picker appears.
+
+## 3. Architecture
+
+Recorded in [ADR 0008: import accounts and contacts from HubSpot](../../architecture/0008-hubspot-import.md).
+
+- **Key:** the existing desktop secret store, revision `gtm-hubspot`, slot
+  `service-key`; the mailbox helpers become shared `spaceSecrets` helpers in
+  the app and `space_secrets.py` in the Brain.
+- **Client:** `hubspot.py` on `httpx`, an allowlist of four read requests
+  (two are HubSpot's batch reads, sent as `POST`), at most 10 requests a
+  second, `429` waits, verified TLS, the research proxy when set. About 610
+  requests for 10,000 companies.
+- **Storage:** `gtm_hubspot_connections`, `gtm_hubspot_imports` (one running
+  per Space), `gtm_contacts`, and `accounts.source`.
+- **Job:** an asyncio task with the client in a thread; cancel checked before
+  each request; progress after each page; `interrupted` after a Brain
+  restart.
+- **API:** connection, imports, cancel, contacts; undo and removal delete
+  contacts too.
+- **Tests:** an `httpx.MockTransport` fake of HubSpot. **No new dependency.**
+- **Build order:** Brain, then the app.
