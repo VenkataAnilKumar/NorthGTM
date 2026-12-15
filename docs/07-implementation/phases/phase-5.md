@@ -1,6 +1,6 @@
 # Phase 5 plan: save approved emails to the mailbox drafts folder
 
-Status: Requirements approved 2026-12-15; design written, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements and design approved 2026-12-15; architecture written, waiting for owner approval · Updated: 2026-12-15
 
 Phase 5 builds the first step of
 [decision 5](../open-decisions.md#5-first-sending-channel-and-provider): an
@@ -84,6 +84,7 @@ place, and records that it happened.
 - The app password is kept encrypted on this computer, one mailbox per Space.
 - Requirements approved 2026-12-15 as revised, with the send day shown only
   in NorthGTM.
+- Design approved 2026-12-15 after review, with the missing states added.
 - Suppression list and unsubscribe line now; stop-on-reply, bounces,
   verification and caps come with direct sending.
 
@@ -263,3 +264,23 @@ Light and dark themes, 200% zoom, keyboard (dialog focus, return to **Save to
 drafts**, table remove focus moves to the next row), German, each mailbox
 error, no encryption, a contact without an address, a suppressed address, a
 partial sequence, and the web build hiding the new parts.
+
+## 3. Architecture
+
+Recorded in [ADR 0007: save approved emails to the mailbox drafts folder](../../architecture/0007-save-to-drafts.md).
+
+- **Password:** the existing encrypted secret store; the Brain gets the value
+  through its loopback broker for each test or save and never stores it. One
+  new IPC handler reports whether encryption is available.
+- **Libraries:** `libs/gtm/mail.py` (address rule, suppression matching, CSV,
+  message building); `SendPolicy.suppressed`, filled by the store and never
+  stored with the settings; **Recipient not suppressed** in `check_draft`;
+  `SpaceSettings.unsubscribe_line`.
+- **Brain:** tables `gtm_mailboxes`, `gtm_suppressions`, `gtm_draft_saves`;
+  `imap_drafts.py` on `imaplib` with verified TLS and 20-second steps; a
+  save that rechecks, locks per item and records each email; mailbox,
+  suppression and save endpoints.
+- **No sending:** a test fails on any SMTP or send-API code.
+- **No new dependency.**
+- **Build order:** libraries and contracts, then Brain, then Electron IPC and
+  the app, each part with its tests.
