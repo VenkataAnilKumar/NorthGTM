@@ -89,8 +89,9 @@ the companies and contacts already in their HubSpot account.
 Follows the [design system](../../design-system/design.md) and
 [product terminology](../../product-terminology.md). No new primitive, token
 or exception: it reuses the Phase 5 mailbox section's layout and the Phase 3
-**Import accounts** dialog. Every string below is new copy, in all 11
-languages. The HubSpot parts appear only in the desktop app; the web build
+**Import accounts** dialog. Strings marked "(CSV)" reuse the Phase 3 import
+strings; every other string is new, in all 11 languages, with plural forms
+wherever a count appears. The HubSpot parts appear only in the desktop app; the web build
 hides them, as it hides the mailbox.
 
 ### Space settings: HubSpot
@@ -119,7 +120,9 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
   ("Stopped at the 10,000-company limit.", "Cancelled.", "Interrupted.",
   "Failed: {{reason}}"). Buttons **Change key** and **Remove connection**.
   After saving, "HubSpot connected." is announced and focus moves to the
-  **HubSpot** heading.
+  **HubSpot** heading. **Change key** opens the form empty; **Cancel**
+  returns to the connected state with focus on **Change key**, and the
+  stored key is kept until a new one passes the test.
 - **Stored key unreadable:** "The stored key can't be read. Enter it again."
   with **Change key**.
 - **Remove connection:** confirm "Remove the HubSpot connection?" / "The
@@ -129,7 +132,8 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
 
 - **Import from HubSpot** sits after **Import CSV** in the header and the
   empty state. Same rules as **Import CSV** with no Space: the dialog says
-  "Choose a Space to import accounts." and offers **Close**.
+  "Choose a Space to import accounts." (CSV) and offers **Close**. In the web
+  build it isn't shown.
 - With no connection, the dialog says "Connect HubSpot in Space settings
   first." and offers **Close**.
 - A row imported from HubSpot shows **Not researched** and "From HubSpot,
@@ -140,10 +144,18 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
 - **Start:** title **Import from HubSpot**, the text "Reads every company and
   its contacts from HubSpot, up to 10,000 companies and 50,000 contacts.
   Importing doesn't start research." and **Import**.
+- **Starting:** **Import** shows **Importing…** (CSV) and is disabled until
+  the Brain answers. If an import is already running in this Space, the
+  dialog opens on its progress instead.
 - **Running:** "Read {{count}} companies…" in a polite live region, updated at
-  most every 2 seconds, and **Cancel import**.
-  The dialog can be closed; the import keeps running, and reopening shows
-  its progress.
+  most every 2 seconds, and **Cancel import**. **Cancel import** shows
+  **Cancelling…** until the import stops at its next request. The dialog can
+  be closed; the import keeps running, and reopening shows its progress or
+  result. When it ends with the dialog closed, the Accounts list refreshes
+  and "HubSpot import finished." is announced.
+- **Key rejected mid-import** (`401`/`403`): the result ends with "HubSpot
+  refused the key during the import. Connect HubSpot again in Space
+  settings." and keeps what was stored.
 - **Result**, focus on the result heading:
   - "Added {{count}} accounts." / "{{count}} were already in this Space."
     (the CSV strings), "Stored {{count}} contacts.", "Skipped {{count}}
@@ -154,9 +166,15 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
     import failed: {{reason}}". What was stored stays.
   - "{{count}} companies had more than 100 contacts; the first 100 were
     kept." when it applies.
-  - **Skipped companies**, a list: "{{name}}: no domain" or "{{name}}: not a
-    domain: {{value}}".
-  - **Undo import** and **Done**, with the CSV undo strings.
+  - **Skipped companies**, in the same scrolling list as skipped CSV rows:
+    "{{name}}: no domain", "{{name}}: not a domain: {{value}}" or "{{name}}:
+    IP address or localhost: {{value}}". A company without a name in
+    HubSpot shows as "Company {{id}}".
+  - **Undo import** and **Done**, with the CSV undo strings. Undo removes
+    accounts this import added and hasn't been researched; contacts it
+    replaced on accounts that were already there aren't restored, and the
+    undo result says "Contacts refreshed on existing accounts stay."
+    when that applies.
 
 ### Account page
 
@@ -164,15 +182,19 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
   {{time}}. …" with the existing body.
 - A **Contacts** card, after the brief (or after the empty state), when the
   account has stored contacts: a `Table` with **Name**, **Title** and
-  **Email** ("No email" when empty), the note "From HubSpot, imported
-  {{time}}." and no actions. With more than 10, the first 10 and
-  **Show all {{count}}**.
+  **Email** ("No title" and "No email" when empty), the note "From HubSpot,
+  imported {{time}}." and no actions. With more than 10, the first 10 and
+  **Show all {{count}}**; after it is selected, focus moves to the 11th row.
+  Contacts show for any account that matched a HubSpot company, researched
+  or not.
 
 ### Research account dialog
 
 - When the account has stored contacts, a **Contact** `Select` comes first in
   the contact group: "Type a contact" (default) then each contact as "{{name}}
-  · {{title}}". Picking one fills **Contact name**, **Contact title** and
+  · {{title}}", or just the name without a title. Only when the dialog is
+  opened from that account's page or row; from the **Accounts** header, with
+  a typed domain, there is no picker. Picking one fills **Contact name**, **Contact title** and
   **Contact email**; the fields stay editable. **Seniority** isn't changed.
 - Without stored contacts the dialog is unchanged.
 
@@ -180,6 +202,16 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
 
 Light and dark themes, 200% zoom, keyboard (focus after save, error, import
 start, result, undo, cancel and close), German, a Space with no connection,
-an unreadable key, a running import reopened, a cancelled and a limited
-import, 120 skipped companies, an account with 150 contacts, and the web
-build hiding the parts.
+an unreadable key, a running import reopened, an import that ends with the
+dialog closed, a key rejected mid-import, a cancelled and a limited import,
+120 skipped companies, an undo after a re-import, an account with 150
+contacts, a contact without a title or email, and the web build hiding the
+parts.
+
+### Gaps fixed after review (2026-12-15)
+
+Plural forms and which strings are reused; **Change key** keeping the old key
+until a new one passes; starting, cancelling and the dialog closed when an
+import ends; a key rejected mid-import; companies without a name or with an
+IP address; what **Undo import** can't restore; contacts without a title or
+email and focus after **Show all**; when the **Contact** picker appears.
