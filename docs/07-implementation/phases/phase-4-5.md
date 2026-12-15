@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Requirements and design approved 2026-12-15; architecture next · Updated: 2026-12-15
+Status: Requirements and design approved 2026-12-15; architecture written, waiting for owner approval · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an
@@ -210,3 +210,23 @@ and in German; keyboard only: Tab order through fields, claim disclosures,
 add and remove buttons, the two confirm dialogs, focus after save, cancel,
 remove and discard; an empty field; a conflict; a launch kit with 8 slides of
 4 bullets; reduced motion for the claim disclosures.
+
+## 3. Architecture
+
+Recorded in [ADR 0006: edit before approving](../../architecture/0006-edit-before-approving.md).
+
+- **Storage:** `PlaybookRun.edit` holds the edited output, the editor and the
+  time beside the untouched original; `current_output` picks the edit when
+  there is one, and every check, recheck and export uses it.
+- **Rules:** `libs/gtm/edit.py` builds the edit from the original with only
+  the editable fields replaced, refuses empty fields and added fact-section
+  claims, and runs the kind's checks.
+- **Conflicts:** `ReviewItem.revision` rises on every save and discard; save,
+  discard, approve and reject carry the revision the app loaded and are
+  refused on a mismatch, in one transaction.
+- **Brain:** `PUT /gtm/review-items/{id}/edit` and `POST …/edit/discard`; approve and reject
+  bodies gain `revision`; `ReviewItemView` gains `original`, `edited_by` and
+  `edited_at`.
+- **No new table or dependency.** Stored runs and items load unchanged.
+
+**Build order:** libraries and contracts, then the Brain, then the app.
