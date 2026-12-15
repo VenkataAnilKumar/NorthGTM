@@ -122,9 +122,7 @@ export default function EditForm({
 }: EditFormProps) {
   const { t } = useTranslation();
   const brief = view.brief;
-  const supported = (brief?.claims ?? []).filter(
-    (claim) => claim.source_ids.length > 0
-  );
+  const claims = brief?.claims ?? [];
   const field = (path: string) => ({
     id: `${idPrefix}-${path}`,
     invalid: invalid.includes(path),
@@ -141,7 +139,7 @@ export default function EditForm({
       <EmailFields
         email={draft}
         hasSubject={view.draft?.channel === 'email'}
-        claims={supported}
+        claims={claims}
         field={field}
         prefix=""
         onChange={(email) => onChange({ draft: email })}
@@ -159,7 +157,7 @@ export default function EditForm({
             <EmailFields
               email={email}
               hasSubject={view.sequence?.emails[n]?.channel === 'email'}
-              claims={supported}
+              claims={claims}
               field={field}
               prefix={`emails.${n}.`}
               onChange={(next) =>
@@ -273,7 +271,7 @@ export default function EditForm({
                 }
               />
               <ClaimPicker
-                claims={supported}
+                claims={claims}
                 selected={point.claim_ids}
                 onChange={(claim_ids) =>
                   set({
@@ -345,7 +343,7 @@ export default function EditForm({
                   onChange={(offer_quote) => update({ offer_quote })}
                 />
                 <ClaimPicker
-                  claims={supported}
+                  claims={claims}
                   selected={item.claim_ids}
                   onChange={(claim_ids) => update({ claim_ids })}
                 />
@@ -383,7 +381,7 @@ export default function EditForm({
           <EmailFields
             email={kit.email}
             hasSubject
-            claims={supported}
+            claims={claims}
             field={field}
             prefix="email."
             onChange={(email) =>
@@ -418,7 +416,7 @@ export default function EditForm({
                 path={`one_pager.paragraphs.${n}.text`}
                 label={t('layout.gtm-field-paragraph', { number: n + 1 })}
                 multiline
-                claims={supported}
+                claims={claims}
                 field={field}
                 onChange={(next) =>
                   setParagraphs(paragraphs.map((p, i) => (i === n ? next : p)))
@@ -484,7 +482,7 @@ export default function EditForm({
                       piece={bullet}
                       path={`slides.${n}.bullets.${m}.text`}
                       label={t('layout.gtm-field-bullet', { number: m + 1 })}
-                      claims={supported}
+                      claims={claims}
                       field={field}
                       onChange={(next) =>
                         setSlide({
@@ -666,7 +664,11 @@ function TextField({
   );
 }
 
-/** "Claims used: n", expanding to one checkbox per supported claim. */
+/**
+ * "Claims used: n", expanding to one checkbox per supported claim. A claim
+ * with no source is listed only while the piece still uses it, marked
+ * "No source", so it can be unticked but never added (E-5).
+ */
 function ClaimPicker({
   claims,
   selected,
@@ -678,7 +680,23 @@ function ClaimPicker({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // Claims without a source the piece used when the list opened. They stay
+  // listed while it is open, so unticking one doesn't move the list.
+  const [kept, setKept] = useState<string[]>([]);
   const listId = useId();
+  const known = new Set(claims.map((claim) => claim.id));
+  const options: { claim: Claim; supported: boolean }[] = [
+    ...claims
+      .filter((claim) => claim.source_ids.length > 0 || kept.includes(claim.id))
+      .map((claim) => ({ claim, supported: claim.source_ids.length > 0 })),
+    // An id the brief doesn't have at all.
+    ...kept
+      .filter((id) => !known.has(id))
+      .map((id) => ({
+        claim: { id, text: id, source_ids: [] },
+        supported: false,
+      })),
+  ];
   return (
     <div className="flex flex-col gap-ds-8">
       <Button
@@ -688,13 +706,23 @@ function ClaimPicker({
         className="self-start"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) {
+            const supported = new Set(
+              claims
+                .filter((claim) => claim.source_ids.length > 0)
+                .map((claim) => claim.id)
+            );
+            setKept(selected.filter((id) => !supported.has(id)));
+          }
+          setOpen(!open);
+        }}
       >
         {t('layout.gtm-draft-claims-used', { count: selected.length })}
       </Button>
       {open ? (
         <ul id={listId} className="m-0 flex list-none flex-col gap-ds-8 p-0">
-          {claims.map((claim) => {
+          {options.map(({ claim, supported }) => {
             const checkboxId = `${listId}-${claim.id}`;
             return (
               <li key={claim.id} className="flex items-start gap-ds-8">
@@ -713,6 +741,14 @@ function ClaimPicker({
                   <DsText role="base" className="m-0">
                     {claim.text}
                   </DsText>
+                  {supported ? null : (
+                    <DsText
+                      role="meta"
+                      className="m-0 text-ds-ink-muted-default"
+                    >
+                      {t('layout.gtm-claim-unsupported')}
+                    </DsText>
+                  )}
                 </label>
               </li>
             );

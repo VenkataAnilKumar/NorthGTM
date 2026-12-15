@@ -131,6 +131,37 @@ describe('ReviewView editing', () => {
     );
   });
 
+  it('lists a claim with no source only to untick it', async () => {
+    const user = userEvent.setup();
+    const view = sampleReviewView();
+    const { onSaveEdit } = setup({
+      ...view,
+      draft: { ...view.draft!, claim_ids: ['c1', 'c2'] },
+    });
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Claims used: 2' }));
+    const unsupported = screen.getByRole('checkbox', {
+      name: /Acme employs about 400 people\./,
+    });
+    expect(unsupported).toHaveAccessibleName(
+      /^Acme employs about 400 people\.\s*No source$/
+    );
+    await user.click(unsupported);
+    // Still listed while open, so it can be ticked back.
+    expect(unsupported).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Save edit' }));
+    await waitFor(() =>
+      expect(onSaveEdit).toHaveBeenCalledWith(
+        'item-1',
+        'Sam',
+        0,
+        expect.objectContaining({
+          draft: expect.objectContaining({ claim_ids: ['c1'] }),
+        })
+      )
+    );
+  });
+
   it('blocks a save with an empty field and focuses it', async () => {
     const user = userEvent.setup();
     const { onSaveEdit } = setup();
