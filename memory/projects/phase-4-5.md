@@ -10,6 +10,6 @@ ADR: [0006](../../docs/architecture/0006-edit-before-approving.md).
   discard, approve and reject.
 - A claim with no source that a piece already uses is listed, marked **No
   source**, so it can be unticked; it can't be added.
-- Built, tested and reviewed 2026-12-15; waiting for owner acceptance.
+- Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15.
 - Open: issue 78 (run notice says "Draft ready" for every kind); a screen
   reader check.

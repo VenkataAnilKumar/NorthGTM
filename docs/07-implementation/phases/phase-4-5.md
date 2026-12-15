@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Built, tested and reviewed 2026-12-15; waiting for owner acceptance · Updated: 2026-12-15
+Status: Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15 · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an

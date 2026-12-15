@@ -17,7 +17,7 @@ No dates are set. Nothing has been released.
 | 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
 | 3.6   | Large pages                   | Accepted 2026-12-11                  |
 | 4     | More playbooks                | Accepted 2026-12-15                  |
-| 4.5   | Edit before approving         | Built, waiting for acceptance        |
+| 4.5   | Edit before approving         | Accepted 2026-12-15                  |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
 | 7     | Campaigns                     | Planned                              |
@@ -174,7 +174,7 @@ tested and reviewed 2026-12-14; accepted by the owner 2026-12-15. Plan: [phase-4
 
 **Goal:** a person edits a pending item in **Review** before approving it
 (US-14), before Phase 5 lets an approved email leave NorthGTM. **Status:**
-Built, tested and reviewed 2026-12-15; waiting for owner acceptance. Plan:
+Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-15. Plan:
 [phase-4-5.md](./phases/phase-4-5.md).
 
 ## Phase 5: Sending and automations

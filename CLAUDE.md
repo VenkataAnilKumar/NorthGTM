@@ -110,7 +110,6 @@ Phase 3.6, large pages: accepted by the owner 2026-12-11
 ([phase-3-6.md](docs/07-implementation/phases/phase-3-6.md)).
 Phase 4, more playbooks: accepted by the owner 2026-12-15
 ([memory/projects/phase-4.md](memory/projects/phase-4.md)).
-Phase 4.5, edit before approving: built, tested and reviewed 2026-12-15,
-waiting for owner acceptance ([memory/projects/phase-4-5.md](memory/projects/phase-4-5.md)).
+Phase 4.5, edit before approving: accepted by the owner 2026-12-15 ([memory/projects/phase-4-5.md](memory/projects/phase-4-5.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).
