@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Requirements written and reviewed 2026-12-15, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements approved 2026-12-15; design written, waiting for owner approval · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an
@@ -64,3 +64,138 @@ minutes with a local model and may not come back better.
 - Every kind in **Review** can be edited, not only emails.
 - The editor picks the claims an edited piece uses.
 - Anyone can approve an edited item once its checks pass, the editor included.
+- Requirements approved as revised in review: editing only in **Review**;
+  only the original and the latest edit are kept; only supported claims can
+  be picked.
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). Editing happens on the
+existing review card in **Review**; no new screen, primitive, token or
+exception. Reused: `Card`, `Button`, `Input`, `Textarea` (`outlined`),
+`Checkbox`, `ToggleGroup`, `AlertDialog`, `Alert`, `Tag`, `DsText`, `DsIcon`.
+English copy below is exact and is translated into all 11 locales.
+
+### Review card, pending
+
+- A pending card gets **Edit** (`Button variant="secondary" size="md"`) after
+  **Approve** and **Reject**. Without a name in **Reviewing as** it is disabled
+  and its reason, shown as the Approve reason is today, reads "Enter your name
+  in Reviewing as to edit." (E-7)
+- **Edit** turns the card's output into a form in place. The checks and the
+  **Evidence** section stay below it, so the brief's claims are visible while
+  editing. **Approve**, **Reject** and **Edit** are replaced by **Save edit**
+  (`primary`) and **Cancel** (`ghost`). Focus moves to the first field.
+- **Cancel** with no changes closes the form. With changes it asks first
+  (`AlertDialog`): title "Discard your changes?", body "Your changes to this
+  item haven't been saved.", actions **Discard** and **Keep editing**. Focus
+  returns to **Edit** after the form closes.
+- The form starts from the current version: the latest edit if there is one,
+  otherwise the model's original.
+
+### The form, by kind
+
+Every text field has a visible label. Single-line fields use `Input`;
+multi-line fields use `Textarea variant="outlined"` and grow with their text.
+
+| Kind       | Fields                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft      | **Subject** (email only), **Body**, claims                                                                                                                                                                                                                                                                                                      |
+| Sequence   | A group per email headed **Day 1**, **Day 4**, **Day 8**, each with **Subject**, **Body** and claims                                                                                                                                                                                                                                            |
+| Battlecard | **Overview**, **Products and pricing**, **Who they sell to**: each claim as a row with an icon button "Remove claim from {section}". **Recent changes** shown read-only. **How we position against them**: per point **Point {n}**, **Offer quote**, claims. **Objections and answers**: **Objection {n}**, **Answer**, **Offer quote**, claims |
+| Launch kit | **Announcement email**: **Subject**, **Body**, claims. **One-pager**: **Title**, then **Paragraph {n}** with claims. **Slides**: a group per slide headed **Slide {n}** with **Title**, then **Bullet {n}** with claims                                                                                                                         |
+
+- **Claims.** Each piece that cites claims has a disclosure button showing
+  "Claims used: {count}" (existing wording). It expands a list of checkboxes,
+  one per supported claim in the brief, labelled with the claim's full text,
+  which wraps. It starts with the piece's current claims ticked. Claims marked
+  **No source** aren't listed (E-5).
+- **Offer.** Above the battlecard's positioning points, a read-only block
+  headed **Offer this battlecard is checked against** shows the stored Offer
+  in full (E-3).
+- **Adding and removing.** **Add point**, **Add objection**, **Add paragraph**,
+  **Add slide** and **Add bullet** are `Button variant="ghost" size="sm"`
+  with a `Plus` icon, after the last item of their list. Each item has an
+  icon-only `ghost` button with the `Trash2` icon named "Remove point {n}",
+  "Remove objection {n}", "Remove paragraph {n}", "Remove slide {n}" or
+  "Remove bullet {n}". After a removal, focus moves to the next item's first
+  field, or to the list's **Add** button. Counts aren't limited in the form
+  (E-16); a count over the limit fails **Length** after saving.
+
+### Saving
+
+- **Save edit** shows "Saving" and is disabled while it runs.
+- An empty required field blocks the save. The field shows "Enter
+  {label}." (existing wording) in its validation state, and focus moves to
+  the first such field (E-15).
+- On success the form closes, the card shows the edited version and its new
+  checks, and a polite live region says "Edit saved. Checks ran again."
+  Focus returns to **Edit**.
+- If the item was decided, or saved by someone else, after the form opened,
+  the save is refused. An `Alert tone="error"` in the card says "This item
+  changed after you opened it. Reload to see the current version." with a
+  **Reload** button; the form keeps your text so it can be copied (E-11).
+- Any other failure shows "Couldn't save: {message}" in the same place.
+
+### Review card, edited
+
+- The card's header gains a `Tag` "Edited" (`tone="neutral"`,
+  `variant="outline"`), and under the header a meta line "Edited by {name},
+  {time}".
+- Above the output, a `ToggleGroup` labelled "Version" with **Edited** and
+  **Original** switches what is shown. It starts on **Edited**. **Original**
+  shows the model's version with its own checks as they were last run, read-
+  only; **Approve** always acts on the edited version (E-9).
+- **Discard edit** (`Button variant="outline" size="md"`) appears beside
+  **Edit**. It asks first: title "Discard this edit?", body "The item goes
+  back to what the model wrote, and its checks run again.", actions **Discard
+  edit** and **Cancel**. Afterwards the card shows the original and focus
+  returns to **Edit** (E-10).
+- If **Approve** is refused because the item was edited after the page loaded,
+  the card shows the same "This item changed after you opened it…" alert with
+  **Reload** (E-11).
+- A decided card that was edited keeps the "Edited" tag, the meta line and the
+  **Version** toggle, without **Edit** or **Discard edit**.
+
+### Elsewhere
+
+- **Account page and run page:** the output shows the current version with
+  the meta line "Edited by {name}, {time}" under its heading. **Open in
+  Review** stays the way to edit (E-1).
+- **Battlecard `.md`:** after the approval line, "Edited by {name} on
+  {date}." (E-12).
+- **Copy** and **Download** use the edited version, with no change to their
+  labels.
+
+### New copy
+
+| Key purpose               | English                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Edit button               | Edit                                                                                                                           |
+| Edit needs a name         | Enter your name in Reviewing as to edit.                                                                                       |
+| Save                      | Save edit                                                                                                                      |
+| Saving                    | Saving                                                                                                                         |
+| Saved (live region)       | Edit saved. Checks ran again.                                                                                                  |
+| Save failed               | Couldn't save: {message}                                                                                                       |
+| Conflict                  | This item changed after you opened it. Reload to see the current version.                                                      |
+| Cancel with changes       | Discard your changes? / Your changes to this item haven't been saved.                                                          |
+| Cancel actions            | Discard / Keep editing                                                                                                         |
+| Edited tag, meta          | Edited / Edited by {name}, {time}                                                                                              |
+| Version toggle            | Version / Edited / Original                                                                                                    |
+| Discard edit              | Discard edit / Discard this edit? / The item goes back to what the model wrote, and its checks run again.                      |
+| Field labels              | Subject, Body, Title, Paragraph {n}, Bullet {n}, Point {n}, Objection {n}, Answer, Offer quote                                 |
+| Offer block               | Offer this battlecard is checked against                                                                                       |
+| Add                       | Add point, Add objection, Add paragraph, Add slide, Add bullet                                                                 |
+| Remove (accessible names) | Remove point {n}, Remove objection {n}, Remove paragraph {n}, Remove slide {n}, Remove bullet {n}, Remove claim from {section} |
+
+Reused as is: **Cancel**, **Reload**, "Enter {label}.", "Claims used:
+{count}", **Day 1/4/8**, **Slide {n}**, the battlecard section names.
+
+### To check in the test stage
+
+Each kind's form in light and dark themes, at 200% zoom (no sideways scroll)
+and in German; keyboard only: Tab order through fields, claim disclosures,
+add and remove buttons, the two confirm dialogs, focus after save, cancel,
+remove and discard; an empty field; a conflict; a launch kit with 8 slides of
+4 bullets; reduced motion for the claim disclosures.
