@@ -1,6 +1,6 @@
 # Phase 6 plan: import accounts from HubSpot
 
-Status: Requirements written 2026-12-15, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements approved 2026-12-15; design next · Updated: 2026-12-15
 
 Phase 6 builds the first CRM connector from
 [decision 8](../open-decisions.md#8-first-crm-integration-target): a read-only
@@ -83,3 +83,103 @@ the companies and contacts already in their HubSpot account.
    account deletes its contacts; H-16 covers the compliance guide.
 6. **Where contacts show** (H-10), **both scopes tested** (H-3), **a Brain
    restart mid-import** (H-12), and **a cap on contacts per company** (H-6).
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). No new primitive, token
+or exception: it reuses the Phase 5 mailbox section's layout and the Phase 3
+**Import accounts** dialog. Every string below is new copy, in all 11
+languages. The HubSpot parts appear only in the desktop app; the web build
+hides them, as it hides the mailbox.
+
+### Space settings: HubSpot
+
+A **HubSpot** section after **Mailbox**, on the Space's settings tab only
+(not in onboarding), read-only in an archived Space.
+
+- **Not connected:** heading **HubSpot**, the text "Import companies and
+  their contacts from HubSpot. NorthGTM only reads; it never changes your
+  HubSpot data." and **Connect HubSpot**.
+- **Form:** one field, **Service key** (`type="password"`,
+  `autoComplete="off"`, required), with the hint "Create a service key in
+  HubSpot under Development > Keys > Service keys, with the scopes
+  crm.objects.companies.read and crm.objects.contacts.read. A token from an
+  existing private app with the same scopes also works." Buttons **Test and
+  save** (busy label **Testing**) and **Cancel**.
+- **Errors**, in an `Alert` above the buttons, with focus moving to it:
+  - `401`: "HubSpot refused this key. It may be wrong, expired or rotated."
+  - `403`: "This key is missing the scope {{scope}}."
+  - no answer: "No answer from HubSpot within 20 seconds."
+  - other: "Couldn't reach HubSpot: {{message}}"
+  - no encryption: the Phase 5 wording, "This computer can't encrypt the
+    HubSpot key, so it can't be saved.", and no form.
+- **Connected:** "Connected." and, once an import ran, "Last import
+  {{time}}: {{added}} added, {{contacts}} contacts." or the ending
+  ("Stopped at the 10,000-company limit.", "Cancelled.", "Interrupted.",
+  "Failed: {{reason}}"). Buttons **Change key** and **Remove connection**.
+  After saving, "HubSpot connected." is announced and focus moves to the
+  **HubSpot** heading.
+- **Stored key unreadable:** "The stored key can't be read. Enter it again."
+  with **Change key**.
+- **Remove connection:** confirm "Remove the HubSpot connection?" / "The
+  stored key is deleted. Imported accounts and contacts stay." / **Remove**.
+
+### Accounts
+
+- **Import from HubSpot** sits after **Import CSV** in the header and the
+  empty state. Same rules as **Import CSV** with no Space: the dialog says
+  "Choose a Space to import accounts." and offers **Close**.
+- With no connection, the dialog says "Connect HubSpot in Space settings
+  first." and offers **Close**.
+- A row imported from HubSpot shows **Not researched** and "From HubSpot,
+  {{time}}" where a CSV row shows "Imported {{time}}".
+
+### Import from HubSpot dialog
+
+- **Start:** title **Import from HubSpot**, the text "Reads every company and
+  its contacts from HubSpot, up to 10,000 companies and 50,000 contacts.
+  Importing doesn't start research." and **Import**.
+- **Running:** "Read {{count}} companies…" in a polite live region, updated at
+  most every 2 seconds, and **Cancel import**.
+  The dialog can be closed; the import keeps running, and reopening shows
+  its progress.
+- **Result**, focus on the result heading:
+  - "Added {{count}} accounts." / "{{count}} were already in this Space."
+    (the CSV strings), "Stored {{count}} contacts.", "Skipped {{count}}
+    companies."
+  - The ending when it wasn't finished: "Stopped at the 10,000-company
+    limit.", "Stopped at the 50,000-contact limit.", "HubSpot kept refusing
+    requests (429), so the import stopped.", "Import cancelled.", "The
+    import failed: {{reason}}". What was stored stays.
+  - "{{count}} companies had more than 100 contacts; the first 100 were
+    kept." when it applies.
+  - **Skipped companies**, a list: "{{name}}: no domain" or "{{name}}: not a
+    domain: {{value}}".
+  - **Undo import** and **Done**, with the CSV undo strings.
+
+### Account page
+
+- An imported account's empty state says "Imported from HubSpot
+  {{time}}. …" with the existing body.
+- A **Contacts** card, after the brief (or after the empty state), when the
+  account has stored contacts: a `Table` with **Name**, **Title** and
+  **Email** ("No email" when empty), the note "From HubSpot, imported
+  {{time}}." and no actions. With more than 10, the first 10 and
+  **Show all {{count}}**.
+
+### Research account dialog
+
+- When the account has stored contacts, a **Contact** `Select` comes first in
+  the contact group: "Type a contact" (default) then each contact as "{{name}}
+  · {{title}}". Picking one fills **Contact name**, **Contact title** and
+  **Contact email**; the fields stay editable. **Seniority** isn't changed.
+- Without stored contacts the dialog is unchanged.
+
+### To check in the test stage
+
+Light and dark themes, 200% zoom, keyboard (focus after save, error, import
+start, result, undo, cancel and close), German, a Space with no connection,
+an unreadable key, a running import reopened, a cancelled and a limited
+import, 120 skipped companies, an account with 150 contacts, and the web
+build hiding the parts.
