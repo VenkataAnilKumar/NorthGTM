@@ -80,6 +80,8 @@ interface AccountsViewProps {
  * One row per company: researched accounts from the runs the Brain has
  * stored, and imported accounts that have no runs yet.
  */
+const ROW_PAGE_SIZE = 100;
+
 export default function AccountsView({
   runs,
   importedAccounts,
@@ -143,6 +145,22 @@ export default function AccountsView({
   );
   const cancellation = useRunCancel(onCancel, focusAccountOfRun);
 
+  // A HubSpot import can add 10,000 accounts; rendering every row at once
+  // crashed the window, so rows show 100 at a time.
+  const [visibleRows, setVisibleRows] = useState(ROW_PAGE_SIZE);
+  const shownAccounts = accounts.slice(0, visibleRows);
+  const remaining = accounts.length - shownAccounts.length;
+  const [focusRow, setFocusRow] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusRow) return;
+    accountButtons.current.get(focusRow)?.focus();
+    setFocusRow(null);
+  }, [focusRow]);
+  const showMore = () => {
+    setFocusRow(accounts[visibleRows]?.domain ?? null);
+    setVisibleRows((count) => count + ROW_PAGE_SIZE);
+  };
+
   // Import CSV is in the header, or in the empty state when there are no
   // accounts; the empty state's is its second button.
   const headerImport = useRef<HTMLButtonElement>(null);
@@ -180,7 +198,7 @@ export default function AccountsView({
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const remove = async (account: ImportedAccount) => {
-    const domains = accounts.map((row) => row.domain);
+    const domains = shownAccounts.map((row) => row.domain);
     const index = domains.indexOf(account.domain);
     const next = domains[index + 1] ?? domains[index - 1] ?? null;
     setRemoving(account.id);
@@ -338,7 +356,7 @@ export default function AccountsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {accounts.map(({ domain, research, imported }) => (
+              {shownAccounts.map(({ domain, research, imported }) => (
                 <TableRow key={domain}>
                   <TableCell>
                     <Button
@@ -456,6 +474,19 @@ export default function AccountsView({
             </TableBody>
           </Table>
         </div>
+      ) : null}
+      {remaining > 0 ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onClick={showMore}
+        >
+          {t('layout.gtm-accounts-show-more', {
+            count: Math.min(ROW_PAGE_SIZE, remaining),
+          })}
+        </Button>
       ) : null}
 
       <ResearchAccountDialog

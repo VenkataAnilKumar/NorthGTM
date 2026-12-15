@@ -78,6 +78,30 @@ function accountsView(imported = [sampleImportedAccount()]) {
 }
 
 describe('HubSpot in Accounts', () => {
+  it('shows accounts 100 at a time and focuses the first new row', async () => {
+    const user = userEvent.setup();
+    const imported = Array.from({ length: 250 }, (_, i) =>
+      sampleImportedAccount({
+        domain: `c${String(i).padStart(3, '0')}.example`,
+        source: 'hubspot',
+      })
+    );
+    accountsView(imported);
+    expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(100);
+    await user.click(
+      screen.getByRole('button', { name: 'Show 100 more accounts' })
+    );
+    expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(200);
+    expect(document.activeElement?.textContent).toBe('c100.example');
+    await user.click(
+      screen.getByRole('button', { name: 'Show 50 more accounts' })
+    );
+    expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(250);
+    expect(
+      screen.queryByRole('button', { name: /more accounts?$/ })
+    ).toBeNull();
+  });
+
   it('offers Import from HubSpot in the desktop app only', () => {
     const { unmount } = accountsView();
     expect(

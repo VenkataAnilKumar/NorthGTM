@@ -2337,6 +2337,8 @@
   "gtm-contacts-no-email": "Keine E-Mail",
   "gtm-contacts-show-all_one": "Alle {{count}} anzeigen",
   "gtm-contacts-show-all_other": "Alle {{count}} anzeigen",
+  "gtm-accounts-show-more_one": "{{count}} weiteren Account anzeigen",
+  "gtm-accounts-show-more_other": "{{count}} weitere Accounts anzeigen",
   "gtm-contacts-delete": "Kontakte löschen",
   "gtm-contacts-delete-title_one": "{{count}} Kontakt von {{domain}} löschen?",
   "gtm-contacts-delete-title_other": "{{count}} Kontakte von {{domain}} löschen?",

@@ -2298,6 +2298,7 @@
   "gtm-contacts-no-title": "無職稱",
   "gtm-contacts-no-email": "無電子郵件",
   "gtm-contacts-show-all_other": "顯示全部 {{count}} 位",
+  "gtm-accounts-show-more_other": "再顯示 {{count}} 個帳戶",
   "gtm-contacts-delete": "刪除聯絡人",
   "gtm-contacts-delete-title_other": "刪除 {{domain}} 的 {{count}} 位聯絡人？",
   "gtm-contacts-delete-body": "只會從 NorthGTM 中刪除。再次從 HubSpot 匯入會恢復它們。",

@@ -2298,6 +2298,7 @@
   "gtm-contacts-no-title": "无职位",
   "gtm-contacts-no-email": "无邮箱",
   "gtm-contacts-show-all_other": "显示全部 {{count}} 个",
+  "gtm-accounts-show-more_other": "再显示 {{count}} 个账户",
   "gtm-contacts-delete": "删除联系人",
   "gtm-contacts-delete-title_other": "删除 {{domain}} 的 {{count}} 个联系人？",
   "gtm-contacts-delete-body": "只会从 NorthGTM 中删除。再次从 HubSpot 导入会恢复它们。",

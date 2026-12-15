@@ -2298,6 +2298,7 @@
   "gtm-contacts-no-title": "役職なし",
   "gtm-contacts-no-email": "メールなし",
   "gtm-contacts-show-all_other": "{{count}} 件すべて表示",
+  "gtm-accounts-show-more_other": "さらに {{count}} 件のアカウントを表示",
   "gtm-contacts-delete": "連絡先を削除",
   "gtm-contacts-delete-title_other": "{{domain}} の連絡先 {{count}} 件を削除しますか?",
   "gtm-contacts-delete-body": "NorthGTM からのみ削除されます。HubSpot から再度インポートすると戻ります。",
