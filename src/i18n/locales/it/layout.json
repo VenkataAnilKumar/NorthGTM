@@ -1781,7 +1781,7 @@
   "gtm-research-start-failed": "Impossibile avviare l’analisi: {{message}}",
   "gtm-all-accounts": "Tutti gli account",
   "gtm-account-not-found": "Nessuna analisi trovata per questo account.",
-  "gtm-nothing-sent": "Non viene inviato nulla. L’approvazione registra la tua decisione; per inviare, copia il testo approvato nel tuo client di posta.",
+  "gtm-nothing-sent": "Non viene inviato nulla. L’approvazione registra la tua decisione; per inviare, copia il testo approvato o salvalo nella cartella Bozze, poi invialo dalla tua app di posta.",
   "gtm-run-running-body": "Analisi dell’account in corso. La pagina si aggiorna quando il rapporto è pronto.",
   "gtm-run-failed-title": "L’analisi non è stata completata",
   "gtm-run-failed-step": "Interrotto a {{step}}",

@@ -1781,7 +1781,7 @@
   "gtm-research-start-failed": "La recherche n’a pas démarré : {{message}}",
   "gtm-all-accounts": "Tous les comptes",
   "gtm-account-not-found": "Aucune recherche trouvée pour ce compte.",
-  "gtm-nothing-sent": "Rien n’est envoyé. L’approbation enregistre votre décision ; pour envoyer, copiez le texte approuvé dans votre propre client de messagerie.",
+  "gtm-nothing-sent": "Rien n’est envoyé. L’approbation enregistre votre décision ; pour envoyer, copiez le texte approuvé ou enregistrez-le dans votre dossier Brouillons, puis envoyez-le depuis votre application de messagerie.",
   "gtm-run-running-body": "Recherche en cours sur ce compte. Cette page se met à jour quand le dossier est prêt.",
   "gtm-run-failed-title": "La recherche n’a pas abouti",
   "gtm-run-failed-step": "Arrêté à l’étape {{step}}",

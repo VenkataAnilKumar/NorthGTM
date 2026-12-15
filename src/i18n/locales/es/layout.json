@@ -1781,7 +1781,7 @@
   "gtm-research-start-failed": "No se pudo iniciar la investigación: {{message}}",
   "gtm-all-accounts": "Todas las cuentas",
   "gtm-account-not-found": "No se encontró investigación para esta cuenta.",
-  "gtm-nothing-sent": "No se envía nada. Aprobar registra tu decisión; para enviar, copia el texto aprobado en tu propio cliente de correo.",
+  "gtm-nothing-sent": "No se envía nada. Aprobar registra tu decisión; para enviar, copia el texto aprobado o guárdalo en tu carpeta de borradores y envíalo desde tu aplicación de correo.",
   "gtm-run-running-body": "Investigando esta cuenta. Esta página se actualiza cuando el informe esté listo.",
   "gtm-run-failed-title": "La investigación no terminó",
   "gtm-run-failed-step": "Se detuvo en {{step}}",

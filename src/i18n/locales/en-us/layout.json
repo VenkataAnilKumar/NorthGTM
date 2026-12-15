@@ -1758,7 +1758,7 @@
   "gtm-research-start-failed": "Research didn’t start: {{message}}",
   "gtm-all-accounts": "All accounts",
   "gtm-account-not-found": "No research found for this account.",
-  "gtm-nothing-sent": "Nothing is sent. Approving records your decision; to send, copy the approved text into your own mail client.",
+  "gtm-nothing-sent": "Nothing is sent. Approving records your decision; to send, copy the approved text or save it to your drafts folder, then send it from your mail app.",
   "gtm-run-running-body": "Researching this account. This page updates when the brief is ready.",
   "gtm-run-failed-title": "Research didn’t finish",
   "gtm-run-failed-step": "Stopped at {{step}}",

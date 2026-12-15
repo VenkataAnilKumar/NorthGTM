@@ -1735,7 +1735,7 @@
   "gtm-research-start-failed": "无法开始调研：{{message}}",
   "gtm-all-accounts": "所有账户",
   "gtm-account-not-found": "未找到该账户的调研。",
-  "gtm-nothing-sent": "不会发送任何内容。批准会记录您的决定；如需发送，请将已批准的文本复制到您自己的邮件客户端。",
+  "gtm-nothing-sent": "不会发送任何内容。批准会记录您的决定；如需发送，请复制已批准的文本或将其保存到草稿文件夹，然后从您的邮件应用发送。",
   "gtm-run-running-body": "正在调研该账户。简报准备好后此页面会自动更新。",
   "gtm-run-failed-title": "调研未完成",
   "gtm-run-failed-step": "在 {{step}} 处停止",

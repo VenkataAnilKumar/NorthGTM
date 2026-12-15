@@ -1758,7 +1758,7 @@
   "gtm-research-start-failed": "Die Recherche konnte nicht gestartet werden: {{message}}",
   "gtm-all-accounts": "Alle Accounts",
   "gtm-account-not-found": "Für diesen Account wurde keine Recherche gefunden.",
-  "gtm-nothing-sent": "Es wird nichts gesendet. Eine Freigabe hält Ihre Entscheidung fest; zum Senden kopieren Sie den freigegebenen Text in Ihr eigenes E-Mail-Programm.",
+  "gtm-nothing-sent": "Es wird nichts gesendet. Eine Freigabe hält Ihre Entscheidung fest; zum Senden kopieren Sie den freigegebenen Text oder speichern ihn in Ihrem Entwürfe-Ordner und senden ihn dann aus Ihrer Mail-App.",
   "gtm-run-running-body": "Dieser Account wird recherchiert. Die Seite aktualisiert sich, sobald der Bericht fertig ist.",
   "gtm-run-failed-title": "Die Recherche wurde nicht abgeschlossen",
   "gtm-run-failed-step": "Abgebrochen bei {{step}}",

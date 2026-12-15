@@ -1735,7 +1735,7 @@
   "gtm-research-start-failed": "無法開始調查：{{message}}",
   "gtm-all-accounts": "所有帳戶",
   "gtm-account-not-found": "找不到此帳戶的調查。",
-  "gtm-nothing-sent": "不會傳送任何內容。核准會記錄您的決定；如需傳送，請將已核准的文字複製到您自己的郵件用戶端。",
+  "gtm-nothing-sent": "不會傳送任何內容。核准會記錄您的決定；如需傳送，請複製已核准的文字或將其儲存到草稿資料夾，然後從您的郵件 App 傳送。",
   "gtm-run-running-body": "正在調查此帳戶。簡報準備好後此頁面會自動更新。",
   "gtm-run-failed-title": "調查未完成",
   "gtm-run-failed-step": "在 {{step}} 處停止",

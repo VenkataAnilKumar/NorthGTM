@@ -1735,7 +1735,7 @@
   "gtm-research-start-failed": "조사를 시작하지 못했습니다: {{message}}",
   "gtm-all-accounts": "모든 계정",
   "gtm-account-not-found": "이 계정에 대한 조사 내용이 없습니다.",
-  "gtm-nothing-sent": "아무것도 전송되지 않습니다. 승인은 결정을 기록하며, 보내려면 승인된 텍스트를 직접 사용하는 메일 클라이언트에 복사하세요.",
+  "gtm-nothing-sent": "아무것도 전송되지 않습니다. 승인은 결정을 기록하며, 보내려면 승인된 텍스트를 복사하거나 임시 보관함 폴더에 저장한 뒤 메일 앱에서 보내세요.",
   "gtm-run-running-body": "이 계정을 조사하는 중입니다. 브리프가 준비되면 이 페이지가 업데이트됩니다.",
   "gtm-run-failed-title": "조사를 완료하지 못했습니다",
   "gtm-run-failed-step": "{{step}} 단계에서 중단됨",
