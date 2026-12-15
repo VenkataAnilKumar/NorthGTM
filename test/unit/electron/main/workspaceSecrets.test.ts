@@ -119,6 +119,14 @@ describe('WorkspaceSecretVault', () => {
     expect(fs.existsSync(store.filePath)).toBe(false);
   });
 
+  it('reports whether a value can be stored', () => {
+    expect(vault().encryptionAvailable()).toBe(true);
+    expect(vault({ available: false }).encryptionAvailable()).toBe(false);
+    expect(
+      vault({ backend: 'basic_text' }, 'linux').encryptionAvailable()
+    ).toBe(false);
+  });
+
   it('fails closed when OS encryption is unavailable', () => {
     const store = vault({ available: false });
 
@@ -192,6 +200,7 @@ describe('workspace secret IPC', () => {
     const vault = {
       put: vi.fn(),
       status: vi.fn(),
+      encryptionAvailable: vi.fn(),
       delete: vi.fn(),
     };
     const guard = vi.fn(() => {
@@ -202,18 +211,21 @@ describe('workspace secret IPC', () => {
     expect([...handlers.keys()]).toEqual([
       'workspace-secret:put',
       'workspace-secret:status',
+      'workspace-secret:encryption-available',
       'workspace-secret:delete',
     ]);
     for (const channel of [
       'workspace-secret:put',
       'workspace-secret:status',
+      'workspace-secret:encryption-available',
       'workspace-secret:delete',
     ]) {
       expect(() => handlers.get(channel)!({ sender: { id: 99 } }, {})).toThrow(
         /untrusted sender/
       );
     }
-    expect(guard).toHaveBeenCalledTimes(3);
+    expect(guard).toHaveBeenCalledTimes(4);
+    expect(vault.encryptionAvailable).not.toHaveBeenCalled();
     expect(vault.put).not.toHaveBeenCalled();
     expect(vault.status).not.toHaveBeenCalled();
     expect(vault.delete).not.toHaveBeenCalled();

@@ -82,6 +82,45 @@ CREATE TABLE IF NOT EXISTS accounts (
     UNIQUE(space_id, domain)
 );
 CREATE INDEX IF NOT EXISTS accounts_import ON accounts(import_id);
+CREATE TABLE IF NOT EXISTS gtm_mailboxes (
+    space_id TEXT PRIMARY KEY,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    security TEXT NOT NULL,
+    username TEXT NOT NULL,
+    sender_name TEXT NOT NULL,
+    sender_address TEXT NOT NULL,
+    drafts_folder TEXT NOT NULL,
+    secret_ref TEXT NOT NULL,
+    account_scope_digest TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gtm_suppressions (
+    space_id TEXT NOT NULL,
+    entry TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (space_id, entry)
+);
+CREATE INDEX IF NOT EXISTS gtm_suppressions_added
+    ON gtm_suppressions(space_id, added_at);
+CREATE TABLE IF NOT EXISTS gtm_draft_saves (
+    id TEXT PRIMARY KEY,
+    review_item_id TEXT NOT NULL REFERENCES review_items(id),
+    space_id TEXT NOT NULL,
+    day INTEGER,
+    saved_by TEXT NOT NULL,
+    approver TEXT NOT NULL,
+    mailbox_address TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    folder TEXT NOT NULL,
+    message_id TEXT,
+    status TEXT NOT NULL,
+    failed_step TEXT,
+    detail TEXT,
+    at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gtm_draft_saves_item
+    ON gtm_draft_saves(review_item_id, at);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
@@ -851,13 +890,24 @@ class GtmStore:
             "SELECT * FROM space_settings WHERE space_id=?", (space_id,)
         ).fetchone()
         if row is None:
-            return SpaceSettingsRecord(space_id=space_id)
-        return SpaceSettingsRecord(
-            **json.loads(row["settings_json"]),
-            space_id=space_id,
-            revision=row["revision"],
-            updated_at=datetime.fromisoformat(row["updated_at"]),
+            record = SpaceSettingsRecord(space_id=space_id)
+        else:
+            record = SpaceSettingsRecord(
+                **json.loads(row["settings_json"]),
+                space_id=space_id,
+                revision=row["revision"],
+                updated_at=datetime.fromisoformat(row["updated_at"]),
+            )
+        # The suppression list lives in its own table; checks read it
+        # through the policy, which never saves it with the settings.
+        record.send_policy.suppressed = frozenset(
+            entry
+            for (entry,) in db.execute(
+                "SELECT entry FROM gtm_suppressions WHERE space_id=?",
+                (space_id,),
+            )
         )
+        return record
 
     def get_space_settings(self, space_id: str) -> SpaceSettingsRecord:
         """The Space's saved settings, or the defaults (revision 0)."""
@@ -884,7 +934,10 @@ class GtmStore:
                     (space_id, settings.model_dump_json(), now),
                 )
                 rechecked = self._recheck_pending(
-                    db, "i.space_id=?", [space_id], settings.send_policy
+                    db,
+                    "i.space_id=?",
+                    [space_id],
+                    self._space_settings(db, space_id).send_policy,
                 )
                 record = self._space_settings(db, space_id)
             except BaseException:

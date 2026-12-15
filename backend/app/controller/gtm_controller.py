@@ -43,8 +43,9 @@ from northgtm_gtm.content import BattlecardAnswer, SequenceAnswer
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.auth import require_local_control_principal
-from app.controller import gtm_session_links_controller
+from app.controller import gtm_mail_controller, gtm_session_links_controller
 from app.gtm import StartRunRequest, get_gtm_service
+from app.gtm.mail_store import DraftSaveRecord, MailStore
 from app.gtm.search_tool import check_searxng
 from app.gtm.service import (
     EXPORT_MEDIA_TYPES,
@@ -73,6 +74,7 @@ router = APIRouter(
     prefix="/gtm", dependencies=[Depends(require_local_control_principal)]
 )
 router.include_router(gtm_session_links_controller.router)
+router.include_router(gtm_mail_controller.router)
 
 
 class OriginalOutput(BaseModel):
@@ -104,6 +106,10 @@ class ReviewItemView(BaseModel):
     )
     edited_by: str | None = None
     edited_at: datetime | None = None
+    saves: list[DraftSaveRecord] = Field(
+        default_factory=list,
+        description="Every save of this item to a drafts folder, oldest first.",
+    )
 
 
 # Surrounding whitespace is stripped before the length check, so a name or
@@ -240,6 +246,10 @@ async def list_review_items(
             include_no_space=no_space,
         )
     )
+    saves = await run_in_threadpool(
+        MailStore(get_gtm_service().store).saves_for,
+        [record.item.id for record, _ in rows],
+    )
     return [
         review_view(
             record.run_id,
@@ -247,6 +257,7 @@ async def list_review_items(
             record.item,
             record.created_at,
             result,
+            saves.get(record.item.id, []),
         )
         for record, result in rows
     ]
@@ -258,12 +269,17 @@ def review_view(
     item: ReviewItem,
     created_at: datetime,
     result: PlaybookRun | None,
+    saves: list[DraftSaveRecord] | None = None,
 ) -> ReviewItemView:
     """The view of an item with its current output (the edit when there is
     one) and, for an edited item, the model's original."""
     if result is None:
         return ReviewItemView(
-            run_id=run_id, space_id=space_id, item=item, created_at=created_at
+            run_id=run_id,
+            space_id=space_id,
+            item=item,
+            created_at=created_at,
+            saves=saves or [],
         )
     out = current_output(result)
     edit = result.edit
@@ -287,6 +303,7 @@ def review_view(
         else None,
         edited_by=edit.editor if edit else None,
         edited_at=edit.edited_at if edit else None,
+        saves=saves or [],
     )
 
 

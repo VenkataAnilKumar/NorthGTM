@@ -220,6 +220,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('workspace-secret:status', request),
   workspaceSecretDelete: (request: WorkspaceSecretLookup) =>
     ipcRenderer.invoke('workspace-secret:delete', request),
+  workspaceSecretEncryptionAvailable: () =>
+    ipcRenderer.invoke('workspace-secret:encryption-available'),
   // command execution
   executeCommand: (command: string, email: string) =>
     ipcRenderer.invoke('execute-command', command, email),

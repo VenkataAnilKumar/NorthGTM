@@ -222,6 +222,17 @@ export class WorkspaceSecretVault {
     }
   }
 
+  /** Whether ``put`` can store a value: OS encryption is available and, on
+   * Linux, isn't the plaintext basic_text backend. */
+  encryptionAvailable(): boolean {
+    try {
+      this.assertEncryptionAvailable();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   delete(lookup: WorkspaceSecretLookup): WorkspaceSecretStatus {
     assertScope(lookup);
     this.assertSecretRef(lookup.secret_ref);

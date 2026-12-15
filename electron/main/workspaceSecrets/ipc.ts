@@ -26,6 +26,10 @@ export function registerWorkspaceSecretIpcHandlers(
       return vault.status(request);
     }
   );
+  ipcMain.handle('workspace-secret:encryption-available', (event) => {
+    guard(event);
+    return vault.encryptionAvailable();
+  });
   ipcMain.handle(
     'workspace-secret:delete',
     (event, request: WorkspaceSecretLookup) => {

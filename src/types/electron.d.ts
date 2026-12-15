@@ -169,6 +169,7 @@ interface ElectronAPI {
     created_at?: string;
     updated_at?: string;
   }>;
+  workspaceSecretEncryptionAvailable: () => Promise<boolean>;
   workspaceSecretDelete: (request: {
     secret_ref: string;
     account_scope_digest: string;
