@@ -1,6 +1,6 @@
 # Phase 5 plan: save approved emails to the mailbox drafts folder
 
-Status: Requirements written 2026-12-15, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements approved 2026-12-15; design written, waiting for owner approval · Updated: 2026-12-15
 
 Phase 5 builds the first step of
 [decision 5](../open-decisions.md#5-first-sending-channel-and-provider): an
@@ -82,10 +82,12 @@ place, and records that it happened.
   emails (revised after review: subjects stay as written; the day is shown
   in NorthGTM).
 - The app password is kept encrypted on this computer, one mailbox per Space.
+- Requirements approved 2026-12-15 as revised, with the send day shown only
+  in NorthGTM.
 - Suppression list and unsubscribe line now; stop-on-reply, bounces,
   verification and caps come with direct sending.
 
-### Gaps fixed after review (need owner approval)
+### Gaps fixed after review (approved 2026-12-15)
 
 - **Day in the subject:** subjects stay as written; the send day is shown in
   NorthGTM only (M-5). This changes the earlier answer, because a forgotten
@@ -95,3 +97,126 @@ place, and records that it happened.
   (M-19).
 - **OAuth-only mailboxes:** still out of scope; a refused login now says why
   (M-3).
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). No new screen, primitive,
+token or exception. Reused: `Card`, `Button`, `Input`, `Textarea`
+(`outlined`), `Select`, `Dialog`, `AlertDialog` (`ConfirmModal`), `Alert`,
+`Table`, `Tag`, `DsText`, `DsIcon`. English copy below is exact and is
+translated into all 11 locales. Desktop only: in the web build the new
+settings sections and **Save to drafts** aren't shown (M-1).
+
+### Space settings: unsubscribe line
+
+- **Send policy** gets an **Unsubscribe line** `Textarea` (2 rows) after
+  **Banned phrases**, saved with the rest of the form. Placeholder: "Reply
+  'unsubscribe' and I won't email you again." Hint: "Added to the end of every
+  email saved to your drafts folder. Not counted in the word limit." (M-9)
+- Fewer than 10 or more than 200 characters: "Enter 10 to 200 characters."
+  under the field, and **Save** is disabled, as for the word limit today.
+
+### Space settings: Mailbox
+
+A new section after the GTM settings form, with its own actions, because its
+password is stored apart from the form (M-2).
+
+- **No mailbox:** heading **Mailbox**, text "Save approved emails to your
+  mailbox's drafts folder. You send them from your mail app; NorthGTM never
+  sends." and **Set up mailbox** (`secondary`).
+- **Form** (in place, not a dialog): **IMAP server** (`Input`, e.g.
+  `imap.example.com`), **Port** (`Input`, number, default 993), **Security**
+  (`Select`: **TLS** (default) or **STARTTLS**; choosing STARTTLS sets the port
+  to 143 if it is still 993), **Username**, **App password** (`Input
+type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
+  (`Input`, empty means "find it", hint "Leave empty to use the folder your
+  mail server marks as Drafts."). Actions: **Test and save** (`primary`) and
+  **Cancel** (`ghost`).
+- **Testing:** the button reads "Testing" and is disabled. A failure shows an
+  `Alert` (error) naming the step: "Couldn't connect to {host}:{port}.",
+  "Couldn't start a secure connection.", "The server refused the login. Use an
+  app password. Mailboxes that allow only OAuth sign-in, such as Microsoft 365
+  work accounts, can't be used yet.", "Couldn't find a drafts folder. Enter its
+  name.", or "No answer from the server within 20 seconds." The form keeps
+  every value except the password field, which is cleared.
+- **No encryption available:** the section shows an `Alert` (warning)
+  "This computer can't encrypt the mailbox password, so a mailbox can't be
+  saved." and no **Set up mailbox**.
+- **Saved:** a summary list: sender ("{name} <{address}>"), server
+  ("{host}:{port}, {security}"), username and drafts folder. The password is
+  never shown. Actions: **Change** (opens the form with the password empty;
+  saving tests again and needs the password) and **Remove mailbox**
+  (`outline`), which asks first: "Remove this mailbox?" / "The settings and
+  the stored password are deleted. Saved records stay." / **Remove** and
+  **Cancel**. (M-4)
+
+### Space settings: Suppression list
+
+- Heading **Suppression list**, text "Drafts to these addresses and domains
+  can't be approved or saved. Unsubscribe requests arrive as replies in your
+  mailbox; add them here." (M-10, M-19)
+- An `Input` labelled **Address or domain** with placeholder
+  `name@example.com or @example.com`, and **Add** (`secondary`). A bad value:
+  "Enter an email address or a domain starting with @." under the field. An
+  entry already on the list: "Already on the list."
+- **Import CSV** (`outline`) opens the file picker; the result appears under
+  the list as for account import: "{added} added, {existing} already on the
+  list, {skipped} skipped.", with each skipped row's number and reason.
+- A `Table` with **Entry**, **Added** (time) and a remove button per row
+  (`ghost`, icon `x` at 12 px, label "Remove {entry}"). Removing asks first:
+  "Remove {entry} from the suppression list?" / **Remove** / **Cancel**.
+- Empty: "No addresses yet."
+- After a change, a status line reads "Suppression list updated. {count}
+  pending drafts checked again." (M-11)
+
+### Review card: approved email or sequence
+
+- **Save to drafts** (`secondary`, `sm`) after **Copy**. It is disabled with
+  its reason (shown as other disabled reasons are) when: there is no name in
+  **Reviewing as** ("Enter your name in Reviewing as to save."); the Space has
+  no mailbox ("Set up a mailbox in Space settings."); the Space has no
+  unsubscribe line ("Add an unsubscribe line in Space settings."); the run has
+  no Space ("This run has no Space, so no mailbox."). (M-12, M-18)
+- It opens a **Save to drafts** `Dialog`:
+  - **From**: "{name} <{address}>"; **To**: the contact's address, or an
+    `Input` labelled **To** when there is none or it isn't valid ("The
+    contact's address isn't valid. Enter one." / "This contact has no address.
+    Enter one."); **Folder**: the drafts folder.
+  - A draft shows its subject. A sequence lists the three subjects with
+    "Send on {date}" (Day 1 is today, then +3 and +7 days). (M-5)
+  - The unsubscribe line is shown as it will appear at the end.
+  - Actions: **Save** (`primary`, reads "Saving" while running) and
+    **Cancel**. Focus starts on **To** when shown, else **Save**.
+- Errors stay in the dialog as an `Alert`: a failed check ("Can't save:
+  {check} fails. {detail}"), a suppressed typed address ("{address} is on the
+  suppression list."), a mailbox step as in the mailbox section, or a partial
+  sequence ("Saved Day 1. Day 4 failed: {reason}. Save again to save the rest.").
+- Already saved: the dialog first shows "Saved to drafts by {name}, {time}.
+  Save another copy?" with **Save again** and **Cancel**. After a partial
+  sequence it reads "Save the rest" and saves only the missing days. (M-13,
+  M-14)
+
+### Review card: saved
+
+- A meta line: "Saved to drafts by {name}, {time}". A sequence adds "Send Day
+  4 on {date}, Day 8 on {date}."
+- **Suppress recipient** (`ghost`, `sm`), which asks first: "Add {address} to
+  the suppression list?" / "Pending drafts to this address will fail
+  Recipient not suppressed." / **Add** / **Cancel**. After it, the button
+  reads "Suppressed" and is disabled. (M-19)
+- The account and run pages show the same meta line; saving happens only in
+  **Review**.
+
+### Checks
+
+- **Recipient not suppressed** appears in every draft's and sequence email's
+  check list, after **Recipient not human-owned**. Failing detail: "{address}
+  is on the suppression list." or "{domain} is on the suppression list."
+
+### To check in the test stage
+
+Light and dark themes, 200% zoom, keyboard (dialog focus, return to **Save to
+drafts**, table remove focus moves to the next row), German, each mailbox
+error, no encryption, a contact without an address, a suppressed address, a
+partial sequence, and the web build hiding the new parts.
