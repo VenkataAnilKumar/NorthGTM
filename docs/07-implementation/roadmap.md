@@ -16,7 +16,7 @@ No dates are set. Nothing has been released.
 | 3     | Research depth                | Accepted; search check open          |
 | 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
 | 3.6   | Large pages                   | Accepted 2026-12-11                  |
-| 4     | More playbooks                | Reviewed; waiting for acceptance     |
+| 4     | More playbooks                | Accepted 2026-12-15                  |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
 | 7     | Campaigns                     | Planned                              |
@@ -155,7 +155,7 @@ Fixes issue 74.
 ## Phase 4: More playbooks
 
 **Goal:** playbooks beyond account outreach. **Status:** Built,
-tested and reviewed 2026-12-14; waiting for owner acceptance. Plan: [phase-4.md](./phases/phase-4.md).
+tested and reviewed 2026-12-14; accepted by the owner 2026-12-15. Plan: [phase-4.md](./phases/phase-4.md).
 
 - A general step runner for playbook shapes other than research → draft.
 - A playbook picker that reads `GET /gtm/playbooks` and a Playbooks library

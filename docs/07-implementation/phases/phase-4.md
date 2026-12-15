@@ -1,6 +1,6 @@
 # Phase 4 plan: more playbooks
 
-Status: Requirements approved 2026-12-11; design approved 2026-12-14; architecture approved 2026-12-14 with the P-11 and P-13 changes; implementation in progress
+Status: Accepted by the owner 2026-12-15.
 
 Phase 4 adds three playbooks, a Playbooks view, and a runner that can run
 them. It covers [US-17, US-18 and US-19](../../04-specs/user-stories.md#playbooks)
