@@ -105,8 +105,7 @@ export function DraftSavesLine({ view }: { view: ReviewItemView }) {
         missing: dayList(missing, t, i18n.language),
       });
     } else {
-      const first = saved.find((save) => save.day === 1) ?? saved[0];
-      const start = new Date(first.at).getTime();
+      const start = dayOneTime(saved);
       const later = view.sequence.emails.filter((email) => email.day > 1);
       text = `${t('layout.gtm-saved-to-drafts', who)} ${t(
         'layout.gtm-send-later-days',
@@ -132,6 +131,14 @@ export function DraftSavesLine({ view }: { view: ReviewItemView }) {
   );
 }
 
+/** When the latest saved Day 1 went to the drafts folder; later days count
+ * from it. */
+function dayOneTime(saved: DraftSaveRecord[]): number {
+  const dayOne =
+    saved.findLast((save) => save.day === 1) ?? saved[saved.length - 1];
+  return new Date(dayOne.at).getTime();
+}
+
 type Stage = 'again' | 'form';
 
 /**
@@ -155,7 +162,7 @@ export function SaveToDraftsActions({
   const { setup, error: setupError } = useSaveSetup(view.space_id);
   const openButton = useRef<HTMLButtonElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
-  // Day 1 is the day the dialog opened; later days count from it.
+  // Day 1's date: when the dialog opened, or the saved Day 1's for the rest.
   const [today, setToday] = useState(0);
   const [typed, setTyped] = useState('');
   const [toError, setToError] = useState<string | null>(null);
@@ -181,7 +188,12 @@ export function SaveToDraftsActions({
     setup?.mailbox.password_state === 'needs_rebind';
   const contactEmail = view.contact_email?.trim() ?? '';
   const contactValid = contactEmail !== '' && isValidEmail(contactEmail);
-  const showTo = askTo || !contactValid;
+  const lastSaved = saved[saved.length - 1];
+  // The rest of a sequence goes where its first days went (the Brain
+  // enforces this).
+  const showTo = !partial && (askTo || !contactValid);
+  const toAddress = partial ? lastSaved.recipient : contactEmail;
+  const isSuppressed = suppressed || view.recipient_suppressed;
 
   let blocked: string | null = null;
   if (!reviewer) blocked = t('layout.gtm-save-needs-reviewer');
@@ -197,8 +209,11 @@ export function SaveToDraftsActions({
   const toId = `${ids}-to`;
   const toNoteId = `${ids}-to-note`;
 
+  const restStart = partial ? dayOneTime(saved) : null;
+
   const open = () => {
-    setToday(Date.now());
+    // Save the rest keeps the dates of the days already saved.
+    setToday(restStart ?? Date.now());
     setError(null);
     setAttempt(null);
     setToError(null);
@@ -227,10 +242,12 @@ export function SaveToDraftsActions({
         return t('layout.gtm-save-in-progress');
       case 'suppressed':
         return t('layout.gtm-save-suppressed', {
-          address: showTo ? typed.trim() : contactEmail,
+          address: showTo ? typed.trim() : toAddress,
         });
       case 'check_failed': {
-        const failing = view.item.checks.find((check) => !check.passed);
+        // Approved items keep their checks from approval; the Brain names
+        // the check that fails now.
+        const failing = caught.failedChecks[0];
         return failing
           ? t('layout.gtm-save-check-failed', {
               check: checkLabel(failing),
@@ -324,7 +341,6 @@ export function SaveToDraftsActions({
     }
   };
 
-  const lastSaved = saved[saved.length - 1];
   const recipient = lastSaved?.recipient ?? '';
   const attemptDays = new Set(
     [...saved, ...(attempt ?? [])]
@@ -350,10 +366,10 @@ export function SaveToDraftsActions({
           type="button"
           variant="ghost"
           size="sm"
-          disabled={suppressed || !view.space_id}
+          disabled={isSuppressed || !view.space_id}
           onClick={() => setSuppressing(true)}
         >
-          {suppressed
+          {isSuppressed
             ? t('layout.gtm-suppressed')
             : t('layout.gtm-suppress-recipient')}
         </Button>
@@ -453,7 +469,7 @@ export function SaveToDraftsActions({
                         {t('layout.gtm-save-to')}
                       </DsText>
                       <DsText as="dd" role="base" className="m-0 break-all">
-                        {contactEmail}
+                        {toAddress}
                       </DsText>
                     </>
                   )}

@@ -17,6 +17,7 @@ from typing import Literal
 
 from northgtm_gtm import (
     Channel,
+    CheckResult,
     Contact,
     PlaybookRun,
     ReviewStatus,
@@ -53,12 +54,19 @@ PasswordState = Literal["available", "missing", "needs_rebind", "unknown"]
 
 
 class SaveRefusedError(ValueError):
-    """The item can't be saved. ``code`` names why; ``message`` is shown."""
+    """The item can't be saved. ``code`` names why; ``message`` is shown;
+    ``failed_checks`` holds the failing check for ``check_failed``."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        failed_checks: list[CheckResult] | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.failed_checks = failed_checks or []
 
 
 class SaveInProgressError(RuntimeError):
@@ -245,23 +253,32 @@ class DraftsFolderService:
             raise SaveRefusedError(
                 "check_failed",
                 f"Can't save: {failing.name} fails. {failing.detail}",
+                [failing],
             )
-        recipient = _recipient(contact, typed_recipient)
+        earlier = self.mail.saves_for([item_id]).get(item_id, [])
+        saved = [save for save in earlier if save.status == "saved"]
+        saved_days = {save.day for save in saved}
+        remaining = [email for email in emails if email[0] not in saved_days]
+        if saved and not again:
+            raise SaveRefusedError(
+                "already_saved",
+                "This item was saved before; confirm to save again.",
+            )
+        if remaining:
+            # The rest of a sequence goes to the address its first days went to.
+            recipient = (
+                saved[-1].recipient
+                if saved
+                else _recipient(contact, typed_recipient)
+            )
+        else:  # every email was saved: a confirmed copy
+            remaining = emails
+            recipient = _recipient(contact, typed_recipient)
         entry = is_suppressed(recipient, settings.send_policy.suppressed)
         if entry is not None:
             raise SaveRefusedError(
                 "suppressed", f"{recipient} is on the suppression list."
             )
-        earlier = self.mail.saves_for([item_id]).get(item_id, [])
-        saved_days = {save.day for save in earlier if save.status == "saved"}
-        remaining = [email for email in emails if email[0] not in saved_days]
-        if earlier and saved_days and not again:
-            raise SaveRefusedError(
-                "already_saved",
-                "This item was saved before; confirm to save again.",
-            )
-        if not remaining:  # every email was saved: a confirmed copy
-            remaining = emails
         password = self._password(
             mailbox.space_id, mailbox.secret_ref, mailbox.account_scope_digest
         )

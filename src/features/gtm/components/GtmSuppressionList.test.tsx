@@ -136,6 +136,36 @@ describe('GtmSuppressionList', () => {
     );
   });
 
+  it('shows only the newest Find results when an older search answers last', async () => {
+    const user = userEvent.setup();
+    let answerOld: (page: unknown) => void = () => {};
+    api.listSuppressions.mockImplementation((_space: string, query: string) =>
+      query === 'acme'
+        ? new Promise((resolve) => {
+            answerOld = resolve;
+          })
+        : Promise.resolve({
+            entries: query ? [{ entry: 'jo@acme.io', added_at: AT }] : [],
+            total: 2,
+          })
+    );
+    show();
+    const find = await screen.findByRole('searchbox', { name: 'Find' });
+    await user.type(find, 'acme');
+    await waitFor(() =>
+      expect(api.listSuppressions).toHaveBeenCalledWith('space_a', 'acme')
+    );
+    await user.type(find, '.io');
+    expect(await screen.findByText('jo@acme.io')).toBeInTheDocument();
+    answerOld({
+      entries: [{ entry: '@acme.example', added_at: AT }],
+      total: 2,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('@acme.example')).not.toBeInTheDocument();
+    expect(screen.getByText('jo@acme.io')).toBeInTheDocument();
+  });
+
   it('shows the list without actions when read-only', async () => {
     api.listSuppressions.mockResolvedValue({
       entries: [{ entry: 'a@acme.example', added_at: AT }],

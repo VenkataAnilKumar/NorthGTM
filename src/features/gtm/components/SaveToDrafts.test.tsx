@@ -224,9 +224,95 @@ describe('SaveToDraftsActions', () => {
       await screen.findByRole('button', { name: 'Suppressed' })
     ).toBeDisabled();
   });
+
+  it("names a check that fails now in the screen's words", async () => {
+    const user = userEvent.setup();
+    api.saveToDrafts.mockRejectedValue(
+      new GtmApiError(
+        'conflict',
+        "Can't save: recipient_not_suppressed fails.",
+        {
+          status: 409,
+          code: 'check_failed',
+          failedChecks: [
+            {
+              name: 'recipient_not_suppressed',
+              passed: false,
+              detail: '@acme.example is on the suppression list',
+              part: null,
+            },
+          ],
+        }
+      )
+    );
+    show(approved());
+    const button = screen.getByRole('button', { name: 'Save to drafts' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't save: Recipient not suppressed fails. @acme.example is on the suppression list"
+    );
+  });
+
+  it('shows a recipient suppressed earlier as suppressed', async () => {
+    show(approved({ saves: [save()], recipient_suppressed: true }));
+    expect(
+      await screen.findByRole('button', { name: 'Suppressed' })
+    ).toBeDisabled();
+  });
+
+  it('saves the rest of a sequence to the address of its first days', async () => {
+    const user = userEvent.setup();
+    api.saveToDrafts.mockResolvedValue({ saves: [] });
+    show(
+      approved({
+        ...sequenceView([
+          save({
+            day: 1,
+            recipient: 'max@acme.example',
+            at: '2026-12-01T10:00:00Z',
+          }),
+          save({ id: 's2', day: 4, status: 'failed' }),
+        ]),
+        contact_email: null,
+      })
+    );
+    const button = screen.getByRole('button', { name: 'Save to drafts' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await user.click(
+      await screen.findByRole('button', { name: 'Save the rest' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent('max@acme.example');
+    expect(dialog).toHaveTextContent('Send on Dec 4, 2026');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(api.saveToDrafts).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.not.objectContaining({ recipient: expect.anything() })
+    );
+  });
 });
 
 describe('DraftSavesLine', () => {
+  it('counts send dates from the latest saved Day 1', () => {
+    render(
+      <DraftSavesLine
+        view={sequenceView(
+          [1, 4, 8].flatMap((day) => [
+            save({ id: `a${day}`, day, at: '2026-12-01T10:00:00Z' }),
+            save({ id: `b${day}`, day, at: '2026-12-15T10:00:00Z' }),
+          ])
+        )}
+      />
+    );
+    expect(screen.getByText(/^Saved to drafts by Ada/)).toHaveTextContent(
+      'Send Day 4 on Dec 18, 2026 and Day 8 on Dec 22, 2026.'
+    );
+  });
+
   it('lists the days not saved for a partly saved sequence', () => {
     render(
       <DraftSavesLine

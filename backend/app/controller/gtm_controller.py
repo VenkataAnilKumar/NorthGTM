@@ -40,6 +40,7 @@ from northgtm_gtm import (
     parse_account_csv,
 )
 from northgtm_gtm.content import BattlecardAnswer, SequenceAnswer
+from northgtm_gtm.mail import is_suppressed
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.auth import require_local_control_principal
@@ -114,6 +115,11 @@ class ReviewItemView(BaseModel):
         default=None,
         description="The run's contact address as entered; set in the "
         "review list, where Save to drafts needs it.",
+    )
+    recipient_suppressed: bool = Field(
+        default=False,
+        description="Whether the address of the latest save is on the "
+        "Space's suppression list; set in the review list.",
     )
 
 
@@ -258,6 +264,10 @@ async def list_review_items(
     emails = await run_in_threadpool(
         mail.contact_emails, list({record.run_id for record, _ in rows})
     )
+    suppressed = await run_in_threadpool(
+        mail.suppression_lists,
+        {item_saves[-1].space_id for item_saves in saves.values()},
+    )
     return [
         review_view(
             record.run_id,
@@ -266,9 +276,26 @@ async def list_review_items(
             record.created_at,
             result,
             saves.get(record.item.id, []),
-        ).model_copy(update={"contact_email": emails.get(record.run_id)})
+        ).model_copy(
+            update={
+                "contact_email": emails.get(record.run_id),
+                "recipient_suppressed": _last_recipient_suppressed(
+                    saves.get(record.item.id, []), suppressed
+                ),
+            }
+        )
         for record, result in rows
     ]
+
+
+def _last_recipient_suppressed(
+    item_saves: list[DraftSaveRecord], lists: dict[str, frozenset[str]]
+) -> bool:
+    if not item_saves:
+        return False
+    last = item_saves[-1]
+    entries = lists.get(last.space_id, frozenset())
+    return is_suppressed(last.recipient, entries) is not None
 
 
 def review_view(

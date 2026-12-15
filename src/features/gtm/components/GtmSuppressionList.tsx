@@ -108,13 +108,19 @@ export default function GtmSuppressionList({
   const [imported, setImported] = useState<SuppressionsImported | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const focusAfterLoad = useRef<string | null>(null);
+  const latestLoad = useRef(0);
 
   const load = useCallback(
     async (text: string) => {
+      // Only the newest request shows: an older, slower one is dropped.
+      const request = ++latestLoad.current;
       try {
-        setPage(await listSuppressions(spaceId, text.trim()));
+        const result = await listSuppressions(spaceId, text.trim());
+        if (request !== latestLoad.current) return;
+        setPage(result);
         setLoadError(null);
       } catch (caught) {
+        if (request !== latestLoad.current) return;
         setLoadError(gtmErrorMessage(caught));
       }
     },

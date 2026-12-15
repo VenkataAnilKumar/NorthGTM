@@ -517,7 +517,12 @@ def test_a_check_failing_after_approval_blocks_the_save(client, imap):
     )
     response = save(client, item)
     assert response.json()["detail"]["code"] == "check_failed"
-    assert "recipient_not_suppressed" in response.json()["detail"]["message"]
+    (failing,) = response.json()["detail"]["failed_checks"]
+    assert failing["name"] == "recipient_not_suppressed"
+    assert (
+        failing["detail"]
+        == "dev@ledgerline.example is on the suppression list"
+    )
     assert imap.box.appended == []
 
 
@@ -561,6 +566,45 @@ def test_a_sequence_saves_three_drafts_and_a_retry_saves_the_rest(
         for _, _, raw in imap.box.appended
     ]
     assert subjects == ["Note 1", "Note 4", "Note 8"]
+
+
+def test_the_rest_of_a_sequence_goes_to_the_address_of_its_first_days(
+    client, imap
+):
+    set_up_space(client)
+    item = queue(client, kind="sequence", who=contact(None))
+    imap.box.fail_append_at = 2
+    save(client, item, recipient="max@acme.example")
+    imap.box.fail_append_at = None
+    retried = save(client, item, recipient="other@acme.example", again=True)
+    assert [s["recipient"] for s in retried.json()["saves"]] == [
+        "max@acme.example",
+        "max@acme.example",
+    ]
+    tos = [
+        email.message_from_bytes(raw, policy=default)["To"]
+        for _, _, raw in imap.box.appended
+    ]
+    assert tos == ["max@acme.example"] * 3
+
+
+def test_the_review_list_says_when_the_last_recipient_is_suppressed(
+    client, imap
+):
+    set_up_space(client)
+    item = queue(client)
+    save(client, item)
+
+    def flag():
+        (view,) = client.get("/gtm/review-items?status=approved").json()
+        return view["recipient_suppressed"]
+
+    assert flag() is False
+    client.post(
+        f"/gtm/spaces/{SPACE}/suppressions",
+        json={"entry": "@ledgerline.example"},
+    )
+    assert flag() is True
 
 
 def test_a_second_save_while_one_runs_is_refused(client):

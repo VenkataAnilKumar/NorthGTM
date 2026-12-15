@@ -142,6 +142,7 @@ export function sampleReviewView(
     edited_at: null,
     saves: [],
     contact_email: null,
+    recipient_suppressed: false,
   };
 }
 

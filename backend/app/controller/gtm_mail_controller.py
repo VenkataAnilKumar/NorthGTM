@@ -312,7 +312,17 @@ async def save_to_drafts(item_id: str, body: SaveToDraftsBody):
         status = (
             422 if error.code in {"no_recipient", "bad_recipient"} else 409
         )
-        raise _error(status, error.code, error.message) from error
+        extra = (
+            {
+                "failed_checks": [
+                    check.model_dump(mode="json")
+                    for check in error.failed_checks
+                ]
+            }
+            if error.failed_checks
+            else {}
+        )
+        raise _error(status, error.code, error.message, **extra) from error
     except SaveFailedError as error:
         raise _error(
             502,

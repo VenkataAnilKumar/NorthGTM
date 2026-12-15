@@ -139,12 +139,16 @@ class MailStore:
         can delete its password from the secret store."""
         with self._store._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute(
-                "SELECT * FROM gtm_mailboxes WHERE space_id=?", (space_id,)
-            ).fetchone()
-            db.execute(
-                "DELETE FROM gtm_mailboxes WHERE space_id=?", (space_id,)
-            )
+            try:
+                row = db.execute(
+                    "SELECT * FROM gtm_mailboxes WHERE space_id=?", (space_id,)
+                ).fetchone()
+                db.execute(
+                    "DELETE FROM gtm_mailboxes WHERE space_id=?", (space_id,)
+                )
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
             db.execute("COMMIT")
         return MailboxRecord(**dict(row)) if row is not None else None
 
@@ -220,6 +224,26 @@ class MailStore:
                 raise
             db.execute("COMMIT")
         return bool(removed), rechecked
+
+    def suppression_lists(
+        self, space_ids: Iterable[str]
+    ) -> dict[str, frozenset[str]]:
+        """Each Space's whole suppression list."""
+        wanted = list(space_ids)
+        if not wanted:
+            return {}
+        marks = ",".join("?" * len(wanted))
+        lists: dict[str, set[str]] = {space_id: set() for space_id in wanted}
+        with self._store._connect() as db:
+            for row in db.execute(
+                "SELECT space_id, entry FROM gtm_suppressions"
+                f" WHERE space_id IN ({marks})",
+                wanted,
+            ):
+                lists[row["space_id"]].add(row["entry"])
+        return {
+            space_id: frozenset(entries) for space_id, entries in lists.items()
+        }
 
     def _recheck(self, db, space_id: str) -> int:
         policy = self._store._space_settings(db, space_id).send_policy

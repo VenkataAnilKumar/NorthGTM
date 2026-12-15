@@ -362,6 +362,8 @@ export interface ReviewItemView {
   saves: DraftSaveRecord[];
   /** The run's contact address as entered; set in the review list. */
   contact_email: string | null;
+  /** Whether the latest save's address is on the suppression list. */
+  recipient_suppressed: boolean;
 }
 
 export type MailboxSecurity = 'tls' | 'starttls';
