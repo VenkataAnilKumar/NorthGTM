@@ -50,17 +50,19 @@
 - An allowlist of the only requests it can make; any other method or path
   raises before sending, and a test checks the module has no other:
 
-  | Request                                                                | For                                                              |
-  | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
-  | `GET /crm/v3/objects/companies?limit=…&properties=name,domain&after=…` | Test (limit 1) and company pages (100)                           |
-  | `GET /crm/v3/objects/contacts?limit=1`                                 | Test of the contacts scope                                       |
-  | `POST /crm/v4/associations/companies/contacts/batch/read`              | Contact ids of up to 1,000 companies                             |
-  | `POST /crm/v3/objects/contacts/batch/read`                             | Up to 100 contacts: `firstname`, `lastname`, `jobtitle`, `email` |
+  | Request                                                                | For                                                                                                                                                      |
+  | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `GET /crm/v3/objects/companies?limit=…&properties=name,domain&after=…` | Test (limit 1) and company pages (100)                                                                                                                   |
+  | `GET /crm/v3/objects/contacts?limit=1`                                 | Test of the contacts scope                                                                                                                               |
+  | `POST /crm/v4/associations/companies/contacts/batch/read`              | Contact ids of up to 1,000 companies; only each company's first page of results is read, and a company whose result has a next page counts in `over_100` |
+  | `POST /crm/v3/objects/contacts/batch/read`                             | Up to 100 contacts: `firstname`, `lastname`, `jobtitle`, `email`                                                                                         |
 
   The two `POST` requests are HubSpot's batch reads; they change nothing.
 
-- A limiter allows at most 10 requests in any 1-second window (so at most
-  100 in 10 seconds). A `429` waits `Retry-After` (at most 60 seconds) and
+- One limiter for the whole Brain allows at most 10 HubSpot requests in any
+  1-second window (so at most 100 in 10 seconds), across every import and
+  test: two Spaces may use the same HubSpot key, and HubSpot counts the
+  limit per key. A `429` waits `Retry-After` (at most 60 seconds) and
   retries; 3 in a row stop the import with `rate_limited`.
 - `401` maps to `bad_key`; `403` maps to `missing_scope` with the scope of the
   endpoint that refused (`crm.objects.companies.read` for companies,
@@ -73,16 +75,17 @@
 
 New tables in the GTM SQLite store:
 
-- `gtm_hubspot_connections(space_id PK, secret_ref, account_scope_digest,
-updated_at)`.
-- `gtm_hubspot_imports(id PK, space_id, started_by, started_at, ended_at,
-state, companies_read, added, existing, contacts, skipped_json,
-over_100, reason)`, `state` one of `running`, `finished`,
+- `gtm_hubspot_connections`: `space_id` (key), `secret_ref`,
+  `account_scope_digest`, `updated_at`.
+- `gtm_hubspot_imports`: `id`, `space_id`, `started_by`, `started_at`,
+  `ended_at`, `state`, `companies_read`, `added`, `existing`, `contacts`,
+  `skipped_json`, `over_100`, `reason`. `state` is one of `running`, `finished`,
   `company_limit`, `contact_limit`, `rate_limited`, `cancelled`,
   `key_rejected`, `failed`, `interrupted`. A partial unique index on
   `space_id WHERE state='running'` allows one running import per Space.
-- `gtm_contacts(id PK, space_id, domain, hubspot_id, name, title, email,
-import_id, imported_at)`, indexed on `(space_id, domain)`.
+- `gtm_contacts`: `id`, `space_id`, `domain`, `hubspot_id`, `name`,
+  `title`, `email`, `import_id`, `imported_at`, indexed on `space_id` and
+  `domain`.
 - `accounts` gets `source TEXT NOT NULL DEFAULT 'csv'` (`csv` or
   `hubspot`), added with `ALTER TABLE` when missing, so stored rows load.
 
@@ -91,11 +94,14 @@ Rules, each in one `BEGIN IMMEDIATE` transaction:
 - Accounts are added per company page with the Phase 3 domain rule, under the
   import's id, `source='hubspot'`; a domain already in the Space counts as
   existing.
-- Contacts are written per association batch: for each matched domain, its
-  HubSpot contacts are deleted and the new ones inserted (H-9). Contacts of
-  companies sharing a domain are merged, at most 100 per company (H-6).
-- `remove_account`, `undo_import` and a new `delete_contacts(space_id,
-domain)` delete the domain's contacts with the account.
+- Contacts are written per association batch. The first time this import
+  writes a domain, its contacts from earlier imports are deleted
+  (`import_id` other than this one); later batches for the same domain only
+  add, so two companies sharing a domain in different batches keep both
+  sets (H-9). At most 100 per company (H-6). An import that stops early
+  leaves domains it never reached as they were.
+- `remove_account`, `undo_import` and a new `delete_contacts` (by Space and
+  domain) delete the domain's contacts with the account.
 - On Brain start, imports left `running` become `interrupted`.
 
 ### Import job
@@ -111,7 +117,7 @@ its state and counts; what was stored stays.
 
 | Request                                        | Does                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------ |
-| `GET /gtm/spaces/{id}/hubspot`                 | Connection (no key), key state, last import                  |
+| `GET /gtm/spaces/{id}/hubspot`                 | Connection (no key), key state, last import (running or not) |
 | `PUT /gtm/spaces/{id}/hubspot`                 | Body `secret_ref`, `account_scope_digest`: test, then save   |
 | `DELETE /gtm/spaces/{id}/hubspot`              | Delete the connection; returns it so the app deletes the key |
 | `POST /gtm/spaces/{id}/hubspot/imports`        | Start an import; `409` if one runs                           |
@@ -119,6 +125,12 @@ its state and counts; what was stored stays.
 | `POST /gtm/hubspot/imports/{import_id}/cancel` | Ask the import to stop                                       |
 | `GET /gtm/spaces/{id}/contacts?domain=…`       | Stored contacts of one account                               |
 | `DELETE /gtm/spaces/{id}/contacts?domain=…`    | Delete them                                                  |
+
+The key state comes from the broker's verify call without reading the key,
+as the mailbox's does: `available`, `missing`, `needs_rebind` or `unknown`.
+For `PUT`, the app stores the new key first and sends its reference; if the
+test fails the app deletes it, and on success it deletes the replaced key
+returned in the reply, so a failed change keeps the old key (design).
 
 **Undo import** reuses `DELETE /gtm/imports/{import_id}`, which now also
 deletes the contacts of accounts it removes. Account list rows get `source`.
@@ -128,8 +140,10 @@ deletes the contacts of accounts it removes. Account list rows get `source`.
 - `GtmHubSpotSettings.tsx` (after the mailbox), `HubSpotImportDialog.tsx`,
   a `ContactsCard` on the account page, and the **Contact** `Select` in
   `ResearchAccountDialog.tsx`, fed from the contacts endpoint.
-- The dialog polls the import every 2 seconds while it runs; when closed,
-  `AccountsView` polls the same import and announces the end.
+- The dialog polls the import every 2 seconds while it runs. When it is
+  closed, `AccountsView` takes the running import from
+  `GET /gtm/spaces/{id}/hubspot`, polls it the same way and announces the
+  end; on reopening, the dialog takes it from there too.
 - Contact details reach a run only as the contact fields the person submits,
   which research already withholds (Phase 3 R-5).
 
@@ -160,3 +174,12 @@ Libraries are unchanged. Brain (client, store, job, API, with an
   then the request shapes are checked only against HubSpot's documentation.
 - Stored contacts are personal data on this computer. They are removable per
   account, and the compliance guide says so; there is no automatic expiry.
+
+## Review (2026-12-15)
+
+Fixed before approval: contacts of two companies sharing a domain in
+different batches would have deleted each other's; the rate limiter was per
+import, so two Spaces with one key could exceed HubSpot's limit; association
+results with more than one page were unspecified; how a failed key change
+keeps the old key; where the key state and a running import are read from;
+column lists rewritten so they render.
