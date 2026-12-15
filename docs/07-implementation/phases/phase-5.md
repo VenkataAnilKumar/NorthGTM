@@ -157,6 +157,11 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
 - **No encryption available:** the section shows an `Alert` (warning)
   "This computer can't encrypt the mailbox password, so a mailbox can't be
   saved." and no **Set up mailbox**.
+- **Password can't be read:** if the operating system's store no longer has
+  the password (for example after the keychain was reset), the summary shows
+  an `Alert` (warning) "The stored password can't be read. Enter it again."
+  with **Change**, and **Save to drafts** is disabled with "Enter the mailbox
+  password again in Space settings." _(Added: a missing state.)_
 - **Success:** focus moves to the **Mailbox** heading and "Mailbox saved." is
   announced. _(Added in review.)_
 - **Saved:** a summary list: sender ("{name} <{address}>"), server
@@ -176,8 +181,10 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
   `name@example.com or @example.com`, and **Add** (`secondary`). A bad value:
   "Enter an email address or a domain starting with @." under the field. An
   entry already on the list: "Already on the list."
-- **Import CSV** (`outline`) opens the file picker; the result appears under
-  the list as for account import: "{added} added, {existing} already on the
+- **Import CSV** (`outline`) opens the file picker. A file refused whole shows
+  an `Alert` (error): "This file is larger than 1 MB.", "This file has more
+  than 10,000 rows.", or "This file has no email column." Otherwise the result
+  appears under the list as for account import: "{added} added, {existing} already on the
   list, {skipped} skipped.", with each skipped row's number and reason.
 - A `Table` with **Entry**, **Added** (time) and a remove button per row
   (`Button variant="ghost" size="xs" buttonContent="icon-only"`, `DsIcon`
@@ -215,10 +222,19 @@ type="password"`), **Sender name**, **Sender address**, and **Drafts folder**
     **To**. On close, focus returns to **Save to drafts**; after a save,
     "Saved to drafts." is announced. _(Revised in review: validation, focus
     and announcement.)_
-- Errors stay in the dialog as an `Alert`: a failed check ("Can't save:
+- While saving, **Save** reads "Saving", both buttons are disabled, and the
+  dialog can't be closed until the result arrives (at most 20 seconds per
+  step, M-15). _(Added: a missing state.)_
+- Errors stay in the dialog as an `Alert`: the app can't read the stored
+  password ("Couldn't read the mailbox password. Restart NorthGTM and try
+  again."), a failed check ("Can't save:
   {check} fails. {detail}"), a suppressed typed address ("{address} is on the
   suppression list."), a mailbox step as in the mailbox section, or a partial
   sequence ("Saved Day 1. Day 4 failed: {reason}. Save again to save the rest.").
+- After a partial sequence, the dialog lists each day as **Saved** or **Not
+  saved** (`Tag`), and the card's meta line reads "Saved Day 1 to drafts by
+  {name}, {time}. Day 4 and Day 8 not saved." _(Added: which days are saved
+  was shown only in the error.)_
 - Already saved: the dialog first shows "Saved to drafts by {name}, {time}.
   Save another copy?" with **Save again** and **Cancel**. After a partial
   sequence it reads "Save the rest" and saves only the missing days. (M-13,
