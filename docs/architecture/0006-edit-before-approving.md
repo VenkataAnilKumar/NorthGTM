@@ -1,6 +1,6 @@
 # ADR 0006: Edit before approving
 
-- **Status:** Proposed (2026-12-15)
+- **Status:** Accepted (2026-12-15)
 - **Date:** 2026-12-15
 - **Deciders:** project owner
 - **Scope:** how a person's edit to a pending review item is stored,

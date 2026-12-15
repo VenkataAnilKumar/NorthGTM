@@ -389,6 +389,70 @@
       "title": "OnePager",
       "type": "object"
     },
+    "OutputEdit": {
+      "description": "A person's edit of a pending run's output, kept beside the original.\n\nExactly one output is set, of the same kind as the run's original.",
+      "properties": {
+        "battlecard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Battlecard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Draft"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "edited_at": {
+          "format": "date-time",
+          "title": "Edited At",
+          "type": "string"
+        },
+        "editor": {
+          "title": "Editor",
+          "type": "string"
+        },
+        "launch_kit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LaunchKit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sequence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "editor",
+        "edited_at"
+      ],
+      "title": "OutputEdit",
+      "type": "object"
+    },
     "Paragraph": {
       "properties": {
         "claim_ids": {
@@ -568,6 +632,12 @@
           ],
           "default": null,
           "title": "Reason"
+        },
+        "revision": {
+          "default": 0,
+          "description": "Raised by every saved or discarded edit; a save or decision made against an older revision is refused.",
+          "title": "Revision",
+          "type": "integer"
         },
         "status": {
           "$ref": "#/$defs/ReviewStatus",
@@ -932,6 +1002,18 @@
         }
       ],
       "default": null
+    },
+    "edit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OutputEdit"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A person's edit, set while the item was pending. The original output fields are never changed after the run completes."
     },
     "failed_step": {
       "anyOf": [

@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Requirements and design approved 2026-12-15; architecture written, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements, design and architecture approved 2026-12-15; building · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an
@@ -70,6 +70,7 @@ minutes with a local model and may not come back better.
 - Design approved after review, with the fixes marked in it: no checks beside
   the original, fixed-size text fields, and unsaved text lost on leaving
   **Review**.
+- Architecture (ADR 0006) approved.
 
 ## 2. Design
 

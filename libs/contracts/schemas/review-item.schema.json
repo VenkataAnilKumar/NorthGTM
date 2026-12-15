@@ -108,6 +108,12 @@
       "default": null,
       "title": "Reason"
     },
+    "revision": {
+      "default": 0,
+      "description": "Raised by every saved or discarded edit; a save or decision made against an older revision is refused.",
+      "title": "Revision",
+      "type": "integer"
+    },
     "status": {
       "$ref": "#/$defs/ReviewStatus",
       "default": "pending"

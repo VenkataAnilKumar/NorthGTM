@@ -31,6 +31,14 @@ from .content import (
     check_launch_kit,
     check_sequence,
 )
+from .edit import (
+    DraftEdit,
+    EditChange,
+    EditError,
+    LaunchKitEdit,
+    apply_edit,
+    discard_edit,
+)
 from .evidence import (
     Claim,
     Provenance,
@@ -70,9 +78,11 @@ from .review import (
     ReviewStatus,
     approve,
     reject,
+    require_revision,
 )
 from .runner import (
     MissingCapabilityError,
+    OutputEdit,
     PlaybookConfigError,
     PlaybookInputError,
     PlaybookRun,
@@ -80,6 +90,7 @@ from .runner import (
     RunStatus,
     check_capabilities,
     check_output,
+    current_output,
     needs_contact,
     recheck_output,
     run_playbook,
@@ -93,6 +104,15 @@ from .space import (
 )
 
 __all__ = [
+    "DraftEdit",
+    "EditChange",
+    "EditError",
+    "LaunchKitEdit",
+    "OutputEdit",
+    "apply_edit",
+    "current_output",
+    "discard_edit",
+    "require_revision",
     "Battlecard",
     "LaunchKit",
     "Objection",

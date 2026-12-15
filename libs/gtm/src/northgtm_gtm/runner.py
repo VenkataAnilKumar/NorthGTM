@@ -105,6 +105,20 @@ class ResearchLimits(BaseModel):
     searches: int = Field(ge=0)
 
 
+class OutputEdit(BaseModel):
+    """A person's edit of a pending run's output, kept beside the original.
+
+    Exactly one output is set, of the same kind as the run's original.
+    """
+
+    draft: Draft | None = None
+    sequence: Sequence | None = None
+    battlecard: Battlecard | None = None
+    launch_kit: LaunchKit | None = None
+    editor: str
+    edited_at: datetime
+
+
 class PlaybookRun(BaseModel):
     run_id: str
     playbook_id: str
@@ -121,6 +135,11 @@ class PlaybookRun(BaseModel):
     review_item: ReviewItem | None = Field(
         default=None,
         description="Set only on completed runs, and always pending.",
+    )
+    edit: OutputEdit | None = Field(
+        default=None,
+        description="A person's edit, set while the item was pending. The "
+        "original output fields are never changed after the run completes.",
     )
 
 
@@ -529,24 +548,32 @@ def needs_contact(playbook: Playbook) -> bool:
     return writing_kind(playbook) in _PERSONAL_KINDS
 
 
+def current_output(run: PlaybookRun) -> PlaybookRun | OutputEdit:
+    """What is reviewed, checked and exported: the edit when there is one,
+    otherwise the run's original output. Both have the same output fields."""
+    return run.edit if run.edit is not None else run
+
+
 def check_output(
     run: PlaybookRun, contact: Contact | None, policy: SendPolicy
 ) -> list[CheckResult]:
-    """The checks for whichever output the run has. Raises ValueError when
-    the output is about another account or contact than the brief."""
+    """The checks for the run's current output (see ``current_output``).
+    Raises ValueError when the output is about another account or contact
+    than the brief."""
     if run.brief is None:
         raise ValueError("the run has no research brief")
-    if run.draft is not None or run.sequence is not None:
+    out = current_output(run)
+    if out.draft is not None or out.sequence is not None:
         if contact is None:
             raise ValueError("a draft or sequence needs its contact")
-        if run.draft is not None:
-            return check_draft(run.draft, run.brief, contact, policy)
-        assert run.sequence is not None
-        return check_sequence(run.sequence, run.brief, contact, policy)
-    if run.battlecard is not None:
-        return check_battlecard(run.battlecard, run.brief, policy)
-    if run.launch_kit is not None:
-        return check_launch_kit(run.launch_kit, run.brief, policy)
+        if out.draft is not None:
+            return check_draft(out.draft, run.brief, contact, policy)
+        assert out.sequence is not None
+        return check_sequence(out.sequence, run.brief, contact, policy)
+    if out.battlecard is not None:
+        return check_battlecard(out.battlecard, run.brief, policy)
+    if out.launch_kit is not None:
+        return check_launch_kit(out.launch_kit, run.brief, policy)
     raise ValueError("the run has no output")
 
 

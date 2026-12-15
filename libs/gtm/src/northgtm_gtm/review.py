@@ -39,6 +39,11 @@ class ReviewItem(BaseModel):
     decided_by: str | None = None
     decided_at: datetime | None = None
     reason: str | None = None
+    revision: int = Field(
+        default=0,
+        description="Raised by every saved or discarded edit; a save or "
+        "decision made against an older revision is refused.",
+    )
 
     @property
     def checks_passed(self) -> bool:
@@ -86,3 +91,13 @@ def reject(item: ReviewItem, reviewer: str, at: datetime, reason: str) -> Review
             "reason": reason,
         }
     )
+
+
+def require_revision(item: ReviewItem, revision: int) -> None:
+    """Refuse a save or decision made against a version the caller hasn't
+    seen: someone saved or discarded an edit after it was loaded."""
+    if revision != item.revision:
+        raise ReviewError(
+            f"review item {item.id!r} changed after you opened it "
+            f"(revision {item.revision}, yours {revision})"
+        )
