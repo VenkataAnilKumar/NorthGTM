@@ -19,7 +19,7 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 | Unknown                   | Something the agent looked for and couldn't establish                                         | unknown                      |
 | Supported                 | Claim cites an opened page and its quote is on it                                             |                              |
 | Draft                     | Writer output: email using only cited claims                                                  | `draft`                      |
-| Draft checks              | Five checks that gate Approve                                                                 | `gtm-check-*` labels         |
+| Draft checks              | Six checks that gate Approve                                                                  | `gtm-check-*` labels         |
 | Send policy               | Banned phrases, max words, human-owned seniority threshold                                    | `SendPolicy`                 |
 | Review                    | Approve or reject a draft with a typed reviewer name                                          | review item                  |
 | Edit                      | A person's change to a pending item, kept beside the original; checks rerun on it             | `PlaybookRun.edit`           |

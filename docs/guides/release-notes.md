@@ -4,6 +4,16 @@
 
 ### Added
 
+- **Save to drafts.** An approved email draft or sequence can be saved to the
+  drafts folder of the Space's mailbox over IMAP, with the Space's unsubscribe
+  line at the end. You send it from your mail app; NorthGTM sends nothing.
+  Each save is recorded. [Save to drafts](reviewing-drafts.md#save-to-drafts)
+- **Mailbox, unsubscribe line and suppression list** in a Space's settings
+  (desktop app). The mailbox password is encrypted with your operating
+  system's keychain. [Connect a mailbox](space-gtm-settings.md#connect-a-mailbox)
+- **Recipient not suppressed.** A draft to an address or domain on the Space's
+  suppression list fails this check and can't be approved or saved.
+  [Keep a suppression list](space-gtm-settings.md#keep-a-suppression-list)
 - **Edit before approving.** Select **Edit** on a pending item in **Review**
   to change a draft, a sequence's emails, a battlecard's points and
   objections, or a launch kit's email, one-pager and slides, and pick the

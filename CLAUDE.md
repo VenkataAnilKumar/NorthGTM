@@ -49,7 +49,8 @@ owner something already decided.
   - **Claims about the work:** say what was run and what wasn't; never
     report a check that didn't happen.
 - **Never send.** GTM has no send path; approval is a person's typed name.
-  Keep it that way until Phase 5.
+  Phase 5 only saves approved emails to a mailbox's drafts folder, and a
+  person sends them. Direct sending waits for decision 5's later step.
 
 ## Terms
 
@@ -63,7 +64,7 @@ owner something already decided.
 | **Run**               | One playbook execution; states running, completed, failed, cancelled                                                     |
 | **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                                                        |
 | **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)                                          |
-| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length                                  |
+| **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Recipient not suppressed, Length        |
 | **Review**            | Approve, reject or edit a draft; failing checks block Approve                                                            |
 | **Offer**             | Run input; backend name `angle`                                                                                          |
 | **Researcher/Writer** | Agent roles; playbook agents `scout`/`outreach`, Session presets `researcher`/`writer`                                   |
@@ -111,5 +112,7 @@ Phase 3.6, large pages: accepted by the owner 2026-12-11
 Phase 4, more playbooks: accepted by the owner 2026-12-15
 ([memory/projects/phase-4.md](memory/projects/phase-4.md)).
 Phase 4.5, edit before approving: accepted by the owner 2026-12-15 ([memory/projects/phase-4-5.md](memory/projects/phase-4-5.md)).
+Phase 5, save to drafts: built, tested and reviewed 2026-12-15; waiting for
+owner acceptance ([memory/projects/phase-5.md](memory/projects/phase-5.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

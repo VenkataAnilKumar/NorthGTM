@@ -117,9 +117,9 @@ couldn't establish. See
 ### Drafts and checks
 
 The agent writes an email within the Space's word limit using only claims from
-the brief, and connects your offer to them. Five checks run on every draft:
+the brief, and connects your offer to them. Six checks run on every draft:
 **Claims cited**, **No banned phrases**, **Merge fields filled**, **Recipient
-not human-owned** and **Length**. A failing check blocks approval. See
+not human-owned**, **Recipient not suppressed** and **Length**. A failing check blocks approval. See
 [Draft checks and approval](../06-technical/approval-and-send-policy.md).
 
 ### Review

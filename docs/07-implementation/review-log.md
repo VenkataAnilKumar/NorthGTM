@@ -754,3 +754,23 @@ themes, 200% zoom, keyboard and German.
 
 **Not checked.** A screen reader; reduced motion; the native save dialog for
 **Download**; a sequence or launch kit from a live run (fixtures were used).
+
+## 2026-12-15: Phase 5, save to drafts
+
+**Done.** An approved email draft or sequence can be saved to the drafts
+folder of the Space's mailbox over IMAP; a person sends it. Each Space has a
+mailbox (password in the desktop secret store), an unsubscribe line and a
+suppression list; **Recipient not suppressed** is the sixth draft check. The
+Brain has no sending code, enforced by a test. Testing found long subjects
+folded with a leading space (fixed in 61790e6); code review found 6 issues,
+fixed in 5901853. Details in the [Phase 5 plan](phases/phase-5.md#5-test).
+
+**Checked.** Libraries 256 passed, 1 skipped; Brain GTM and scripted
+end-to-end 318 passed, 2 skipped; app GTM 414 passed. Live: saves to a local
+Dovecot server read back with the right headers and body; mailbox setup,
+suppression list, **Save to drafts** and **Suppress recipient** in the app, in
+light and dark themes, at a simulated 200% zoom, by keyboard and in German.
+
+**Not checked.** A screen reader; real 200% zoom; a real provider mailbox; a
+partly saved sequence in the live app; a live run after the review fixes; the
+web build hiding the new parts outside unit tests.

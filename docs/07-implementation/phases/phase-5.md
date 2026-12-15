@@ -1,6 +1,6 @@
 # Phase 5 plan: save approved emails to the mailbox drafts folder
 
-Status: Requirements, design and architecture approved 2026-12-15; implementation in progress · Updated: 2026-12-15
+Status: Built, tested and reviewed 2026-12-15; waiting for owner acceptance · Updated: 2026-12-15
 
 Phase 5 builds the first step of
 [decision 5](../open-decisions.md#5-first-sending-channel-and-provider): an
@@ -285,3 +285,104 @@ Recorded in [ADR 0007: save approved emails to the mailbox drafts folder](../../
 - **No new dependency.**
 - **Build order:** libraries and contracts, then Brain, then Electron IPC and
   the app, each part with its tests.
+
+## 4. Implementation
+
+Built 2026-12-15 on `claude/happy-hawking-in70cq`, in the order above:
+
+- **Libraries** (a58ed0c): `mail.py` (`valid_email`, `normalize_suppression`,
+  `is_suppressed`, `parse_suppression_csv`, `build_draft_message`),
+  `SendPolicy.suppressed`, **Recipient not suppressed** in `check_draft`,
+  `SpaceSettings.unsubscribe_line`; regenerated contracts.
+- **Brain** (0ef23c2): `mail_store.py` with the three tables,
+  `imap_drafts.py`, `drafts_folder.py` (mailbox test, save, recheck, per-item
+  lock, password through the secret broker), `gtm_mail_controller.py`;
+  `saves`, `contact_email` and `recipient_suppressed` on review items.
+- **App** (bdb2b2e): the encryption-available IPC handler, **Unsubscribe
+  line**, `GtmMailboxSettings.tsx`, `GtmSuppressionList.tsx`,
+  `SaveToDrafts.tsx` (dialog, saved line, **Suppress recipient**); strings in
+  11 languages.
+- Found in testing: a subject longer than 78 characters was folded with a
+  leading space after `Subject:`; messages now allow 998-character lines
+  (61790e6). The "Nothing is sent" note in **Review** now names the drafts
+  folder (fccbcd0).
+- Strings added beyond the design copy: `gtm-mailbox-error-save`,
+  `gtm-suppression-no-match`, the mailbox and suppression load errors, and the
+  `{{saved}}` / `{{missing}}` day lists in the saved line.
+
+## 5. Test
+
+Run 2026-12-15 in this container.
+
+| Criterion                                                                                                                                                                                           | Result | Evidence                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| Library tests: the check for an address and a domain, the message headers and unsubscribe line                                                                                                      | Passed | `libs/gtm/tests/test_mail.py`; libraries 256 passed, 1 skipped                                           |
+| Brain tests against a test IMAP server: each failing step, a draft and a sequence saved and recorded, a typed suppressed address refused, a timeout, the password absent from the database and logs | Passed | `tests/app/gtm/test_drafts_folder.py`, 28 tests; Brain GTM and scripted end-to-end 318 passed, 2 skipped |
+| The Brain has no SMTP or sending code                                                                                                                                                               | Passed | `test_the_brain_has_no_code_that_sends_mail`                                                             |
+| Live: a draft and a sequence saved to Dovecot and read back                                                                                                                                         | Passed | See below                                                                                                |
+| In the app: mailbox, suppression list, **Save to drafts**, saved state; themes, 200% zoom, keyboard, German                                                                                         | Passed | See below; app GTM 414 passed                                                                            |
+| Earlier phases' tests unchanged apart from the new check                                                                                                                                            | Passed | Same suites                                                                                              |
+
+**Live IMAP**, against Dovecot 2.3.21 on 127.0.0.1 with a test certificate
+authority:
+
+- An untrusted certificate was refused at the TLS step, a wrong password at
+  login, and a missing folder at the drafts-folder step.
+- STARTTLS on 10143 and TLS on 10993 both found `Drafts` by its `\Drafts`
+  flag.
+- Saved drafts read back with the `\Draft` flag, the `List-Unsubscribe`
+  header, `text/plain; charset=utf-8`, the recorded `Message-ID`, and the body
+  ending with the unsubscribe line.
+
+**In the desktop app**, with GNOME Keyring running:
+
+- Without a keychain, the Mailbox section showed "This computer can't encrypt
+  the mailbox password, so a mailbox can't be saved."
+- A wrong password showed the login message; the right one saved, announced
+  "Mailbox saved." and moved focus to the **Mailbox** heading. The password
+  wasn't found in `~/.northgtm`, the app logs or the Postgres log.
+- An approved draft whose contact had no address: the dialog asked for **To**
+  and refused a suppressed address; a valid one saved, focus went back to
+  **Save to drafts**, and the card showed the saved line.
+- An approved sequence: send dates shown, three drafts saved in day order,
+  **Save again** asked first.
+- **Suppress recipient** added the address after confirming; removing it from
+  the list moved focus to the next row and reported the pending drafts
+  checked again.
+- Light and dark themes at 1440 × 900 and 720 × 450 (200% simulated), and
+  German: no overflowing elements.
+
+**Not checked:** a screen reader; real 200% zoom (a half-size window was
+used); the web build hiding the new parts (unit tests only); a real provider
+mailbox such as Gmail or Fastmail; a partly saved sequence in the live app
+(unit tests only); a live run after the review fixes (5901853), which were
+checked by tests; translations by native speakers.
+
+## 6. Review
+
+Code review of 35028df..61790e6, 2026-12-15. Fixed in 5901853, each with a
+test that fails without the fix:
+
+1. A save refused by a failing check showed the check's id instead of its
+   label. The 409 now includes `failed_checks`, and the app shows the label.
+2. Send dates for a partly saved sequence were counted from the retry, not
+   from the Day 1 save.
+3. **Save the rest** could send the remaining days to a different address
+   than the first days. They now go to the first days' address.
+4. After a reload, a saved item's recipient that had been suppressed showed
+   **Suppress recipient** again. Review items now carry
+   `recipient_suppressed`.
+5. A slow **Find** response could replace a newer one in the suppression list.
+6. A failure while removing a mailbox could leave its transaction open; it
+   now rolls back.
+
+Checked after the fixes: libraries, Brain and app suites above; type check;
+ESLint on `src/features/gtm`; Ruff on the changed Brain files (5 existing
+errors elsewhere in `app/` are unchanged); translation parity, design tokens,
+import boundaries; Prettier and markdownlint on the docs.
+
+**UI handoff.** Reused: `Input`, `Label`, `Select`, `Button`, `Dialog`,
+`AlertDialog`, `Alert`, `Table`, `Tag`, `Skeleton`, `DsText`, `DsIcon` and the
+form field surface. Existing tokens and component axes only; no new tokens or
+registered exceptions. The icon-only remove button is `size="xs"` with the
+`main-compact` icon recipe.

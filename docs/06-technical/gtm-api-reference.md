@@ -405,17 +405,22 @@ run. Returns at most 200 items, with no paging; older items don't show.
 **Response 200:** array of `ReviewItemView`. Another `status` value returns
 200 with `code: 100`.
 
-| Field        | Type                                                                                 | Notes                               |
-| ------------ | ------------------------------------------------------------------------------------ | ----------------------------------- |
-| `run_id`     | string                                                                               |                                     |
-| `space_id`   | string or `null`                                                                     | `null` for an item in No Space      |
-| `item`       | [`ReviewItem`](../../libs/contracts/schemas/review-item.schema.json)                 | Current decision state              |
-| `draft`      | [`Draft`](../../libs/contracts/schemas/draft.schema.json) or `null`                  | From the run result                 |
-| `sequence`   | [`Sequence`](../../libs/contracts/schemas/sequence.schema.json) or `null`            | From the run result                 |
-| `battlecard` | [`Battlecard`](../../libs/contracts/schemas/battlecard.schema.json) or `null`        | From the run result                 |
-| `launch_kit` | [`LaunchKit`](../../libs/contracts/schemas/launch-kit.schema.json) or `null`         | From the run result                 |
-| `brief`      | [`ResearchBrief`](../../libs/contracts/schemas/research-brief.schema.json) or `null` | The restricted brief the draft used |
-| `created_at` | date-time, UTC                                                                       | When the item was queued            |
+| Field                    | Type                                                                                 | Notes                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `run_id`                 | string                                                                               |                                                                                                                        |
+| `space_id`               | string or `null`                                                                     | `null` for an item in No Space                                                                                         |
+| `item`                   | [`ReviewItem`](../../libs/contracts/schemas/review-item.schema.json)                 | Current decision state                                                                                                 |
+| `draft`                  | [`Draft`](../../libs/contracts/schemas/draft.schema.json) or `null`                  | From the run result                                                                                                    |
+| `sequence`               | [`Sequence`](../../libs/contracts/schemas/sequence.schema.json) or `null`            | From the run result                                                                                                    |
+| `battlecard`             | [`Battlecard`](../../libs/contracts/schemas/battlecard.schema.json) or `null`        | From the run result                                                                                                    |
+| `launch_kit`             | [`LaunchKit`](../../libs/contracts/schemas/launch-kit.schema.json) or `null`         | From the run result                                                                                                    |
+| `brief`                  | [`ResearchBrief`](../../libs/contracts/schemas/research-brief.schema.json) or `null` | The restricted brief the draft used                                                                                    |
+| `created_at`             | date-time, UTC                                                                       | When the item was queued                                                                                               |
+| `original`               | object or `null`                                                                     | The model's output when a person edited the item; `draft`, `sequence`, `battlecard` and `launch_kit` are then the edit |
+| `edited_by`, `edited_at` | string, date-time or `null`                                                          | Who edited last, and when                                                                                              |
+| `saves`                  | array of `DraftSaveRecord`                                                           | Every save to a drafts folder, oldest first; see [save to drafts](#save-to-drafts)                                     |
+| `contact_email`          | string or `null`                                                                     | The run's contact address as entered                                                                                   |
+| `recipient_suppressed`   | boolean                                                                              | Whether the latest save's address is on the Space's suppression list                                                   |
 
 ```json
 [
@@ -535,6 +540,78 @@ Nothing is sent or stored.
 | 404    | `review item not found`                                                                         |
 | 409    | `only an approved item has a file`, `the run has no output` or `this item has no <format> file` |
 
+## Save to drafts
+
+`POST /gtm/review-items/{item_id}/save-to-drafts`
+
+Saves an approved email draft, or each unsaved email of an approved sequence,
+to the drafts folder of the Space's mailbox over IMAP. Nothing is sent. The
+checks run again first with the current send policy and suppression list.
+
+| Body field  | Type             | Notes                                                   |
+| ----------- | ---------------- | ------------------------------------------------------- |
+| `saved_by`  | string, required | 1 to 200 characters                                     |
+| `recipient` | string or `null` | Used only when the contact has no valid address         |
+| `again`     | boolean          | Default `false`; confirms saving an item that was saved |
+
+**Response 200:** `{"saves": [DraftSaveRecord, ...]}`, one per email saved by
+this request.
+
+| `DraftSaveRecord` field                  | Notes                               |
+| ---------------------------------------- | ----------------------------------- |
+| `id`, `review_item_id`, `space_id`       |                                     |
+| `day`                                    | Sequence day, or `null` for a draft |
+| `saved_by`, `approver`                   | Names as typed                      |
+| `mailbox_address`, `recipient`, `folder` |                                     |
+| `message_id`                             | The saved message's `Message-ID`    |
+| `status`                                 | `saved` or `failed`                 |
+| `failed_step`, `detail`                  | For a failed save                   |
+| `at`                                     | date-time, UTC                      |
+
+Errors have `detail` `{"code": …, "message": …}`:
+
+| Status | `code`                                                                                                                                                                           |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 404    | `detail`: `review item not found`                                                                                                                                                |
+| 409    | `in_progress`, `not_approved`, `no_space`, `no_output`, `not_email`, `no_mailbox`, `no_unsubscribe_line`, `check_failed` (with `failed_checks`), `suppressed` or `already_saved` |
+| 422    | `no_recipient` or `bad_recipient`                                                                                                                                                |
+| 502    | `mailbox`, with `step` (`connect`, `tls`, `login`, `drafts_folder`, `save`) and the `saves` this request recorded                                                                |
+| 503    | `password_unavailable`                                                                                                                                                           |
+
+## Mailbox
+
+`GET /gtm/spaces/{space_id}/mailbox` returns `{"mailbox": …, "password_state":
+…}`. `mailbox` is `null` when none is set; it never holds the password.
+`password_state` is `available`, `missing`, `needs_rebind` or `unknown`.
+
+`PUT /gtm/spaces/{space_id}/mailbox` tests and saves a mailbox. Body: `host`,
+`port` (1 to 65535), `security` (`tls` or `starttls`), `username`,
+`sender_name`, `sender_address`, `drafts_folder` (empty for the folder marked
+Drafts), `secret_ref` and `account_scope_digest`. The password isn't in the
+body: the desktop app stores it in its secret store, and the Brain reads it by
+`secret_ref` over the loopback secret broker. The mailbox is saved only if
+connect, TLS, login and the drafts folder all pass. Response:
+`{"mailbox": …, "drafts_folder": …, "replaced_secret_ref": …}`.
+
+| Status | `code`                                                                   |
+| ------ | ------------------------------------------------------------------------ |
+| 422    | `mailbox_test`, with `step` (`connect`, `tls`, `login`, `drafts_folder`) |
+| 503    | `password_unavailable`                                                   |
+
+`DELETE /gtm/spaces/{space_id}/mailbox` deletes the mailbox and returns it, so
+the app can delete the stored password. Save records stay.
+
+## Suppression list
+
+| Request                                              | Does                                                                                                                                                                                                       |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /gtm/spaces/{space_id}/suppressions`            | `{"entries": [{"entry", "added_at"}], "total"}`, newest first. Query `q` (find), `limit` (1 to 100)                                                                                                        |
+| `POST /gtm/spaces/{space_id}/suppressions`           | Body `{"entry"}`: an address or `@domain`. Returns `added`, `existing`, `rechecked`. 422 `not_address`                                                                                                     |
+| `DELETE /gtm/spaces/{space_id}/suppressions?entry=…` | Returns `removed` and `rechecked`                                                                                                                                                                          |
+| `POST /gtm/spaces/{space_id}/suppressions/import`    | Body `{"csv"}`: the file's text, with an `email` column. Returns `added`, `existing`, `rechecked`, `skipped`. 413 `too_large`; 422 `no_email_column`, `too_many_rows` or `bad_csv`; nothing is stored then |
+
+`rechecked` is the number of pending drafts in the Space checked again.
+
 ## Get Space GTM settings
 
 `GET /gtm/spaces/{space_id}/settings`
@@ -562,6 +639,7 @@ plus `space_id`, `revision` and `updated_at` (`null` until first saved).
     "banned_phrases": ["synergy"],
     "human_owned_from": "vp"
   },
+  "unsubscribe_line": "Reply 'stop' and I won't email you again.",
   "space_id": "space_a",
   "revision": 3,
   "updated_at": "2026-12-07T10:00:00Z"
@@ -589,6 +667,7 @@ the schema.
 | `brand_voice.example_email`  | Up to 5,000 characters                                                                |
 | `send_policy.max_words`      | 10 to 500                                                                             |
 | `send_policy.banned_phrases` | Up to 100, each up to 200 characters; spaces collapsed, repeats dropped ignoring case |
+| `unsubscribe_line`           | Empty, or 10 to 200 characters on one line                                            |
 
 **Response 200:** the saved settings, as in
 [get Space GTM settings](#get-space-gtm-settings), plus `rechecked`, the

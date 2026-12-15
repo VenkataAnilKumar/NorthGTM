@@ -46,6 +46,7 @@ enforced by the draft checks in `libs/gtm`; a failing check disables
 | **No banned phrases**         | Subject and body contain none of the send policy's banned phrases (case-insensitive) | None set          |
 | **Merge fields filled**       | No `{{ field }}` placeholders remain                                                 | —                 |
 | **Recipient not human-owned** | The contact is below the human-owned seniority                                       | VP and above fail |
+| **Recipient not suppressed**  | The contact's address and domain aren't on the suppression list                      | Empty list        |
 | **Length**                    | Body word count is at or under the limit                                             | 90 words          |
 
 The Writer's prompt passes the word limit and banned phrases, so it aims to

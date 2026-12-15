@@ -1,10 +1,11 @@
 # Draft checks and approval
 
-Status: Reference · Updated: 2026-12-07
+Status: Reference · Updated: 2026-12-15
 
-Every draft a playbook run writes is checked by five automatic checks and then
+Every draft a playbook run writes is checked by six automatic checks and then
 waits in **Review** for a person. A failing check blocks **Approve**. Approving
-records a decision; GTM runs never send anything. Terms are defined in the
+records a decision; GTM runs never send anything. An approved email can be
+saved to a mailbox's drafts folder, and a person sends it. Terms are defined in the
 [glossary](../04-specs/glossary.md).
 
 ## Draft checks
@@ -13,13 +14,14 @@ records a decision; GTM runs never send anything. Terms are defined in the
 this order, which is also the order Review shows them. Each result has a
 `name`, a `passed` flag and a `detail` string.
 
-| UI label                  | `name`                      | Fails when                                                                                            | Default threshold         | Example `detail`                         |
-| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------- |
-| Claims cited              | `claims_cited`              | `claim_ids` is empty, a listed id is not in the brief, or a listed claim has no source                | None                      | `1 of 1 cited`, `c2 has no source`       |
-| No banned phrases         | `no_banned_phrases`         | A banned phrase appears in the subject or body (case-insensitive substring match)                     | Empty list                | `0 matches`, `found: circle back`        |
-| Merge fields filled       | `merge_fields_filled`       | The subject or body still contains `{{ name }}` (letters, digits, `_`, `.`, `-` inside double braces) | None                      | `all filled`, `unfilled: {{first_name}}` |
-| Recipient not human-owned | `recipient_not_human_owned` | The contact's seniority is at or above `human_owned_from`                                             | `vp`: VP and C-level fail | `director`, `vp is human-owned`          |
-| Length                    | `length`                    | The body has more than `max_words` words, split on whitespace. The subject is not counted             | 90 words                  | `62 words (limit 90)`                    |
+| UI label                  | `name`                      | Fails when                                                                                            | Default threshold         | Example `detail`                                              |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| Claims cited              | `claims_cited`              | `claim_ids` is empty, a listed id is not in the brief, or a listed claim has no source                | None                      | `1 of 1 cited`, `c2 has no source`                            |
+| No banned phrases         | `no_banned_phrases`         | A banned phrase appears in the subject or body (case-insensitive substring match)                     | Empty list                | `0 matches`, `found: circle back`                             |
+| Merge fields filled       | `merge_fields_filled`       | The subject or body still contains `{{ name }}` (letters, digits, `_`, `.`, `-` inside double braces) | None                      | `all filled`, `unfilled: {{first_name}}`                      |
+| Recipient not human-owned | `recipient_not_human_owned` | The contact's seniority is at or above `human_owned_from`                                             | `vp`: VP and C-level fail | `director`, `vp is human-owned`                               |
+| Recipient not suppressed  | `recipient_not_suppressed`  | The contact's address, or its `@domain`, is on the Space's suppression list                           | Empty list                | `not on the list`, `@acme.example is on the suppression list` |
+| Length                    | `length`                    | The body has more than `max_words` words, split on whitespace. The subject is not counted             | 90 words                  | `62 words (limit 90)`                                         |
 
 - **Claims cited** depends on the source rules: a web source the agent never
   opened is removed before drafting, so a claim that relied only on it has no
@@ -42,6 +44,7 @@ left out uses its default. The desktop app never sends `send_policy`.
 | `max_words`        | integer, greater than 0                                | `90`    |
 | `banned_phrases`   | list of strings                                        | `[]`    |
 | `human_owned_from` | `individual`, `manager`, `director`, `vp` or `c_level` | `vp`    |
+| `suppressed`       | set of addresses and `@domains`                        | empty   |
 
 Schema: [`send-policy.schema.json`](../../libs/contracts/schemas/send-policy.schema.json).
 
@@ -56,6 +59,11 @@ A pending draft is checked again against its Space's current policy when the
 policy is saved and when the run is moved into the Space. A run in a Space is
 checked against the policy as saved when the run finishes.
 
+`suppressed` is never saved with the settings or sent in a request
+(`exclude=True`): the Brain fills it from the Space's suppression list, its own
+table, before each check. Adding or removing entries checks the Space's
+pending drafts again.
+
 `human_owned_from` is the lowest seniority that fails, so `c_level` lets VP
 drafts pass and C-level contacts always fail **Recipient not human-owned**. Approved and
 rejected items keep the checks they were decided on. Details:
@@ -63,6 +71,20 @@ rejected items keep the checks they were decided on. Details:
 
 The Writer's prompt also states the word limit and banned phrases, but the
 checks run on the draft the model returns.
+
+## Save to drafts
+
+An approved email draft or sequence can be saved to the drafts folder of the
+Space's mailbox over IMAP (`backend/app/gtm/drafts_folder.py`). The Brain
+refuses unless the item is approved, the Space has a mailbox and an
+unsubscribe line, every check passes again with the current policy and
+suppression list, and the recipient isn't suppressed. Each email is plain
+text, ends with the Space's `unsubscribe_line`, and carries a
+`List-Unsubscribe: <mailto:{sender}?subject=unsubscribe>` header. Every
+attempt is recorded with saver, approver, mailbox, recipient, folder, time and
+`Message-ID`. The Brain has no SMTP or other sending code; a test fails if one
+appears. Details:
+[ADR 0007](../architecture/0007-save-to-drafts.md).
 
 Separately, every playbook declares `send_policy: human_approval`. The field
 is typed `Literal["human_approval"]`, so a playbook with any other value fails

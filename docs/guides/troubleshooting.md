@@ -229,6 +229,71 @@ only spaces.
 
 **Fix:** enter both.
 
+## Mailbox and drafts-folder problems
+
+### "Couldn't connect to {host}:{port}."
+
+**Cause:** the server name or port is wrong, or the server isn't reachable from
+this computer.
+
+**Fix:** check **IMAP server** and **Port** against your provider's IMAP
+settings. The mailbox connects directly, not through a research proxy.
+
+### "Couldn't start a secure connection."
+
+**Cause:** **Security** doesn't match the port, or the server's certificate
+isn't trusted by this computer. NorthGTM never accepts an untrusted
+certificate.
+
+**Fix:** use **TLS** for port 993 and **STARTTLS** for port 143, or the pair
+your provider gives.
+
+### "The server refused the login. Use an app password. …"
+
+**Cause:** the username or app password is wrong, or the mailbox allows only
+OAuth sign-in. Microsoft 365 work accounts, and Gmail without 2-Step
+Verification, can't be used yet.
+
+**Fix:** create an app password at your provider and enter it in **App
+password**.
+
+### "Couldn't find a drafts folder. Enter its name."
+
+**Cause:** the server doesn't mark a folder as Drafts, or the named folder
+doesn't exist.
+
+**Fix:** enter the folder's exact name in **Drafts folder**, as your mail app
+shows it.
+
+### "No answer from the server within 20 seconds."
+
+**Cause:** the server is slow or not answering.
+
+**Fix:** try again; nothing was saved by the step that timed out. If a save
+timed out after the server stored the draft, saving again can leave two
+copies in the folder. Nothing is sent either way.
+
+### "This computer can't encrypt the mailbox password, so a mailbox can't be saved."
+
+**Cause:** the operating system's keychain isn't available. On Linux, this
+means no Secret Service, such as GNOME Keyring or KWallet, is running.
+
+**Fix:** start a keychain service and restart NorthGTM.
+
+### "The stored password can't be read. Enter it again."
+
+**Cause:** the keychain no longer has the password, for example after a reset.
+
+**Fix:** select **Change** and enter the app password again.
+
+### "Can't save: {check} fails. …" or "{address} is on the suppression list."
+
+**Cause:** the send policy or suppression list changed after approval, so the
+approved item no longer passes.
+
+**Fix:** approved items can't be edited. Change the send policy or the
+suppression list if the rule is wrong; otherwise don't write to this person.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"

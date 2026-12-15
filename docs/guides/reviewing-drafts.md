@@ -55,6 +55,41 @@ reject."). There's no override. For a sequence or launch kit, each failed
 check names its piece, for example "Day 4: Adds a claim". One failing email
 blocks the whole sequence.
 
+## Save to drafts
+
+An approved email draft or sequence can be saved to the drafts folder of the
+Space's mailbox. You send it from your mail app; NorthGTM never sends. This
+needs the desktop app, a name in **Reviewing as**, a
+[mailbox](space-gtm-settings.md#connect-a-mailbox) and an
+[unsubscribe line](space-gtm-settings.md#set-the-send-policy). When one is
+missing, **Save to drafts** is disabled and says which.
+
+1. Select **Save to drafts**.
+2. Check **From**, **To**, **Folder**, the subject and the unsubscribe line
+   added at the end.
+3. If the contact has no valid address, enter one in **To**.
+4. Select **Save**.
+
+The card shows "Saved to drafts by {name}, {time}." Each email is plain text,
+ends with the Space's unsubscribe line and has a `List-Unsubscribe` header to
+your sender address.
+
+**A sequence** saves three drafts in day order, with subjects as written. The
+day isn't in the email: the dialog and card show when to send each one, Day 1,
+Day 4 and Day 8 counted from the save. If one fails, the others stay saved and
+the dialog marks each day **Saved** or **Not saved**. **Save the rest** saves
+only the missing days, to the address the first days went to.
+
+**Saving again** asks first: "Saved to drafts by {name}, {time}. Save another
+copy?"
+
+Before saving, the checks run again with the current send policy and
+suppression list. A failing check or a suppressed address stops the save.
+
+**Suppress recipient** on a saved item adds its recipient to the Space's
+suppression list after a confirmation. Use it when someone replies to
+unsubscribe.
+
 ## Edit before approving
 
 You can change any pending item before you decide on it: a draft's subject
@@ -106,7 +141,8 @@ Edit the item (see [Edit before approving](#edit-before-approving)), or
 change the policy. Each draft is checked against the send policy of its
 Space, set on the Space's **GTM** tab. When you save that policy, or move an
 account into a Space, its pending drafts are checked again, so a draft that
-failed **No banned phrases**, **Recipient not human-owned** or **Length** can
+failed **No banned phrases**, **Recipient not human-owned**, **Recipient not
+suppressed** or **Length** can
 pass under the new policy. Otherwise, reject the draft and start a new run.
 
 | Check                     | Fails when                                                                  | What to do                                                      |
@@ -115,6 +151,7 @@ pass under the new policy. Otherwise, reject the draft and start a new run.
 | No banned phrases         | The draft contains one of the Space's **Banned phrases**                    | Research again, or remove the phrase from the Space's policy.   |
 | Merge fields filled       | A `{{placeholder}}` is left in the subject, body or a launch-kit piece      | Research again.                                                 |
 | Recipient not human-owned | The contact is at or above the Space's **Write by hand from** (default VP)  | Write to this person yourself, or raise **Write by hand from**. |
+| Recipient not suppressed  | The contact's address or domain is on the Space's **Suppression list**      | Remove the entry if it's wrong; otherwise don't write to them.  |
 | Length                    | The body is over the Space's **Word limit** (default 90 words)              | Research again, or raise the **Word limit**.                    |
 | Adds a claim              | Email 2 or 3 of a sequence uses no claim the earlier emails didn't          | Research again.                                                 |
 
@@ -127,5 +164,6 @@ The rules behind each check are in
 
 ## Next steps
 
+- [Connect a mailbox](space-gtm-settings.md#connect-a-mailbox)
 - [Outreach compliance](outreach-compliance.md)
 - [Troubleshooting](troubleshooting.md)
