@@ -192,6 +192,11 @@ A **HubSpot** section after **Mailbox**, on the Space's settings tab only
   them back." / **Delete**. Afterwards the card is gone, "Contacts deleted."
   is announced and focus moves to the page heading. Runs already started
   keep the contact they used.
+  While an import runs in the Space, the confirm shows "Contacts can't be
+  deleted while a HubSpot import runs in this Space." and only **Close**.
+  _(Added with the ADR's second review.)_
+- **Remove connection** while an import runs: the confirm body adds "The
+  running import is cancelled." _(Added with the ADR's second review.)_
 - **Remove account** on an imported account with stored contacts: the
   confirmation body becomes "It hasn't been researched. Its {{count}}
   contacts from HubSpot are deleted too." instead of "Nothing else is
