@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Requirements approved 2026-12-15; design written, waiting for owner approval · Updated: 2026-12-15
+Status: Requirements and design approved 2026-12-15; architecture next · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an
@@ -67,6 +67,9 @@ minutes with a local model and may not come back better.
 - Requirements approved as revised in review: editing only in **Review**;
   only the original and the latest edit are kept; only supported claims can
   be picked.
+- Design approved after review, with the fixes marked in it: no checks beside
+  the original, fixed-size text fields, and unsaved text lost on leaving
+  **Review**.
 
 ## 2. Design
 
@@ -93,11 +96,18 @@ English copy below is exact and is translated into all 11 locales.
   returns to **Edit** after the form closes.
 - The form starts from the current version: the latest edit if there is one,
   otherwise the model's original.
+- **Review** refreshes its list every few seconds. An open form keeps your
+  text through a refresh; a change someone else made shows up as the conflict
+  below when you save. Leaving **Review**, switching Space, or the item
+  dropping out of the current filter closes the form without asking, and
+  unsaved text is lost. _(Added in review.)_
 
 ### The form, by kind
 
 Every text field has a visible label. Single-line fields use `Input`;
-multi-line fields use `Textarea variant="outlined"` and grow with their text.
+multi-line fields use `Textarea variant="outlined"` at its default size and
+scroll inside when the text is longer (the primitive has no auto-grow, and
+adding one is out of scope). Enter in a single-line field doesn't save.
 
 | Kind       | Fields                                                                                                                                                                                                                                                                                                                                          |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -145,8 +155,9 @@ multi-line fields use `Textarea variant="outlined"` and grow with their text.
   {time}".
 - Above the output, a `ToggleGroup` labelled "Version" with **Edited** and
   **Original** switches what is shown. It starts on **Edited**. **Original**
-  shows the model's version with its own checks as they were last run, read-
-  only; **Approve** always acts on the edited version (E-9).
+  shows the model's version read-only, without checks: only the edited version
+  is checked and rechecked (E-13), so checks shown beside the original would be
+  out of date. **Approve** always acts on the edited version (E-9).
 - **Discard edit** (`Button variant="outline" size="md"`) appears beside
   **Edit**. It asks first: title "Discard this edit?", body "The item goes
   back to what the model wrote, and its checks run again.", actions **Discard
