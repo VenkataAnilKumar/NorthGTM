@@ -318,9 +318,12 @@ function ReviewCard({
     }
     if (opened.current) return;
     opened.current = true;
-    formRef.current
-      ?.querySelector<HTMLElement>('input, textarea, button')
-      ?.focus();
+    // The first text field; a battlecard starts with remove buttons.
+    const form = formRef.current;
+    (
+      form?.querySelector<HTMLElement>('input, textarea') ??
+      form?.querySelector<HTMLElement>('button')
+    )?.focus();
   }, [editing]);
   const idPrefix = `gtm-edit-${view.item.id}`;
   const focusField = (path: string) =>

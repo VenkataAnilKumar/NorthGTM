@@ -261,6 +261,7 @@ export default function EditForm({
               <TextField
                 {...field(`positioning.${n}.offer_quote`)}
                 label={t('layout.gtm-field-offer-quote')}
+                optional
                 value={point.offer_quote}
                 onChange={(offer_quote) =>
                   set({
@@ -339,6 +340,7 @@ export default function EditForm({
                 <TextField
                   {...field(`objections.${n}.offer_quote`)}
                   label={t('layout.gtm-field-offer-quote')}
+                  optional
                   value={item.offer_quote}
                   onChange={(offer_quote) => update({ offer_quote })}
                 />
@@ -612,6 +614,7 @@ function TextField({
   onChange,
   invalid,
   multiline = false,
+  optional = false,
 }: {
   id: string;
   label: string;
@@ -619,6 +622,8 @@ function TextField({
   onChange: (value: string) => void;
   invalid: boolean;
   multiline?: boolean;
+  /** An Offer quote may be empty (E-15 lists the fields that may not). */
+  optional?: boolean;
 }) {
   const { t } = useTranslation();
   const errorId = `${id}-error`;
@@ -626,7 +631,7 @@ function TextField({
     id,
     title: label,
     'aria-label': label,
-    required: true,
+    required: !optional,
     state: invalid ? ('error' as const) : ('default' as const),
     'aria-invalid': invalid || undefined,
     'aria-describedby': invalid ? errorId : undefined,
