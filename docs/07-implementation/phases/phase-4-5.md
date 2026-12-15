@@ -1,6 +1,6 @@
 # Phase 4.5 plan: edit before approving
 
-Status: Requirements, design and architecture approved 2026-12-15; building · Updated: 2026-12-15
+Status: Built, tested and reviewed 2026-12-15; waiting for owner acceptance · Updated: 2026-12-15
 
 Phase 4.5 builds [US-14](../../04-specs/user-stories.md): a person edits an
 item in **Review** before approving it. It comes before Phase 5, because an
@@ -231,3 +231,76 @@ Recorded in [ADR 0006: edit before approving](../../architecture/0006-edit-befor
 - **No new table or dependency.** Stored runs and items load unchanged.
 
 **Build order:** libraries and contracts, then the Brain, then the app.
+
+## 4. Implementation
+
+Built 2026-12-15 on `claude/happy-hawking-in70cq`, in the order above:
+
+- **Libraries** (03a2698): `edit.py` (`apply_edit`, `discard_edit`,
+  `EditError` naming the field), `PlaybookRun.edit`, `current_output`,
+  `ReviewItem.revision` and `require_revision`; regenerated contracts.
+- **Brain** (232d734): `GtmStore.save_edit` in one transaction, `decide` with
+  a revision, the two edit endpoints (409 for a decided or stale item, 422
+  naming the field), approve and reject bodies with `revision`, edited
+  exports with "Edited by {name} on {date}.".
+- **App** (f8681fd): **Edit**, the form for each kind (`EditForm.tsx`),
+  **Save edit**, **Cancel**, **Discard edit**, the **Edited** tag and
+  "Edited by" line, **Version**, the conflict alert with **Reload**, the
+  edited version on the account and run pages; 41 strings in 11 languages.
+- Buttons are `size="sm"` like the existing Review buttons, not `md` as the
+  design said.
+
+## 5. Test
+
+Run 2026-12-15 in this container.
+
+| Criterion                                                                                                                                         | Result | Evidence                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library tests: each kind rechecked; unknown or unsupported claim fails **Claims cited**; Offer quote not in the stored Offer fails; original kept | Passed | `libs/gtm/tests/test_edit.py`, 11 tests; libraries 224 passed, 1 skipped                                                                                                                                                      |
+| Brain tests: save, discard, empty field, save and approve conflicts, approval of an edit, edited export, recheck of the edit                      | Passed | `tests/e2e_scripted/test_gtm_edit.py`, 4 tests                                                                                                                                                                                |
+| In the app: each kind edited, a failing edit blocks **Approve**, the original shown, an edit discarded                                            | Passed | Live: a draft saved, its original viewed and the edit discarded by keyboard; a sequence, a battlecard and an 8-slide launch kit opened in the form; a 9th slide failed **Length**; a battlecard fixed by edits, then approved |
+| Light and dark themes, 200% zoom, keyboard, German                                                                                                | Passed | No sideways scroll at 720 × 450; Tab order through fields, claim lists, add and remove buttons; focus after save, cancel, remove and discard; German labels                                                                   |
+| `account-outreach` and Phase 4 tests pass unchanged                                                                                               | Passed | App GTM and API 504 passed; Brain GTM and scripted end-to-end 290 passed, 2 skipped                                                                                                                                           |
+
+The sequence and launch kit edited live were test fixtures: copies of runs
+`508416d9002b` and `403d18840ce4` in the local test store, stored through the
+real code, because no live 3B sequence or launch kit has completed. The
+battlecard was live run `403d18840ce4`'s pending item: its Offer quotes were
+rewritten to quote the Offer, two points and two objections without a
+supported claim were removed, and it then passed every check, was approved,
+and its `.md` export showed the edited version and "Edited by Test Reviewer
+on 2026-12-15.". A conflict was made by saving the same item through the API
+while the form was open: the save was refused with the alert and **Reload**,
+and the typed text stayed.
+
+**Found and fixed in testing:**
+
+- A claim with no source that the model had used stayed ticked and couldn't
+  be removed, because **Claims used** listed only supported claims. It is now
+  listed, marked **No source**, while the piece uses it, so it can be
+  unticked but not added (22c74f9). This changes how E-5 reads: only
+  supported claims can be _added_.
+
+**Not checked:** a screen reader; reduced motion; the native save dialog for
+**Download** (the export was read through the app's API instead); a token
+expiring while a form is open.
+
+## 6. Review
+
+Code review of the libraries, Brain and app changes, 2026-12-15. Fixed in
+46e6579:
+
+1. **Edit** focused a battlecard's first remove button; it now focuses the
+   first text field.
+2. **Offer quote** showed a required mark, but an empty quote is allowed (it
+   isn't in E-15) and fails **Claims cited** with "quotes nothing from the
+   Offer". The mark is gone.
+
+Checked and kept: the store reads, checks and writes in one `BEGIN
+IMMEDIATE` transaction and writes nothing on a refusal; the edit is built
+from the original, so ids, contact, channel, days and the stored Offer can't
+change; a discard of an item with no edit returns 409, which the app shows as
+the conflict alert.
+
+Logged, not fixed: issue 78, a finished sequence, battlecard or launch kit
+run shows "Draft ready for review".

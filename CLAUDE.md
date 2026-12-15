@@ -64,7 +64,7 @@ owner something already decided.
 | **Brief / claim**     | Research output; each claim cites opened sources or is an unknown                                                        |
 | **Supported**         | Claim cites an opened page and its quote is on it (not proof the page means it)                                          |
 | **Draft checks**      | Claims cited, No banned phrases, Merge fields filled, Recipient not human-owned, Length                                  |
-| **Review**            | Approve or reject a draft; failing checks block Approve                                                                  |
+| **Review**            | Approve, reject or edit a draft; failing checks block Approve                                                            |
 | **Offer**             | Run input; backend name `angle`                                                                                          |
 | **Researcher/Writer** | Agent roles; playbook agents `scout`/`outreach`, Session presets `researcher`/`writer`                                   |
 | **Phase n**           | Roadmap phase; **P0–P2** is priority; ADR phases are **A–D**                                                             |
@@ -110,5 +110,7 @@ Phase 3.6, large pages: accepted by the owner 2026-12-11
 ([phase-3-6.md](docs/07-implementation/phases/phase-3-6.md)).
 Phase 4, more playbooks: accepted by the owner 2026-12-15
 ([memory/projects/phase-4.md](memory/projects/phase-4.md)).
+Phase 4.5, edit before approving: built, tested and reviewed 2026-12-15,
+waiting for owner acceptance ([memory/projects/phase-4-5.md](memory/projects/phase-4-5.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

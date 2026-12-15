@@ -83,5 +83,7 @@ All four kinds wait in **Review**; see
 | Battlecard | **Copy**: the Markdown file's text                  | **Download**: `.md`          |
 | Launch kit | **Copy email**, **Copy one-pager**, **Copy slides** | **Download slides**: `.pptx` |
 
-The battlecard file lists its sources and says who approved it and when. The
+If the item was edited, copies and downloads use the edited version. The
+battlecard file lists its sources and says who approved it and when, and who
+edited it. The
 slides use PowerPoint's default template and end with a **Sources** slide.

@@ -46,6 +46,7 @@ Code that doesn't match the product intent yet.
 | 72  | With no Space selected, every Accounts refresh also loads every Space's imported accounts.                                                                                                                                                                                                                                                                                                              | `src/features/gtm/hooks.ts`                                                            | Load them only on Accounts                                |
 | 73  | The shared **Save Changes** button is title case; the design system uses sentence case.                                                                                                                                                                                                                                                                                                                 | Settings locale key                                                                    | Change the shared key and check every screen that uses it |
 | 77  | A launch kit records the model and prompt version of its slides call only; its email and one-pager come from two earlier calls.                                                                                                                                                                                                                                                                         | `libs/gtm/src/northgtm_gtm/runner.py`                                                  | Record each piece's call                                  |
+| 78  | A finished sequence, battlecard or launch-kit run shows the notice "Draft ready for review".                                                                                                                                                                                                                                                                                                            | `src/features/gtm/runNotifications.ts`                                                 | Wording per kind                                          |
 
 Docs still to write: threat model, data inventory, audit trail spec, secrets
 management, responsible web research policy (before Phase 3), playbook
@@ -733,3 +734,23 @@ scripted end-to-end 286 passed, 2 skipped.
 
 **Not checked.** A live run that fails this way; the failed sequence and
 launch-kit runs weren't rerun.
+
+## 2026-12-15: Phase 4.5, edit before approving
+
+**Done.** A pending item in **Review** can be edited before a decision: a
+draft, a sequence's emails, a battlecard's points and objections, or a launch
+kit's email, one-pager and slides. The edit is kept beside the model's
+original with who edited it and when; checks, approval, copy and download use
+it; **Discard edit** goes back. Saves, discards and decisions carry the
+item's revision and are refused if it changed. Testing found that claims with
+no source couldn't be unticked (fixed in 22c74f9); code review found 2 issues,
+fixed in 46e6579. Details in the [Phase 4.5 plan](phases/phase-4-5.md#5-test).
+
+**Checked.** Libraries 224 passed, 1 skipped; app GTM and API 504 passed;
+Brain GTM and scripted end-to-end 290 passed, 2 skipped. Live in the app: each kind's form, a draft saved,
+viewed as original and discarded, a conflict with **Reload**, a battlecard
+fixed by edits and approved, and its export showing the edit; light and dark
+themes, 200% zoom, keyboard and German.
+
+**Not checked.** A screen reader; reduced motion; the native save dialog for
+**Download**; a sequence or launch kit from a live run (fixtures were used).

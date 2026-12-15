@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Edit before approving.** Select **Edit** on a pending item in **Review**
+  to change a draft, a sequence's emails, a battlecard's points and
+  objections, or a launch kit's email, one-pager and slides, and pick the
+  claims each piece uses. The checks run again on your version. The card
+  shows who edited it and when, and **Version** shows the model's original.
+  **Discard edit** goes back to it.
+  [Edit before approving](reviewing-drafts.md#edit-before-approving)
 - **Playbooks.** A **Playbooks** view lists every playbook, what it needs and
   its runs. Three playbooks are new: **Outbound sequence** (three emails for
   Day 1, Day 4 and Day 8, reviewed as one item), **Competitive battlecard**

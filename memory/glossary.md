@@ -22,6 +22,7 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 | Draft checks              | Five checks that gate Approve                                                                 | `gtm-check-*` labels         |
 | Send policy               | Banned phrases, max words, human-owned seniority threshold                                    | `SendPolicy`                 |
 | Review                    | Approve or reject a draft with a typed reviewer name                                          | review item                  |
+| Edit                      | A person's change to a pending item, kept beside the original; checks rerun on it             | `PlaybookRun.edit`           |
 | Offer                     | What you're offering; shapes the draft                                                        | `angle`                      |
 | Persona / Who to write to | Target role for the draft                                                                     | `persona`                    |
 | Researcher                | Research agent role (playbook) and Session preset                                             | `scout`; preset `researcher` |

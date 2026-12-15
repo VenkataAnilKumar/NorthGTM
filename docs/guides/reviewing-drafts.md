@@ -55,6 +55,39 @@ reject."). There's no override. For a sequence or launch kit, each failed
 check names its piece, for example "Day 4: Adds a claim". One failing email
 blocks the whole sequence.
 
+## Edit before approving
+
+You can change any pending item before you decide on it: a draft's subject
+and body, each email of a sequence, a battlecard's points and objections, or
+a launch kit's email, one-pager and slides.
+
+1. Enter your name in **Reviewing as**.
+2. Select **Edit**. The output becomes a form; **Checks** and **Evidence**
+   stay below it.
+3. Change the text. Under each piece, **Claims used** lists the brief's
+   claims that have a source; tick the ones the piece relies on.
+4. Select **Save edit**.
+
+The checks run again on your version, and **Approve** stays blocked until
+they pass. You can't type a new claim or source, and on a battlecard you can
+only remove claims from **Overview**, **Products and pricing** and **Who they
+sell to**. A claim with no source shows in **Claims used**, marked **No
+source**, only while the piece still uses it, so you can untick it.
+
+After a save, the card shows **Edited** and "Edited by", your name and the
+time. **Version** switches between **Edited** and **Original**, the model's
+version, shown without checks. **Approve**, **Copy** and **Download** use the
+edited version. **Discard edit** goes back to the original and runs its
+checks again. Only the original and your latest save are kept.
+
+Text you add isn't cited evidence. Each claim still links to its source, but
+the words around it are yours to check.
+
+If someone else edits or decides the item while your form is open, the save
+is refused with "This item changed after you opened it." Your text stays in
+the form so you can copy it; select **Reload** to see the current version.
+Leaving **Review** or switching Space closes the form without saving.
+
 ## Reject a draft
 
 1. Select **Reject**.
@@ -69,7 +102,8 @@ you see "Couldn’t record the decision" and the queue shows their decision.
 
 ## Fix a failing check
 
-You can't edit a draft. Each draft is checked against the send policy of its
+Edit the item (see [Edit before approving](#edit-before-approving)), or
+change the policy. Each draft is checked against the send policy of its
 Space, set on the Space's **GTM** tab. When you save that policy, or move an
 account into a Space, its pending drafts are checked again, so a draft that
 failed **No banned phrases**, **Recipient not human-owned** or **Length** can

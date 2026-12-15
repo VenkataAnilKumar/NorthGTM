@@ -17,6 +17,7 @@ No dates are set. Nothing has been released.
 | 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
 | 3.6   | Large pages                   | Accepted 2026-12-11                  |
 | 4     | More playbooks                | Accepted 2026-12-15                  |
+| 4.5   | Edit before approving         | Built, waiting for acceptance        |
 | 5     | Sending and automations       | Planned                              |
 | 6     | CRM and enrichment connectors | Planned                              |
 | 7     | Campaigns                     | Planned                              |
@@ -169,6 +170,13 @@ tested and reviewed 2026-12-14; accepted by the owner 2026-12-15. Plan: [phase-4
 - The Playbooks view lists only runnable playbooks and starts a run from a
   form built from its inputs.
 
+## Phase 4.5: Edit before approving
+
+**Goal:** a person edits a pending item in **Review** before approving it
+(US-14), before Phase 5 lets an approved email leave NorthGTM. **Status:**
+Built, tested and reviewed 2026-12-15; waiting for owner acceptance. Plan:
+[phase-4-5.md](./phases/phase-4-5.md).
+
 ## Phase 5: Sending and automations
 
 **Goal:** send approved drafts safely, and start runs on a schedule or a
@@ -248,16 +256,16 @@ read-only) and [decision 7](./open-decisions.md#7-data-providers-and-enrichment)
 
 ## Not yet in a phase
 
-| Item                                                  | Constraint     | Status                                                          |
-| ----------------------------------------------------- | -------------- | --------------------------------------------------------------- |
-| Edit a draft before approving                         | Before Phase 5 | Phase 4.5: requirements written ([plan](./phases/phase-4-5.md)) |
-| Reviewer from the signed-in user                      | —              | Planned                                                         |
-| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                           |
-| Data retention and deletion for GTM records           | —              | Planned                                                         |
-| Server-side query for Accounts and Review (200 items) | —              | Planned                                                         |
-| GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                         |
-| Remove `camel-ai` from `server/`                      | —              | Planned                                                         |
-| MCP server                                            | After Phase 6  | Planned                                                         |
+| Item                                                  | Constraint     | Status                                                                   |
+| ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------ |
+| Edit a draft before approving                         | Before Phase 5 | Phase 4.5: built, waiting for acceptance ([plan](./phases/phase-4-5.md)) |
+| Reviewer from the signed-in user                      | —              | Planned                                                                  |
+| GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                                    |
+| Data retention and deletion for GTM records           | —              | Planned                                                                  |
+| Server-side query for Accounts and Review (200 items) | —              | Planned                                                                  |
+| GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                                  |
+| Remove `camel-ai` from `server/`                      | —              | Planned                                                                  |
+| MCP server                                            | After Phase 6  | Planned                                                                  |
 
 ## Structure track (ADR 0001)
 
