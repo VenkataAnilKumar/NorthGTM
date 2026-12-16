@@ -17,17 +17,20 @@ import {
   Building2,
   ClipboardCheck,
   House,
+  ListChecks,
   type LucideIcon,
 } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import GtmSpaceSwitcher from './GtmSpaceSwitcher';
 
-export type GtmView = 'home' | 'accounts' | 'playbooks' | 'review';
+export type GtmView =
+  'home' | 'accounts' | 'campaigns' | 'playbooks' | 'review';
 
 export const GTM_VIEWS: readonly GtmView[] = [
   'home',
   'accounts',
+  'campaigns',
   'playbooks',
   'review',
 ];
@@ -47,7 +50,8 @@ interface GtmSidebarProps {
 }
 
 /**
- * GTM sidebar: the current Space, Home, Accounts, Playbooks and Review, then
+ * GTM sidebar: the current Space, Home, Accounts, Campaigns, Playbooks and
+ * Review, then
  * Agents,
  * which opens the Session surface.
  */
@@ -63,6 +67,7 @@ export default function GtmSidebar({
   const items: { id: GtmView; label: string; icon: LucideIcon }[] = [
     { id: 'home', label: t('layout.gtm-home'), icon: House },
     { id: 'accounts', label: t('layout.gtm-accounts'), icon: Building2 },
+    { id: 'campaigns', label: t('layout.gtm-campaigns'), icon: ListChecks },
     { id: 'playbooks', label: t('layout.gtm-playbooks'), icon: BookOpen },
     { id: 'review', label: t('layout.gtm-review'), icon: ClipboardCheck },
   ];

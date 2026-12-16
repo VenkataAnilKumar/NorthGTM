@@ -11,7 +11,11 @@ import GtmRunNotifications from './components/GtmRunNotifications';
 import { IDLE_POLL_INTERVAL_MS, useGtmRuns } from './hooks';
 import { sampleRun } from './mocks/fixtures';
 
-const api = vi.hoisted(() => ({ listRuns: vi.fn(), listAccounts: vi.fn() }));
+const api = vi.hoisted(() => ({
+  listRuns: vi.fn(),
+  listAccounts: vi.fn(),
+  listCampaignRuns: vi.fn(),
+}));
 vi.mock('./api', async () => ({
   ...(await vi.importActual<typeof import('./api')>('./api')),
   ...api,
@@ -42,6 +46,8 @@ beforeEach(() => {
   api.listRuns.mockResolvedValue([sampleRun()]);
   api.listAccounts.mockReset();
   api.listAccounts.mockResolvedValue([]);
+  api.listCampaignRuns.mockReset();
+  api.listCampaignRuns.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 

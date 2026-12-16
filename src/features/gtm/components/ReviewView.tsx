@@ -8,6 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DsText } from '@/components/ui/ds-text';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,7 +26,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GtmApiError, gtmErrorMessage } from '../api';
 import { useReviewerStore } from '../reviewerStore';
-import type { EditOutput, ReviewItemView, ReviewStatus } from '../types';
+import type {
+  Campaign,
+  EditOutput,
+  ReviewItemView,
+  ReviewStatus,
+} from '../types';
 import ApprovedActions from './ApprovedActions';
 import { OutputView, outputKindOf } from './ContentViews';
 import EditForm, { editableOutput, emptyFields } from './EditForm';
@@ -28,6 +41,12 @@ import {
   useFormatTime,
   useQualifiedCheckLabel,
 } from './Evidence';
+
+/** Unfiltered, Review lists the newest this many items of a status. */
+export const REVIEW_LIST_LIMIT = 200;
+
+/** The campaign filter's value for every item. */
+const ALL_CAMPAIGNS = 'all';
 
 export const REVIEW_STATUSES: ReviewStatus[] = [
   'pending',
@@ -67,6 +86,14 @@ interface ReviewViewProps {
   ) => Promise<unknown>;
   /** Go to Accounts, from the empty state. */
   onOpenAccounts?: () => void;
+  /** The Space's campaigns, for the filter and the cards' campaign line. */
+  campaigns?: Campaign[];
+  /** The campaign filter; null shows every item (C-12). */
+  campaign?: string | null;
+  onCampaignChange?: (campaign: string | null) => void;
+  /** Items of the filtered campaign not loaded yet; 0 when all are. */
+  moreCount?: number;
+  onShowMore?: () => void;
 }
 
 /** The human review queue. Decisions are final and nothing is ever sent. */
@@ -82,8 +109,17 @@ export default function ReviewView({
   onSaveEdit,
   onDiscardEdit,
   onOpenAccounts,
+  campaigns = [],
+  campaign = null,
+  onCampaignChange,
+  moreCount = 0,
+  onShowMore,
 }: ReviewViewProps) {
   const { t } = useTranslation();
+  const campaignNames = new Map(campaigns.map((item) => [item.id, item.name]));
+  const filtered = campaign
+    ? (campaigns.find((item) => item.id === campaign) ?? null)
+    : null;
   const reviewer = useReviewerStore((state) => state.reviewer);
   const setReviewer = useReviewerStore((state) => state.setReviewer);
   const reviewerName = reviewer.trim();
@@ -125,7 +161,7 @@ export default function ReviewView({
     setDecided(null);
   }, [decided, items]);
   // A new filter starts a new list; an earlier decision no longer applies.
-  useEffect(() => setDecided(null), [status]);
+  useEffect(() => setDecided(null), [status, campaign]);
 
   return (
     <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
@@ -157,25 +193,57 @@ export default function ReviewView({
           {t('layout.gtm-reviewing-as-hint')}
         </DsText>
       </div>
-      <ToggleGroup
-        type="single"
-        value={status}
-        onValueChange={(value) => {
-          if (value) onStatusChange(value as ReviewStatus);
-        }}
-        aria-label={t('layout.gtm-review-filter-label')}
-        className="justify-start"
-      >
-        {REVIEW_STATUSES.map((value) => (
-          <ToggleGroupItem
-            key={value}
-            value={value}
-            aria-label={t(`layout.gtm-filter-${value}`)}
+      <div className="flex flex-wrap items-center gap-ds-12">
+        <ToggleGroup
+          type="single"
+          value={status}
+          onValueChange={(value) => {
+            if (value) onStatusChange(value as ReviewStatus);
+          }}
+          aria-label={t('layout.gtm-review-filter-label')}
+          className="justify-start"
+        >
+          {REVIEW_STATUSES.map((value) => (
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              aria-label={t(`layout.gtm-filter-${value}`)}
+            >
+              {t(`layout.gtm-filter-${value}`)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {onCampaignChange && (campaigns.length > 0 || campaign) ? (
+          <Select
+            value={campaign ?? ALL_CAMPAIGNS}
+            onValueChange={(value) => {
+              if (!value) return;
+              onCampaignChange(value === ALL_CAMPAIGNS ? null : value);
+            }}
           >
-            {t(`layout.gtm-filter-${value}`)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+            <SelectTrigger
+              size="xs"
+              variant="secondary"
+              aria-label={t('layout.gtm-col-campaign')}
+              className="w-auto"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={ALL_CAMPAIGNS}>
+                  {t('layout.gtm-review-all-campaigns')}
+                </SelectItem>
+                {campaigns.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ) : null}
+      </div>
 
       {error ? (
         <Alert tone="error">
@@ -204,7 +272,11 @@ export default function ReviewView({
           icon={Inbox}
           headingLevel="h2"
           headingRef={emptyHeading}
-          title={t(`layout.gtm-review-empty-${status}`)}
+          title={
+            filtered
+              ? t('layout.gtm-review-empty-campaign', { name: filtered.name })
+              : t(`layout.gtm-review-empty-${status}`)
+          }
           description={t('layout.gtm-review-empty-body')}
           actionLabel={
             status === 'pending'
@@ -230,6 +302,15 @@ export default function ReviewView({
                 onSaveEdit={onSaveEdit}
                 onDiscardEdit={onDiscardEdit}
                 onReload={onRetry}
+                campaignLine={
+                  view.campaign_id
+                    ? campaignNames.has(view.campaign_id)
+                      ? t('layout.gtm-review-campaign', {
+                          name: campaignNames.get(view.campaign_id),
+                        })
+                      : t('layout.gtm-review-campaign-deleted')
+                    : null
+                }
                 index={index}
                 onDecided={onDecided}
                 headingRef={(node) => {
@@ -241,6 +322,24 @@ export default function ReviewView({
           ))}
         </ul>
       )}
+      {campaign && moreCount > 0 && onShowMore ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onClick={onShowMore}
+        >
+          {t('layout.gtm-review-show-more', {
+            count: Math.min(100, moreCount),
+          })}
+        </Button>
+      ) : null}
+      {!campaign && items.length >= REVIEW_LIST_LIMIT ? (
+        <DsText as="p" role="meta" className="m-0 text-ds-ink-muted-default">
+          {t('layout.gtm-review-capped', { count: REVIEW_LIST_LIMIT })}
+        </DsText>
+      ) : null}
     </div>
   );
 }
@@ -253,6 +352,7 @@ function ReviewCard({
   onSaveEdit,
   onDiscardEdit,
   onReload,
+  campaignLine,
   index,
   onDecided,
   headingRef,
@@ -266,6 +366,8 @@ function ReviewCard({
   onDiscardEdit: ReviewViewProps['onDiscardEdit'];
   /** Load the queue again, after a conflict. */
   onReload: () => void;
+  /** "Campaign: {{name}}", or that its campaign was deleted. */
+  campaignLine: string | null;
   /** Position in the list when the decision was made. */
   index: number;
   /** Called once a decision is recorded, to move focus on. */
@@ -483,6 +585,11 @@ function ReviewCard({
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">
           {formatTime(view.created_at)}
         </DsText>
+        {campaignLine ? (
+          <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+            {campaignLine}
+          </DsText>
+        ) : null}
       </div>
       {edited ? (
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">

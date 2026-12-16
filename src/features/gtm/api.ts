@@ -5,12 +5,19 @@ import {
   fetchDelete,
   fetchGet,
   fetchGetBlob,
+  fetchPatch,
   fetchPost,
   fetchPut,
 } from '@/api/http';
 import type { SessionLink } from '@/store/sessionLinkStore';
 import i18next from 'i18next';
 import type {
+  Campaign,
+  CampaignAccountPage,
+  CampaignPreview,
+  CampaignReviewPage,
+  CampaignRun,
+  CampaignScope,
   CheckResult,
   DraftSaveRecord,
   EditOutput,
@@ -29,6 +36,8 @@ import type {
   ReviewItemView,
   ReviewStatus,
   RunRecord,
+  SearchSettings,
+  Seniority,
   SpaceSettings,
   SpaceSettingsRecord,
   SpaceSettingsSaved,
@@ -58,6 +67,8 @@ export class GtmApiError extends Error {
   readonly saves: DraftSaveRecord[];
   /** The scope a HubSpot key is missing (`detail.scope`). */
   readonly scope: string | null;
+  /** A full campaign's accounts and the new ones refused (`campaign_full`). */
+  readonly full: { current: number; adding: number } | null;
 
   constructor(
     kind: GtmErrorKind,
@@ -70,6 +81,7 @@ export class GtmApiError extends Error {
       step?: string | null;
       saves?: DraftSaveRecord[];
       scope?: string | null;
+      full?: { current: number; adding: number } | null;
     } = {}
   ) {
     super(message);
@@ -82,6 +94,7 @@ export class GtmApiError extends Error {
     this.step = options.step ?? null;
     this.saves = options.saves ?? [];
     this.scope = options.scope ?? null;
+    this.full = options.full ?? null;
   }
 }
 
@@ -273,6 +286,10 @@ function toApiError(error: unknown): GtmApiError {
       failedChecks: Array.isArray(detail.failed_checks)
         ? (detail.failed_checks as CheckResult[])
         : [],
+      full:
+        typeof detail.current === 'number' && typeof detail.adding === 'number'
+          ? { current: detail.current, adding: detail.adding }
+          : null,
     });
   }
   const field =
@@ -778,6 +795,189 @@ export async function saveToDrafts(
         body
       ),
     asObject<{ saves: DraftSaveRecord[] }>()
+  );
+}
+
+// -- Campaigns -----------------------------------------------------------
+
+/** Accounts to add: these domains, or every account in the Space. */
+export type CampaignAccountsChoice =
+  { domains: string[] } | { all_in_space: true };
+
+const campaignPath = (id: string) => `/gtm/campaigns/${encodeURIComponent(id)}`;
+const campaignRunPath = (id: string) =>
+  `/gtm/campaign-runs/${encodeURIComponent(id)}`;
+
+export async function listCampaigns(spaceId: string): Promise<Campaign[]> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/campaigns`),
+    asList<Campaign>()
+  );
+}
+
+/**
+ * Create a campaign, adding accounts in the same step. 409 `name_taken` or
+ * `campaign_full` (with `current` and `adding`); 422 `not_in_space`.
+ */
+export async function createCampaign(
+  spaceId: string,
+  name: string,
+  accounts: CampaignAccountsChoice | null = null
+): Promise<{ campaign: Campaign; added: number; already: number }> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/campaigns`, { name, ...accounts }),
+    asObject<{ campaign: Campaign; added: number; already: number }>()
+  );
+}
+
+/** Every account in the Space, imported or researched, as the Brain counts them. */
+export async function countSpaceAccounts(spaceId: string): Promise<number> {
+  const body = await call(
+    () => fetchGet(`${spacePath(spaceId)}/accounts/count`),
+    asObject<{ total: number }>()
+  );
+  return body.total;
+}
+
+export async function getCampaign(id: string): Promise<Campaign> {
+  return call(() => fetchGet(campaignPath(id)), asObject<Campaign>());
+}
+
+/** Rename. 409 `name_taken`. */
+export async function renameCampaign(
+  id: string,
+  name: string
+): Promise<Campaign> {
+  return call(
+    () => fetchPatch(campaignPath(id), { name }),
+    asObject<Campaign>()
+  );
+}
+
+/** Cancel its run, if one goes, and delete it; runs and drafts stay. */
+export async function deleteCampaign(id: string): Promise<void> {
+  await call(() => fetchDelete(campaignPath(id)), asObject<unknown>());
+}
+
+export async function listCampaignAccounts(
+  id: string,
+  after = 0
+): Promise<CampaignAccountPage> {
+  return call(
+    () => fetchGet(`${campaignPath(id)}/accounts`, { after, limit: 100 }),
+    asObject<CampaignAccountPage>()
+  );
+}
+
+/** 409 `campaign_full` (with `current` and `adding`); 422 `not_in_space`. */
+export async function addCampaignAccounts(
+  id: string,
+  accounts: CampaignAccountsChoice
+): Promise<{ added: number; already: number }> {
+  return call(
+    () => fetchPost(`${campaignPath(id)}/accounts`, accounts),
+    asObject<{ added: number; already: number }>()
+  );
+}
+
+export async function removeCampaignAccount(
+  id: string,
+  domain: string
+): Promise<void> {
+  await call(
+    () =>
+      fetchDelete(`${campaignPath(id)}/accounts/${encodeURIComponent(domain)}`),
+    asObject<unknown>()
+  );
+}
+
+export async function previewCampaignRun(
+  id: string,
+  titleWords: string,
+  scope: CampaignScope
+): Promise<CampaignPreview> {
+  return call(
+    () =>
+      fetchPost(`${campaignPath(id)}/preview`, {
+        title_words: titleWords,
+        scope,
+      }),
+    asObject<CampaignPreview>()
+  );
+}
+
+export interface StartCampaignRunBody {
+  playbook_id: string;
+  persona: string;
+  angle: string;
+  title_words: string;
+  seniority: Seniority;
+  scope: CampaignScope;
+  model: ModelSettings;
+  search?: SearchSettings;
+}
+
+/** 409 `run_active`; 422 `no_matching_contact` or `invalid`. */
+export async function startCampaignRun(
+  id: string,
+  body: StartCampaignRunBody
+): Promise<CampaignRun> {
+  return call(
+    () => fetchPost(`${campaignPath(id)}/runs`, body),
+    asObject<CampaignRun>()
+  );
+}
+
+/** The newest campaign runs in every Space, for the notices. */
+export async function listCampaignRuns(): Promise<CampaignRun[]> {
+  return call(() => fetchGet('/gtm/campaign-runs'), asList<CampaignRun>());
+}
+
+/** 409 `wrong_state` when the run isn't running. */
+export async function pauseCampaignRun(id: string): Promise<CampaignRun> {
+  return call(
+    () => fetchPost(`${campaignRunPath(id)}/pause`),
+    asObject<CampaignRun>()
+  );
+}
+
+/** Resume with the model now selected; 409 `wrong_state` unless paused. */
+export async function resumeCampaignRun(
+  id: string,
+  model: ModelSettings,
+  search: SearchSettings | null
+): Promise<CampaignRun> {
+  return call(
+    () =>
+      fetchPost(`${campaignRunPath(id)}/resume`, {
+        model,
+        ...(search ? { search } : {}),
+      }),
+    asObject<CampaignRun>()
+  );
+}
+
+export async function cancelCampaignRun(id: string): Promise<CampaignRun> {
+  return call(
+    () => fetchPost(`${campaignRunPath(id)}/cancel`),
+    asObject<CampaignRun>()
+  );
+}
+
+/** A campaign's review items of a status, newest first, 100 at a time. */
+export async function listCampaignReviewItems(
+  id: string,
+  status: ReviewStatus,
+  after: string | null = null
+): Promise<CampaignReviewPage> {
+  return call(
+    () =>
+      fetchGet(`${campaignPath(id)}/review-items`, {
+        status,
+        limit: 100,
+        ...(after ? { after } : {}),
+      }),
+    asObject<CampaignReviewPage>()
   );
 }
 

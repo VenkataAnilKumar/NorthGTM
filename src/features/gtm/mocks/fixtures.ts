@@ -60,6 +60,7 @@ export function sampleRun(
     id: `run-${domain}`,
     playbook_id: 'account-outreach',
     space_id: null,
+    campaign_id: null,
     state: 'completed',
     request: {
       playbook_id: 'account-outreach',
@@ -143,6 +144,7 @@ export function sampleReviewView(
     saves: [],
     contact_email: null,
     recipient_suppressed: false,
+    campaign_id: null,
   };
 }
 
@@ -157,6 +159,7 @@ export function sampleImportedAccount(
     import_id: 'import-1',
     created_at: '2026-12-05T10:00:00Z',
     source: 'csv',
+    campaigns: 0,
     ...overrides,
   };
 }

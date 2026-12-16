@@ -26,10 +26,12 @@ export interface RunNotice {
 
 /**
  * The notice a finished run gives, or null when it gives none: a run still
- * researching, a run without an account, or a completed run whose draft is
+ * researching, a run without an account, a run a campaign started (its
+ * campaign gives one notice when it ends), or a completed run whose draft is
  * not waiting for review (none was written, or it is already decided).
  */
 export function runNotice(run: RunRecord): RunNotice | null {
+  if (run.campaign_id) return null;
   const account = accountDomain(run);
   const { competitor_domain: competitor, launch_url: launch } =
     run.request.inputs;

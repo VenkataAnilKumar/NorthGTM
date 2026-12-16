@@ -25,13 +25,20 @@ function sidebar(overrides: Partial<SidebarProps> = {}) {
 }
 
 describe('GtmSidebar', () => {
-  it('lists Home first, then Accounts, Playbooks, Review and Agents', () => {
+  it('lists Home first, then Accounts, Campaigns, Playbooks, Review and Agents', () => {
     const { nav } = sidebar();
     expect(
       within(nav)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label'))
-    ).toEqual(['Home', 'Accounts', 'Playbooks', 'Review', 'Agents']);
+    ).toEqual([
+      'Home',
+      'Accounts',
+      'Campaigns',
+      'Playbooks',
+      'Review',
+      'Agents',
+    ]);
   });
 
   it('marks the current view', () => {
@@ -73,6 +80,10 @@ describe('GtmSidebar', () => {
     expect(document.activeElement).toHaveAccessibleName('Home');
     await user.tab();
     await user.tab();
+    expect(document.activeElement).toHaveAccessibleName('Campaigns');
+    await user.keyboard('{Enter}');
+    expect(props.onViewChange).toHaveBeenCalledWith('campaigns');
+    await user.tab();
     expect(document.activeElement).toHaveAccessibleName('Playbooks');
     await user.keyboard('{Enter}');
     expect(props.onViewChange).toHaveBeenCalledWith('playbooks');
@@ -94,6 +105,7 @@ describe('parseGtmView', () => {
     ['unknown', 'home'],
     ['home', 'home'],
     ['accounts', 'accounts'],
+    ['campaigns', 'campaigns'],
     ['playbooks', 'playbooks'],
     ['review', 'review'],
   ])('reads %s as %s', (value, view) => {

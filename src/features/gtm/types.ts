@@ -305,6 +305,8 @@ export interface ImportedAccount {
   created_at: string;
   /** How it came in: a CSV file or a HubSpot import. */
   source: 'csv' | 'hubspot';
+  /** Campaigns that hold it. */
+  campaigns: number;
 }
 
 export type SkipReason =
@@ -343,12 +345,16 @@ export interface RunRecord {
   error: string | null;
   created_at: string;
   updated_at: string;
+  /** The campaign that started it; null when a person did. */
+  campaign_id: string | null;
 }
 
 export interface ReviewItemView {
   run_id: string;
   /** Null for items in No Space. */
   space_id: string | null;
+  /** The campaign whose run wrote it; null when a person started the run. */
+  campaign_id: string | null;
   item: ReviewItem;
   draft: Draft | null;
   brief: ResearchBrief | null;
@@ -775,4 +781,89 @@ export interface StoredContact {
   email: string | null;
   import_id: string;
   imported_at: string;
+}
+
+// -- Campaigns (ADR 0009) ------------------------------------------------
+
+export type CampaignRunState = 'running' | 'paused' | 'finished' | 'cancelled';
+
+export type CampaignAccountState =
+  | 'waiting'
+  | 'researching'
+  | 'in_review'
+  | 'approved'
+  | 'rejected'
+  | 'failed'
+  | 'cancelled'
+  | 'no_match'
+  | 'not_run';
+
+/** The eight counts of a campaign run. */
+export type CampaignCounts = Record<
+  Exclude<CampaignAccountState, 'not_run'>,
+  number
+>;
+
+export interface CampaignRun {
+  id: string;
+  campaign_id: string;
+  campaign_name: string;
+  space_id: string;
+  playbook_id: string;
+  state: CampaignRunState;
+  /** Why a paused run is paused. */
+  paused_by: 'person' | 'restart' | null;
+  model_platform: string;
+  model_type: string;
+  created_at: string;
+  updated_at: string;
+  ended_at: string | null;
+  counts: CampaignCounts;
+  /** Accounts whose run ended. */
+  done: number;
+  /** Accounts the run started with a matching contact. */
+  total: number;
+}
+
+export interface Campaign {
+  id: string;
+  space_id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+  accounts: number;
+  latest_run: CampaignRun | null;
+}
+
+export interface CampaignAccount {
+  domain: string;
+  added_at: string;
+  state: CampaignAccountState;
+  contact: { name: string; title: string | null } | null;
+  run_id: string | null;
+  reason: string | null;
+}
+
+export interface CampaignAccountPage {
+  accounts: CampaignAccount[];
+  total: number;
+  /** Cursor for the next page; null at the end. */
+  next_after: number | null;
+}
+
+export type CampaignScope = 'all' | 'without_draft';
+
+export interface CampaignPreview {
+  total: number;
+  matched: number;
+  unmatched: number;
+  researched_before: number;
+  without_draft: number;
+  slots: number;
+}
+
+export interface CampaignReviewPage {
+  items: ReviewItemView[];
+  total: number;
+  next_after: string | null;
 }

@@ -18,9 +18,10 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 
 /**
- * GTM: Home, Accounts, Playbooks and Review, at
- * `/gtm?view=home|accounts|playbooks|review&account=<domain>` (Accounts) or
- * `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
+ * GTM: Home, Accounts, Campaigns, Playbooks and Review, at
+ * `/gtm?view=home|accounts|campaigns|playbooks|review&account=<domain>`
+ * (Accounts), `&campaign=<id>` (a campaign page, or Review's campaign
+ * filter) or `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
  * `view` opens Home. Desktop app only: the web build has no local Brain for
  * `/gtm` (every call answers 503), so the route sends a web visitor to the
  * Home page instead.
@@ -40,6 +41,10 @@ function GtmPage() {
   const account = view === 'accounts' ? searchParams.get('account') : null;
   const playbook = view === 'playbooks' ? searchParams.get('playbook') : null;
   const run = playbook ? searchParams.get('run') : null;
+  const campaign =
+    view === 'campaigns' || view === 'review'
+      ? searchParams.get('campaign')
+      : null;
   // Shared by every view: Home lists both, and the sidebar shows the
   // pending count wherever GTM is open. Both follow the current Space: runs
   // hold the Space's and No Space's (for the No Space group), while the
@@ -68,6 +73,23 @@ function GtmPage() {
     (domain: string | null) =>
       setSearchParams(
         domain ? { view: 'accounts', account: domain } : { view: 'accounts' },
+        { state: location.state }
+      ),
+    [setSearchParams, location.state]
+  );
+
+  const openCampaign = useCallback(
+    (id: string | null) =>
+      setSearchParams(
+        id ? { view: 'campaigns', campaign: id } : { view: 'campaigns' },
+        { state: location.state }
+      ),
+    [setSearchParams, location.state]
+  );
+  const openReviewOf = useCallback(
+    (id: string | null) =>
+      setSearchParams(
+        id ? { view: 'review', campaign: id } : { view: 'review' },
         { state: location.state }
       ),
     [setSearchParams, location.state]
@@ -115,11 +137,14 @@ function GtmPage() {
             account={account}
             playbook={playbook}
             run={run}
+            campaign={campaign}
             runs={runs}
             pendingReview={pendingReview}
             onOpenAccount={openAccount}
             onOpenReview={() => openView('review')}
             onOpenPlaybook={openPlaybook}
+            onOpenCampaign={openCampaign}
+            onOpenReviewOf={openReviewOf}
           />
         </ContentHeaderFrame>
       </main>

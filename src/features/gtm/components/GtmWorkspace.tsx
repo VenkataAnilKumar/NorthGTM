@@ -8,12 +8,14 @@ import ContentHeader, {
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
+import { isLegacySpace } from '@/service/orchestration/spaceLabel';
 import type { Space } from '@/store/spaceStore';
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain, runsForAccount } from '../accounts';
 import { listRuns } from '../api';
+import { useCampaignReview, useCampaigns } from '../campaigns';
 import {
   useReviewItems,
   type GtmRunsState,
@@ -26,6 +28,8 @@ import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
 import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
+import CampaignPage from './CampaignPage';
+import CampaignsView from './CampaignsView';
 import GtmHome, { isHomeEmpty } from './GtmHome';
 import GtmOnboarding from './GtmOnboarding';
 import type { GtmView } from './GtmSidebar';
@@ -43,6 +47,8 @@ interface GtmWorkspaceProps {
   /** On Playbooks: the playbook page, and the run page within it. */
   playbook: string | null;
   run: string | null;
+  /** On Campaigns, the campaign page; on Review, the campaign filter. */
+  campaign?: string | null;
   /** Runs, shared with the rest of the GTM page. */
   runs: GtmRunsState;
   /** The pending Review queue, shared with the sidebar count. */
@@ -50,11 +56,15 @@ interface GtmWorkspaceProps {
   onOpenAccount: (domain: string | null) => void;
   onOpenReview: () => void;
   onOpenPlaybook: (playbook: string | null, run?: string) => void;
+  onOpenCampaign?: (campaign: string | null) => void;
+  /** Open Review filtered to a campaign, or unfiltered with null. */
+  onOpenReviewOf?: (campaign: string | null) => void;
 }
 
 const TITLE_KEYS: Record<GtmView, string> = {
   home: 'layout.gtm-home',
   accounts: 'layout.gtm-accounts',
+  campaigns: 'layout.gtm-campaigns',
   playbooks: 'layout.gtm-playbooks',
   review: 'layout.gtm-review',
 };
@@ -72,11 +82,14 @@ export default function GtmWorkspace({
   account,
   playbook,
   run,
+  campaign = null,
   runs,
   pendingReview,
   onOpenAccount,
   onOpenReview,
   onOpenPlaybook,
+  onOpenCampaign = () => undefined,
+  onOpenReviewOf = () => undefined,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
@@ -95,10 +108,42 @@ export default function GtmWorkspace({
   // Pending items come from the shared queue; the other filters load here.
   const decided = useReviewItems(
     status,
-    view === 'review' && status !== 'pending',
+    view === 'review' && status !== 'pending' && !campaign,
     spaceId
   );
-  const review = status === 'pending' ? pendingReview : decided;
+  // A campaign's items load for that campaign alone, 100 at a time (C-12).
+  const reviewCampaign = view === 'review' ? campaign : null;
+  const campaignReview = useCampaignReview(reviewCampaign, status);
+  const unfiltered = status === 'pending' ? pendingReview : decided;
+  const review = reviewCampaign
+    ? {
+        data: campaignReview.items,
+        loading: campaignReview.loading,
+        error: campaignReview.error,
+        refresh: campaignReview.refresh,
+        // The sidebar's pending count covers every item, so it reads again.
+        approve: async (...args: Parameters<typeof campaignReview.approve>) => {
+          const item = await campaignReview.approve(...args);
+          void pendingReview.refresh();
+          return item;
+        },
+        reject: async (...args: Parameters<typeof campaignReview.reject>) => {
+          const item = await campaignReview.reject(...args);
+          void pendingReview.refresh();
+          return item;
+        },
+        saveEdit: campaignReview.saveEdit,
+        discardEdit: campaignReview.discardEdit,
+      }
+    : unfiltered;
+  const campaigns = useCampaigns(
+    view === 'campaigns' || view === 'review' ? spaceId : null
+  );
+  // A Space's campaigns can't be changed when the Space is read-only (C-14).
+  const readOnly =
+    !space || isLegacySpace(space) || space.status === 'archived';
+  const [focusCampaignHeading, setFocusCampaignHeading] = useState(false);
+  const [focusNewCampaign, setFocusNewCampaign] = useState(false);
   const settings = useSpaceGtmSettings(spaceId);
   const { inSpace, noSpace } = useMemo(
     () => ({
@@ -168,7 +213,7 @@ export default function GtmWorkspace({
       pendingReviewError: pendingReview.error,
     });
   const headingRef = useFocusContentHeading(
-    `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${showOnboarding ? 'setup' : ''}`
+    `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${view === 'campaigns' ? (campaign ?? '') : ''}:${showOnboarding ? 'setup' : ''}`
   );
   const accountDomain = account ? normalizeDomain(account) : '';
   const accountRuns = useMemo(
@@ -276,10 +321,57 @@ export default function GtmWorkspace({
           onOpenAccount={(domain) => onOpenAccount(domain)}
           onOpenReview={onOpenReview}
         />
+      ) : view === 'campaigns' ? (
+        campaign ? (
+          <CampaignPage
+            key={campaign}
+            campaignId={campaign}
+            readOnly={readOnly}
+            researchDefaults={researchDefaults}
+            focusHeading={focusCampaignHeading}
+            onHeadingFocused={() => setFocusCampaignHeading(false)}
+            onBack={() => onOpenCampaign(null)}
+            onOpenAccount={(domain) => onOpenAccount(domain)}
+            onOpenAccounts={() => onOpenAccount(null)}
+            onOpenReview={(id) => onOpenReviewOf(id)}
+            onDeleted={() => {
+              setFocusNewCampaign(true);
+              onOpenCampaign(null);
+            }}
+            onChanged={() => void campaigns.refresh()}
+          />
+        ) : (
+          <CampaignsView
+            spaceId={spaceId}
+            readOnly={readOnly}
+            campaigns={campaigns.data}
+            loading={campaigns.loading}
+            error={campaigns.error}
+            onRetry={() => void campaigns.refresh()}
+            onCreated={(created) => {
+              void campaigns.refresh();
+              setFocusCampaignHeading(true);
+              onOpenCampaign(created.id);
+            }}
+            onOpenCampaign={(id) => onOpenCampaign(id)}
+            onOpenAccounts={() => onOpenAccount(null)}
+            focusNew={focusNewCampaign}
+            onNewFocused={() => setFocusNewCampaign(false)}
+          />
+        )
       ) : view === 'review' ? (
         <ReviewView
           status={status}
           onStatusChange={setStatus}
+          campaigns={campaigns.data}
+          campaign={reviewCampaign}
+          onCampaignChange={onOpenReviewOf}
+          moreCount={
+            campaignReview.next !== null
+              ? campaignReview.total - campaignReview.items.length
+              : 0
+          }
+          onShowMore={() => void campaignReview.showMore()}
           items={review.data}
           loading={review.loading}
           error={review.error}
@@ -334,6 +426,8 @@ export default function GtmWorkspace({
           onRemoveAccount={runs.removeAccount}
           focusImport={focusImport}
           onImportFocused={() => setFocusImport(false)}
+          canAddToCampaign={!readOnly}
+          onOpenCampaign={(id) => onOpenCampaign(id)}
         />
       )}
     </div>

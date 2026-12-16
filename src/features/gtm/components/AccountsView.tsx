@@ -5,6 +5,7 @@ import { isDesktop } from '@/client/platform';
 import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,8 +20,14 @@ import {
 import { Building2, Plus, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { listAccountRows } from '../accounts';
-import { gtmErrorMessage, type GtmApiError } from '../api';
+import {
+  countSpaceAccounts,
+  gtmErrorMessage,
+  type CampaignAccountsChoice,
+  type GtmApiError,
+} from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import { useContacts, useFollowImport } from '../hubspot';
 import type {
@@ -30,6 +37,9 @@ import type {
   RunRecord,
   UndoImportResult,
 } from '../types';
+import AddToCampaignDialog, {
+  type AddedToCampaign,
+} from './AddToCampaignDialog';
 import { NotResearchedTag, RunStatusTag, useFormatTime } from './Evidence';
 import HubSpotImportDialog from './HubSpotImportDialog';
 import ImportAccountsDialog from './ImportAccountsDialog';
@@ -74,6 +84,12 @@ interface AccountsViewProps {
   onImportFocused?: () => void;
   /** The Space's persona and offer, filled in when research starts. */
   researchDefaults?: { persona: string; angle: string };
+  /**
+   * Accounts can be ticked and added to a campaign: false without a Space
+   * or in a read-only one (C-14).
+   */
+  canAddToCampaign?: boolean;
+  onOpenCampaign?: (id: string) => void;
 }
 
 /**
@@ -100,6 +116,8 @@ export default function AccountsView({
   focusImport = false,
   onImportFocused,
   researchDefaults,
+  canAddToCampaign = false,
+  onOpenCampaign,
 }: AccountsViewProps) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -159,6 +177,88 @@ export default function AccountsView({
   const showMore = () => {
     setFocusRow(accounts[visibleRows]?.domain ?? null);
     setVisibleRows((count) => count + ROW_PAGE_SIZE);
+  };
+  const personRuns = useMemo(
+    () => runs.filter((run) => !run.campaign_id),
+    [runs]
+  );
+
+  // Ticking accounts for a campaign: the domains ticked, or every account
+  // in the Space, which the Brain resolves (C-2).
+  const selectable = canAddToCampaign && spaceId !== null;
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [allInSpace, setAllInSpace] = useState(false);
+  const [spaceTotal, setSpaceTotal] = useState<number | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const headerCheckbox = useRef<HTMLButtonElement>(null);
+  const selectionCount = allInSpace ? (spaceTotal ?? 0) : selected.size;
+  const anySelected = allInSpace || selected.size > 0;
+  useEffect(() => {
+    if (!selectable || !spaceId || !anySelected) return;
+    let alive = true;
+    countSpaceAccounts(spaceId)
+      .then((total) => {
+        if (alive) setSpaceTotal(total);
+      })
+      // Without the count, Select all isn't offered.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [selectable, spaceId, anySelected, accounts.length]);
+  const isTicked = (domain: string) => allInSpace || selected.has(domain);
+  const allShownTicked =
+    shownAccounts.length > 0 &&
+    shownAccounts.every((row) => isTicked(row.domain));
+  const tickRow = (domain: string, checked: boolean) => {
+    const next = new Set(
+      allInSpace ? accounts.map((row) => row.domain) : selected
+    );
+    if (checked) next.add(domain);
+    else next.delete(domain);
+    setAllInSpace(false);
+    setSelected(next);
+  };
+  const tickShown = (checked: boolean) => {
+    const next = new Set(
+      allInSpace ? accounts.map((row) => row.domain) : selected
+    );
+    for (const row of shownAccounts) {
+      if (checked) next.add(row.domain);
+      else next.delete(row.domain);
+    }
+    setAllInSpace(false);
+    setSelected(next);
+  };
+  const clearSelection = () => {
+    setSelected(new Set());
+    setAllInSpace(false);
+  };
+  const campaignChoice: CampaignAccountsChoice = allInSpace
+    ? { all_in_space: true }
+    : { domains: [...selected] };
+  // Set once accounts are added: the dialog then gives focus to the header
+  // checkbox, since the selection bar is gone.
+  const added = useRef(false);
+  const onAdded = ({ campaign, added: count, already }: AddedToCampaign) => {
+    added.current = true;
+    clearSelection();
+    onAccountsChanged?.();
+    toast.success(
+      t('layout.gtm-campaign-added', { count, name: campaign.name }),
+      {
+        description:
+          already > 0
+            ? t('layout.gtm-campaign-added-already', { count: already })
+            : undefined,
+        action: onOpenCampaign
+          ? {
+              label: t('layout.gtm-campaign-open'),
+              onClick: () => onOpenCampaign(campaign.id),
+            }
+          : undefined,
+      }
+    );
   };
 
   // Import CSV is in the header, or in the empty state when there are no
@@ -266,7 +366,13 @@ export default function AccountsView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-ds-16 p-ds-16">
-      <RunStateAnnouncer runs={runs} ready={!loading} />
+      {/* A campaign's runs aren't announced one by one. */}
+      <RunStateAnnouncer runs={personRuns} ready={!loading} />
+      <div role="status" aria-live="polite" className="sr-only">
+        {selectionCount > 0
+          ? t('layout.gtm-campaign-selected', { count: selectionCount })
+          : ''}
+      </div>
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
@@ -303,6 +409,43 @@ export default function AccountsView({
         </Alert>
       ) : null}
 
+      {selectable && anySelected ? (
+        <div className="flex flex-wrap items-center gap-ds-control-gap">
+          <DsText role="base" className="m-0">
+            {t('layout.gtm-campaign-selected', { count: selectionCount })}
+          </DsText>
+          {!allInSpace && spaceTotal !== null && selected.size < spaceTotal ? (
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              onClick={() => setAllInSpace(true)}
+            >
+              {t('layout.gtm-campaign-select-all', { count: spaceTotal })}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="text"
+            size="sm"
+            onClick={() => {
+              clearSelection();
+              headerCheckbox.current?.focus();
+            }}
+          >
+            {t('layout.gtm-campaign-clear-selection')}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setAddOpen(true)}
+          >
+            {t('layout.gtm-campaign-add-to')}
+          </Button>
+        </div>
+      ) : null}
+
       {firstLoad && !error ? (
         <div
           role="status"
@@ -337,6 +480,18 @@ export default function AccountsView({
           <Table aria-label={t('layout.gtm-accounts')}>
             <TableHeader>
               <TableRow>
+                {selectable ? (
+                  <TableHead className="w-0">
+                    <Checkbox
+                      ref={headerCheckbox}
+                      checked={allShownTicked}
+                      onCheckedChange={(checked) => tickShown(checked === true)}
+                      aria-label={t('layout.gtm-campaign-select-shown', {
+                        count: shownAccounts.length,
+                      })}
+                    />
+                  </TableHead>
+                ) : null}
                 <TableHead>{t('layout.gtm-col-account')}</TableHead>
                 <TableHead>{t('layout.gtm-col-status')}</TableHead>
                 <TableHead className="text-right">
@@ -358,6 +513,19 @@ export default function AccountsView({
             <TableBody>
               {shownAccounts.map(({ domain, research, imported }) => (
                 <TableRow key={domain}>
+                  {selectable ? (
+                    <TableCell className="w-0">
+                      <Checkbox
+                        checked={isTicked(domain)}
+                        onCheckedChange={(checked) =>
+                          tickRow(domain, checked === true)
+                        }
+                        aria-label={t('layout.gtm-campaign-select-account', {
+                          domain,
+                        })}
+                      />
+                    </TableCell>
+                  ) : null}
                   <TableCell>
                     <Button
                       ref={(node) => {
@@ -515,9 +683,25 @@ export default function AccountsView({
           fallbackFocus={importButton}
         />
       ) : null}
+      {selectable && spaceId ? (
+        <AddToCampaignDialog
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          spaceId={spaceId}
+          accounts={campaignChoice}
+          count={selectionCount}
+          onAdded={onAdded}
+          onCloseFocus={() => {
+            if (!added.current) return null;
+            added.current = false;
+            return headerCheckbox.current;
+          }}
+        />
+      ) : null}
       <RemoveAccountConfirm
         domain={confirming?.domain ?? null}
         contactCount={confirmingContacts.length}
+        campaignCount={confirming?.campaigns ?? 0}
         onClose={() => setConfirming(null)}
         onConfirm={() => {
           if (confirming) void remove(confirming);
