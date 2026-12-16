@@ -1,0 +1,85 @@
+# Phase 7 plan: campaigns
+
+Status: Requirements written 2026-12-16, waiting for owner approval · Updated: 2026-12-16
+
+Phase 7 builds campaigns from
+[decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
+accounts in a Space, and a playbook run over every account on it, reviewed
+together (US-36). It follows the [six stages](../phase-process.md).
+
+## 1. Requirements
+
+Today a person starts each run by hand, one account at a time, and at most 2
+runs go at once (`NORTHGTM_GTM_MAX_CONCURRENT_RUNS`); a run with a local model
+can take up to 30 minutes. With hundreds of accounts imported by CSV or from
+HubSpot, starting them one by one doesn't work. Phase 7 lets a person put
+accounts in a campaign and run a playbook over all of them, with each draft
+still reviewed and approved by a person.
+
+### Requirements
+
+| ID   | Requirement                                                                                                                                                                                                                                                                                                                  | Source          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| C-1  | A campaign has a name (1 to 100 characters, unique in its Space) and belongs to one Space. It can be created, renamed and deleted. "Campaign" never names a Space.                                                                                                                                                           | Decision 4      |
+| C-2  | On **Accounts**, a person ticks accounts and adds them to a new or existing campaign. Any account in the Space can be added: imported by CSV, from HubSpot, or researched. An account is in a campaign at most once and can be in several campaigns. A campaign holds at most 1,000 accounts, the CSV import's limit.        | Owner           |
+| C-3  | A campaign page lists its accounts and lets a person remove them. Removing an account from a campaign doesn't remove the account. Removing an account from the Space removes it from every campaign; if it was waiting in a campaign run, it isn't run.                                                                      | Owner, C-2      |
+| C-4  | **Run playbook** on a campaign offers **Account outreach** and **Outbound sequence**, the playbooks that are about one account. **Competitive battlecard** and **Launch kit** aren't offered. **Who to write to** and **Offer** start from the Space's settings and apply to every account in the run.                       | Owner, Phase 4  |
+| C-5  | The person gives one or more title words (for example `RevOps, Sales`). For each account, the contact is the first of its stored HubSpot contacts whose job title contains one of the words, ignoring case, trying the words in the order given and then contacts by name. Its name, title and email fill the run's contact. | Owner, Phase 6  |
+| C-6  | An account with no matching contact isn't run and is listed as **No matching contact**, so the person can research it by hand. Before the run starts, the dialog says how many accounts have a matching contact and how many don't.                                                                                          | Owner           |
+| C-7  | Every account in a campaign run gets its own run and review item, as if started by hand. The draft checks and approval are unchanged: nothing in a campaign is approved, saved or sent without a person.                                                                                                                     | US-36, standing |
+| C-8  | The Brain keeps a queue per campaign run and starts the next account when a run slot frees, within the existing cap; runs started by hand share the same slots. The queue is stored, so accounts still waiting when the Brain stops continue when it starts again; a run in progress then is marked failed, as today.        | Owner           |
+| C-9  | A person can pause a campaign run (no new account starts; runs in progress finish), resume it, or cancel it (accounts still waiting are dropped; runs in progress are cancelled). Only one run of a campaign goes at a time.                                                                                                 | Owner           |
+| C-10 | One account's failure doesn't stop the others. A run that fails, times out or is cancelled counts as failed or cancelled for that account, and the queue goes on.                                                                                                                                                            | US-36           |
+| C-11 | The campaign page shows, for the latest run of the campaign: waiting, researching, in Review, approved, rejected, failed, cancelled and no matching contact, each as a number, and each account's state on its row.                                                                                                          | US-36           |
+| C-12 | **Review** can be filtered by campaign: only items from runs started for that campaign. Runs and review items record the campaign they were started for; a run started by hand records none.                                                                                                                                 | US-36, Owner    |
+| C-13 | Deleting a campaign cancels its run if one goes, and removes the campaign and its account list. Runs, drafts and decisions stay; their campaign shows as deleted and the Review filter no longer offers it.                                                                                                                  | C-1             |
+| C-14 | Campaigns are in the desktop app only, like the rest of GTM.                                                                                                                                                                                                                                                                 | Standing        |
+
+### Not in Phase 7
+
+- Linking a Session to a campaign (a later phase).
+- Importing a CSV straight into a campaign; campaigns as saved filters.
+- Picking each account's contact by hand before a run; drafts addressed to a
+  role without a person.
+- Battlecards and launch kits over a campaign.
+- Scheduled or signal-driven campaign runs (decision 5's automations).
+- Raising the 2-run cap or running on several machines.
+- Sending: approved drafts still go only to the drafts folder (Phase 5).
+
+### Exit criteria
+
+- Brain tests: a campaign run starts every account with a matching contact,
+  never more than the cap at once, skips accounts without one, goes on after a
+  failure, pauses, resumes and cancels, and continues after a Brain restart.
+- Library tests for contact matching by title words.
+- In the app: create a campaign, add accounts from **Accounts**, run a
+  playbook, watch the counts, filter **Review** by the campaign; in light and
+  dark themes, at 200% zoom, by keyboard and in German.
+- Earlier phases' tests pass unchanged.
+- **Open until the owner runs it:** a campaign of at least 10 accounts with a
+  local model on a real machine.
+
+### Owner decisions (2026-12-16)
+
+- Accounts get into a campaign by ticking them on **Accounts**.
+- Each account's contact is matched by title words from its HubSpot contacts;
+  accounts without one are skipped.
+- The Brain queues a campaign's accounts within the run cap and keeps the
+  queue across restarts.
+- **Account outreach** and **Outbound sequence** only; Review filters by
+  campaign; Sessions later.
+
+### Questions for the owner
+
+1. **Seniority.** A run needs the contact's seniority, and **Recipient not
+   human-owned** blocks drafts to contacts at or above the Space's **Write by
+   hand from** (VP by default). HubSpot gives no seniority. Options: the
+   person picks one seniority for every matched contact when starting the
+   run; or, in addition, a contact whose title contains VP, Vice President,
+   Chief, or a C-level abbreviation (CEO, CFO, CTO, COO, CMO, CRO) is treated
+   as at least that level, so a campaign can't slip past the rule.
+   Recommended: both.
+2. **Accounts already researched.** Should a campaign run research an account
+   that already has a completed run in the Space again, or skip it?
+   Recommended: run it again, since the person chose it, and say how many
+   were researched before in the start dialog.
