@@ -19,7 +19,7 @@ No dates are set. Nothing has been released.
 | 4     | More playbooks                | Accepted 2026-12-15                  |
 | 4.5   | Edit before approving         | Accepted 2026-12-15                  |
 | 5     | Sending and automations       | Save to drafts: accepted             |
-| 6     | CRM and enrichment connectors | HubSpot import: built, waiting       |
+| 6     | CRM and enrichment connectors | HubSpot import: accepted             |
 | 7     | Campaigns                     | Planned                              |
 | 8     | Analyst role                  | Planned                              |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
@@ -212,8 +212,8 @@ built.
 ## Phase 6: CRM and enrichment connectors
 
 **Goal:** accounts from the CRM, and optional enrichment. **Status:**
-HubSpot import built, tested and reviewed 2026-12-15, waiting for owner
-acceptance; a run with a real HubSpot account is open. Follows
+HubSpot import accepted by the owner 2026-12-16; a run with a real HubSpot
+account is open. Follows
 [decision 8](./open-decisions.md#8-first-crm-integration-target) (HubSpot,
 read-only) and [decision 7](./open-decisions.md#7-data-providers-and-enrichment)
 (providers as user-keyed connectors). Requirements for the HubSpot import

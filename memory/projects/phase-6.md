@@ -15,6 +15,6 @@ ADR: [0008](../../docs/architecture/0008-hubspot-import.md).
   account, never given to research or search.
 - **Accounts** shows 100 rows at a time since a 10,000-company import crashed
   the window.
-- Built, tested and reviewed 2026-12-15; waiting for owner acceptance.
+- Built, tested and reviewed 2026-12-15; accepted by the owner 2026-12-16.
 - Open: a real HubSpot account, a screen reader, real 200% zoom,
   native-speaker translations, number formatting of counts.
