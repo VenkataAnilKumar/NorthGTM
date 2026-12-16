@@ -1,6 +1,6 @@
 # Phase 7 plan: campaigns
 
-Status: Requirements written and reviewed 2026-12-16; owner questions answered; waiting for owner approval · Updated: 2026-12-16
+Status: Requirements approved 2026-12-16; design written, waiting for owner approval · Updated: 2026-12-16
 
 Phase 7 builds campaigns from
 [decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
@@ -104,3 +104,171 @@ Owner answers (2026-12-16), now in C-8, C-9, C-11, C-12 and C-15:
    keep their limits for the roadmap's server-side query item.
 4. **Title words for seniority.** SVP and EVP added for VP; President,
    Founder and Co-founder for C-level.
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). No new primitive, token
+or exception. It reuses the **Playbooks** list and run pages, the Phase 6
+100-row paging on **Accounts**, `Checkbox`, `Select`, `Input`, `Table`,
+`Dialog`, `AlertDialog`, `Alert` and `DropdownMenu`. Strings marked "(reused)"
+already exist; every other string is new, in all 11 languages, with plural
+forms wherever a count appears. "Campaign" is the UI word and the backend word.
+
+### Sidebar and address
+
+**Campaigns** sits between **Accounts** and **Playbooks**, icon `ListChecks`
+(`main`). The address is `/gtm?view=campaigns`, and a campaign page
+`&campaign=<id>`. Review takes `&campaign=<id>` for its filter (C-12).
+
+### Campaigns list
+
+- Description: "A campaign is a list of accounts in this Space. Run a
+  playbook over all of them; each draft still goes to Review."
+- Header action **New campaign** (`primary`, `sm`). In a read-only Space
+  there is no action, and an information `Alert` says "This Space is
+  read-only, so its campaigns can't be changed." (C-14).
+- **Empty:** "No campaigns yet" / "Tick accounts on Accounts and choose Add
+  to campaign." with **New campaign** and **Open Accounts**.
+- **Table**, newest first: **Campaign** (a button with the name, opening the
+  page), **Accounts** (count), **Run** and **Created**. **Run** reads "Not
+  run", "Running: {{done}} of {{total}}", "Paused", "Paused: NorthGTM
+  restarted.", "Finished {{time}}" or "Cancelled {{time}}".
+- Loading, error with **Retry** (reused), and no Space as on **Accounts**.
+
+### New campaign and Rename
+
+A `Dialog` with one field, **Name** (required, at most 100 characters).
+Errors under the field: "Enter a name." and "{{name}} is already a campaign
+in this Space." **Create** (busy **Creating…**) or, for Rename, **Save**
+(busy **Saving…**), and **Cancel** (reused). After **Create**, the campaign
+page opens with focus on its heading.
+
+### Accounts: ticking accounts
+
+Not in a read-only Space, and not in the **No Space** group.
+
+- A first column of `Checkbox`es, each labelled "Select {{domain}}". The
+  header checkbox, labelled "Select the {{count}} accounts shown", is ticked
+  when every row shown is ticked; ticking it ticks the rows shown, and
+  unticking it clears them. It has no mixed state: `Checkbox` has no recipe
+  for one.
+- With at least one tick, a bar above the table: "{{count}} selected",
+  **Select all {{total}} accounts** (when not all are ticked; C-2), **Clear
+  selection**, and **Add to campaign** (`primary`, `sm`). The ticks stay
+  through **Show {{count}} more accounts** (reused) and clear when the Space
+  changes.
+- **Add to campaign** dialog: title "Add {{count}} accounts to a campaign".
+  A **Campaign** `Select` with "New campaign" first, then the Space's
+  campaigns by name; "New campaign" shows the **Name** field. **Add** (busy
+  **Adding…**) and **Cancel**.
+  - Over the limit: "A campaign holds at most 1,000 accounts. {{name}} has
+    {{current}}; adding {{count}} makes {{total}}." **Add** stays disabled.
+  - Done: the dialog closes, the ticks clear, focus returns to the header
+    checkbox, and a toast says "Added {{added}} accounts to {{name}}." with
+    "{{already}} were already in it." when some were, and **Open campaign**.
+- **Remove account**, for an account in campaigns, adds "It's also removed
+  from {{count}} campaigns." to the confirmation (C-3).
+
+### Campaign page
+
+- **Back** button "All campaigns" (`ghost`, `sm`), then the name as the
+  page's `h2` (`section`), the account count, and the actions: **Run
+  playbook** (`primary`, `sm`; disabled with no accounts) and a `ghost`
+  icon-only menu, "Campaign actions", with **Rename** and **Delete
+  campaign**. A read-only Space shows neither.
+- **While a run goes**, **Run playbook** is replaced by **Pause** or
+  **Resume** (`secondary`) and **Cancel run** (`secondary`, `tone="error"`).
+- **Run summary**, for the latest run: "{{playbook}} · started {{time}} ·
+  {{model}}", the state ("Running.", "Waiting for a free run slot.",
+  "Paused.", "Finished.", "Cancelled."), and eight counts in a description
+  list: **Waiting**, **Researching**, **In Review**, **Approved**,
+  **Rejected**, **Failed**, **Cancelled**, **No matching contact** (C-11).
+  **In Review** is a button that opens Review filtered to the campaign.
+  Counts refresh with the runs list (every 3 seconds while any run goes, 15
+  seconds otherwise).
+- **Paused after a restart** (C-8): an information `Alert`, "NorthGTM
+  restarted, so this run is paused. Resume uses the model now selected:
+  {{model}}." **Resume** with no model shows the reused no-model message.
+- **Accounts table**, 100 rows at a time with **Show {{count}} more
+  accounts** (reused): **Account** (button opening the account page),
+  **State** (the eight above, or "Not run" for accounts added after the
+  run), **Contact** ("{{name}} · {{title}}", the name alone, or "None"),
+  and a `ghost` icon-only remove button, "Remove {{domain}} from {{name}}".
+  A failed row shows "Failed: {{reason}}", truncated, with the full text in
+  a tooltip.
+- **Removing** needs no confirmation: nothing is deleted. "Removed {{domain}}
+  from {{name}}." is announced and focus moves to the next row's remove
+  button, or the heading after the last. A waiting account is dropped from
+  the run; one being researched finishes (C-3).
+- **Empty:** "No accounts in this campaign" / "Tick accounts on Accounts and
+  choose Add to campaign." with **Open Accounts**.
+- **Cancel run** confirms "Cancel this campaign run?" / "{{waiting}}
+  accounts waiting won't run, and {{running}} runs in progress are
+  cancelled. Drafts already in Review stay." with **Cancel run** and **Keep
+  running**.
+- **Delete campaign** confirms "Delete {{name}}?" / "The campaign and its
+  list of {{count}} accounts are deleted. Accounts, runs and drafts stay."
+  plus "Its run is cancelled." while one goes. Afterwards the list opens,
+  "Campaign deleted." is announced and focus moves to **New campaign**.
+- Pause, resume, cancel and run end are announced politely: "Campaign run
+  paused.", "Campaign run resumed.", "Campaign run cancelled.", "Campaign
+  run finished." Each account's run isn't announced here or on
+  **Accounts**.
+
+### Run playbook dialog
+
+Title "Run a playbook on {{name}}".
+
+- **Playbook** (reused) `Select`: **Account outreach** and **Outbound
+  sequence** (C-4).
+- **Who to write to** and **Offer** (reused), filled from the Space.
+- **Title words**, required, hint "Separate words with commas. Each
+  account's contact is its first HubSpot contact whose title has one of
+  these words, tried in this order." (C-5).
+- **Seniority** (reused), hint "Titles with VP, SVP, EVP or Vice President
+  count as at least VP; Chief, CEO, CFO, CTO, COO, CMO, CRO, President,
+  Founder or Co-founder as C-level." (C-15).
+- **Preview**, asked from the Brain 300 ms after the title words change:
+  "{{matched}} of {{total}} accounts have a matching contact.",
+  "{{unmatched}} will be listed as No matching contact." (C-6), and
+  "{{count}} were researched before; they get a new run." (C-16). Then
+  "Starts {{count}} runs on {{model}}, {{slots}} at a time. With a cloud
+  model, each run is paid like one you start yourself." (C-17).
+- With no match, "No account has a matching contact. Try other title words."
+  and the start button is disabled.
+- The reused no-model and no-search messages, and "The campaign run didn't
+  start: {{message}}".
+- **Start {{count}} runs** (busy **Starting…**, reused) and **Cancel**.
+  Afterwards focus moves to the run summary and "Campaign run started." is
+  announced.
+
+### Review
+
+- A **Campaign** `Select` (`xs`) after the status filter: "All campaigns",
+  then the Space's campaigns by name; deleted ones aren't offered (C-13).
+- With a campaign chosen, items load for that campaign and status, 100 at a
+  time, with **Show {{count}} more drafts**. The empty state says "No drafts
+  from {{name}} here." with the reused body.
+- Unfiltered, a status with 200 items ends with "Showing the newest 200.
+  Choose a campaign to see all of its drafts." (C-12).
+- A card from a campaign run adds "Campaign: {{name}}" to its meta line, or
+  "Campaign deleted".
+- The sidebar's pending count is unchanged: every pending item.
+
+### Notifications
+
+A run started by a campaign gives no toast or system notification of its
+own. A campaign run gives one when it ends, "{{name}} finished:
+{{review}} in Review, {{failed}} failed.", and one when the app finds it
+paused after a restart, "{{name}} is paused because NorthGTM restarted.",
+each with **Open campaign**.
+
+### To check in the test stage
+
+Light and dark themes, 200% zoom, keyboard (focus after create, add,
+remove, start, pause, cancel, delete and closing each dialog), German, a
+read-only Space, a Space with 1,200 accounts and **Select all**, the
+1,000-account limit, a campaign of only CSV accounts (no match), a paused
+run after a restart, a failed account, Review filtered with more than 100
+items, a deleted campaign in Review, and the notices.

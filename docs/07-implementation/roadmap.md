@@ -8,21 +8,21 @@ review: see [how a phase is built](./phase-process.md). Requirements are in the
 decisions that block a phase are in [open decisions](./open-decisions.md).
 No dates are set. Nothing has been released.
 
-| Phase | Name                          | Status                               |
-| ----- | ----------------------------- | ------------------------------------ |
-| 0     | Base platform                 | Partial                              |
-| 1     | GTM core                      | Built, unreleased                    |
-| 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
-| 3     | Research depth                | Accepted; search check open          |
-| 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
-| 3.6   | Large pages                   | Accepted 2026-12-11                  |
-| 4     | More playbooks                | Accepted 2026-12-15                  |
-| 4.5   | Edit before approving         | Accepted 2026-12-15                  |
-| 5     | Sending and automations       | Save to drafts: accepted             |
-| 6     | CRM and enrichment connectors | HubSpot import: accepted             |
-| 7     | Campaigns                     | Requirements written                 |
-| 8     | Analyst role                  | Planned                              |
-| —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
+| Phase | Name                          | Status                                |
+| ----- | ----------------------------- | ------------------------------------- |
+| 0     | Base platform                 | Partial                               |
+| 1     | GTM core                      | Built, unreleased                     |
+| 2     | GTM-first UI (first release)  | Built, exit criteria to verify        |
+| 3     | Research depth                | Accepted; search check open           |
+| 3.5   | Quoted claims                 | Accepted 2026-12-11                   |
+| 3.6   | Large pages                   | Accepted 2026-12-11                   |
+| 4     | More playbooks                | Accepted 2026-12-15                   |
+| 4.5   | Edit before approving         | Accepted 2026-12-15                   |
+| 5     | Sending and automations       | Save to drafts: accepted              |
+| 6     | CRM and enrichment connectors | HubSpot import: accepted              |
+| 7     | Campaigns                     | Requirements approved; design written |
+| 8     | Analyst role                  | Planned                               |
+| —     | MCP server                    | Planned, after Phase 6 (unscheduled)  |
 
 ## Phase 0: Base platform
 
