@@ -133,7 +133,7 @@ forms wherever a count appears. "Campaign" is the UI word and the backend word.
 - **Table**, newest first: **Campaign** (a button with the name, opening the
   page), **Accounts** (count), **Run** and **Created**. **Run** reads "Not
   run", "Running: {{done}} of {{total}}", "Paused", "Paused: NorthGTM
-  restarted.", "Finished {{time}}" or "Cancelled {{time}}".
+  restarted.", "Finished {{time}}" or "Cancelled {{time}}". {{done}} counts the accounts whose run ended; {{total}} counts the accounts the run started with a matching contact.
 - Loading, error with **Retry** (reused), and no Space as on **Accounts**.
 
 ### New campaign and Rename
@@ -154,8 +154,7 @@ Not in a read-only Space, and not in the **No Space** group.
   unticking it clears them. It has no mixed state: `Checkbox` has no recipe
   for one.
 - With at least one tick, a bar above the table: "{{count}} selected",
-  **Select all {{total}} accounts** (when not all are ticked; C-2), **Clear
-  selection**, and **Add to campaign** (`primary`, `sm`). The ticks stay
+  **Select all {{total}} accounts** (when not all are ticked; C-2), **Clear selection**, and **Add to campaign** (`primary`, `sm`). The count is also in a polite live region. The ticks stay
   through **Show {{count}} more accounts** (reused) and clear when the Space
   changes.
 - **Add to campaign** dialog: title "Add {{count}} accounts to a campaign".
@@ -179,8 +178,7 @@ Not in a read-only Space, and not in the **No Space** group.
   campaign**. A read-only Space shows neither.
 - **While a run goes**, **Run playbook** is replaced by **Pause** or
   **Resume** (`secondary`) and **Cancel run** (`secondary`, `tone="error"`).
-- **Run summary**, for the latest run: "{{playbook}} · started {{time}} ·
-  {{model}}", the state ("Running.", "Waiting for a free run slot.",
+- **Run summary**, for the latest run: "{{playbook}} · started {{time}} · {{model}}", where the model is the one of the last start or resume, the state ("Running.", "Waiting for a free run slot.",
   "Paused.", "Finished.", "Cancelled."), and eight counts in a description
   list: **Waiting**, **Researching**, **In Review**, **Approved**,
   **Rejected**, **Failed**, **Cancelled**, **No matching contact** (C-11).
@@ -192,11 +190,9 @@ Not in a read-only Space, and not in the **No Space** group.
   {{model}}." **Resume** with no model shows the reused no-model message.
 - **Accounts table**, 100 rows at a time with **Show {{count}} more
   accounts** (reused): **Account** (button opening the account page),
-  **State** (the eight above, or "Not run" for accounts added after the
-  run), **Contact** ("{{name}} · {{title}}", the name alone, or "None"),
+  **State** (the eight above, or "Not run" for accounts added after the run), **Contact** (the contact the latest run used, as "{{name}} · {{title}}" or the name alone; empty for "Not run" and **No matching contact**),
   and a `ghost` icon-only remove button, "Remove {{domain}} from {{name}}".
-  A failed row shows "Failed: {{reason}}", truncated, with the full text in
-  a tooltip.
+  A failed row shows "Failed: {{reason}}" in full, wrapping, as meta text; it isn't truncated, since a tooltip on text can't be reached by keyboard.
 - **Removing** needs no confirmation: nothing is deleted. "Removed {{domain}}
   from {{name}}." is announced and focus moves to the next row's remove
   button, or the heading after the last. A waiting account is dropped from
@@ -223,14 +219,13 @@ Title "Run a playbook on {{name}}".
 - **Playbook** (reused) `Select`: **Account outreach** and **Outbound
   sequence** (C-4).
 - **Who to write to** and **Offer** (reused), filled from the Space.
-- **Title words**, required, hint "Separate words with commas. Each
+- **Title words**, required (empty entries between commas are ignored), hint "Separate words with commas. Each
   account's contact is its first HubSpot contact whose title has one of
   these words, tried in this order." (C-5).
 - **Seniority** (reused), hint "Titles with VP, SVP, EVP or Vice President
   count as at least VP; Chief, CEO, CFO, CTO, COO, CMO, CRO, President,
   Founder or Co-founder as C-level." (C-15).
-- **Preview**, asked from the Brain 300 ms after the title words change:
-  "{{matched}} of {{total}} accounts have a matching contact.",
+- **Preview**, asked from the Brain 300 ms after the title words change, counting a suppressed contact as no match: "{{matched}} of {{total}} accounts have a matching contact.",
   "{{unmatched}} will be listed as No matching contact." (C-6), and
   "{{count}} were researched before; they get a new run." (C-16). Then
   "Starts {{count}} runs on {{model}}, {{slots}} at a time. With a cloud
@@ -248,7 +243,7 @@ Title "Run a playbook on {{name}}".
 - A **Campaign** `Select` (`xs`) after the status filter: "All campaigns",
   then the Space's campaigns by name; deleted ones aren't offered (C-13).
 - With a campaign chosen, items load for that campaign and status, 100 at a
-  time, with **Show {{count}} more drafts**. The empty state says "No drafts
+  time, with **Show {{count}} more drafts**. Deciding a draft while paging doesn't skip or repeat another. The empty state says "No drafts
   from {{name}} here." with the reused body.
 - Unfiltered, a status with 200 items ends with "Showing the newest 200.
   Choose a campaign to see all of its drafts." (C-12).
@@ -259,10 +254,7 @@ Title "Run a playbook on {{name}}".
 ### Notifications
 
 A run started by a campaign gives no toast or system notification of its
-own. A campaign run gives one when it ends, "{{name}} finished:
-{{review}} in Review, {{failed}} failed.", and one when the app finds it
-paused after a restart, "{{name}} is paused because NorthGTM restarted.",
-each with **Open campaign**.
+own. A campaign run gives one when it ends, "{{name}} finished. In Review: {{review}}. Failed: {{failed}}." (counts as values, so no plural forms are needed), and one per app start when it was paused by the restart, "{{name}} is paused because NorthGTM restarted.", each with **Open campaign**. As with run notices, these cover every Space, and **Open campaign** switches to the campaign's Space first. A campaign run that ended while NorthGTM was closed gives no notice; its page shows the result.
 
 ### To check in the test stage
 
@@ -272,3 +264,37 @@ read-only Space, a Space with 1,200 accounts and **Select all**, the
 1,000-account limit, a campaign of only CSV accounts (no match), a paused
 run after a restart, a failed account, Review filtered with more than 100
 items, a deleted campaign in Review, and the notices.
+
+### Review of the design (2026-12-16)
+
+Checked against the code. Fixed above:
+
+- **Contact** on the campaign page showed "None" for accounts not run yet,
+  as if they had no contact; the contact is only chosen when a run starts.
+  It now shows the contact the latest run used and stays empty otherwise.
+- A truncated failure reason with a tooltip can't be read by keyboard; the
+  reason now wraps in full.
+- The finished notice put two counts in one sentence, which plural forms
+  can't express in every language; the counts are now values.
+- The paused notice had no rule for when it shows: once per app start. Run
+  notices only count runs that end after the app starts, so a campaign that
+  ended while NorthGTM was closed gives none; the page shows the result.
+  **Open campaign** switches Space first, as run notices do.
+- The model in the run summary is the one of the last start or resume,
+  since **Resume** can use a different model (C-9).
+- "Running: {{done}} of {{total}}" now says what it counts; the preview
+  counts a suppressed contact as no match (C-5); the selection count is
+  announced; deciding a draft while paging Review skips none.
+
+Not a gap: a completed run always has a review item (the runner writes one
+or fails the run), so the eight counts cover every account.
+
+Open, for the owner:
+
+1. **Select all** (C-2) says it ticks every account in the Space. **Accounts**
+   lists imported accounts and the accounts of the newest 200 runs, so an
+   account researched only in older runs isn't on the list and can't be
+   ticked.
+2. A second **Run playbook** on a campaign runs every account again (C-16).
+   After adding 20 accounts to a campaign of 500 that already ran, there is
+   no way to run only the 20.
