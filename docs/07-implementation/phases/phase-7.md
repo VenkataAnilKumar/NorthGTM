@@ -1,6 +1,6 @@
 # Phase 7 plan: campaigns
 
-Status: Requirements, design and architecture approved 2026-12-16; implementation in progress · Updated: 2026-12-16
+Status: Requirements, design and architecture approved 2026-12-16; built 2026-12-16; test stage next · Updated: 2026-12-16
 
 Phase 7 builds campaigns from
 [decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
@@ -321,3 +321,33 @@ Recorded in [ADR 0009: campaigns](../../architecture/0009-campaigns.md).
 - **Risks:** with a local model and 1 slot, 100 accounts can take up to
   about two days. **No new dependency.**
 - **Build order:** library, Brain, app.
+
+## 4. Implementation
+
+Built 2026-12-16 on `claude/happy-hawking-in70cq`: library, Brain, then app.
+
+- **Library** (55bcfb8): `northgtm_gtm/campaigns.py`, 24 tests.
+- **Brain** (5402bc6): the four tables and two `playbook_runs` columns in
+  `store.py`, `campaigns.py` (store and queue), `gtm_campaigns_controller.py`,
+  `campaign_id` on runs and review items, `campaigns` on imported accounts;
+  removing an account or undoing an import takes it out of its campaigns;
+  deleting HubSpot contacts makes waiting accounts **No matching contact**.
+  19 tests.
+- **App** (a3c3a06): `campaigns.ts` (hooks and the notice tracker),
+  `CampaignsView.tsx`, `CampaignPage.tsx`, `CampaignNameDialog.tsx`,
+  `AddToCampaignDialog.tsx`, `CampaignRunDialog.tsx`; ticks on **Accounts**,
+  the Review filter, the sidebar item and `campaign` in the address; strings
+  in 11 languages. 24 tests.
+- The campaign notices read the campaign runs on each answer of the shared
+  runs poll instead of a timer of their own, so the window keeps one poll.
+- The **Cancel run** confirmation is three sentences ("{{count}} accounts
+  waiting won't run.", "{{count}} runs in progress are cancelled.", "Drafts
+  already in Review stay."): one sentence with two counts can't take plural
+  forms in every language.
+- **Accounts** in the run dialog is a `Select` whose options carry their
+  counts in brackets.
+- Strings beyond the design copy: "Choose a Space to see its campaigns." (no
+  Space), "This campaign was deleted." (a campaign page whose campaign is
+  gone), "Couldn't load campaigns: {{message}}", "Loading campaigns", the
+  accessible name "Open the {{count}} drafts in Review" for the **In Review**
+  count, and the column names **State**, **Contact** and **Created**.
