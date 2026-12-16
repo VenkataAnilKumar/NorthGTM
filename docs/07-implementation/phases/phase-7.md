@@ -1,6 +1,6 @@
 # Phase 7 plan: campaigns
 
-Status: Requirements approved 2026-12-16; design written and reviewed, waiting for owner approval · Updated: 2026-12-16
+Status: Requirements and design approved 2026-12-16; architecture written, waiting for owner approval · Updated: 2026-12-16
 
 Phase 7 builds campaigns from
 [decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
@@ -297,3 +297,27 @@ Owner answers (2026-12-16), now in C-2, C-16 and the design above:
 2. The run dialog chooses between **All accounts** and **Only accounts
    without a draft from this campaign**, so new, unmatched, failed and
    cancelled accounts can be run without running the rest again.
+
+## 3. Architecture
+
+Recorded in [ADR 0009: campaigns](../../architecture/0009-campaigns.md).
+
+- **Library:** `northgtm_gtm/campaigns.py` with title-word parsing, contact
+  matching (C-5) and seniority raised by title words (C-15).
+- **Storage:** `gtm_campaigns`, `gtm_campaign_accounts`, `gtm_campaign_runs`
+  (one running or paused per campaign) and `gtm_campaign_run_accounts`;
+  `playbook_runs` gains `campaign_id` and `campaign_run_id`. Contacts are
+  matched once, when a campaign run starts.
+- **Queue:** in the Brain, under one lock; starts accounts through the same
+  path as a run started by hand while the campaign has fewer than
+  `max(1, cap - 1)` runs going; pumps after every run ends. The model and
+  search settings are kept in memory only; after a restart a running
+  campaign run is paused.
+- **API:** a new campaigns router; cursor paging for campaign accounts and
+  a campaign's review items; `RunRecord.campaign_id`,
+  `AccountRecord.campaigns`.
+- **App:** a Campaigns view and page, three dialogs, ticks on **Accounts**,
+  the Review filter, and campaign notices instead of per-run ones.
+- **Risks:** with a local model and 1 slot, 100 accounts can take up to
+  about two days. **No new dependency.**
+- **Build order:** library, Brain, app.
