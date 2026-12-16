@@ -1,6 +1,6 @@
 # ADR 0009: Campaigns
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-16)
 - **Date:** 2026-12-16
 - **Deciders:** project owner
 - **Scope:** campaign storage, the Brain's campaign queue, contact matching,

@@ -20,7 +20,7 @@ No dates are set. Nothing has been released.
 | 4.5   | Edit before approving         | Accepted 2026-12-15                   |
 | 5     | Sending and automations       | Save to drafts: accepted              |
 | 6     | CRM and enrichment connectors | HubSpot import: accepted              |
-| 7     | Campaigns                     | Design approved; architecture written |
+| 7     | Campaigns                     | Architecture approved; building      |
 | 8     | Analyst role                  | Planned                               |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled)  |
 

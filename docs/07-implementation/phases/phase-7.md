@@ -1,6 +1,6 @@
 # Phase 7 plan: campaigns
 
-Status: Requirements and design approved 2026-12-16; architecture written, waiting for owner approval · Updated: 2026-12-16
+Status: Requirements, design and architecture approved 2026-12-16; implementation in progress · Updated: 2026-12-16
 
 Phase 7 builds campaigns from
 [decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
