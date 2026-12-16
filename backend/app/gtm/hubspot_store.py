@@ -342,6 +342,14 @@ class HubSpotStore:
             ).fetchone()
             if running is not None:
                 raise ImportRunningError(space_id)
+            # A campaign run waiting to write to one of them won't (H-16).
+            db.execute(
+                "UPDATE gtm_campaign_run_accounts SET state='no_match',"
+                " contact_json=NULL WHERE domain=? AND state='waiting'"
+                " AND campaign_run_id IN"
+                " (SELECT id FROM gtm_campaign_runs WHERE space_id=?)",
+                (domain, space_id),
+            )
             return db.execute(
                 "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?",
                 (space_id, domain),

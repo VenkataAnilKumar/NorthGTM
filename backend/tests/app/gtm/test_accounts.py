@@ -87,6 +87,7 @@ def test_import_adds_new_domains_and_reports_the_rest(client, store):
         "import_id",
         "created_at",
         "source",
+        "campaigns",
     }
     assert listed.json()[0]["source"] == "csv"
 

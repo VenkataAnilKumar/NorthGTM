@@ -158,14 +158,69 @@ CREATE TABLE IF NOT EXISTS gtm_contacts (
     imported_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS gtm_contacts_domain ON gtm_contacts(space_id, domain);
+CREATE TABLE IF NOT EXISTS gtm_campaigns (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(space_id, name_key)
+);
+CREATE TABLE IF NOT EXISTS gtm_campaign_accounts (
+    campaign_id TEXT NOT NULL REFERENCES gtm_campaigns(id) ON DELETE CASCADE,
+    domain TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (campaign_id, domain)
+);
+CREATE INDEX IF NOT EXISTS gtm_campaign_accounts_domain
+    ON gtm_campaign_accounts(domain);
+CREATE TABLE IF NOT EXISTS gtm_campaign_runs (
+    id TEXT PRIMARY KEY,
+    campaign_id TEXT NOT NULL REFERENCES gtm_campaigns(id) ON DELETE CASCADE,
+    space_id TEXT NOT NULL,
+    playbook_id TEXT NOT NULL,
+    state TEXT NOT NULL,
+    paused_by TEXT,
+    persona TEXT NOT NULL,
+    angle TEXT NOT NULL,
+    title_words_json TEXT NOT NULL,
+    seniority TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    model_platform TEXT NOT NULL,
+    model_type TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    ended_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS gtm_campaign_runs_one_active
+    ON gtm_campaign_runs(campaign_id) WHERE state IN ('running', 'paused');
+CREATE TABLE IF NOT EXISTS gtm_campaign_run_accounts (
+    campaign_run_id TEXT NOT NULL
+        REFERENCES gtm_campaign_runs(id) ON DELETE CASCADE,
+    domain TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    state TEXT NOT NULL,
+    contact_json TEXT,
+    run_id TEXT,
+    error TEXT,
+    PRIMARY KEY (campaign_run_id, domain)
+);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
 # "No Space") the first time a Brain with this code opens them.
 SPACE_COLUMNS = ("playbook_runs", "review_items")
+# Added in Phase 7: the campaign and campaign run that started a run; null
+# for runs started by hand. They stay when the campaign is deleted.
+CAMPAIGN_COLUMNS = ("campaign_id", "campaign_run_id")
 SPACE_INDEXES = """
 CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
 CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
+CREATE INDEX IF NOT EXISTS playbook_runs_campaign ON playbook_runs(campaign_id);
+CREATE INDEX IF NOT EXISTS playbook_runs_campaign_run
+    ON playbook_runs(campaign_run_id);
 """
 
 # Space ids are made by the app (``space_<id>``); the Brain does not know
@@ -205,6 +260,11 @@ class RunRecord(BaseModel):
     )
     created_at: datetime
     updated_at: datetime
+    campaign_id: str | None = Field(
+        default=None,
+        description="The campaign that started the run; null when a "
+        "person started it. Kept after the campaign is deleted.",
+    )
 
 
 class ReviewItemRecord(BaseModel):
@@ -212,6 +272,7 @@ class ReviewItemRecord(BaseModel):
     space_id: str | None = None
     item: ReviewItem
     created_at: datetime
+    campaign_id: str | None = None
 
 
 class ReviewItemNotFoundError(KeyError):
@@ -289,6 +350,9 @@ class AccountRecord(BaseModel):
     import_id: str
     created_at: datetime
     source: Literal["csv", "hubspot"] = "csv"
+    campaigns: int = Field(
+        default=0, description="Campaigns that hold this account."
+    )
 
 
 class ImportResult(BaseModel):
@@ -333,39 +397,37 @@ class GtmStore:
             db.executescript(SCHEMA)
             self._add_space_columns(db)
             self._add_account_source(db)
+            for column in CAMPAIGN_COLUMNS:
+                self._add_column(db, "playbook_runs", column, "TEXT")
             db.executescript(SPACE_INDEXES)
 
     @staticmethod
-    def _add_space_columns(db: sqlite3.Connection) -> None:
-        for table in SPACE_COLUMNS:
-            columns = {
-                row["name"]
-                for row in db.execute(f"PRAGMA table_info({table})")
-            }
-            if "space_id" in columns:
-                continue
-            try:
-                db.execute(f"ALTER TABLE {table} ADD COLUMN space_id TEXT")
-            except sqlite3.OperationalError as error:
-                # Another process opened the same file and added it first.
-                if "duplicate column" not in str(error):
-                    raise
-
-    @staticmethod
-    def _add_account_source(db: sqlite3.Connection) -> None:
-        """Accounts imported before Phase 6 came from CSV files."""
+    def _add_column(
+        db: sqlite3.Connection, table: str, column: str, ddl: str
+    ) -> None:
         columns = {
-            row["name"] for row in db.execute("PRAGMA table_info(accounts)")
+            row["name"] for row in db.execute(f"PRAGMA table_info({table})")
         }
-        if "source" in columns:
+        if column in columns:
             return
         try:
-            db.execute(
-                "ALTER TABLE accounts ADD COLUMN source TEXT NOT NULL DEFAULT 'csv'"
-            )
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
         except sqlite3.OperationalError as error:
+            # Another process opened the same file and added it first.
             if "duplicate column" not in str(error):
                 raise
+
+    @classmethod
+    def _add_space_columns(cls, db: sqlite3.Connection) -> None:
+        for table in SPACE_COLUMNS:
+            cls._add_column(db, table, "space_id", "TEXT")
+
+    @classmethod
+    def _add_account_source(cls, db: sqlite3.Connection) -> None:
+        """Accounts imported before Phase 6 came from CSV files."""
+        cls._add_column(
+            db, "accounts", "source", "TEXT NOT NULL DEFAULT 'csv'"
+        )
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -387,6 +449,8 @@ class GtmStore:
         *,
         max_running: int | None = None,
         space_id: str | None = None,
+        campaign_id: str | None = None,
+        campaign_run_id: str | None = None,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
@@ -405,8 +469,8 @@ class GtmStore:
                     raise TooManyRunsError(running)
             db.execute(
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
-                " request_json, created_at, updated_at, space_id)"
-                " VALUES (?,?,?,?,?,?,?)",
+                " request_json, created_at, updated_at, space_id,"
+                " campaign_id, campaign_run_id) VALUES (?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
@@ -415,6 +479,8 @@ class GtmStore:
                     now,
                     now,
                     space_id,
+                    campaign_id,
+                    campaign_run_id,
                 ),
             )
             db.execute("COMMIT")
@@ -558,6 +624,7 @@ class GtmStore:
             error=row["error"],
             created_at=datetime.fromisoformat(row["created_at"]),
             updated_at=datetime.fromisoformat(row["updated_at"]),
+            campaign_id=row["campaign_id"],
         )
 
     def get_run(self, run_id: str) -> RunRecord:
@@ -600,6 +667,9 @@ class GtmStore:
             space_id=row["space_id"],
             item=ReviewItem.model_validate_json(row["item_json"]),
             created_at=datetime.fromisoformat(row["created_at"]),
+            campaign_id=(
+                row["campaign_id"] if "campaign_id" in row.keys() else None
+            ),
         )
 
     def get_review_item(self, item_id: str) -> ReviewItemRecord:
@@ -645,7 +715,7 @@ class GtmStore:
         """Review items with their run's result, in one query (no N+1)."""
         query = (
             "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
-            " r.result_json FROM review_items i"
+            " r.result_json, r.campaign_id FROM review_items i"
             " LEFT JOIN playbook_runs r ON r.id = i.run_id WHERE 1=1"
         )
         args: list[object] = []
@@ -839,6 +909,7 @@ class GtmStore:
             import_id=row["import_id"],
             created_at=datetime.fromisoformat(row["created_at"]),
             source=row["source"],
+            campaigns=row["campaigns"] if "campaigns" in row.keys() else 0,
         )
 
     def import_accounts(
@@ -899,6 +970,7 @@ class GtmStore:
                         "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?",
                         (space_id, row["domain"]),
                     )
+                    self._drop_from_campaigns(db, space_id, row["domain"])
                     removed += 1
             except BaseException:
                 db.execute("ROLLBACK")
@@ -906,15 +978,38 @@ class GtmStore:
             db.execute("COMMIT")
         return removed, kept
 
+    @staticmethod
+    def _drop_from_campaigns(
+        db: sqlite3.Connection, space_id: str, domain: str
+    ) -> None:
+        """An account leaving the Space leaves every campaign, and its
+        waiting place in a campaign run (C-3)."""
+        db.execute(
+            "DELETE FROM gtm_campaign_accounts WHERE domain=? AND campaign_id"
+            " IN (SELECT id FROM gtm_campaigns WHERE space_id=?)",
+            (domain, space_id),
+        )
+        db.execute(
+            "DELETE FROM gtm_campaign_run_accounts WHERE domain=?"
+            " AND state='waiting' AND campaign_run_id IN"
+            " (SELECT id FROM gtm_campaign_runs WHERE space_id=?)",
+            (domain, space_id),
+        )
+
     def list_accounts(
         self, space_id: str | None = None
     ) -> list[AccountRecord]:
         """Imported accounts, newest first; every Space's without
         ``space_id``."""
-        query = "SELECT * FROM accounts"
+        query = (
+            "SELECT a.*, (SELECT COUNT(*) FROM gtm_campaign_accounts ca"
+            " JOIN gtm_campaigns c ON c.id = ca.campaign_id"
+            " WHERE c.space_id = a.space_id AND ca.domain = a.domain)"
+            " AS campaigns FROM accounts a"
+        )
         args: list[object] = []
         if space_id is not None:
-            query += " WHERE space_id=?"
+            query += " WHERE a.space_id=?"
             args.append(space_id)
         with self._connect() as db:
             rows = db.execute(
@@ -940,6 +1035,7 @@ class GtmStore:
                     "DELETE FROM gtm_contacts WHERE space_id=? AND domain=?",
                     (row["space_id"], row["domain"]),
                 )
+                self._drop_from_campaigns(db, row["space_id"], row["domain"])
             except BaseException:
                 db.execute("ROLLBACK")
                 raise

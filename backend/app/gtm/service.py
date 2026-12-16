@@ -56,6 +56,7 @@ from app.gtm.browser_tool import (
     browser_endpoint,
     build_browser_tool,
 )
+from app.gtm.campaigns import CampaignQueue
 from app.gtm.exports import battlecard_markdown, export_name, launch_kit_pptx
 from app.gtm.fetch_tool import (
     OpenedUrls,
@@ -512,6 +513,8 @@ class GtmService:
             logger.warning(
                 "marked %d interrupted GTM run(s) as failed", interrupted
             )
+        # After fail_interrupted, so a restart's cut-off runs count as ended.
+        self.campaigns = CampaignQueue(self)
 
     # -- playbooks -----------------------------------------------------
     def _scan(self) -> tuple[list[Playbook], dict[str, str]]:
@@ -595,9 +598,14 @@ class GtmService:
         )
         return effective, context
 
-    def _prepare_run(self, request: StartRunRequest):
+    def _prepare_run(
+        self,
+        request: StartRunRequest,
+        campaign: tuple[str, str] | None = None,
+    ):
         """Blocking half of start_run: returns the stored record and a
-        ``launch`` callable that must run on the event loop."""
+        ``launch`` callable that must run on the event loop. ``campaign`` is
+        the campaign and campaign run starting it, when one is."""
         from northgtm_gtm.runner import validate_inputs
 
         playbook = self.playbook(request.playbook_id)
@@ -631,6 +639,8 @@ class GtmService:
             stored,
             max_running=gtm_max_concurrent_runs(),
             space_id=request.space_id,
+            campaign_id=campaign[0] if campaign else None,
+            campaign_run_id=campaign[1] if campaign else None,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:
@@ -646,6 +656,8 @@ class GtmService:
                 self._tasks.discard(done)
                 if self._run_tasks.get(run_id) is done:
                     del self._run_tasks[run_id]
+                # A slot is free: a campaign may start its next account.
+                self.campaigns.schedule_pump()
 
             task.add_done_callback(forget)
 

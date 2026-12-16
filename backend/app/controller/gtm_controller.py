@@ -66,6 +66,7 @@ from app.gtm.store import (
     AccountRecord,
     ImportResult,
     ReviewItemNotFoundError,
+    ReviewItemRecord,
     RunInOtherSpaceError,
     RunNotFoundError,
     RunNotRunningError,
@@ -98,6 +99,11 @@ class ReviewItemView(BaseModel):
 
     run_id: str
     space_id: str | None = None
+    campaign_id: str | None = Field(
+        default=None,
+        description="The campaign whose run wrote it; null when a person "
+        "started the run.",
+    )
     item: ReviewItem
     draft: Draft | None = None
     sequence: Sequence | None = None
@@ -262,6 +268,14 @@ async def list_review_items(
             include_no_space=no_space,
         )
     )
+    return await build_review_views(rows)
+
+
+async def build_review_views(
+    rows: list[tuple[ReviewItemRecord, PlaybookRun | None]],
+) -> list[ReviewItemView]:
+    """Review views for stored items, with their saves to drafts folders
+    and the recipient fields Save to drafts needs."""
     mail = MailStore(get_gtm_service().store)
     saves = await run_in_threadpool(
         mail.saves_for, [record.item.id for record, _ in rows]
@@ -284,6 +298,7 @@ async def list_review_items(
         ).model_copy(
             update={
                 "contact_email": emails.get(record.run_id),
+                "campaign_id": record.campaign_id,
                 "recipient_suppressed": _last_recipient_suppressed(
                     saves.get(record.item.id, []), suppressed
                 ),
@@ -651,3 +666,9 @@ async def remove_account(account_id: str):
 async def run_search_test(body: SearchTestBody) -> dict:
     """Run the test search ``example`` against a SearXNG address."""
     return await run_in_threadpool(check_searxng, body.url)
+
+
+# Last: the campaigns router imports this module's review views.
+from app.controller import gtm_campaigns_controller  # noqa: E402
+
+router.include_router(gtm_campaigns_controller.router)
