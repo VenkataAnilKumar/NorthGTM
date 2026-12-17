@@ -22,6 +22,7 @@ No dates are set. Nothing has been released.
 | 6     | CRM and enrichment connectors | HubSpot import: accepted             |
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
+| 9     | Scheduled runs                | Requirements written                 |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -265,6 +266,19 @@ a local model on a real machine, and a HubSpot load with a real account.
   in the export.
 - The digest goes to Review before it's shared.
 - The UI shows "Analyst"; no new worker type.
+
+## Phase 9: Scheduled runs
+
+**Goal:** a HubSpot pipeline digest or a campaign run starts on a schedule
+while NorthGTM is open; results go to Review and nothing is sent.
+**Status:** Requirements written 2026-12-17, waiting for owner approval:
+[phase 9 plan](./phases/phase-9.md).
+
+**Exit criteria**
+
+- Both kinds of schedule start their run with the model selected in the app.
+- A time missed while NorthGTM was closed is recorded, not run late.
+- Three failures in a row turn a schedule off and say why.
 
 ## Not yet in a phase
 

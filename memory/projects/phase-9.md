@@ -1,7 +1,9 @@
 # Phase 9: scheduled runs
 
-Phase 5's automations, as their own phase. Requirements not written yet; the
-README rebuild came first (owner, 2026-12-17).
+Phase 5's automations, as their own phase. Requirements written 2026-12-17
+([phase-9.md](../../docs/07-implementation/phases/phase-9.md)), waiting for
+owner approval with two questions: do missed times count toward auto-off, and
+is a firing that finds its campaign still running skipped.
 
 - Owner answers 2026-12-17: schedulable runs are a HubSpot pipeline digest
   (load deals from HubSpot, then digest) and a campaign run; a CSV digest
