@@ -43,8 +43,8 @@ export function accountDomain(run: RunRecord): string {
  */
 export function runTarget(run: RunRecord): string {
   const { inputs } = run.request;
-  // A digest is for an export; its name comes with the digest.
-  if (inputs.export) return run.result?.digest?.export.name ?? run.id;
+  // A digest is for an export; the Brain keeps its name with the run.
+  if (inputs.export) return run.export_name ?? run.id;
   const value =
     inputs.company_domain ?? inputs.competitor_domain ?? inputs.launch_url;
   return value ? normalizeDomain(value) : run.id;

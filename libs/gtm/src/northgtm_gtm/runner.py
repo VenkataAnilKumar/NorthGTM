@@ -48,7 +48,7 @@ from .digest import (
     DigestSummary,
     PipelineDigest,
     check_digest,
-    model_input,
+    model_text,
 )
 from .evidence import MAX_BRIEF_SIGNALS, Provenance, ResearchBrief
 from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
@@ -877,7 +877,7 @@ def recheck_output(
 # --- Pipeline digest (ADR 0010) ---------------------------------------------
 
 # The digest prompt's version, recorded in provenance as "digest_prompt".
-DIGEST_PROMPT_VERSION = "1"
+DIGEST_PROMPT_VERSION = "2"
 
 
 def is_digest(playbook: Playbook) -> bool:
@@ -907,8 +907,9 @@ def _digest_prompt(step: PlaybookStep, digest: PipelineDigest) -> str:
         f"Deals with no amount: {digest.missing_amount}. Deals with no close "
         f"date: {digest.missing_close_date}.\n\n"
         "Figures, computed by NorthGTM, each with at most "
-        f"{MODEL_DEALS_PER_FIGURE} of its largest deals:\n"
-        f"{json.dumps(model_input(digest), ensure_ascii=False)}\n\n"
+        f"{MODEL_DEALS_PER_FIGURE} of its largest deals. A figure with 0 "
+        "deals means none:\n"
+        f"{model_text(digest)}\n\n"
         f"Write a summary of at most {MAX_SUMMARY_WORDS} words for the sales "
         "team. Use only "
         "these figures and deals. Write every number in digits exactly as "

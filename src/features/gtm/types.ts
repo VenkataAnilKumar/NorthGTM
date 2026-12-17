@@ -535,6 +535,8 @@ export interface RunRecord {
   updated_at: string;
   /** The campaign that started it; null when a person did. */
   campaign_id: string | null;
+  /** A digest's export name when it started; null for other runs. */
+  export_name: string | null;
 }
 
 export interface ReviewItemView {

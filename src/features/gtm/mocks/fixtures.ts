@@ -63,6 +63,7 @@ export function sampleRun(
     playbook_id: 'account-outreach',
     space_id: null,
     campaign_id: null,
+    export_name: null,
     state: 'completed',
     request: {
       playbook_id: 'account-outreach',
@@ -282,6 +283,7 @@ export function sampleDigestRun(overrides: Partial<RunRecord> = {}): RunRecord {
     id: 'run-digest',
     playbook_id: 'pipeline-digest',
     space_id: 'space_a',
+    export_name: 'week-2.csv',
     request: {
       playbook_id: 'pipeline-digest',
       inputs: { export: 'export-2' },

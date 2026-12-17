@@ -162,7 +162,7 @@ export function RunStateCard({
         >
           {cancellation.cancelling(run.id)
             ? t('layout.gtm-cancelling')
-            : t('layout.gtm-cancel-run')}
+            : t(digest ? 'layout.gtm-digest-cancel' : 'layout.gtm-cancel-run')}
         </Button>
       </div>
     </Card>
@@ -171,18 +171,30 @@ export function RunStateCard({
       {/* DsText does not forward refs, so the focusable heading wraps it. */}
       <h3 ref={cancelledHeading} tabIndex={-1} className="m-0 outline-none">
         <DsText as="span" role="title" weight="semibold">
-          {t('layout.gtm-run-cancelled-title')}
+          {t(
+            digest
+              ? 'layout.gtm-digest-cancelled-title'
+              : 'layout.gtm-run-cancelled-title'
+          )}
         </DsText>
       </h3>
       <DsText role="base" className="m-0 text-ds-ink-muted-default">
-        {t('layout.gtm-run-cancelled-body')}
+        {t(
+          digest
+            ? 'layout.gtm-digest-cancelled-body'
+            : 'layout.gtm-run-cancelled-body'
+        )}
       </DsText>
     </Card>
   ) : run.state === 'failed' || result?.status === 'failed' ? (
     <Alert tone="error">
       <AlertDescription className="flex flex-col gap-ds-4">
         <DsText role="base" weight="semibold" className="m-0">
-          {t('layout.gtm-run-failed-title')}
+          {t(
+            digest
+              ? 'layout.gtm-digest-failed-title'
+              : 'layout.gtm-run-failed-title'
+          )}
         </DsText>
         {result?.failed_step ? (
           <span>

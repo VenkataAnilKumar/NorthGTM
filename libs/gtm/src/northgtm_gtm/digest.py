@@ -325,47 +325,66 @@ def build_digest(
     )
 
 
-def model_input(digest: PipelineDigest) -> list[dict[str, object]]:
-    """The figures as the model sees them, with their model deals."""
-    out = []
-    for figure in digest.figures:
-        deals = figure.top_deals
-        out.append(
-            {
-                "figure": figure.label,
-                "pipeline": figure.pipeline or "all pipelines",
-                "deals": figure.count,
-                "amount": str(figure.amount),
-                "largest_deals": [
-                    {
-                        "deal_id": d.deal_id,
-                        "name": d.name,
-                        "stage": d.stage,
-                        "amount": str(d.amount) if d.amount is not None else None,
-                        "close_date": d.close_date.isoformat()
-                        if d.close_date
-                        else None,
-                        **(
-                            {
-                                "before": {
-                                    "stage": d.before.stage,
-                                    "amount": str(d.before.amount)
-                                    if d.before.amount is not None
-                                    else None,
-                                    "close_date": d.before.close_date.isoformat()
-                                    if d.before.close_date
-                                    else None,
-                                }
-                            }
-                            if d.before is not None
-                            else {}
-                        ),
-                    }
-                    for d in deals
-                ],
-            }
+_MODEL_LABELS = {
+    **_LABELS,
+    FigureName.WON: "Won since the previous export",
+    FigureName.LOST: "Lost since the previous export",
+}
+
+
+def _model_deal(deal: FigureDeal) -> str:
+    parts = [deal.stage]
+    parts.append(f"amount {deal.amount}" if deal.amount is not None else "no amount")
+    parts.append(
+        f"close date {deal.close_date.isoformat()}"
+        if deal.close_date is not None
+        else "no close date"
+    )
+    text = f"{deal.deal_id} {deal.name} ({', '.join(parts)})"
+    before = deal.before
+    if before is None:
+        return text
+    was = []
+    if before.pipeline != deal.pipeline:
+        was.append(f"pipeline {before.pipeline}")
+    if before.stage != deal.stage:
+        was.append(f"stage {before.stage}")
+    if before.amount != deal.amount:
+        was.append(
+            f"amount {before.amount}" if before.amount is not None else "no amount"
         )
-    return out
+    if before.close_date != deal.close_date:
+        was.append(
+            f"close date {before.close_date.isoformat()}"
+            if before.close_date is not None
+            else "no close date"
+        )
+    return f"{text}, was {', '.join(was)}" if was else text
+
+
+def model_text(digest: PipelineDigest) -> str:
+    """The figures as the model reads them: one block per scope, all
+    pipelines first, each figure on its own line with its model deals."""
+    blocks: list[str] = []
+    scope: object = object()
+    for figure in digest.figures:
+        if figure.pipeline != scope:
+            scope = figure.pipeline
+            title = (
+                "All pipelines together"
+                if figure.pipeline is None
+                else f"Pipeline {figure.pipeline or '(none)'}"
+            )
+            blocks.append(f"\n{title}:")
+        label = _MODEL_LABELS[figure.name].format(stage=figure.stage or "")
+        deals = "deal" if figure.count == 1 else "deals"
+        line = f"- {label}: {figure.count} {deals}"
+        if figure.count:
+            line += f", amount {figure.amount}"
+        if figure.top_deals:
+            line += ". " + "; ".join(_model_deal(d) for d in figure.top_deals)
+        blocks.append(line)
+    return "\n".join(blocks).strip()
 
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")

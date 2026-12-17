@@ -267,6 +267,9 @@ SPACE_COLUMNS = ("playbook_runs", "review_items")
 # Added in Phase 7: the campaign and campaign run that started a run; null
 # for runs started by hand. They stay when the campaign is deleted.
 CAMPAIGN_COLUMNS = ("campaign_id", "campaign_run_id")
+# Added in Phase 8: the name of a digest's export when the run started, so a
+# digest that ended without a result, or whose export was deleted, keeps it.
+EXPORT_NAME_COLUMN = "export_name"
 SPACE_INDEXES = """
 CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
 CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
@@ -316,6 +319,11 @@ class RunRecord(BaseModel):
         default=None,
         description="The campaign that started the run; null when a "
         "person started it. Kept after the campaign is deleted.",
+    )
+    export_name: str | None = Field(
+        default=None,
+        description="For a pipeline digest, the export's name when the run "
+        "started; kept after the export is deleted. Null for other runs.",
     )
 
 
@@ -451,6 +459,7 @@ class GtmStore:
             self._add_account_source(db)
             for column in CAMPAIGN_COLUMNS:
                 self._add_column(db, "playbook_runs", column, "TEXT")
+            self._add_column(db, "playbook_runs", EXPORT_NAME_COLUMN, "TEXT")
             db.executescript(SPACE_INDEXES)
 
     @staticmethod
@@ -504,6 +513,7 @@ class GtmStore:
         campaign_id: str | None = None,
         campaign_run_id: str | None = None,
         digest_deals: list[list[str]] | None = None,
+        export_name: str | None = None,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
@@ -524,7 +534,8 @@ class GtmStore:
             db.execute(
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
                 " request_json, created_at, updated_at, space_id,"
-                " campaign_id, campaign_run_id) VALUES (?,?,?,?,?,?,?,?,?)",
+                " campaign_id, campaign_run_id, export_name)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
@@ -535,6 +546,7 @@ class GtmStore:
                     space_id,
                     campaign_id,
                     campaign_run_id,
+                    export_name,
                 ),
             )
             db.executemany(
@@ -688,6 +700,7 @@ class GtmStore:
             created_at=datetime.fromisoformat(row["created_at"]),
             updated_at=datetime.fromisoformat(row["updated_at"]),
             campaign_id=row["campaign_id"],
+            export_name=row["export_name"],
         )
 
     def get_run(self, run_id: str) -> RunRecord:

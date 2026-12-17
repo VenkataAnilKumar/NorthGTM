@@ -176,6 +176,15 @@ describe('DigestView on the run page', () => {
       /^Open deals11,240,000/
     );
   });
+
+  it('keeps the decimals the export wrote', () => {
+    const digest = sampleDigest();
+    digest.figures[0].amount = '30000.50';
+    render(<DigestView runId="run-digest" digest={digest} placement="run" />);
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent(
+      'Open deals1USD 30,000.50'
+    );
+  });
 });
 
 function setupReview(view: ReviewItemView) {
@@ -404,11 +413,15 @@ describe('start dialog export input', () => {
   });
 });
 
-function DigestStateCard() {
+function DigestStateCard({
+  run = sampleDigestRun({ state: 'running', result: null }),
+}: {
+  run?: ReturnType<typeof sampleDigestRun>;
+}) {
   const cancellation = useRunCancel(async () => undefined);
   return (
     <RunStateCard
-      run={sampleDigestRun({ state: 'running', result: null })}
+      run={run}
       cancellation={cancellation}
       cancelledHeading={createRef()}
     />
@@ -426,6 +439,38 @@ describe('digest runs elsewhere', () => {
         'The figures are ready. The Analyst is writing the summary.'
       )
     ).toBeInTheDocument();
+  });
+
+  it('names the digest, not research, on its cancel button and end states', () => {
+    const { unmount } = render(<DigestStateCard />);
+    expect(
+      screen.getByRole('button', { name: 'Cancel digest' })
+    ).toBeInTheDocument();
+    unmount();
+    const cancelled = render(
+      <DigestStateCard
+        run={sampleDigestRun({ state: 'cancelled', result: null })}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Digest cancelled' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This digest stopped before the summary was written. Run it again to start over.'
+      )
+    ).toBeInTheDocument();
+    cancelled.unmount();
+    render(
+      <DigestStateCard
+        run={sampleDigestRun({
+          state: 'failed',
+          result: null,
+          error: 'Model offline',
+        })}
+      />
+    );
+    expect(screen.getByText('The digest didn’t finish')).toBeInTheDocument();
   });
 
   it('names a digest run by its export, in the runs table and notices', () => {

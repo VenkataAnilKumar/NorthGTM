@@ -31,6 +31,7 @@ from northgtm_gtm.digest import (
     check_digest,
     compute_figures,
     digest_markdown,
+    model_text,
     top_deals,
     untraced_numbers,
 )
@@ -197,6 +198,25 @@ def test_model_deals_are_the_largest_ten_then_by_id():
     assert [d.deal_id for d in chosen] == [f"d{n:02}" for n in range(14, 4, -1)]
 
 
+def test_the_model_reads_each_scope_and_figure_with_values_before():
+    lines = model_text(digest_for()).split("\n")
+    assert lines[0] == "All pipelines together:"
+    assert "Pipeline Sales:" in lines and "Pipeline Renewals:" in lines
+    won = next(line for line in lines if line.startswith("- Won since"))
+    assert won == (
+        "- Won since the previous export: 1 deal, amount 2000. B Beta "
+        "(Closed won, amount 2000, close date 2026-12-15), was stage Negotiation"
+    )
+    later = next(line for line in lines if line.startswith("- Close date moved"))
+    assert later.endswith(
+        "C Q4 Expansion (Proposal, amount 800, close date 2027-01-10), "
+        "was amount 500, close date 2026-12-05"
+    )
+    assert "- Past close date: 1 deal, amount 0. F Foxtrot (Discovery, no amount" in (
+        "\n".join(lines)
+    )
+
+
 def test_figures_traced_passes_for_figures_and_deal_values():
     summary = (
         "4 open deals are worth USD 2,200 across the pipeline. Beta was won "
@@ -288,7 +308,7 @@ async def test_the_analyst_writes_the_summary_and_it_goes_to_review():
     )
     prompt = runner.calls[0][1]
     assert "compared with 'deals-10.csv'" in prompt
-    assert '"figure": "Open deals"' in prompt
+    assert "All pipelines together:\n- Open deals: " in prompt
     assert "Delta" in prompt  # gone deals are sent with their figure
 
 

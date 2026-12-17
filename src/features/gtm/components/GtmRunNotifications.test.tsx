@@ -5,7 +5,7 @@ import { useSpaceStore } from '@/store/spaceStore';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sampleRun } from '../mocks/fixtures';
+import { sampleDigestRun, sampleRun } from '../mocks/fixtures';
 import type { RunRecord } from '../types';
 
 const platform = vi.hoisted(() => ({ desktop: true }));
@@ -189,6 +189,35 @@ describe('GtmRunNotifications', () => {
     expect(useSpaceStore.getState().activeSpaceId).toBe('space-a');
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/gtm?view=accounts&account=acme.example'
+    );
+  });
+
+  it('names a digest by its export, not as research', () => {
+    const { rerender } = renderNotifier();
+    const running = sampleDigestRun({
+      id: 'd1',
+      state: 'running',
+      result: null,
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    const cancelled = sampleDigestRun({
+      id: 'd2',
+      state: 'running',
+      result: null,
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    setRuns({ loading: false, data: [running, cancelled] });
+    rerender();
+    setRuns({
+      data: [
+        { ...running, state: 'failed', error: 'Model offline' },
+        { ...cancelled, state: 'cancelled' },
+      ],
+    });
+    rerender();
+    expect(toasts.error.mock.calls[0][0]).toBe('Digest failed: week-2.csv');
+    expect(toasts.message.mock.calls[0][0]).toBe(
+      'Digest cancelled: week-2.csv'
     );
   });
 

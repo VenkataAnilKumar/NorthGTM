@@ -623,6 +623,7 @@ class GtmService:
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
         digest: PipelineDigest | None = None
         digest_deals: list[list[str]] | None = None
+        export_name: str | None = None
         if is_digest(playbook):
             if request.contact is not None:
                 raise PlaybookInputError(
@@ -631,6 +632,7 @@ class GtmService:
             digest, digest_deals = self._digest_figures(
                 playbook, request.space_id, request.inputs
             )
+            export_name = digest.export.name
         elif needs_contact(playbook) != (request.contact is not None):
             raise PlaybookInputError(
                 f"playbook {playbook.id!r} "
@@ -662,6 +664,7 @@ class GtmService:
             campaign_id=campaign[0] if campaign else None,
             campaign_run_id=campaign[1] if campaign else None,
             digest_deals=digest_deals,
+            export_name=export_name,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:

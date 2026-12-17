@@ -385,6 +385,11 @@ def test_deleting_an_export_keeps_digests_made_from_it(client):
         f"/gtm/playbook-runs/{run['id']}/digest-deals", params={"figure": at}
     ).json()
     assert [d["deal_id"] for d in deals["deals"]] == ["1"]
+    # The run keeps the export's name, for a digest that ended without one.
+    assert (
+        client.get(f"/gtm/playbook-runs/{run['id']}").json()["export_name"]
+        == (second["export"]["name"])
+    )
 
 
 # -- the digest -------------------------------------------------------------

@@ -162,8 +162,11 @@ transaction:
 - `gtm_digest_deals`: `run_id`, `figure` (its index in the digest),
   `position`, `deal_json`; key `(run_id, figure, position)`. Written with the
   run, in figure order, deals sorted by deal ID.
-- Deleting an export deletes its deals. Runs keep their digest and its
-  deals.
+- `playbook_runs.export_name` (added, nullable): the export's name when a
+  digest run starts; null for other runs. A run that fails or is cancelled
+  has no digest, so the runs list and notices read the name from here.
+- Deleting an export deletes its deals. Runs keep their digest, its deals
+  and `export_name`.
 
 ### HubSpot deals
 

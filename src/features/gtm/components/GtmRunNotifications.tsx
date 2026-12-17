@@ -24,6 +24,7 @@ import {
   runNoticeTarget,
   type RunNotice,
 } from '../runNotifications';
+import { PIPELINE_DIGEST_PLAYBOOK_ID } from '../types';
 
 /** When this window loaded the app; runs finished before it stay quiet. */
 const APP_STARTED_AT = Date.now();
@@ -123,9 +124,13 @@ function RunNotifier() {
           onClick: () => open(notice),
         },
       };
-      const title = t(`layout.gtm-notify-${notice.kind}`, {
-        domain: notice.domain,
-      });
+      const digest = notice.playbookId === PIPELINE_DIGEST_PLAYBOOK_ID;
+      const title = t(
+        `layout.gtm-notify-${digest ? 'digest-' : ''}${notice.kind}`,
+        {
+          domain: notice.domain,
+        }
+      );
       if (notice.kind === 'failed') toast.error(title, options);
       else if (notice.kind === 'draft-ready') toast.success(title, options);
       else toast.message(title, options);

@@ -248,15 +248,20 @@ export const CHANGE_FIGURES: ReadonlySet<DigestFigure['name']> = new Set([
 
 /**
  * An amount in the app language's number format, after the export's
- * currency code when it has one: "USD 1,240,000".
+ * currency code when it has one: "USD 1,240,000". It keeps the decimals
+ * the export wrote ("30000.50" is "30,000.50"), so it matches the summary.
  */
 export function useFormatAmount() {
   const { i18n } = useTranslation();
   return useCallback(
     (amount: string, currency: string | null): string => {
       const value = Number(amount);
+      const decimals = Math.min(amount.split('.')[1]?.length ?? 0, 20);
       const text = Number.isFinite(value)
-        ? new Intl.NumberFormat(i18n.language).format(value)
+        ? new Intl.NumberFormat(i18n.language, {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          }).format(value)
         : amount;
       return currency ? `${currency} ${text}` : text;
     },
