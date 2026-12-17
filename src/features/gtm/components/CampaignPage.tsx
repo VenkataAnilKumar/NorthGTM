@@ -513,7 +513,7 @@ export default function CampaignPage({
           announce={false}
         />
       ) : accounts.length > 0 ? (
-        <Table aria-label={campaign.name}>
+        <Table aria-label={campaign.name} containerClassName="shrink-0">
           <TableHeader>
             <TableRow>
               <TableHead>{t('layout.gtm-col-account')}</TableHead>
