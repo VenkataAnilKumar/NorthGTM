@@ -2754,7 +2754,7 @@
   "gtm-deals-col-digest": "الملخص",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "تشغيل الملخص",
-  "gtm-deals-delete-for": "حذف {{name}}",
+  "gtm-deals-delete-for": "حذف {{name}} ({{loaded}})",
   "gtm-deals-delete-title": "هل تريد حذف هذا التصدير؟",
   "gtm-deals-delete-body_zero": "لا توجد صفقات فيه ({{count}}). تحتفظ الملخصات المأخوذة منه بأرقامها.",
   "gtm-deals-delete-body_one": "تُحذف صفقته الوحيدة ({{count}}) من NorthGTM. تحتفظ الملخصات المأخوذة منه بأرقامها.",

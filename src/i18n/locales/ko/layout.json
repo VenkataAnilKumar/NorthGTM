@@ -2439,7 +2439,7 @@
   "gtm-deals-col-digest": "다이제스트",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "다이제스트 실행",
-  "gtm-deals-delete-for": "{{name}} 삭제",
+  "gtm-deals-delete-for": "{{name}} 삭제 ({{loaded}})",
   "gtm-deals-delete-title": "이 내보내기를 삭제할까요?",
   "gtm-deals-delete-body_other": "이 내보내기의 딜 {{count}}개가 NorthGTM에서 삭제됩니다. 이 내보내기로 만든 다이제스트는 수치를 유지합니다.",
   "gtm-deals-delete-confirm": "내보내기 삭제",

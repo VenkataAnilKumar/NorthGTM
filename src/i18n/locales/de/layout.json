@@ -2502,7 +2502,7 @@
   "gtm-deals-col-digest": "Digest",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "Digest ausführen",
-  "gtm-deals-delete-for": "{{name}} löschen",
+  "gtm-deals-delete-for": "{{name}} löschen ({{loaded}})",
   "gtm-deals-delete-title": "Diesen Export löschen?",
   "gtm-deals-delete-body_one": "Sein {{count}} Deal wird aus NorthGTM gelöscht. Digests daraus behalten ihre Zahlen.",
   "gtm-deals-delete-body_other": "Seine {{count}} Deals werden aus NorthGTM gelöscht. Digests daraus behalten ihre Zahlen.",

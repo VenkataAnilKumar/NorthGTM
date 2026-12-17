@@ -287,7 +287,7 @@ export default function DealsView({
                 const digest = latestDigest(item, runs.data);
                 return (
                   <TableRow key={item.id}>
-                    <TableCell className="break-all">
+                    <TableCell className="break-words">
                       <span
                         ref={(node) => {
                           if (node) rowNames.current.set(item.id, node);
@@ -347,8 +347,10 @@ export default function DealsView({
                           variant="ghost"
                           size="xs"
                           buttonContent="icon-only"
+                          // HubSpot exports share a name; the time tells them apart.
                           aria-label={t('layout.gtm-deals-delete-for', {
                             name,
+                            loaded: formatTime(item.loaded_at),
                           })}
                           onClick={() => {
                             setConfirmCount(item.deal_count);

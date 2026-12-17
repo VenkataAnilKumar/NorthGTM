@@ -2628,7 +2628,7 @@
   "gtm-deals-col-digest": "Сводка",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "Запустить сводку",
-  "gtm-deals-delete-for": "Удалить {{name}}",
+  "gtm-deals-delete-for": "Удалить {{name}} ({{loaded}})",
   "gtm-deals-delete-title": "Удалить эту выгрузку?",
   "gtm-deals-delete-body_one": "Её {{count}} сделка будет удалена из NorthGTM. Сводки по ней сохранят свои показатели.",
   "gtm-deals-delete-body_few": "Её {{count}} сделки будут удалены из NorthGTM. Сводки по ней сохранят свои показатели.",

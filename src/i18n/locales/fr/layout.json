@@ -2565,7 +2565,7 @@
   "gtm-deals-col-digest": "Résumé",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "Lancer le résumé",
-  "gtm-deals-delete-for": "Supprimer {{name}}",
+  "gtm-deals-delete-for": "Supprimer {{name}} ({{loaded}})",
   "gtm-deals-delete-title": "Supprimer cet export ?",
   "gtm-deals-delete-body_one": "Son {{count}} affaire est supprimée de NorthGTM. Les résumés faits à partir de cet export gardent leurs chiffres.",
   "gtm-deals-delete-body_many": "Ses {{count}} affaires sont supprimées de NorthGTM. Les résumés faits à partir de cet export gardent leurs chiffres.",

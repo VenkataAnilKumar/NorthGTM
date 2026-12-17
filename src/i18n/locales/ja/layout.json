@@ -2439,7 +2439,7 @@
   "gtm-deals-col-digest": "ダイジェスト",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "ダイジェストを実行",
-  "gtm-deals-delete-for": "{{name}} を削除",
+  "gtm-deals-delete-for": "{{name}} を削除 ({{loaded}})",
   "gtm-deals-delete-title": "このエクスポートを削除しますか?",
   "gtm-deals-delete-body_other": "このエクスポートの {{count}} 件の商談が NorthGTM から削除されます。これから作られたダイジェストの数値は残ります。",
   "gtm-deals-delete-confirm": "エクスポートを削除",

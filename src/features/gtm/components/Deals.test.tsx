@@ -152,7 +152,9 @@ describe('DealsView', () => {
       within(rows[1]).getByRole('button', { name: 'Run digest' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete week-2.csv' })
+      screen.getByRole('button', {
+        name: /^Delete week-2\.csv \(Dec 1\d, 2026/,
+      })
     ).toBeInTheDocument();
     expect(api.listDealExports).toHaveBeenCalledWith('space_a');
   });
@@ -199,7 +201,7 @@ describe('DealsView', () => {
         "This Space is read-only, so its deal exports can't be changed."
       )
     ).toBeInTheDocument();
-    for (const name of ['Load CSV', 'Run digest', 'Delete week-2.csv'])
+    for (const name of ['Load CSV', 'Run digest', /^Delete week-2\.csv/])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   });
 
@@ -254,7 +256,11 @@ describe('DealsView', () => {
     const user = userEvent.setup();
     renderView();
     await table();
-    await user.click(screen.getByRole('button', { name: 'Delete week-2.csv' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Delete week-2\.csv \(Dec 1\d, 2026/,
+      })
+    );
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete this export?');
     expect(dialog).toHaveTextContent(
@@ -269,7 +275,7 @@ describe('DealsView', () => {
     );
     expect(screen.getByText('Export deleted.')).toBeInTheDocument();
     await waitFor(() =>
-      expect(document.activeElement).toHaveAccessibleName('Delete HubSpot')
+      expect(document.activeElement).toHaveAccessibleName(/^Delete HubSpot \(/)
     );
   });
 

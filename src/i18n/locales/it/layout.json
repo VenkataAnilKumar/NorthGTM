@@ -2565,7 +2565,7 @@
   "gtm-deals-col-digest": "Riepilogo",
   "gtm-deals-hubspot-source": "HubSpot",
   "gtm-deals-run-digest": "Esegui riepilogo",
-  "gtm-deals-delete-for": "Elimina {{name}}",
+  "gtm-deals-delete-for": "Elimina {{name}} ({{loaded}})",
   "gtm-deals-delete-title": "Eliminare questa esportazione?",
   "gtm-deals-delete-body_one": "La sua {{count}} trattativa viene eliminata da NorthGTM. I riepiloghi creati da essa mantengono i loro dati.",
   "gtm-deals-delete-body_many": "Le sue {{count}} trattative vengono eliminate da NorthGTM. I riepiloghi creati da essa mantengono i loro dati.",
