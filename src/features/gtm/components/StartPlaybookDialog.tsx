@@ -198,7 +198,7 @@ function ExportField({
       >
         {input.label}
       </span>
-      <Select value={value || undefined} onValueChange={onChange}>
+      <Select value={value} onValueChange={onChange}>
         <SelectTrigger
           ref={register}
           variant="secondary"

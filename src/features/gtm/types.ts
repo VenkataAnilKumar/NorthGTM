@@ -315,7 +315,7 @@ export interface DealExport {
 }
 
 export interface SkippedDeal {
-  /** The CSV record number, with the header as row 1. */
+  /** The CSV row, or for HubSpot the deal's place in read order. */
   row: number;
   reason: 'no_deal_id' | 'repeat' | 'bad_amount' | 'bad_close_date';
   value: string | null;
@@ -501,7 +501,7 @@ export type SkipReason =
   'empty' | 'not_domain' | 'not_address' | 'ip_or_localhost' | 'repeat';
 
 export interface SkippedRow {
-  /** The CSV record number, with the header as row 1. */
+  /** The CSV row, or for HubSpot the deal's place in read order. */
   row: number;
   reason: SkipReason;
   value: string | null;

@@ -93,14 +93,7 @@ export default function DealsView({
   const rowNames = useRef(new Map<string, HTMLElement>());
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
   const headerLoad = useRef<HTMLButtonElement>(null);
-  const emptyState = useRef<HTMLDivElement>(null);
-  const loadButton = useCallback(
-    () =>
-      headerLoad.current ??
-      emptyState.current?.querySelector<HTMLButtonElement>('button') ??
-      null,
-    []
-  );
+  const loadButton = useCallback(() => headerLoad.current, []);
   const newRow = useCallback(() => {
     const id = loadedId.current;
     loadedId.current = null;
@@ -204,7 +197,8 @@ export default function DealsView({
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
           {t('layout.gtm-deals-description')}
         </DsText>
-        {empty ? null : actions}
+        {/* Kept beside the empty state: it offers Load CSV, not HubSpot. */}
+        {actions}
       </div>
 
       {spaceId === null ? (
@@ -251,18 +245,16 @@ export default function DealsView({
           <Skeleton className="h-ds-control-md w-full" />
         </div>
       ) : empty ? (
-        <div ref={emptyState}>
-          <HomeHubEmptyState
-            icon={ChartColumn}
-            headingLevel="h2"
-            title={t('layout.gtm-deals-empty-title')}
-            description={t('layout.gtm-deals-empty-body')}
-            actionLabel={canChange ? loadCsvLabel : undefined}
-            actionVariant="primary"
-            onAction={canChange ? () => setCsvOpen(true) : undefined}
-            announce={false}
-          />
-        </div>
+        <HomeHubEmptyState
+          icon={ChartColumn}
+          headingLevel="h2"
+          title={t('layout.gtm-deals-empty-title')}
+          description={t('layout.gtm-deals-empty-body')}
+          actionLabel={canChange ? loadCsvLabel : undefined}
+          actionVariant="primary"
+          onAction={canChange ? () => setCsvOpen(true) : undefined}
+          announce={false}
+        />
       ) : list.exports.length > 0 ? (
         <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-12 overflow-y-auto">
           <Table aria-label={t('layout.gtm-deals')}>

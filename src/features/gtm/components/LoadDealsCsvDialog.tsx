@@ -272,7 +272,7 @@ export default function LoadDealsCsvDialog({
             : fieldLabel(field)}
         </span>
         <Select
-          value={mapping[field] ?? (optional ? NONE : undefined)}
+          value={mapping[field] ?? (optional ? NONE : '')}
           onValueChange={(value) => {
             setMapping((prev) => ({
               ...prev,
@@ -366,7 +366,7 @@ export default function LoadDealsCsvDialog({
               {t('layout.gtm-deals-date-order')}
             </span>
             <Select
-              value={dateOrder ?? undefined}
+              value={dateOrder ?? ''}
               onValueChange={(value) => {
                 setDateOrder(value as DateOrder);
                 setInvalid((prev) => ({ ...prev, [DATE_ORDER]: undefined }));
