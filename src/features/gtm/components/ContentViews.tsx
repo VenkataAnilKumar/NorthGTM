@@ -11,6 +11,7 @@ import type {
   Draft,
   LaunchKit,
   Paragraph,
+  PipelineDigest,
   PlaybookRunResult,
   ResearchBrief,
   Sequence,
@@ -25,16 +26,19 @@ import {
 } from './Evidence';
 
 /** What a run wrote, for the Review kind tag and the copy and file names. */
-export type OutputKind = 'draft' | 'sequence' | 'battlecard' | 'launch_kit';
+export type OutputKind =
+  'draft' | 'sequence' | 'battlecard' | 'launch_kit' | 'pipeline_digest';
 
 export function outputKindOf(output: {
   sequence?: Sequence | null;
   battlecard?: Battlecard | null;
   launch_kit?: LaunchKit | null;
+  digest?: PipelineDigest | null;
 }): OutputKind {
   if (output.sequence) return 'sequence';
   if (output.battlecard) return 'battlecard';
   if (output.launch_kit) return 'launch_kit';
+  if (output.digest) return 'pipeline_digest';
   return 'draft';
 }
 
@@ -44,6 +48,7 @@ export function currentOutput(result: PlaybookRunResult): {
   sequence: Sequence | null;
   battlecard: Battlecard | null;
   launch_kit: LaunchKit | null;
+  digest: PipelineDigest | null;
 } {
   const source = result.edit ?? result;
   return {
@@ -51,6 +56,7 @@ export function currentOutput(result: PlaybookRunResult): {
     sequence: source.sequence ?? null,
     battlecard: source.battlecard ?? null,
     launch_kit: source.launch_kit ?? null,
+    digest: source.digest ?? null,
   };
 }
 

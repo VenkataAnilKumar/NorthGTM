@@ -22,6 +22,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
 import { runTarget } from '../accounts';
+import { digestExportName, useDealExports } from '../deals';
 import {
   isAccountPlaybook,
   usePlaybookRuns,
@@ -30,13 +31,16 @@ import {
   type ResearchAccountForm,
 } from '../hooks';
 import { useSearchConfigured } from '../searchSettings';
-import type {
-  AccountPlaybookId,
-  Playbook,
-  ReviewStatus,
-  RunRecord,
+import {
+  PIPELINE_DIGEST_PLAYBOOK_ID,
+  type AccountPlaybookId,
+  type DealExport,
+  type Playbook,
+  type ReviewStatus,
+  type RunRecord,
 } from '../types';
 import { currentOutput, EditedByLine, OutputView } from './ContentViews';
+import DigestView from './DigestView';
 import {
   BriefView,
   CheckList,
@@ -54,13 +58,19 @@ const OUTPUT_KEYS: Record<string, string> = {
   sequence: 'layout.gtm-kind-sequence',
   battlecard: 'layout.gtm-kind-battlecard',
   launch_kit: 'layout.gtm-kind-launch_kit',
+  pipeline_digest: 'layout.gtm-kind-pipeline_digest',
 };
 
 /** Why a playbook can't start here, or null when it can. */
-function useUnavailableReason() {
+function useUnavailableReason(spaceId: string | null, readOnly: boolean) {
   const { t } = useTranslation();
   const searchConfigured = useSearchConfigured(true);
   return (playbook: Playbook): string | null => {
+    // A digest runs on a Space's export, in a Space that can change (A-16).
+    if (playbook.id === PIPELINE_DIGEST_PLAYBOOK_ID) {
+      if (!spaceId) return t('layout.gtm-digest-no-space');
+      if (readOnly) return t('layout.gtm-digest-read-only');
+    }
     if (playbook.requires.includes('search') && searchConfigured === false)
       return t('layout.gtm-playbook-needs-search');
     if (playbook.requires.includes('browser') && !isDesktop())
@@ -71,6 +81,8 @@ function useUnavailableReason() {
 
 interface PlaybooksViewProps {
   spaceId: string | null;
+  /** The Space can't be changed; a digest can't be run in it. */
+  readOnly?: boolean;
   runs: GtmRunsState;
   playbookId: string | null;
   runId: string | null;
@@ -80,6 +92,14 @@ interface PlaybooksViewProps {
   onOpenRun: (playbookId: string, runId: string) => void;
   onOpenAccount: (domain: string) => void;
   onOpenReview: () => void;
+  onOpenDeals?: () => void;
+}
+
+/** What a run is for: the account or page, or a digest's export. */
+function runFor(run: RunRecord, exports: readonly DealExport[]): string {
+  return run.playbook_id === PIPELINE_DIGEST_PLAYBOOK_ID
+    ? (digestExportName(run, exports) ?? run.id)
+    : runTarget(run);
 }
 
 /**
@@ -89,6 +109,7 @@ interface PlaybooksViewProps {
  */
 export default function PlaybooksView({
   spaceId,
+  readOnly = false,
   runs,
   playbookId,
   runId,
@@ -97,10 +118,11 @@ export default function PlaybooksView({
   onOpenRun,
   onOpenAccount,
   onOpenReview,
+  onOpenDeals,
 }: PlaybooksViewProps) {
   const { t } = useTranslation();
   const playbooks = usePlaybooks();
-  const unavailable = useUnavailableReason();
+  const unavailable = useUnavailableReason(spaceId, readOnly);
   const [researchPlaybook, setResearchPlaybook] =
     useState<AccountPlaybookId | null>(null);
   const [starting, setStarting] = useState<Playbook | null>(null);
@@ -231,6 +253,8 @@ export default function PlaybooksView({
         defaults={researchDefaults}
         onSubmit={runs.startPlaybook}
         onStarted={(run) => onOpenRun(run.playbook_id, run.id)}
+        spaceId={spaceId}
+        onOpenDeals={onOpenDeals}
       />
     </div>
   );
@@ -346,6 +370,10 @@ function PlaybookPage({
   const formatTime = useFormatTime();
   const list = usePlaybookRuns(playbook.id, spaceId, runs.data);
   const reviewStatus = useCurrentReviewStatus(list.data);
+  // A digest run names its export; a deleted one is named by its digest.
+  const exports = useDealExports(
+    playbook.id === PIPELINE_DIGEST_PLAYBOOK_ID ? spaceId : null
+  );
 
   return (
     <div className="flex flex-col gap-ds-16">
@@ -424,7 +452,7 @@ function PlaybookPage({
                       size="sm"
                       onClick={() => onOpenRun(run)}
                     >
-                      {runTarget(run)}
+                      {runFor(run, exports.exports)}
                     </Button>
                   </TableCell>
                   <TableCell>
@@ -482,7 +510,14 @@ function RunPage({
   const result = run?.result ?? null;
   const current = result ? currentOutput(result) : null;
   const output = current?.battlecard ?? current?.launch_kit ?? null;
+  const digest = current?.digest ?? null;
   const status = run ? reviewStatus(run) : null;
+  const exports = useDealExports(
+    playbook.id === PIPELINE_DIGEST_PLAYBOOK_ID ? spaceId : null
+  );
+  const kindKey = result?.battlecard
+    ? 'layout.gtm-kind-battlecard'
+    : 'layout.gtm-kind-launch_kit';
 
   return (
     <div className="flex flex-col gap-ds-16">
@@ -509,20 +544,16 @@ function RunPage({
       ) : (
         <>
           <DsText as="h2" role="title" weight="semibold" className="m-0">
-            {runTarget(run)}
+            {runFor(run, exports.exports)}
           </DsText>
           <RunStateCard
             run={run}
             cancellation={cancellation}
             cancelledHeading={cancelledHeading}
           />
-          {result && output ? (
+          {result && digest ? (
             <section
-              aria-label={t(
-                result.battlecard
-                  ? 'layout.gtm-kind-battlecard'
-                  : 'layout.gtm-kind-launch_kit'
-              )}
+              aria-label={t('layout.gtm-kind-pipeline_digest')}
               className="flex flex-col gap-ds-12"
             >
               <div className="flex flex-wrap items-center gap-ds-12">
@@ -532,11 +563,47 @@ function RunPage({
                   weight="semibold"
                   className="m-0"
                 >
-                  {t(
-                    result.battlecard
-                      ? 'layout.gtm-kind-battlecard'
-                      : 'layout.gtm-kind-launch_kit'
-                  )}
+                  {t('layout.gtm-kind-pipeline_digest')}
+                </DsText>
+                {status ? <ReviewStatusTag status={status} /> : null}
+                {result.review_item ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onOpenReview}
+                  >
+                    {t('layout.gtm-open-in-review')}
+                  </Button>
+                ) : null}
+              </div>
+              <DigestView
+                runId={run.id}
+                digest={digest}
+                placement="run"
+                edit={result.edit ?? null}
+              />
+              <div className="flex flex-col gap-ds-8">
+                <DsText as="h4" role="base" weight="semibold" className="m-0">
+                  {t('layout.gtm-checks-title')}
+                </DsText>
+                <CheckList checks={result.checks} />
+              </div>
+            </section>
+          ) : null}
+          {result && output ? (
+            <section
+              aria-label={t(kindKey)}
+              className="flex flex-col gap-ds-12"
+            >
+              <div className="flex flex-wrap items-center gap-ds-12">
+                <DsText
+                  as="h3"
+                  role="section"
+                  weight="semibold"
+                  className="m-0"
+                >
+                  {t(kindKey)}
                 </DsText>
                 {status ? <ReviewStatusTag status={status} /> : null}
                 {result.review_item ? (

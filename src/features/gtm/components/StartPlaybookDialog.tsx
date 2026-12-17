@@ -20,13 +20,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
+import { listAllDealExports, previousExport } from '../deals';
 import { NoModelConfiguredError } from '../modelSettings';
-import type { Playbook, PlaybookInput, RunRecord } from '../types';
+import { useGtmModel } from '../onboarding';
+import type { DealExport, Playbook, PlaybookInput, RunRecord } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import { useFormatTime } from './Evidence';
 
 interface StartPlaybookDialogProps {
   playbook: Playbook | null;
@@ -38,23 +42,205 @@ interface StartPlaybookDialogProps {
     inputs: Record<string, string>
   ) => Promise<RunRecord>;
   onStarted: (run: RunRecord) => void;
+  /** The Space whose deal exports an `export` input lists. */
+  spaceId?: string | null;
+  /** Values chosen before opening, such as the export a row ran from. */
+  initialValues?: Record<string, string>;
+  /** Go to Deals, when an `export` input has no export to choose. */
+  onOpenDeals?: () => void;
 }
 
 const FILLED_FROM_SPACE = ['persona', 'angle'];
 
 function initialValues(
   playbook: Playbook,
-  defaults: Record<string, string> | undefined
+  defaults: Record<string, string> | undefined,
+  chosen: Record<string, string> | undefined
 ): Record<string, string> {
   return Object.fromEntries(
     playbook.inputs.map((input) => [
       input.name,
-      FILLED_FROM_SPACE.includes(input.name)
-        ? (defaults?.[input.name] ?? '')
-        : input.type === 'choice'
-          ? (input.options[0] ?? '')
-          : '',
+      chosen?.[input.name] ??
+        (FILLED_FROM_SPACE.includes(input.name)
+          ? (defaults?.[input.name] ?? '')
+          : input.type === 'choice'
+            ? (input.options[0] ?? '')
+            : ''),
     ])
+  );
+}
+
+interface ExportsState {
+  exports: DealExport[];
+  loading: boolean;
+  error: string | null;
+}
+
+/** The Space's exports for an `export` input, read each time the dialog opens. */
+function useExportChoices(spaceId: string | null, enabled: boolean) {
+  const [state, setState] = useState<ExportsState>({
+    exports: [],
+    loading: enabled,
+    error: null,
+  });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    if (!spaceId) {
+      setState({ exports: [], loading: false, error: null });
+      return;
+    }
+    let live = true;
+    setState({ exports: [], loading: true, error: null });
+    listAllDealExports(spaceId).then(
+      (exports) => {
+        if (live) setState({ exports, loading: false, error: null });
+      },
+      (caught) => {
+        if (live)
+          setState({
+            exports: [],
+            loading: false,
+            error: gtmErrorMessage(caught),
+          });
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [spaceId, enabled, attempt]);
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
+}
+
+/**
+ * The export a digest runs on: a Select of the Space's exports, newest
+ * first, what it is compared with, and what the model is sent (A-14).
+ */
+function ExportField({
+  input,
+  value,
+  onChange,
+  choices,
+  register,
+  onOpenDeals,
+}: {
+  input: PlaybookInput;
+  value: string;
+  onChange: (value: string) => void;
+  choices: ReturnType<typeof useExportChoices>;
+  register: (node: HTMLElement | null) => void;
+  onOpenDeals?: () => void;
+}) {
+  const { t } = useTranslation();
+  const formatTime = useFormatTime();
+  const model = useGtmModel();
+  const id = `gtm-input-${input.name}`;
+  const nameOf = (item: DealExport) =>
+    item.source === 'hubspot'
+      ? t('layout.gtm-deals-hubspot-source')
+      : item.name;
+  const meta = 'm-0 text-ds-ink-muted-default';
+
+  if (choices.loading) {
+    return (
+      <div
+        role="status"
+        aria-label={t('layout.gtm-deals-loading')}
+        className="flex flex-col gap-ds-8"
+      >
+        <Skeleton className="h-ds-control-md w-full" />
+      </div>
+    );
+  }
+  if (choices.error) {
+    return (
+      <Alert tone="error">
+        <AlertDescription className="flex items-center justify-between gap-ds-12">
+          <span>{t('layout.gtm-deals-error', { message: choices.error })}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={choices.retry}
+          >
+            {t('layout.gtm-retry')}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (choices.exports.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-ds-8">
+        <DsText as="p" role="base" className="m-0">
+          {t('layout.gtm-digest-no-exports')}
+        </DsText>
+        {onOpenDeals ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onOpenDeals}
+          >
+            {t('layout.gtm-digest-open-deals')}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  const chosen = choices.exports.find((item) => item.id === value) ?? null;
+  const previous = chosen ? previousExport(choices.exports, chosen) : null;
+  return (
+    <div className="flex flex-col gap-ds-4">
+      <span
+        id={`${id}-label`}
+        className="text-ds-text-meta font-bold text-ds-ink-default-default"
+      >
+        {input.label}
+      </span>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger
+          ref={register}
+          variant="secondary"
+          wrapperClassName="w-full"
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-compared`}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent fitTrigger>
+          <SelectGroup>
+            {choices.exports.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {t('layout.gtm-digest-export-option', {
+                  name: nameOf(item),
+                  time: formatTime(item.loaded_at),
+                  count: item.deal_count,
+                })}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <DsText id={`${id}-compared`} as="p" role="meta" className={meta}>
+        {previous
+          ? t('layout.gtm-digest-compared-with', {
+              name: nameOf(previous),
+              time: formatTime(previous.loaded_at),
+            })
+          : t('layout.gtm-digest-no-previous-source')}
+      </DsText>
+      {model.label ? (
+        <DsText as="p" role="meta" className={meta}>
+          {t('layout.gtm-digest-sent-to-model', { model: model.label })}
+        </DsText>
+      ) : null}
+      {!model.loading && !model.provider ? (
+        <DsText as="p" role="meta" className={meta}>
+          {t('layout.gtm-research-no-model')}
+        </DsText>
+      ) : null}
+    </div>
   );
 }
 
@@ -68,6 +254,9 @@ export default function StartPlaybookDialog({
   defaults,
   onSubmit,
   onStarted,
+  spaceId = null,
+  initialValues: chosenValues,
+  onOpenDeals,
 }: StartPlaybookDialogProps) {
   const { t } = useTranslation();
   const returnFocus = useReturnFocus();
@@ -79,12 +268,26 @@ export default function StartPlaybookDialog({
   const playbookId = playbook?.id;
   useEffect(() => {
     if (!playbook) return;
-    setValues(initialValues(playbook, defaults));
+    setValues(initialValues(playbook, defaults, chosenValues));
     setMissing(new Set());
     setError(null);
     // Only a newly opened playbook starts afresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playbookId]);
+  const exportInput =
+    playbook?.inputs.find((input) => input.type === 'export') ?? null;
+  const choices = useExportChoices(spaceId, exportInput !== null);
+  // The newest export is chosen unless one was chosen before opening.
+  const exportName = exportInput?.name;
+  const newest = choices.exports[0]?.id;
+  useEffect(() => {
+    if (!exportName || !newest) return;
+    setValues((prev) =>
+      prev[exportName] ? prev : { ...prev, [exportName]: newest }
+    );
+  }, [exportName, newest]);
+  const noExport =
+    exportInput !== null && !(values[exportInput.name] ?? '').trim();
 
   const handleOpenChange = (next: boolean) => {
     if (!submitting) onOpenChange(next);
@@ -139,7 +342,26 @@ export default function StartPlaybookDialog({
     };
     const described = invalid ? errorId : undefined;
     let control;
-    if (input.type === 'choice') {
+    if (input.type === 'export') {
+      return (
+        <ExportField
+          key={input.name}
+          input={input}
+          value={value}
+          onChange={set}
+          choices={choices}
+          register={register}
+          onOpenDeals={
+            onOpenDeals
+              ? () => {
+                  onOpenChange(false);
+                  onOpenDeals();
+                }
+              : undefined
+          }
+        />
+      );
+    } else if (input.type === 'choice') {
       control = (
         <div className="flex flex-col gap-ds-4">
           <span
@@ -261,7 +483,7 @@ export default function StartPlaybookDialog({
                 type="submit"
                 form="gtm-start-playbook-form"
                 variant="primary"
-                disabled={submitting}
+                disabled={submitting || noExport}
               >
                 {submitting
                   ? t('layout.gtm-research-starting')

@@ -78,7 +78,7 @@ export default function ApprovedActions({
     },
     []
   );
-  const { item, draft, sequence, battlecard, launch_kit: kit } = view;
+  const { item, draft, sequence, battlecard, launch_kit: kit, digest } = view;
   const decidedAt = item.decided_at ?? view.created_at;
 
   const copies: CopyAction[] = [];
@@ -111,6 +111,18 @@ export default function ApprovedActions({
         decidedAt,
         'md'
       ),
+    };
+  } else if (digest) {
+    copies.push({
+      id: 'copy',
+      label: t('layout.gtm-copy'),
+      text: async () => (await exportReviewItem(item.id, 'md')).text(),
+    });
+    // The Brain names the file by the export's day (A-12).
+    download = {
+      label: t('layout.gtm-download'),
+      format: 'md',
+      name: `pipeline-digest-${digest.export.loaded_at.slice(0, 10)}.md`,
     };
   } else if (kit) {
     copies.push(
@@ -161,7 +173,8 @@ export default function ApprovedActions({
     try {
       text = await action.text();
     } catch (caught) {
-      // The battlecard's text comes from the export request; say why it failed.
+      // A battlecard's or digest's text comes from the export request; say
+      // why it failed.
       setError(
         t('layout.gtm-copy-load-failed', { message: gtmErrorMessage(caught) })
       );

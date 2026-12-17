@@ -59,6 +59,7 @@ export function editableOutput(view: ReviewItemView): EditOutput {
     const { email, one_pager, slides } = view.launch_kit;
     return { launch_kit: { email, one_pager, slides } };
   }
+  if (view.digest) return { digest: { summary: view.digest.summary } };
   return {};
 }
 
@@ -100,6 +101,7 @@ export function emptyFields(output: EditOutput, hasSubject: boolean): string[] {
       );
     });
   }
+  if (output.digest) need(output.digest.summary, 'summary');
   return empty;
 }
 
@@ -132,6 +134,18 @@ export default function EditForm({
     requestAnimationFrame(() =>
       document.getElementById(`${idPrefix}-${path}`)?.focus()
     );
+
+  if (value.digest) {
+    return (
+      <TextField
+        {...field('summary')}
+        label={t('layout.gtm-field-summary')}
+        multiline
+        value={value.digest.summary}
+        onChange={(summary) => onChange({ digest: { summary } })}
+      />
+    );
+  }
 
   if (value.draft) {
     const draft = value.draft;

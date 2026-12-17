@@ -15,6 +15,7 @@ import {
   BookOpen,
   Bot,
   Building2,
+  ChartColumn,
   ClipboardCheck,
   House,
   ListChecks,
@@ -25,12 +26,13 @@ import { useTranslation } from 'react-i18next';
 import GtmSpaceSwitcher from './GtmSpaceSwitcher';
 
 export type GtmView =
-  'home' | 'accounts' | 'campaigns' | 'playbooks' | 'review';
+  'home' | 'accounts' | 'campaigns' | 'deals' | 'playbooks' | 'review';
 
 export const GTM_VIEWS: readonly GtmView[] = [
   'home',
   'accounts',
   'campaigns',
+  'deals',
   'playbooks',
   'review',
 ];
@@ -50,8 +52,8 @@ interface GtmSidebarProps {
 }
 
 /**
- * GTM sidebar: the current Space, Home, Accounts, Campaigns, Playbooks and
- * Review, then
+ * GTM sidebar: the current Space, Home, Accounts, Campaigns, Deals,
+ * Playbooks and Review, then
  * Agents,
  * which opens the Session surface.
  */
@@ -68,6 +70,7 @@ export default function GtmSidebar({
     { id: 'home', label: t('layout.gtm-home'), icon: House },
     { id: 'accounts', label: t('layout.gtm-accounts'), icon: Building2 },
     { id: 'campaigns', label: t('layout.gtm-campaigns'), icon: ListChecks },
+    { id: 'deals', label: t('layout.gtm-deals'), icon: ChartColumn },
     { id: 'playbooks', label: t('layout.gtm-playbooks'), icon: BookOpen },
     { id: 'review', label: t('layout.gtm-review'), icon: ClipboardCheck },
   ];

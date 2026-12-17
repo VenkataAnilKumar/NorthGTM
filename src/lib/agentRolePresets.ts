@@ -8,15 +8,15 @@
  * after the app language changes.
  *
  * The description becomes the worker's instructions, so it carries the GTM
- * rules: cite only research, never send. Tools are existing toolkits only;
- * neither preset gets a connector that can send. Connectors a Session uses
+ * rules: cite only research or the person's files, never send. Tools are
+ * existing toolkits only; no preset gets a connector that can send. Connectors a Session uses
  * stay gated by the Space's approval mode; in an account Session the Brain
  * also holds every message to another person for a person's approval.
  */
 
 import { SessionMode, type SessionModeType } from '@/types/constants';
 
-export type AgentRoleId = 'researcher' | 'writer';
+export type AgentRoleId = 'researcher' | 'writer' | 'analyst';
 
 /**
  * A new Session starts as a team so the Researcher and Writer take part.
@@ -57,7 +57,19 @@ export const AGENT_ROLE_PRESETS: readonly AgentRolePreset[] = [
       { key: 'File Write', name: 'File Write', toolkit: 'file_write_toolkit' },
     ],
   },
+  {
+    id: 'analyst',
+    nameKey: 'layout.gtm-role-analyst',
+    descriptionKey: 'layout.gtm-role-analyst-description',
+    tools: [
+      { key: 'Terminal', name: 'Terminal', toolkit: 'terminal_toolkit' },
+      { key: 'File Write', name: 'File Write', toolkit: 'file_write_toolkit' },
+    ],
+  },
 ];
+
+/** The roles a new Session's default team holds; the Analyst is added by hand. */
+const DEFAULT_TEAM: readonly AgentRoleId[] = ['researcher', 'writer'];
 
 export function agentRolePreset(
   id: string | null | undefined
@@ -144,7 +156,10 @@ export function workersWithDefaultTeam(
   const roles = new Set(workers.map((worker) => worker.workerInfo?.role));
   const names = new Set(workers.map((worker) => worker.name));
   const added = AGENT_ROLE_PRESETS.filter(
-    (preset) => !roles.has(preset.id) && !names.has(t(preset.nameKey))
+    (preset) =>
+      DEFAULT_TEAM.includes(preset.id) &&
+      !roles.has(preset.id) &&
+      !names.has(t(preset.nameKey))
   ).map((preset) => agentRoleWorker(preset, t));
   return added.length > 0 ? [...workers, ...added] : null;
 }

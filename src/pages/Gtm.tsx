@@ -18,8 +18,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 
 /**
- * GTM: Home, Accounts, Campaigns, Playbooks and Review, at
- * `/gtm?view=home|accounts|campaigns|playbooks|review&account=<domain>`
+ * GTM: Home, Accounts, Campaigns, Deals, Playbooks and Review, at
+ * `/gtm?view=home|accounts|campaigns|deals|playbooks|review&account=<domain>`
  * (Accounts), `&campaign=<id>` (a campaign page, or Review's campaign
  * filter) or `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
  * `view` opens Home. Desktop app only: the web build has no local Brain for
@@ -145,6 +145,7 @@ function GtmPage() {
             onOpenPlaybook={openPlaybook}
             onOpenCampaign={openCampaign}
             onOpenReviewOf={openReviewOf}
+            onOpenDeals={() => openView('deals')}
           />
         </ContentHeaderFrame>
       </main>

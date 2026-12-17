@@ -34,6 +34,7 @@ import type {
 } from '../types';
 import ApprovedActions from './ApprovedActions';
 import { OutputView, outputKindOf } from './ContentViews';
+import DigestView from './DigestView';
 import EditForm, { editableOutput, emptyFields } from './EditForm';
 import {
   BriefView,
@@ -552,7 +553,13 @@ function ReviewCard({
   const shown = showOriginal && view.original ? view.original : view;
   const output =
     view.sequence ?? view.battlecard ?? view.launch_kit ?? draft ?? null;
-  const title = brief?.account_id ?? output?.account_id ?? item.subject_id;
+  // A digest's figures stay as made; an edit changes only its summary.
+  const digest = shown.digest ?? view.digest ?? null;
+  const title =
+    view.digest?.export.name ??
+    brief?.account_id ??
+    output?.account_id ??
+    item.subject_id;
 
   return (
     <Card
@@ -632,6 +639,8 @@ function ReviewCard({
             idPrefix={idPrefix}
           />
         </div>
+      ) : digest ? (
+        <DigestView runId={view.run_id} digest={digest} placement="review" />
       ) : output ? (
         <OutputView
           output={shown}

@@ -25,7 +25,7 @@ function sidebar(overrides: Partial<SidebarProps> = {}) {
 }
 
 describe('GtmSidebar', () => {
-  it('lists Home first, then Accounts, Campaigns, Playbooks, Review and Agents', () => {
+  it('lists Home first, then Accounts, Campaigns, Deals, Playbooks, Review and Agents', () => {
     const { nav } = sidebar();
     expect(
       within(nav)
@@ -35,6 +35,7 @@ describe('GtmSidebar', () => {
       'Home',
       'Accounts',
       'Campaigns',
+      'Deals',
       'Playbooks',
       'Review',
       'Agents',
@@ -83,6 +84,10 @@ describe('GtmSidebar', () => {
     expect(document.activeElement).toHaveAccessibleName('Campaigns');
     await user.keyboard('{Enter}');
     expect(props.onViewChange).toHaveBeenCalledWith('campaigns');
+    await user.tab();
+    expect(document.activeElement).toHaveAccessibleName('Deals');
+    await user.keyboard('{Enter}');
+    expect(props.onViewChange).toHaveBeenCalledWith('deals');
     await user.tab();
     expect(document.activeElement).toHaveAccessibleName('Playbooks');
     await user.keyboard('{Enter}');

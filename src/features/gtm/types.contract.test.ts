@@ -36,6 +36,7 @@ describe('GTM wire types match libs/contracts schemas', () => {
     ['Sequence', 'sequence.schema.json', undefined],
     ['Battlecard', 'battlecard.schema.json', undefined],
     ['LaunchKit', 'launch-kit.schema.json', undefined],
+    ['PipelineDigest', 'pipeline-digest.schema.json', undefined],
   ] as const)('%s', (name, file) => {
     expect(WIRE_KEYS[name]).toEqual(sorted(load(file).properties));
   });
@@ -59,6 +60,10 @@ describe('GTM wire types match libs/contracts schemas', () => {
     'Slide',
     'Paragraph',
     'OutputEdit',
+    'ExportRef',
+    'DigestFigure',
+    'FigureDeal',
+    'DealBefore',
   ] as const)('%s', (name) => {
     expect(WIRE_KEYS[name]).toEqual(sorted(run.$defs?.[name]?.properties));
   });

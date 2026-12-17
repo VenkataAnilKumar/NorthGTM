@@ -5,8 +5,10 @@ import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Tag } from '@/components/ui/tag';
+import type { TFunction } from 'i18next';
 import { Check, ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { untracedNumbers } from '../deals';
 import type {
   CheckResult,
   Claim,
@@ -33,6 +35,7 @@ const CHECK_LABEL_KEYS: Record<string, string> = {
   recipient_not_suppressed: 'layout.gtm-check-recipient-not-suppressed',
   length: 'layout.gtm-check-length',
   adds_a_claim: 'layout.gtm-check-adds-a-claim',
+  figures_traced: 'layout.gtm-check-figures-traced',
 };
 
 /** Which piece of a sequence or launch kit a check is about. */
@@ -187,6 +190,20 @@ export function ReviewStatusTag({ status }: { status: ReviewStatus }) {
  * Checks of a sequence or launch kit name their piece unless `withPart` is
  * false, as under a piece's own heading.
  */
+/** A check's detail; Figures traced names the numbers in the app's words. */
+function checkDetail(check: CheckResult, t: TFunction): string {
+  const detail = check.detail ?? '';
+  const untraced =
+    check.name === 'figures_traced' && !check.passed
+      ? untracedNumbers(detail)
+      : null;
+  if (!untraced) return detail;
+  const numbers = untraced.numbers.join(', ');
+  return untraced.more > 0
+    ? t('layout.gtm-digest-untraced-more', { numbers, count: untraced.more })
+    : t('layout.gtm-digest-untraced', { numbers });
+}
+
 export function CheckList({
   checks,
   withPart = true,
@@ -231,7 +248,7 @@ export function CheckList({
             </div>
             {check.detail ? (
               <DsText role="meta" className="m-0 text-ds-ink-muted-default">
-                {check.detail}
+                {checkDetail(check, t)}
               </DsText>
             ) : null}
           </div>

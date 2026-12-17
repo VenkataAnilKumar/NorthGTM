@@ -16,16 +16,34 @@ import {
 const CUSTOM_WORKER_TOOLKITS = new Set([
   'search_toolkit',
   'file_write_toolkit',
+  'terminal_toolkit',
 ]);
 // Toolkits that can send or post somewhere.
 const SENDING_TOOLKITS = /gmail|slack|lark|twitter|whatsapp|linkedin|reddit/;
 
 describe('agent role presets', () => {
-  it('offers the Researcher and Writer', () => {
+  it('offers the Researcher, Writer and Analyst', () => {
     expect(AGENT_ROLE_PRESETS.map((preset) => preset.id)).toEqual([
       'researcher',
       'writer',
+      'analyst',
     ]);
+  });
+
+  it('gives the Analyst the Terminal and File Write toolkits', () => {
+    expect(agentRolePreset('analyst')).toEqual({
+      id: 'analyst',
+      nameKey: 'layout.gtm-role-analyst',
+      descriptionKey: 'layout.gtm-role-analyst-description',
+      tools: [
+        { key: 'Terminal', name: 'Terminal', toolkit: 'terminal_toolkit' },
+        {
+          key: 'File Write',
+          name: 'File Write',
+          toolkit: 'file_write_toolkit',
+        },
+      ],
+    });
   });
 
   it('use existing toolkits only, none that can send', () => {
@@ -50,7 +68,7 @@ describe('agent role presets', () => {
         isLocal: true,
       },
     ]);
-    expect(agentRolePreset('analyst')).toBeNull();
+    expect(agentRolePreset('reviewer')).toBeNull();
   });
 });
 

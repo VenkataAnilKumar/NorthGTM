@@ -3,7 +3,9 @@
 
 import type {
   CheckResult,
+  DealExport,
   ImportedAccount,
+  PipelineDigest,
   ResearchBrief,
   ReviewItemView,
   RunRecord,
@@ -161,5 +163,171 @@ export function sampleImportedAccount(
     source: 'csv',
     campaigns: 0,
     ...overrides,
+  };
+}
+
+export function sampleDealExport(
+  overrides: Partial<DealExport> = {}
+): DealExport {
+  return {
+    id: 'export-2',
+    space_id: 'space_a',
+    source: 'csv',
+    name: 'week-2.csv',
+    loaded_at: '2026-12-14T09:00:00Z',
+    loaded_by: 'Ana',
+    currency: 'USD',
+    deal_count: 3,
+    pipeline_count: 1,
+    missing_amount: 0,
+    missing_close_date: 0,
+    latest_digest: null,
+    ...overrides,
+  };
+}
+
+export const DIGEST_CHECKS: CheckResult[] = [
+  { name: 'figures_traced', passed: true, detail: '' },
+  { name: 'no_banned_phrases', passed: true, detail: '' },
+  { name: 'length', passed: true, detail: '41 words (limit 250).' },
+];
+
+export function sampleDigest(
+  overrides: Partial<PipelineDigest> = {}
+): PipelineDigest {
+  const northwind = {
+    row: 2,
+    deal_id: 'D-1',
+    name: 'Northwind renewal',
+    pipeline: 'Sales',
+    stage: 'Proposal',
+    amount: '1240000',
+    close_date: '2026-12-31',
+    stage_mark: 'open' as const,
+    before: null,
+  };
+  return {
+    id: 'digest-1',
+    export: {
+      id: 'export-2',
+      name: 'week-2.csv',
+      source: 'csv',
+      loaded_at: '2026-12-14T09:00:00Z',
+      currency: 'USD',
+    },
+    previous: {
+      id: 'export-1',
+      name: 'week-1.csv',
+      source: 'csv',
+      loaded_at: '2026-12-07T09:00:00Z',
+      currency: 'USD',
+    },
+    figures: [
+      {
+        name: 'open',
+        pipeline: null,
+        stage: null,
+        count: 1,
+        amount: '1240000',
+        top_deals: [northwind],
+      },
+      {
+        name: 'won',
+        pipeline: null,
+        stage: null,
+        count: 0,
+        amount: '0',
+        top_deals: [],
+      },
+      {
+        name: 'stage_changed',
+        pipeline: null,
+        stage: null,
+        count: 1,
+        amount: '1240000',
+        top_deals: [
+          {
+            ...northwind,
+            before: {
+              pipeline: 'Sales',
+              stage: 'Qualified',
+              amount: '1240000',
+              close_date: '2026-12-31',
+            },
+          },
+        ],
+      },
+      {
+        name: 'open_in_stage',
+        pipeline: 'Sales',
+        stage: 'Proposal',
+        count: 1,
+        amount: '1240000',
+        top_deals: [northwind],
+      },
+    ],
+    missing_amount: 0,
+    missing_close_date: 1,
+    summary: 'One deal is open, worth USD 1,240,000. It moved to Proposal.',
+    produced_by: null,
+    ...overrides,
+  };
+}
+
+/** A completed digest run of `sampleDigest`, waiting in Review. */
+export function sampleDigestRun(overrides: Partial<RunRecord> = {}): RunRecord {
+  const base = sampleRun();
+  return {
+    ...base,
+    id: 'run-digest',
+    playbook_id: 'pipeline-digest',
+    space_id: 'space_a',
+    request: {
+      playbook_id: 'pipeline-digest',
+      inputs: { export: 'export-2' },
+      space_id: 'space_a',
+      model: base.request.model,
+    },
+    result: {
+      run_id: 'run-digest',
+      playbook_id: 'pipeline-digest',
+      playbook_version: '1',
+      status: 'completed',
+      failed_step: null,
+      reason: null,
+      brief: null,
+      draft: null,
+      digest: sampleDigest(),
+      checks: DIGEST_CHECKS,
+      review_item: {
+        id: 'item-digest',
+        action: 'use_content',
+        subject_id: 'digest-1',
+        checks: DIGEST_CHECKS,
+        status: 'pending',
+        decided_by: null,
+        decided_at: null,
+        reason: null,
+        revision: 0,
+      },
+    },
+    ...overrides,
+  };
+}
+
+export function sampleDigestReviewView(
+  checks: CheckResult[] = DIGEST_CHECKS,
+  overrides: Partial<ReviewItemView['item']> = {}
+): ReviewItemView {
+  const run = sampleDigestRun();
+  const result = run.result!;
+  return {
+    ...sampleReviewView(),
+    run_id: run.id,
+    space_id: run.space_id,
+    item: { ...result.review_item!, checks, ...overrides },
+    draft: null,
+    brief: null,
+    digest: result.digest,
   };
 }

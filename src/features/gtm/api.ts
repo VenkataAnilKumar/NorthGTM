@@ -19,8 +19,16 @@ import type {
   CampaignRun,
   CampaignScope,
   CheckResult,
+  DealCsvHeader,
+  DealCsvLoaded,
+  DealExportPage,
+  DealLoad,
+  DealMapping,
+  DealStage,
+  DealStages,
   DraftSaveRecord,
   EditOutput,
+  FigureDealPage,
   HubSpotConnectionSaved,
   HubSpotConnectionView,
   HubSpotImport,
@@ -69,6 +77,10 @@ export class GtmApiError extends Error {
   readonly scope: string | null;
   /** A full campaign's accounts and the new ones refused (`campaign_full`). */
   readonly full: { current: number; adding: number } | null;
+  /** A deals file's data rows (`deal_csv_too_many_rows`). */
+  readonly rows: number | null;
+  /** The currencies of a refused deals load (`mixed_currency`). */
+  readonly currencies: string[];
 
   constructor(
     kind: GtmErrorKind,
@@ -82,6 +94,8 @@ export class GtmApiError extends Error {
       saves?: DraftSaveRecord[];
       scope?: string | null;
       full?: { current: number; adding: number } | null;
+      rows?: number | null;
+      currencies?: string[];
     } = {}
   ) {
     super(message);
@@ -95,6 +109,8 @@ export class GtmApiError extends Error {
     this.saves = options.saves ?? [];
     this.scope = options.scope ?? null;
     this.full = options.full ?? null;
+    this.rows = options.rows ?? null;
+    this.currencies = options.currencies ?? [];
   }
 }
 
@@ -308,6 +324,12 @@ function toApiError(error: unknown): GtmApiError {
       isRecord(detail) && typeof detail.scope === 'string'
         ? detail.scope
         : null,
+    rows:
+      isRecord(detail) && typeof detail.rows === 'number' ? detail.rows : null,
+    currencies:
+      isRecord(detail) && Array.isArray(detail.currencies)
+        ? detail.currencies.map(String)
+        : [],
   });
 }
 
@@ -978,6 +1000,132 @@ export async function listCampaignReviewItems(
         ...(after ? { after } : {}),
       }),
     asObject<CampaignReviewPage>()
+  );
+}
+
+// -- Deals and the pipeline digest ---------------------------------------
+
+/**
+ * A deals CSV's headers, row count and proposed columns. 413
+ * `deal_csv_too_large`; 422 `deal_csv_too_many_rows` (with `rows`),
+ * `deal_csv_not_csv` or `deal_csv_no_header`.
+ */
+export async function readDealCsvHeader(
+  spaceId: string,
+  text: string
+): Promise<DealCsvHeader> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/deal-exports/csv/header`, { text }),
+    asObject<DealCsvHeader>()
+  );
+}
+
+/**
+ * Load a deals CSV as an export; the mapping is saved in the Space. Also
+ * 422 `deal_mapping_incomplete`, `deal_mapping_repeats`,
+ * `deal_date_order_needed` or `mixed_currency` (with `currencies`).
+ */
+export async function loadDealCsv(
+  spaceId: string,
+  body: {
+    text: string;
+    file_name: string;
+    loaded_by: string;
+    mapping: DealMapping;
+  }
+): Promise<DealCsvLoaded> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/deal-exports/csv`, body),
+    asObject<DealCsvLoaded>()
+  );
+}
+
+/** Start a HubSpot load. 409 `load_running` or `hubspot_not_connected`. */
+export async function startDealLoad(
+  spaceId: string,
+  loadedBy: string
+): Promise<DealLoad> {
+  return call(
+    () =>
+      fetchPost(`${spacePath(spaceId)}/deal-exports/hubspot`, {
+        loaded_by: loadedBy,
+      }),
+    asObject<DealLoad>()
+  );
+}
+
+/** The running or last HubSpot load since the Brain started; null for none. */
+export async function getDealLoad(spaceId: string): Promise<DealLoad | null> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/deal-exports/hubspot`),
+    (data: unknown): data is DealLoad | null => data === null || isRecord(data)
+  );
+}
+
+/** Stop a running HubSpot load; it ends as cancelled and loads nothing. */
+export async function cancelDealLoad(spaceId: string): Promise<DealLoad> {
+  return call(
+    () => fetchDelete(`${spacePath(spaceId)}/deal-exports/hubspot`),
+    asObject<DealLoad>()
+  );
+}
+
+/** A Space's exports, newest first, 100 at a time. */
+export async function listDealExports(
+  spaceId: string,
+  cursor: string | null = null
+): Promise<DealExportPage> {
+  return call(
+    () =>
+      fetchGet(
+        `${spacePath(spaceId)}/deal-exports`,
+        cursor ? { cursor } : undefined
+      ),
+    asObject<DealExportPage>()
+  );
+}
+
+/** Delete an export and its deals; digests keep theirs. 404 `export_not_found`. */
+export async function deleteDealExport(id: string): Promise<void> {
+  await call(
+    () => fetchDelete(`/gtm/deal-exports/${encodeURIComponent(id)}`),
+    asObject<unknown>()
+  );
+}
+
+/** The stages of the Space's CSV exports and their marks. */
+export async function getDealStages(spaceId: string): Promise<DealStages> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/deal-stages`),
+    asObject<DealStages>()
+  );
+}
+
+/** Save every stage's mark. 409 `revision_conflict` when they changed since. */
+export async function saveDealStages(
+  spaceId: string,
+  revision: number,
+  stages: Pick<DealStage, 'pipeline' | 'stage' | 'mark'>[]
+): Promise<DealStages> {
+  return call(
+    () => fetchPut(`${spacePath(spaceId)}/deal-stages`, { revision, stages }),
+    asObject<DealStages>()
+  );
+}
+
+/** One figure's deals (its index in the digest), 100 at a time. */
+export async function listFigureDeals(
+  runId: string,
+  figure: number,
+  cursor: number | null = null
+): Promise<FigureDealPage> {
+  return call(
+    () =>
+      fetchGet(`/gtm/playbook-runs/${encodeURIComponent(runId)}/digest-deals`, {
+        figure,
+        ...(cursor !== null ? { cursor } : {}),
+      }),
+    asObject<FigureDealPage>()
   );
 }
 
