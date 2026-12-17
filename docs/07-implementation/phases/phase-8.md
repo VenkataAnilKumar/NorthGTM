@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements, design and architecture approved 2026-12-17; built, tested and reviewed 2026-12-17; waiting for owner acceptance · Updated: 2026-12-17
+Status: Requirements, design and architecture approved 2026-12-17; built, tested and reviewed 2026-12-17; accepted by the owner 2026-12-17 · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**

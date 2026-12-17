@@ -18,8 +18,8 @@ Guide: [Write a pipeline digest](../../docs/guides/pipeline-digest.md).
 - Review fixes (1a1c46c): deal IDs trace only whole; a deal closing on the
   export's day counts in **Closing in the next 30 days**; HubSpot close dates
   are read in the account's time zone.
-- Built and tested 2026-12-17; reviewed 2026-12-17; waiting for owner
-  acceptance.
+- Built and tested 2026-12-17; reviewed 2026-12-17; accepted by the owner
+  2026-12-17.
 - Open: the digest with a 7B-or-larger local model on a real machine; a
   HubSpot load with a real account (the deals and account-info scopes,
   `deal_currency_code`, how a picked close date is stored); a screen reader;
