@@ -133,6 +133,13 @@ def test_every_figure_against_a_hand_checked_pair_of_exports():
     assert table(figures) == expected_all + expected_sales + expected_renewals
 
 
+def test_a_deal_closing_on_the_export_day_is_closing_not_past():
+    today = [deal("T", "Today", "", "Open", "100", "2026-12-17")]
+    figures = {f.name: f for f in compute_figures(today, None, {}, NOW_AT)}
+    assert figures[FigureName.CLOSING_30_DAYS].count == 1
+    assert figures[FigureName.PAST_CLOSE_DATE].count == 0
+
+
 def test_a_changed_deal_records_its_values_before():
     figures = compute_figures(CURRENT, PREVIOUS, MARKS, NOW_AT)
     later = next(f for f in figures if f.name is FigureName.CLOSE_DATE_LATER)
@@ -243,6 +250,29 @@ def test_a_sum_over_changed_deals_isnt_a_figure():
     # 3700 is the current amounts of the 3 deals whose stage changed.
     summary = "3 deals changed stage, worth 3700."
     assert untraced_numbers(summary, digest_for(summary)) == ["3700"]
+
+
+def test_a_number_inside_a_deal_id_or_name_number_doesnt_trace():
+    hub = [
+        deal("18299731045", "Acme 2027 renewal", "", "Open", "100", None),
+        deal("7", "Beta", "", "Open", "200", None),
+    ]
+    figures = compute_figures(hub, None, {}, NOW_AT)
+    digest = build_digest(
+        ExportRef(id="h", name="HubSpot", source="hubspot", loaded_at=NOW_AT),
+        None,
+        figures,
+        missing_amount=0,
+        missing_close_date=2,
+    )
+
+    def untraced(summary):
+        return untraced_numbers(summary, digest.model_copy(update={"summary": summary}))
+
+    # 99 and 202 are inside the ID and the name's 2027; neither is a figure.
+    assert untraced("99 deals slipped and 202 moved.") == ["99", "202"]
+    # A whole ID, and a whole number in a deal's name, trace.
+    assert untraced("Deal 18299731045, the Acme 2027 renewal, is open.") == []
 
 
 def test_figures_traced_lists_at_most_ten_numbers():

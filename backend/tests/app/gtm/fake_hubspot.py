@@ -32,6 +32,9 @@ class FakeHubSpot:
     pipelines: list[dict] = field(default_factory=list)
     scopes: frozenset[str] = ALL_SCOPES
     key: str = KEY
+    # The account details' time zone; None answers 403.
+    time_zone: str | None = "UTC"
+    utc_offset_ms: int = 0
     # Statuses to answer, in order, before answering normally.
     failures: list[tuple[int, dict[str, str]]] = field(default_factory=list)
     requests: list[tuple[str, str]] = field(default_factory=list)
@@ -92,6 +95,17 @@ class FakeHubSpot:
         if self.failures:
             status, headers = self.failures.pop(0)
             return httpx.Response(status, headers=headers, json={})
+        if path == "/account-info/v3/details":
+            if self.time_zone is None:
+                return httpx.Response(403, json={"category": "MISSING_SCOPES"})
+            return httpx.Response(
+                200,
+                json={
+                    "portalId": 1,
+                    "timeZone": self.time_zone,
+                    "utcOffsetMilliseconds": self.utc_offset_ms,
+                },
+            )
         needs = (
             "crm.objects.companies.read"
             if path == "/crm/v3/objects/companies"

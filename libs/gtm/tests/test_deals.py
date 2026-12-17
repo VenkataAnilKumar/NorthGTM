@@ -4,6 +4,7 @@
 
 from datetime import date
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -213,3 +214,7 @@ def test_hubspot_close_dates():
     assert hubspot_close_date("2019-12-07T16:50:06.678Z") == date(2019, 12, 7)
     assert hubspot_close_date("") is None
     assert hubspot_close_date(None) is None
+    # A Tokyo account's 1 January at midnight is 15:00 UTC the day before.
+    tokyo = ZoneInfo("Asia/Tokyo")
+    assert hubspot_close_date("2026-12-31T15:00:00Z", tokyo) == date(2027, 1, 1)
+    assert hubspot_close_date("2026-12-31T15:00:00Z") == date(2026, 12, 31)

@@ -203,7 +203,7 @@ def _scope_figures(
             [
                 _plain(d)
                 for d in open_now
-                if d.close_date is not None and as_of < d.close_date <= horizon
+                if d.close_date is not None and as_of <= d.close_date <= horizon
             ],
             pipeline,
         )
@@ -410,11 +410,14 @@ def _date_numbers(value: date | None) -> Iterable[Decimal]:
     return (Decimal(value.year), Decimal(value.month), Decimal(value.day))
 
 
-def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
+def allowed_numbers(
+    digest: PipelineDigest,
+) -> tuple[set[Decimal], list[str], set[str]]:
     """The values a summary may state, and the deal names and IDs a number
-    may be part of."""
+    may come from: within a name, or a whole ID."""
     values: set[Decimal] = {Decimal(CLOSING_DAYS)}
     texts: list[str] = []
+    ids: set[str] = set()
     for ref in (digest.export, digest.previous):
         if ref is not None:
             values.update(_date_numbers(ref.loaded_at.date()))
@@ -423,7 +426,8 @@ def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
         if figure.name not in CHANGE_FIGURES:
             values.add(figure.amount)
         for deal in figure.top_deals:
-            texts += [deal.name, deal.deal_id]
+            texts.append(deal.name)
+            ids.add(deal.deal_id)
             if deal.amount is not None:
                 values.add(deal.amount)
             values.update(_date_numbers(deal.close_date))
@@ -431,20 +435,25 @@ def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
                 if deal.before.amount is not None:
                     values.add(deal.before.amount)
                 values.update(_date_numbers(deal.before.close_date))
-    return values, texts
+    return values, texts, ids
+
+
+def _within(token: str, text: str) -> bool:
+    """``token`` is in ``text`` with no digit right before or after it."""
+    return re.search(rf"(?<!\d){re.escape(token)}(?!\d)", text) is not None
 
 
 def untraced_numbers(summary: str, digest: PipelineDigest) -> list[str]:
     """The numbers in ``summary``, in order and once each, that are neither
     a figure nor a value of a deal the model was given."""
-    values, texts = allowed_numbers(digest)
+    values, texts, ids = allowed_numbers(digest)
     found: list[str] = []
     for match in _NUMBER.finditer(summary):
         token = match.group()
         value = _value(token)
         if value is not None and value in values:
             continue
-        if any(token in text for text in texts):
+        if token in ids or any(_within(token, text) for text in texts):
             continue
         if token not in found:
             found.append(token)

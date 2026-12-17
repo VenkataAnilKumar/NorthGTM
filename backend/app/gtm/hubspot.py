@@ -15,7 +15,9 @@ import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, timedelta, timezone, tzinfo
 from enum import StrEnum
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 
@@ -28,6 +30,7 @@ COMPANY_CONTACTS = "/crm/v4/associations/companies/contacts/batch/read"
 CONTACTS_BATCH = "/crm/v3/objects/contacts/batch/read"
 DEALS = "/crm/v3/objects/deals"
 DEAL_PIPELINES = "/crm/v3/pipelines/deals"
+ACCOUNT_INFO = "/account-info/v3/details"
 
 ALLOWED = frozenset(
     {
@@ -37,6 +40,7 @@ ALLOWED = frozenset(
         ("POST", CONTACTS_BATCH),
         ("GET", DEALS),
         ("GET", DEAL_PIPELINES),
+        ("GET", ACCOUNT_INFO),
     }
 )
 
@@ -248,7 +252,7 @@ class HubSpotClient:
                     raise HubSpotError(
                         HubSpotErrorCode.MISSING_SCOPE,
                         "HubSpot refused the request (403)",
-                        scope=SCOPES[path],
+                        scope=SCOPES.get(path),
                     )
                 if status == 429:
                     rate_limited += 1
@@ -288,6 +292,27 @@ class HubSpotClient:
                 label=_text(pipeline.get("label")), stages=stages
             )
         return pipelines
+
+    def time_zone(self) -> tzinfo:
+        """The account's time zone, to read close dates in. A zone this
+        computer doesn't know falls back to the account's UTC offset; a
+        refused read (HubSpot's guides don't name its scope) to UTC."""
+        try:
+            data = self._request("GET", ACCOUNT_INFO)
+        except HubSpotError as error:
+            if error.code != HubSpotErrorCode.MISSING_SCOPE:
+                raise
+            return UTC
+        name = data.get("timeZone")
+        if isinstance(name, str) and name:
+            try:
+                return ZoneInfo(name)
+            except (ZoneInfoNotFoundError, ValueError):
+                pass
+        offset = data.get("utcOffsetMilliseconds")
+        if isinstance(offset, int) and abs(offset) < 86_400_000:
+            return timezone(timedelta(milliseconds=offset))
+        return UTC
 
     def deals(
         self, after: str | None = None

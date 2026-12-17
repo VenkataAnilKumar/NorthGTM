@@ -13,7 +13,7 @@ in more than one currency is refused.
 import csv
 import io
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
@@ -414,11 +414,15 @@ def parse_deals_csv(text: str, mapping: DealMapping) -> ParsedDeals:
     )
 
 
-def hubspot_close_date(value: str | None) -> date | None:
-    """HubSpot's ``closedate``: an ISO timestamp, or empty."""
+def hubspot_close_date(value: str | None, zone: tzinfo = UTC) -> date | None:
+    """HubSpot's ``closedate``: an ISO timestamp, or empty. The date is the
+    one in ``zone``, the HubSpot account's time zone."""
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if moment.tzinfo is None:
+            return moment.date()
+        return moment.astimezone(zone).date()
     except ValueError:
         return parse_date(value, None)

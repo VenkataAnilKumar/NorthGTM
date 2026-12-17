@@ -645,11 +645,34 @@ def test_hubspot_deals_load_across_pages_with_labels_and_marks(client, hub):
     assert (
         client.get(f"/gtm/spaces/{SPACE}/deal-stages").json()["stages"] == []
     )
-    assert hub.requests[-3:] == [
+    assert hub.requests[-4:] == [
         ("GET", "/crm/v3/pipelines/deals"),
+        ("GET", "/account-info/v3/details"),
         ("GET", "/crm/v3/objects/deals"),
         ("GET", "/crm/v3/objects/deals"),
     ]
+
+
+def test_hubspot_close_dates_are_read_in_the_accounts_time_zone(client, hub):
+    connect(client)
+    sales_pipeline(hub)
+    # 1 January at midnight in Tokyo.
+    hubspot_deal(hub, "a", closedate="2026-12-31T15:00:00Z")
+    hub.time_zone = "Asia/Tokyo"
+    export = run_load(client)["export"]
+    (deal,) = client.service.deals.deals(export["id"])
+    assert deal.close_date.isoformat() == "2027-01-01"
+    # A zone this computer doesn't know falls back to the account's offset.
+    hub.time_zone, hub.utc_offset_ms = "Not/AZone", 9 * 3_600_000
+    export = run_load(client)["export"]
+    (deal,) = client.service.deals.deals(export["id"])
+    assert deal.close_date.isoformat() == "2027-01-01"
+    # A refused account read leaves dates in UTC; the load still runs.
+    hub.time_zone = None
+    load = run_load(client)
+    assert load["state"] == "finished", load
+    (deal,) = client.service.deals.deals(load["export"]["id"])
+    assert deal.close_date.isoformat() == "2026-12-31"
 
 
 def test_hubspot_marks_decide_won_and_lost_in_a_digest(client, hub):

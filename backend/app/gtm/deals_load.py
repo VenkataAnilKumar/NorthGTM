@@ -229,6 +229,7 @@ def _read(
     so a missing scope stops the load before any deal is read. A skipped
     deal's row is its place in the order HubSpot gave the deals."""
     pipelines = client.deal_pipelines()
+    zone = client.time_zone()
     deals: list[Deal] = []
     skipped: list[SkippedDeal] = []
     currencies: set[str] = set()
@@ -269,7 +270,7 @@ def _read(
                     )
                 )
                 continue
-            close = hubspot_close_date(raw.close_date)
+            close = hubspot_close_date(raw.close_date, zone)
             if raw.close_date and close is None:
                 skipped.append(
                     SkippedDeal(
