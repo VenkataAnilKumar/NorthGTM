@@ -10,6 +10,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   read the account page and work on an account in a Session.
 - [Run a playbook](running-playbooks.md): write an email sequence, a
   competitive battlecard or a launch kit, then copy or download it.
+- [Run a playbook over a campaign](campaigns.md): make a list of accounts and
+  write a draft for each one's matching HubSpot contact.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send

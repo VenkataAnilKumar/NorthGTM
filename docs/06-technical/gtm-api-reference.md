@@ -1,6 +1,6 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-15
+Status: Reference · Updated: 2026-12-17
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
@@ -68,8 +68,10 @@ app.
 
 > Validation errors return HTTP 200, not 422. An app-wide handler turns every
 > FastAPI validation error into `{"code": 100, "error": [...]}`, with the
-> error list translated to the request's `Accept-Language`. Check for a
-> non-zero numeric `code` in every 200 response.
+> error list translated to the request's `Accept-Language`. Each error has
+> `type`, `loc` and `msg`, never the value sent, so a model key or password
+> in a refused body isn't returned or logged. Check for a non-zero numeric
+> `code` in every 200 response.
 
 ```json
 {
@@ -78,8 +80,7 @@ app.
     {
       "type": "string_too_short",
       "loc": ["body", "reviewer"],
-      "msg": "String should have at least 1 character",
-      "input": ""
+      "msg": "String should have at least 1 character"
     }
   ]
 }
@@ -651,6 +652,55 @@ Imported accounts (`GET /gtm/accounts`) have `source` `hubspot` or `csv`.
 **Undo import** is `DELETE /gtm/imports/{import_id}` with the HubSpot
 import's id; it and `DELETE /gtm/accounts/{account_id}` delete the removed
 accounts' contacts too.
+
+## Campaigns
+
+A campaign is a named list of up to 1,000 accounts in a Space. Errors are
+`{"detail": {"code", "message", …}}`.
+
+| Request                                               | Does                                                                                                                                                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /gtm/spaces/{space_id}/campaigns`                | The Space's campaigns, newest first: `id`, `name`, `accounts`, `created_at`, `updated_at`, `latest_run`                                                                                        |
+| `POST /gtm/spaces/{space_id}/campaigns`               | Body `name` (1 to 100 characters), and `domains` or `all_in_space: true`. Creates it with those accounts; returns `{"campaign", "added", "already"}`, `201`                                    |
+| `GET /gtm/spaces/{space_id}/accounts/count`           | `{"total"}`: accounts in the Space, imported or researched in any run                                                                                                                          |
+| `GET /gtm/campaigns/{id}`                             | The campaign                                                                                                                                                                                   |
+| `PATCH /gtm/campaigns/{id}`                           | Body `name`. Renames it                                                                                                                                                                        |
+| `DELETE /gtm/campaigns/{id}`                          | Cancels its run, deletes it, its account list and its run rows; `204`. Runs and review items stay                                                                                              |
+| `GET /gtm/campaigns/{id}/accounts?after=&limit=`      | 100 at most, in the order added: `domain`, `added_at`, `state`, `contact`, `run_id`, `reason`; `total`, `next_after`                                                                           |
+| `POST /gtm/campaigns/{id}/accounts`                   | Body `domains` or `all_in_space: true`. Returns `{"added", "already"}`                                                                                                                         |
+| `DELETE /gtm/campaigns/{id}/accounts/{domain}`        | Removes it and its waiting place in the run; `204`. 404 `not_in_campaign`                                                                                                                      |
+| `POST /gtm/campaigns/{id}/preview`                    | Body `title_words` (comma-separated), `scope`. Returns `total`, `matched`, `unmatched`, `researched_before`, `without_draft`, `slots`                                                          |
+| `POST /gtm/campaigns/{id}/runs`                       | Body `playbook_id` (`account-outreach` or `outbound-sequence`), `persona`, `angle`, `title_words`, `seniority`, `scope`, `model`, `search`. Starts a campaign run; returns it, `202`           |
+| `GET /gtm/campaign-runs?limit=`                       | The newest campaign runs of every Space, 50 by default, 100 at most                                                                                                                            |
+| `POST /gtm/campaign-runs/{run_id}/pause`              | No account starts after it returns; runs in progress finish                                                                                                                                    |
+| `POST /gtm/campaign-runs/{run_id}/resume`             | Body `model`, `search`. Goes on with the waiting accounts                                                                                                                                      |
+| `POST /gtm/campaign-runs/{run_id}/cancel`             | Waiting accounts become `cancelled` and runs in progress are cancelled                                                                                                                         |
+| `GET /gtm/campaigns/{id}/review-items?status=&after=` | The campaign's review items, newest first, 100 at most, with no 200-item limit: `items` as in [List review items](#list-review-items), `total`, `next_after`. `status` is `pending` by default |
+
+| Status | `code`                                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------------------------- |
+| 404    | `not_found`, `not_in_campaign`                                                                                    |
+| 409    | `name_taken`; `campaign_full` with `current` and `adding`; `run_active`; `wrong_state`                            |
+| 422    | `not_in_space`; `no_matching_contact`; `invalid` (a playbook a campaign can't run, no title words or a bad model) |
+
+A campaign run's `state` is `running`, `paused`, `finished` or `cancelled`;
+`paused_by` is `person` or `restart`. `counts` has `waiting`, `researching`,
+`in_review`, `approved`, `rejected`, `failed`, `cancelled` and `no_match`;
+`done` counts the accounts whose run ended and `total` those with a matching
+contact. An account's `state` is one of those or `not_run`. Each account's
+contact is its first stored HubSpot contact whose title contains one of the
+title words, tried in order; a title with VP, SVP, EVP or Vice President
+raises the seniority to at least `vp`, and Chief, CEO, CFO, CTO, COO, CMO,
+CRO, President, Founder or Co-founder to `c_level`.
+
+The model and search settings, API key included, are held in Brain memory
+only and never returned. When the Brain starts, a `running` campaign run
+becomes `paused` with `paused_by` `restart`; **Resume** needs the model
+again. All campaign runs together start at most `max(1, cap - 1)` accounts
+at once, where the cap is `NORTHGTM_GTM_MAX_CONCURRENT_RUNS` (2 by default),
+so one slot stays free for research started by hand. Playbook runs and
+review items carry `campaign_id`; imported accounts carry `campaigns`, the
+number of campaigns they're in.
 
 ## Get Space GTM settings
 

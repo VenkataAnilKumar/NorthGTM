@@ -29,6 +29,9 @@ When a playbook can't run here, its card says why instead of showing
 **Start**, for example "Needs web search. Set it up in Settings > Connectors >
 Web search."
 
+To run **Account research and outreach draft** or **Outbound sequence** over
+many accounts, see [Run a playbook over a campaign](campaigns.md).
+
 Select **Runs** on a card to list the playbook's runs in the current Space,
 newest first, with their state and review status.
 

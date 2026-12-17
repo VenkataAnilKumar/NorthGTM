@@ -19,7 +19,11 @@ NorthGTM has no hosted service. It doesn't upload your runs, drafts or
 decisions anywhere.
 
 Model API keys aren't saved with GTM runs. The local server stores them and
-returns them to the app when a run or Session needs them.
+returns them to the app when a run or Session needs them. A campaign run
+holds its model key in the Brain's memory until it ends, is paused or
+NorthGTM closes; it's never written to the GTM database or returned. A
+request the Brain refuses as invalid is logged without the values sent, so a
+key in it isn't logged.
 
 ## What your model provider sees
 
@@ -32,8 +36,9 @@ prompts:
 - search result titles, addresses and snippets;
 - the research brief, when the draft is written.
 
-The contact email isn't sent to the model. A contact picked from HubSpot is
-sent like a typed one; other imported contacts aren't sent. With a local model, such as Ollama
+The contact email isn't sent to the model. A contact picked from HubSpot, or
+matched by a campaign's title words, is sent like a typed one; other imported
+contacts aren't sent. With a local model, such as Ollama
 on `localhost`, none of this leaves your machine.
 
 Each provider has its own rules for logging, retention and training on API

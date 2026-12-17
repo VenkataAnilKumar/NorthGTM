@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Campaigns.** Tick accounts on **Accounts**, or **Select all**, and add
+  them to a campaign of up to 1,000. Run **Account research and outreach
+  draft** or **Outbound sequence** over it: each account's contact is its first
+  HubSpot contact whose title has one of your words, and each draft goes to
+  **Review**. Campaign runs pause, resume and cancel, leave one run slot free
+  for research by hand, and are paused when NorthGTM restarts. **Review**
+  filters by campaign. [Run a playbook over a campaign](campaigns.md)
 - **Import from HubSpot.** Connect a Space to HubSpot with a read-only
   service key, then import its companies as accounts and up to 100 contacts
   per company, up to 10,000 companies and 50,000 contacts. NorthGTM never
@@ -245,6 +252,9 @@
 
 ### Security
 
+- A request the Brain refuses as invalid is no longer logged or answered
+  with the values sent, which could include a model API key.
+  [Security and privacy](security-and-privacy.md)
 - **Account Sessions ask before they send.** A Session started from an
   account page always runs in **Ask me first**. Any tool call that can send a
   message to another person waits for your approval, one call at a time;

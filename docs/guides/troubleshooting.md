@@ -368,6 +368,46 @@ them.
 **Fix:** wait for the import to end, or cancel it, then select **Delete
 contacts** again.
 
+## Campaign problems
+
+### "No account has a matching contact. Try other title words."
+
+**Cause:** no account in the run's scope has a HubSpot contact whose title
+contains one of the title words. Accounts imported by CSV have no contacts.
+
+**Fix:** try other words, such as a shorter one (`Ops` matches "RevOps
+lead"), or import the accounts' contacts from HubSpot first.
+
+### "A campaign holds at most 1000 accounts. …"
+
+**Cause:** the campaign would pass 1,000 accounts. Nothing was added.
+
+**Fix:** tick fewer accounts, or add them to a new campaign.
+
+### "{name} is already a campaign in this Space."
+
+**Cause:** campaign names are unique in a Space, ignoring case.
+
+**Fix:** choose another name.
+
+### A campaign stays on "Waiting for a free run slot."
+
+**Cause:** all campaigns together start at most one account fewer than the
+limit of runs at once (2 by default), and the other slots are taken by
+research you started or by another campaign.
+
+**Fix:** wait, or cancel a run. Each account can take up to 30 minutes with
+a local model.
+
+### "NorthGTM restarted, so this run is paused."
+
+**Cause:** NorthGTM doesn't store your model's API key, so a campaign run
+can't go on after a restart without you.
+
+**Fix:** select **Resume**. The account being researched at the restart
+failed with "interrupted by a Brain restart"; to retry it, run the campaign
+again with **Only accounts without a draft from this campaign**.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"
