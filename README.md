@@ -1,123 +1,134 @@
 <div align="center">
 
-![NorthGTM Header](./docs/assets/readme-header.png)
+![NorthGTM](./docs/assets/readme-header.png)
 
-![Separator](./docs/assets/readme-separator.svg)
+**Research accounts, draft outreach and summarize your pipeline with AI agents
+that run on your machine. Every claim cites a page the agent opened. A person
+approves every draft. NorthGTM never sends anything.**
 
-### NorthGTM — The Local-First GTM Agent Platform
-
-Build, orchestrate, and automate Go-To-Market workflows with a custom multi-agent workforce running privately on your machine.
-
-[GTM Platform Roadmap](./docs/02-product/product-overview.md) · [Feature Catalog](./docs/02-product/product-catalogue.md) · [Local Deployment](./server/README_EN.md) · [Design System](./docs/design-system/design.md) · [License](./LICENSE)
+[Getting started](./docs/guides/getting-started.md) ·
+[Guides](./docs/guides/README.md) ·
+[Product overview](./docs/02-product/product-overview.md) ·
+[Roadmap](./docs/07-implementation/roadmap.md) ·
+[License](./LICENSE)
 
 </div>
 
 ---
 
-## Overview
+NorthGTM is an open-source desktop app for founders and small B2B sales teams.
+Give it a company's website: it opens the company's pages, writes a research
+brief in which each claim quotes the page it came from, and drafts a short
+email from those claims. The draft waits in Review until a person approves it
+with their typed name. To send, you copy the text or save it to your mailbox's
+drafts folder and send it yourself.
 
-**NorthGTM** is a local-first desktop and web **Go-To-Market (GTM) Agent Platform** for revenue, marketing, sales, and RevOps teams. It combines a single-agent harness and a parallel multi-agent workforce with built-in browser, terminal, document, MCP, and automation capabilities — keeping your ICP context, credentials, and workspace files under your control.
+It runs with a local model through Ollama, or with your own key for a cloud
+provider. Briefs, drafts and decisions stay in a database on your computer.
 
-### Key Capabilities
+## What it looks like
 
-- **Cited account research and outreach drafts** — A playbook researches an account from web pages it actually opens, writes a brief where every claim cites a source or is marked unknown, and drafts an email that must pass checks.
-- **Human approval** — Every draft waits in Review for a named person to approve or reject it. Sending is not built yet; nothing leaves the app.
-- **Single-Agent & Multi-Agent Sessions** — Run open-ended tasks with one agent or a workforce of parallel workers.
-- **Structured Hierarchy (`Space → Session → Task`)** — Organize campaigns, accounts, and territories with isolated secrets, Git integration, and exportable Workspace Bundles.
-- **Built-in Browser, Terminal & File Workspaces** — Live interactive webview browser, local PTY terminal, Monaco code viewer, and document previews.
-- **MCP and Skills** — Connect custom Model Context Protocol (MCP) servers and reusable skills in Sessions. CRM and mailbox connectors for GTM are planned.
-- **Signal Triggers & Automation** — Schedule recurring cron jobs or event-driven webhook automations backed by Celery + Redis.
-- **Model Agnostic & Local-First** — Use 20+ cloud LLM providers or run fully locally via Ollama, vLLM, LM Studio, llama.cpp, and SGLang.
+Screens from a test run on 2026-12-17 with Qwen2.5 3B and 7B models served by
+Ollama on a 4-core CPU with no GPU. The deal exports are example data.
 
----
+### A brief where every claim shows its source
 
-## Architecture
+The agent opened cal.com. Each **Supported** claim quotes the page it came from,
+with the URL and when it was read. A claim without a quote on an opened page is
+marked **No source**: it can't go into a draft.
 
-| Layer                             | Directory                                   | Tech Stack                                                                                                | Responsibility                                                                                             |
-| :-------------------------------- | :------------------------------------------ | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| **Desktop & Web UI**              | [`src/`](./src) & [`electron/`](./electron) | Electron 33, React 18, TypeScript, Vite, Tailwind CSS v4, Radix UI, Zustand, React Flow, Monaco, xterm.js | Desktop shell, multi-window sessions, embedded browser/terminal, workflow graph, and web build.            |
-| **Local Agent Runtime ("Brain")** | [`backend/`](./backend)                     | Python 3.11 (`uv`), FastAPI, Uvicorn, Qdrant, OpenTelemetry                                               | Local single-agent & multi-agent execution, toolkits, MCP, skills, memory, permissions, and workspace Git. |
-| **Platform API Server**           | [`server/`](./server)                       | Python 3.12 (`uv`), FastAPI, SQLModel, Alembic, PostgreSQL, Celery, Redis                                 | Auth, spaces, chat persistence, model providers, triggers/automations, and remote session control.         |
+![Research brief for cal.com with quoted, sourced claims](./docs/assets/demo-account-brief.png)
 
----
+### Checks that block a bad draft
 
-## Getting Started (Local Standalone Mode)
+The 3B model's draft relied on a claim with no source. **Claims cited** failed,
+so Approve stays blocked until a person edits the draft or rejects it.
 
-### Prerequisites
+![Review showing a draft with the Claims cited check failed](./docs/assets/demo-review-draft.png)
 
-- **Node.js** 18–22 and `npm`
-- **Python** 3.11 (`backend/`) and 3.12 (`server/`) with [`uv`](https://docs.astral.sh/uv/)
-- **Docker Desktop** (for local PostgreSQL + Redis + API server)
+### A pipeline digest with numbers worked out in code
 
-### 1. Start the Local Platform Server
+Load two deal exports. NorthGTM computes open, new, won, lost, slipped and
+closing deals from the rows, and the Analyst writes the summary. In this run
+the 7B model wrote "14 deals" and "243,700"; the computed figures are 12 and
+244,500. **Figures traced** caught both numbers.
+
+![Pipeline digest in Review with the Figures traced check failed](./docs/assets/demo-digest-review.png)
+
+Each figure lists the deals behind it.
+
+![Pipeline digest figures: open deals, deals by stage, new, won](./docs/assets/demo-digest-figures.png)
+
+### Five playbooks
+
+![Playbooks page listing account outreach, battlecard and launch kit](./docs/assets/demo-playbooks.png)
+
+## What you can do
+
+| Task                         | What NorthGTM does                                                                                                            |
+| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Account research + email** | Opens up to 12 pages and runs 5 searches per account, writes a brief with quoted claims, drafts an email from them.           |
+| **Outbound sequence**        | Three emails for days 1, 4 and 8. Each follow-up must add a cited claim the earlier emails didn't use.                        |
+| **Competitive battlecard**   | Cited claims from a competitor's own pages, set against your offer. Download as Markdown.                                     |
+| **Launch kit**               | From your launch page: an announcement email, a one-pager and 5 to 8 slides. Download the slides as `.pptx`.                  |
+| **Pipeline digest**          | Compares a deals export (CSV or HubSpot) with the previous one; each number in the summary must match a computed figure.      |
+| **Review**                   | Approve, reject or edit. Approve needs every check to pass and your name. Each decision is recorded.                          |
+| **Save to drafts**           | Puts an approved email in your mailbox's drafts folder over IMAP, with an unsubscribe line. Suppressed addresses are refused. |
+| **HubSpot import**           | Read-only: up to 10,000 companies and 50,000 contacts become accounts and contacts. Nothing is written back.                  |
+| **Campaigns**                | Run a playbook over up to 1,000 accounts. Accounts queue and run one at a time by default; every draft goes to Review.        |
+| **Sessions**                 | Open-ended agent work with Researcher, Writer and Analyst roles, a browser, a terminal and files.                             |
+
+Every outreach draft runs six checks: **Claims cited**, **No banned phrases**,
+**Merge fields filled**, **Recipient not human-owned** (VP and C-level contacts
+are left to a person by default), **Recipient not suppressed** and **Length**
+(90 words by default).
+
+## Models
+
+- **Local:** Ollama, vLLM, SGLang, LM Studio or llama.cpp. With a local model a
+  run opens up to 5 pages and has 30 minutes.
+- **Cloud:** 23 providers, with your own API key.
+
+The model must call tools. Small local models write weaker briefs and drafts,
+as the screens above show; the checks stop a weak draft from being approved,
+but they don't make it good.
+
+## Get started
+
+NorthGTM isn't released yet. Run it from source: you need Node.js 18 to 22,
+[uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
-cd server
-cp .env.example .env
-docker compose up --build -d
+git clone https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
-See [server/README_EN.md](./server/README_EN.md) for full local deployment details and Swagger docs (`http://localhost:3001/docs`).
+Then set two secrets for the local server, start it with Docker and start the
+app. The [getting started guide](./docs/guides/getting-started.md) has every
+step, then walks you through choosing a model, creating a Space and
+researching your first account.
 
-### 2. Configure Local Frontend Mode
+## How it's built
 
-Create `.env.development` in the project root:
+| Part            | Folder                                     | Runs                                                                          |
+| :-------------- | :----------------------------------------- | :---------------------------------------------------------------------------- |
+| Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React. Accounts, Review, Deals, Campaigns, Sessions.             |
+| Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1:5001`. Runs playbooks, opens pages.        |
+| GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI.     |
+| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`. Accounts, models, history. |
 
-```env
-VITE_BASE_URL=/api
-SERVER_URL=http://localhost:3001
-VITE_PROXY_URL=http://localhost:3001
-VITE_SITE_URL=http://localhost:5173
-VITE_USE_LOCAL_PROXY=true
-```
-
-### 3. Install & Run
-
-```bash
-npm install
-npm run dev
-```
-
-To run the web-only frontend:
-
-```bash
-npm run dev:web
-```
-
----
-
-## Common Scripts
-
-| Command                           | Purpose                                                           |
-| :-------------------------------- | :---------------------------------------------------------------- |
-| `npm run dev` / `npm run dev:web` | Launch Electron desktop app or web dev server                     |
-| `npm run build:web`               | Build standalone web bundle (`dist-web/`)                         |
-| `npm run type-check`              | Run TypeScript checks (`tsc --noEmit`)                            |
-| `npm run check:design-tokens`     | Verify theme contrast, token usage, icon rules, and CSS standards |
-| `npm run check:i18n`              | Verify locale parity and source i18n coverage                     |
-| `npm run generate:brand-assets`   | Regenerate NorthGTM PNG/ICO/ICNS icons and wordmarks              |
-| `npm test`                        | Run Vitest suite                                                  |
-
----
+Everything listens on `127.0.0.1` only. What leaves your machine: requests to
+the pages a run opens, to your search server, to your model provider if you
+use a cloud model, and to HubSpot or your mailbox if you connect them. See
+[Security and privacy](./docs/guides/security-and-privacy.md).
 
 ## Documentation
 
-- [Documentation index](./docs/README.md): every product, market, technical and user document with its status
-- [Getting started](./docs/guides/getting-started.md)
-- [Product Requirements Document (PRD)](./docs/04-specs/prd.md)
-- [GTM Platform Architecture & Roadmap](./docs/02-product/product-overview.md)
-- [Feature Catalog & Naming Matrix](./docs/02-product/product-catalogue.md)
-- [Product Terminology Contract](./docs/product-terminology.md)
-- [Design System Guideline](./docs/design-system/design.md)
-- [Model Capabilities](./docs/model-capabilities.md)
-- [ADR 0001: Repository Structure](./docs/architecture/0001-repository-structure.md)
-
-<br/>
-
-![NorthGTM Banner](./docs/assets/readme-banner.png)
-
----
+- [Guides](./docs/guides/README.md): research, playbooks, review, campaigns,
+  pipeline digest, troubleshooting.
+- [Documentation index](./docs/README.md): product, specs, architecture and
+  roadmap.
+- [Contributing](./CONTRIBUTING.md) and [Security policy](./SECURITY.md).
 
 ## License
 
-Licensed under the [Apache License 2.0](./LICENSE).
+[Apache License 2.0](./LICENSE).

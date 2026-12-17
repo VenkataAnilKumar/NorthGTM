@@ -2,8 +2,8 @@
 /**
  * Deterministically regenerates all NorthGTM raster brand assets
  * (build/icon.{png,ico,icns}, public/favicon.{ico,png}, src/assets/logo/*.png,
- * src/assets/dmg-background.png, src/assets/custom/background.png, and
- * docs/assets/readme-{header,banner}.png) using headless Chrome/Edge.
+ * src/assets/dmg-background.png and src/assets/custom/background.png) using
+ * headless Chrome/Edge.
  *
  * Usage: node scripts/generate-brand-assets.mjs
  */
