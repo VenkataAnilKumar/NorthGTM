@@ -1,9 +1,9 @@
 # Phase 9: scheduled runs
 
-Phase 5's automations, as their own phase. Requirements written 2026-12-17
-([phase-9.md](../../docs/07-implementation/phases/phase-9.md)), waiting for
-owner approval with two questions: do missed times count toward auto-off, and
-is a firing that finds its campaign still running skipped.
+Phase 5's automations, as their own phase. Requirements written and reviewed
+2026-12-17 ([phase-9.md](../../docs/07-implementation/phases/phase-9.md)),
+waiting for owner approval. Owner answers 2026-12-17: missed times don't count
+toward auto-off; a firing that finds its run busy is skipped, not failed.
 
 - Owner answers 2026-12-17: schedulable runs are a HubSpot pipeline digest
   (load deals from HubSpot, then digest) and a campaign run; a CSV digest
