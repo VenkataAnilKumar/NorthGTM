@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   GtmApiError,
@@ -67,6 +67,7 @@ export default function CampaignRunDialog({
   campaign,
   defaults,
   onStarted,
+  onStartedClose,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -74,9 +75,12 @@ export default function CampaignRunDialog({
   /** The Space's persona and offer. */
   defaults?: { persona: string; angle: string };
   onStarted: (run: CampaignRun) => void;
+  /** After a start, called once the dialog has closed, in place of returning focus. */
+  onStartedClose: () => void;
 }) {
   const { t } = useTranslation();
   const returnFocus = useReturnFocus();
+  const started = useRef(false);
   const model = useGtmModel();
   const searchConfigured = useSearchConfigured(open);
   const hasRun = campaign.latest_run !== null;
@@ -162,6 +166,7 @@ export default function CampaignRunDialog({
         model: modelSettings,
         ...(search ? { search } : {}),
       });
+      started.current = true;
       onOpenChange(false);
       onStarted(run);
     } catch (caught) {
@@ -184,7 +189,20 @@ export default function CampaignRunDialog({
   const meta = 'm-0 text-ds-ink-muted-default';
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent size="lg" overlayVariant="dimmed" {...returnFocus}>
+      <DialogContent
+        size="lg"
+        overlayVariant="dimmed"
+        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+        onCloseAutoFocus={(event) => {
+          if (!started.current) {
+            returnFocus.onCloseAutoFocus(event);
+            return;
+          }
+          started.current = false;
+          event.preventDefault();
+          onStartedClose();
+        }}
+      >
         <DialogHeader
           title={t('layout.gtm-campaign-run-title', { name: campaign.name })}
         />

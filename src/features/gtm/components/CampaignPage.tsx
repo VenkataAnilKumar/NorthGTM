@@ -123,7 +123,7 @@ export default function CampaignPage({
     onHeadingFocused?.();
   }, [focusHeading, campaign, onHeadingFocused]);
 
-  // After a start, focus moves to the run summary once it shows.
+  // After a start or a cancel, focus moves to the run summary once it shows.
   const summary = useRef<HTMLDivElement>(null);
   const [focusSummary, setFocusSummary] = useState(false);
   useEffect(() => {
@@ -147,6 +147,14 @@ export default function CampaignPage({
 
   // Removing: focus moves to the next row's remove button, else the heading.
   const removeButtons = useRef(new Map<string, HTMLButtonElement>());
+  // Pause and Resume swap labels on one button; focus stays on it.
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [focusToggle, setFocusToggle] = useState(false);
+  useEffect(() => {
+    if (!focusToggle || busy) return;
+    (toggle.current ?? heading.current)?.focus();
+    setFocusToggle(false);
+  }, [focusToggle, busy]);
   const [focusAfterRemove, setFocusAfterRemove] = useState<{
     removed: string;
     next: string | null;
@@ -164,7 +172,7 @@ export default function CampaignPage({
   const act = async (
     action: () => Promise<unknown>,
     done: string
-  ): Promise<void> => {
+  ): Promise<boolean> => {
     setBusy(true);
     setActionError(null);
     try {
@@ -172,25 +180,30 @@ export default function CampaignPage({
       setAnnouncement(done);
       await refresh();
       onChanged();
+      return true;
     } catch (caught) {
       setActionError(
         caught instanceof NoModelConfiguredError
           ? t('layout.gtm-research-no-model')
           : gtmErrorMessage(caught)
       );
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const pause = () =>
-    run &&
+  const pause = () => {
+    if (!run) return;
+    setFocusToggle(true);
     void act(
       () => pauseCampaignRun(run.id),
       t('layout.gtm-campaign-announce-paused')
     );
-  const resume = () =>
-    run &&
+  };
+  const resume = () => {
+    if (!run) return;
+    setFocusToggle(true);
     void act(async () => {
       const [modelSettings, search] = await Promise.all([
         resolveModelSettings(),
@@ -198,12 +211,18 @@ export default function CampaignPage({
       ]);
       return resumeCampaignRun(run.id, modelSettings, search);
     }, t('layout.gtm-campaign-announce-resumed'));
-  const cancelRun = () =>
-    run &&
-    void act(
+  };
+  // The dialog stays open until the run is cancelled, then focus moves to
+  // the run summary: the Cancel run button that opened it is gone.
+  const cancelRun = async () => {
+    if (!run) return;
+    const cancelled = await act(
       () => cancelCampaignRun(run.id),
       t('layout.gtm-campaign-announce-cancelled')
     );
+    setCancelling(false);
+    if (cancelled) setFocusSummary(true);
+  };
 
   const remove = async (domain: string) => {
     if (!campaign) return;
@@ -311,27 +330,18 @@ export default function CampaignPage({
           <div className="ms-auto flex flex-wrap items-center gap-ds-control-gap">
             {going && run ? (
               <>
-                {run.state === 'running' ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onClick={pause}
-                  >
-                    {t('layout.gtm-campaign-pause')}
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onClick={resume}
-                  >
-                    {t('layout.gtm-campaign-resume')}
-                  </Button>
-                )}
+                <Button
+                  ref={toggle}
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={run.state === 'running' ? pause : resume}
+                >
+                  {run.state === 'running'
+                    ? t('layout.gtm-campaign-pause')
+                    : t('layout.gtm-campaign-resume')}
+                </Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -598,15 +608,17 @@ export default function CampaignPage({
         defaults={researchDefaults}
         onStarted={() => {
           setAnnouncement(t('layout.gtm-campaign-announce-started'));
-          setFocusSummary(true);
           void refresh();
           onChanged();
         }}
+        onStartedClose={() => setFocusSummary(true)}
       />
       <ConfirmModal
         isOpen={cancelling}
         onClose={() => setCancelling(false)}
-        onConfirm={cancelRun}
+        onConfirm={() => void cancelRun()}
+        closeOnConfirm={false}
+        confirmDisabled={busy}
         title={t('layout.gtm-campaign-cancel-title')}
         message={[
           t('layout.gtm-campaign-cancel-waiting', {

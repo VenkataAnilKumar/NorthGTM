@@ -462,14 +462,18 @@ describe('CampaignPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('asks before cancelling a run and says what stops', async () => {
-    vi.mocked(api.getCampaign).mockResolvedValue(
-      campaign({
-        latest_run: campaignRun({
-          counts: { ...COUNTS, waiting: 5, researching: 1 },
-        }),
-      })
-    );
+  it('asks before cancelling a run, says what stops and focuses the summary', async () => {
+    vi.mocked(api.getCampaign)
+      .mockResolvedValueOnce(
+        campaign({
+          latest_run: campaignRun({
+            counts: { ...COUNTS, waiting: 5, researching: 1 },
+          }),
+        })
+      )
+      .mockResolvedValue(
+        campaign({ latest_run: campaignRun({ state: 'cancelled' }) })
+      );
     vi.mocked(api.listCampaignAccounts).mockResolvedValue({
       accounts: [],
       total: 0,
@@ -490,6 +494,36 @@ describe('CampaignPage', () => {
     await waitFor(() =>
       expect(api.cancelCampaignRun).toHaveBeenCalledWith('crun-1')
     );
+    // The Cancel run button is gone once the run ends; focus goes to the summary.
+    expect(
+      await screen.findByText('Campaign run cancelled.')
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute('tabindex', '-1')
+    );
+  });
+
+  it('keeps focus on the Pause button when it becomes Resume', async () => {
+    vi.mocked(api.getCampaign)
+      .mockResolvedValueOnce(campaign({ latest_run: campaignRun() }))
+      .mockResolvedValue(
+        campaign({ latest_run: campaignRun({ state: 'paused' }) })
+      );
+    vi.mocked(api.listCampaignAccounts).mockResolvedValue({
+      accounts: [],
+      total: 0,
+      next_after: null,
+    });
+    vi.mocked(api.pauseCampaignRun).mockResolvedValue(
+      campaignRun({ state: 'paused' })
+    );
+    page();
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Resume' })).toHaveFocus()
+    );
+    expect(screen.getByText('Campaign run paused.')).toBeInTheDocument();
   });
 
   it('after a restart, says Resume uses the model now selected and resumes with it', async () => {
@@ -563,6 +597,7 @@ describe('CampaignRunDialog', () => {
         campaign={campaign({ accounts: 3 })}
         defaults={{ persona: 'Head of Operations', angle: '' }}
         onStarted={onStarted}
+        onStartedClose={() => {}}
       />
     );
     const words = screen.getByRole('textbox', { name: 'Title words' });
@@ -619,6 +654,7 @@ describe('CampaignRunDialog', () => {
           onOpenChange={vi.fn()}
           campaign={campaign()}
           onStarted={vi.fn()}
+          onStartedClose={vi.fn()}
         />
       );
       expect(api.previewCampaignRun).not.toHaveBeenCalled();
