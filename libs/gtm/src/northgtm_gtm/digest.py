@@ -41,6 +41,13 @@ class FigureName(StrEnum):
     AMOUNT_CHANGED = "amount_changed"
 
 
+# Changes are counted only: a sum of the deals' current amounts says nothing
+# about the change. Their deals carry the old and new values.
+CHANGE_FIGURES = frozenset(
+    {FigureName.STAGE_CHANGED, FigureName.CLOSE_DATE_LATER, FigureName.AMOUNT_CHANGED}
+)
+
+
 _LABELS = {
     FigureName.OPEN: "Open deals",
     FigureName.OPEN_IN_STAGE: "Open in {stage}",
@@ -379,7 +386,7 @@ def model_text(digest: PipelineDigest) -> str:
         label = _MODEL_LABELS[figure.name].format(stage=figure.stage or "")
         deals = "deal" if figure.count == 1 else "deals"
         line = f"- {label}: {figure.count} {deals}"
-        if figure.count:
+        if figure.count and figure.name not in CHANGE_FIGURES:
             line += f", amount {figure.amount}"
         if figure.top_deals:
             line += ". " + "; ".join(_model_deal(d) for d in figure.top_deals)
@@ -413,7 +420,8 @@ def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
             values.update(_date_numbers(ref.loaded_at.date()))
     for figure in digest.figures:
         values.add(Decimal(figure.count))
-        values.add(figure.amount)
+        if figure.name not in CHANGE_FIGURES:
+            values.add(figure.amount)
         for deal in figure.top_deals:
             texts += [deal.name, deal.deal_id]
             if deal.amount is not None:
@@ -519,10 +527,12 @@ def digest_markdown(
         ]
         for figure in digest.figures:
             if figure.pipeline == scope:
-                lines.append(
-                    f"| {figure.label} | {figure.count} | "
-                    f"{_money(figure.amount, currency)} |"
+                amount = (
+                    ""
+                    if figure.name in CHANGE_FIGURES
+                    else _money(figure.amount, currency)
                 )
+                lines.append(f"| {figure.label} | {figure.count} | {amount} |")
     lines += ["", "## Deals behind each figure"]
     for figure, figure_deals in zip(digest.figures, deals, strict=True):
         if not figure_deals:

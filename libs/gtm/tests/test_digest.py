@@ -208,6 +208,8 @@ def test_the_model_reads_each_scope_and_figure_with_values_before():
         "(Closed won, amount 2000, close date 2026-12-15), was stage Negotiation"
     )
     later = next(line for line in lines if line.startswith("- Close date moved"))
+    # Changes are counted only; their deals carry the values.
+    assert later.startswith("- Close date moved later: 1 deal. C Q4")
     assert later.endswith(
         "C Q4 Expansion (Proposal, amount 800, close date 2027-01-10), "
         "was amount 500, close date 2026-12-05"
@@ -235,6 +237,12 @@ def test_figures_traced_names_numbers_that_arent_figures():
     assert (
         checks["figures_traced"].detail == "not a figure or a deal value: 23, 1.2, 99"
     )
+
+
+def test_a_sum_over_changed_deals_isnt_a_figure():
+    # 3700 is the current amounts of the 3 deals whose stage changed.
+    summary = "3 deals changed stage, worth 3700."
+    assert untraced_numbers(summary, digest_for(summary)) == ["3700"]
 
 
 def test_figures_traced_lists_at_most_ten_numbers():
@@ -354,6 +362,7 @@ def test_markdown_has_the_summary_figures_and_their_deals():
     assert text.startswith("# Pipeline digest: deals-17.csv\n")
     assert "deals-17.csv (2026-12-17) compared with deals-10.csv (2026-12-10)." in text
     assert "| Open deals | 4 | USD 2,200 |" in text
+    assert "| Stage changed | 3 |  |" in text
     assert "## Renewals" in text
     assert "### Won (All pipelines)\n\n- B: Beta" in text
     assert "Deals with no amount: 1." in text

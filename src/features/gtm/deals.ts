@@ -292,7 +292,7 @@ export function digestExportName(
   run: RunRecord,
   exports: readonly DealExport[] = []
 ): string | null {
-  const named = run.result?.digest?.export.name;
+  const named = run.export_name ?? run.result?.digest?.export.name;
   if (named) return named;
   const id = run.request.inputs.export;
   return exports.find((item) => item.id === id)?.name ?? null;
