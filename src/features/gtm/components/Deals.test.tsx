@@ -531,11 +531,13 @@ describe('LoadDealsHubSpotDialog', () => {
     expect(
       await within(dialog).findByText('Reading deals… 40 so far')
     ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    // Focus follows the swapped buttons instead of falling to the page.
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    await user.click(cancel);
     expect(api.cancelDealLoad).toHaveBeenCalledWith('space_a');
-    expect(
-      await within(dialog).findByRole('button', { name: 'Load' })
-    ).toBeInTheDocument();
+    const load = await within(dialog).findByRole('button', { name: 'Load' });
+    expect(load).toHaveFocus();
   });
 
   it('shows the finished load without a stage line', async () => {

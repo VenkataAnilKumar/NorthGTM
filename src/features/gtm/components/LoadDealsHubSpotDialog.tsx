@@ -23,6 +23,7 @@ import {
 } from '../api';
 import type { DealLoad } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import { useStepFocus } from '../useStepFocus';
 import { LoadResult, loadedBy } from './LoadDealsResult';
 
 /** Why a HubSpot load stopped without an export; null when it didn't fail. */
@@ -80,6 +81,8 @@ export default function LoadDealsHubSpotDialog({
   const { t } = useTranslation();
   const returnFocus = useReturnFocus();
   const resultRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const loadRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<'starting' | 'cancelling' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notConnected, setNotConnected] = useState(false);
@@ -103,6 +106,12 @@ export default function LoadDealsHubSpotDialog({
 
   const running = load?.state === 'running';
   const finished = load?.state === 'finished' && load.export !== null;
+  // A started or stopped read swaps the buttons; focus follows (the result
+  // takes focus below).
+  useStepFocus(open, running ? 'reading' : finished ? 'result' : 'start', {
+    reading: cancelRef,
+    start: loadRef,
+  });
 
   // The result takes focus once, when it appears.
   useEffect(() => {
@@ -202,9 +211,11 @@ export default function LoadDealsHubSpotDialog({
     );
     footer = (
       <Button
+        ref={cancelRef}
         type="button"
         variant="outline"
-        disabled={busy === 'cancelling'}
+        // Not disabled, so focus stays on it while the read stops.
+        aria-disabled={busy === 'cancelling'}
         onClick={() => void cancel()}
       >
         {busy === 'cancelling'
@@ -247,9 +258,12 @@ export default function LoadDealsHubSpotDialog({
           {t('layout.cancel')}
         </Button>
         <Button
+          ref={loadRef}
           type="button"
           variant="primary"
-          disabled={busy !== null}
+          // Only a start disables it: a stopped read lands here still
+          // "cancelling" for one render, and focus moves to it then.
+          disabled={busy === 'starting'}
           onClick={() => void start()}
         >
           {t('layout.gtm-deals-load')}

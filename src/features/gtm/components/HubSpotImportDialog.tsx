@@ -25,6 +25,7 @@ import {
 import { importEnding, skippedCompany } from '../hubspot';
 import type { HubSpotImport, UndoImportResult } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import { useStepFocus } from '../useStepFocus';
 
 interface HubSpotImportDialogProps {
   open: boolean;
@@ -66,6 +67,8 @@ export default function HubSpotImportDialog({
   const { t } = useTranslation();
   const returnFocus = useReturnFocus();
   const resultRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const importRef = useRef<HTMLButtonElement>(null);
   const [connection, setConnection] = useState<Connection>('loading');
   const [busy, setBusy] = useState<
     'starting' | 'cancelling' | 'undoing' | null
@@ -101,6 +104,12 @@ export default function HubSpotImportDialog({
 
   const running = record?.state === 'running';
   const ended = record !== null && !running;
+  // A started import swaps the buttons; focus follows (the result takes
+  // focus below).
+  useStepFocus(open, running ? 'reading' : ended ? 'result' : 'start', {
+    reading: cancelRef,
+    start: importRef,
+  });
 
   // The result takes focus once, when it appears.
   useEffect(() => {
@@ -216,9 +225,11 @@ export default function HubSpotImportDialog({
     );
     footer = (
       <Button
+        ref={cancelRef}
         type="button"
         variant="outline"
-        disabled={busy === 'cancelling'}
+        // Not disabled, so focus stays on it while the import stops.
+        aria-disabled={busy === 'cancelling'}
         onClick={() => void cancel()}
       >
         {busy === 'cancelling'
@@ -355,6 +366,7 @@ export default function HubSpotImportDialog({
           {t('layout.cancel')}
         </Button>
         <Button
+          ref={importRef}
           type="button"
           variant="primary"
           disabled={busy !== null}

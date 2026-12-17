@@ -121,10 +121,15 @@ describe('HubSpotImportDialog', () => {
       expect.any(String)
     );
     expect(await screen.findByText('Read 0 companies…')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel import' }));
-    expect(
-      await screen.findByRole('button', { name: 'Cancelling…' })
-    ).toBeDisabled();
+    const cancel = screen.getByRole('button', { name: 'Cancel import' });
+    expect(cancel).toHaveFocus();
+    await user.click(cancel);
+    // Marked, not disabled, so focus stays on it while the import stops.
+    const cancelling = await screen.findByRole('button', {
+      name: 'Cancelling…',
+    });
+    expect(cancelling).toHaveAttribute('aria-disabled', 'true');
+    expect(cancelling).toHaveFocus();
     expect(screen.getByText('Read 100 companies…')).toBeInTheDocument();
   });
 
