@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-11
+Status: Current · Updated: 2026-12-17
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -804,3 +804,36 @@ accounts." beside "the 10,000-company limit"); this applies to every count
 in the app. Cancelling during a `429` wait takes up to 60 seconds. The
 research guide said drafts can't be edited, which stopped being true in
 Phase 4.5; corrected here.
+
+## 2026-12-17: Phase 7, campaigns
+
+**Done.** A campaign is a named list of up to 1,000 accounts in a Space, added
+from **Accounts** by ticking rows or **Select all**. **Account outreach** or
+**Outbound sequence** runs over it: each account's contact is its first
+HubSpot contact whose title has one of the given words, accounts without one
+are listed as **No matching contact**, and the Brain starts one account at a
+time with the default cap of 2, leaving a slot for research by hand. Runs
+pause, resume and cancel; a restart pauses them; **Review** filters by
+campaign. Testing found 5 app issues (focus lost after Pause, Resume, Start,
+Cancel run, Rename and Delete; a missing announcement; a table squeezed at
+200% zoom), fixed in 924898b, 3d84b20 and 9396a92. Code review found 3 Brain
+issues, fixed in fa6b073: two campaigns together took every slot, a pump could
+pause a run being started, and a request refused by validation echoed the
+model API key in its errors and the log. Details in the [Phase 7
+plan](phases/phase-7.md#5-test).
+
+**Checked.** Libraries 281 passed, 1 skipped; Brain GTM, scripted end-to-end
+and exception-handler tests 371 passed, 2 skipped; app GTM 472 passed. Live in
+the app with qwen2.5 3B: create, add, run, pause, resume, cancel, a restart
+during a run, failed accounts, the finished and paused notices, 1,334
+accounts and the 1,000 limit, rename, delete, the **Review** filter and a
+deleted campaign's drafts; light and dark themes, a simulated 200% zoom,
+keyboard and German.
+
+**Not checked.** A campaign of 10 or more accounts with a 7B-or-larger model
+on a real machine (open until the owner runs it); a read-only Space, more
+than 100 drafts of one campaign and two campaigns at once outside unit and
+Brain tests; a screen reader; real 200% zoom; the full Brain and app suites.
+
+**Open.** Counts in messages aren't number-formatted ("at most 1000
+accounts"), as in every count in the app.

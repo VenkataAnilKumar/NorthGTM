@@ -1,6 +1,6 @@
 # Phase 7 plan: campaigns
 
-Status: Requirements, design and architecture approved 2026-12-16; built 2026-12-16; test stage next · Updated: 2026-12-16
+Status: Requirements, design and architecture approved 2026-12-16; built 2026-12-16; tested and reviewed 2026-12-17; waiting for owner acceptance · Updated: 2026-12-17
 
 Phase 7 builds campaigns from
 [decision 4](../open-decisions.md#4-what-a-campaign-is): a named list of
@@ -351,3 +351,121 @@ Built 2026-12-16 on `claude/happy-hawking-in70cq`: library, Brain, then app.
   gone), "Couldn't load campaigns: {{message}}", "Loading campaigns", the
   accessible name "Open the {{count}} drafts in Review" for the **In Review**
   count, and the column names **State**, **Contact** and **Created**.
+
+## 5. Test
+
+Run 2026-12-17 in this container.
+
+| Criterion                                                                                                                                                    | Result                           | Evidence                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Brain: every matched account starts, at most cap minus one at once, accounts without a match skipped, a failure doesn't stop the rest, pause, resume, cancel | Passed                           | `tests/app/gtm/test_campaigns.py`, 21 tests                                                                                 |
+| Brain: paused after a restart with the queue kept and no key stored or returned                                                                              | Passed                           | `test_a_restart_pauses_the_run_and_no_key_is_stored`, `test_api_never_returns_the_model_key`; live, see below               |
+| Library: contact matching by title words, seniority raised by title words                                                                                    | Passed                           | `libs/gtm/tests/test_campaigns.py`; libraries 281 passed, 1 skipped                                                         |
+| In the app: create, add from **Accounts**, run, counts, **Review** filter; themes, 200% zoom, keyboard, German                                               | Passed                           | See below; app GTM 472 passed                                                                                               |
+| Earlier phases' tests pass unchanged                                                                                                                         | Passed                           | Brain GTM and scripted end-to-end 371 passed, 2 skipped; one expectation in `test_accounts.py` gained the `campaigns` field |
+| A campaign of at least 10 accounts with a local model on a real machine                                                                                      | **Open until the owner runs it** | Here the model is qwen2.5 3B on a CPU, about 7 tokens a second                                                              |
+
+**In the desktop app**, with the HubSpot contacts from Phase 6's test and
+Ollama serving qwen2.5 3B:
+
+- An empty **Campaigns** view showed its empty state with focus on the
+  heading. **New campaign** refused "live TEST" beside "Live test" with "live
+  TEST is already a campaign in this Space."; after **Create** focus was on
+  the campaign's heading.
+- On **Accounts**, ticking two rows showed "2 selected" and **Select all 134
+  accounts**; the **Add to campaign** dialog created "Live test", the toast
+  said "Added 2 accounts to Live test." and focus returned to the header
+  checkbox. Two more were added to the existing campaign.
+- With title words "Sales" the run dialog said no account matched and
+  offered **Start 0 runs**, disabled. With "Engineer, CFO" it said "2 of 4
+  accounts have a matching contact.", "2 will be listed as No matching
+  contact." and "Starts 2 runs on Ollama · qwen2.5-3b-t3:latest, 1 at a time."
+  After **Start**, "Campaign run started." was announced, focus moved to the
+  run summary, and the counts read Waiting 1, Researching 1, No matching
+  contact 2. A run finished with both drafts in **In Review**.
+- **Pause**, **Resume** and **Cancel run** were announced; the cancel
+  confirmation said "1 account waiting won't run. 1 run in progress is
+  cancelled. Drafts already in Review stay." A second run, with **All
+  accounts**, said "2 were researched before; they get a new run."
+- Restarting the app during a run: the page showed "NorthGTM restarted, so
+  this run is paused. Resume uses the model now selected: Ollama ·
+  qwen2.5-3b-t3:latest.", the account being researched showed "Failed:
+  interrupted by a Brain restart", and after a reload the notice "Live test
+  is paused because NorthGTM restarted." appeared with **Open campaign**.
+  **Resume** went on with the waiting account; the model then returned an
+  invalid brief, shown as "Failed: scout@4 returned output that is not a
+  valid ResearchBrief: …", and the notice "Live test finished. In Review: 0.
+  Failed: 2." appeared.
+- With 1,200 more accounts imported by CSV (two files: the import takes
+  1,000 rows), **Select all 1334 accounts** ticked them all. Adding them to
+  "Live test" and to a new campaign each showed "A campaign holds at most
+  1000 accounts. … adding 1330 makes 1334." with **Add** disabled, and the
+  new campaign wasn't created.
+- Removing an account announced it and moved focus to the next row's
+  remove button. **Rename** and **Delete campaign** from **Campaign
+  actions**, closed by **Save**, Escape or **Cancel**, returned focus to that
+  button; deleting opened the list, announced "Campaign deleted." and
+  focused **New campaign**.
+- **Review**'s campaign filter listed "Live test", set `campaign` in the
+  address and showed only its drafts, each with "Campaign: Live test". After
+  the campaign was deleted, its drafts stayed with "Campaign deleted".
+- Light and dark themes at 1440 × 900 and at 720 × 450 (200% zoom) on the
+  list, the campaign page, the run dialog, the selection bar, the add dialog
+  and **Review**: no sideways scrolling of the page and no page errors.
+  German strings fit. By keyboard: Tab reaches each campaign, Enter opens it,
+  Tab goes **All campaigns**, **Run playbook**, **Campaign actions**, the
+  first account; Escape in the run dialog returns focus to **Run playbook**.
+
+Testing found 6 issues in the app, each fixed with a test that fails
+without the fix where jsdom can show it:
+
+1. After **Pause** or **Resume** focus fell to the page: Chromium drops focus
+   from a button that becomes disabled (924898b).
+2. After **Start** or **Cancel run** focus fell to the page: the button that
+   opened the dialog is gone once the run starts or ends (924898b).
+3. **Rename** and **Delete campaign** returned focus to the page: they opened
+   while focus was still in the closing menu (3d84b20).
+4. "Campaign deleted." was in the design but never announced (3d84b20).
+5. At 200% zoom the campaign page's accounts table shrank to a one-row
+   scroll box (9396a92).
+6. Opening a campaign from the list puts focus on the **Campaigns** heading,
+   as other GTM views do; the design asks for the campaign heading only
+   after **Create**. Not changed.
+
+Not checked live: a read-only Space (unit tests only; making the test Space
+read-only would need archiving it); **Review** with more than 100 drafts of
+one campaign (unit test of **Show {{count}} more drafts** and a Brain test of
+cursor paging); two campaigns at once (Brain test); a screen reader; real
+200% zoom; the full Brain and app suites (about 13 minutes and longer).
+
+## 6. Review
+
+Code review of the Brain queue and API (5402bc6..9396a92), 2026-12-17.
+Fixed in fa6b073, each with a test that fails without the fix:
+
+1. Two campaign runs each took cap minus one slots, so together they filled
+   the default cap of 2 and research by hand was refused (C-8). The limit
+   now covers all campaign runs; ADR 0009 says so.
+2. A pump between storing a started or resumed campaign run and holding its
+   settings paused it as if NorthGTM had restarted. Both now happen under
+   the queue's lock.
+3. A start or resume request refused by validation logged and returned each
+   field's input, which includes the model API key. Validation errors now
+   leave out `input` and `ctx`, for every endpoint.
+
+Not changed: counts aren't number-formatted ("at most 1000 accounts"), as
+everywhere in the app (review log, Phase 6). An account interrupted by a
+restart is failed, not retried, as ADR 0009 says; a later run with **Only
+accounts without a draft from this campaign** includes it.
+
+Checked after the fixes: libraries 281 passed, 1 skipped; Brain GTM,
+scripted end-to-end and exception-handler tests 371 passed, 2 skipped; app
+GTM 472 passed; type check; ESLint on the changed files; Ruff on `app/gtm`,
+`app/exception` and the GTM tests; import boundaries in libraries and Brain;
+contract schemas; translation parity; design tokens; app import boundaries;
+Prettier and markdownlint on the docs.
+
+**UI handoff.** Reused: `Button`, `Checkbox`, `Dialog`, `ConfirmModal`,
+`DropdownMenu`, `Select`, `Input`, `Alert`, `Table`, `Skeleton`, `DsText`,
+`DsIcon`, `HomeHubEmptyState` and `sonner` toasts. Existing tokens and
+component axes only; no new tokens or registered exceptions.
