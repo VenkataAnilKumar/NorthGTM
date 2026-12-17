@@ -14,8 +14,8 @@ ADR: [0009](../../docs/architecture/0009-campaigns.md).
   `max(1, cap - 1)` slots (1 of the default 2).
 - The model key stays in Brain memory only; never stored or returned.
   Validation errors no longer echo request values (found in review).
-- Built 2026-12-16; tested and reviewed 2026-12-17; waiting for owner
-  acceptance.
+- Built 2026-12-16; tested and reviewed 2026-12-17; accepted by the owner
+  2026-12-17.
 - Open: a campaign of 10 or more accounts with a 7B-or-larger local model on
   a real machine, a screen reader, real 200% zoom, native-speaker
   translations, number formatting of counts.

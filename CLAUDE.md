@@ -117,7 +117,6 @@ Phase 5, save to drafts: accepted by the owner 2026-12-15
 Phase 6, HubSpot import: accepted by the owner 2026-12-16; a run with a real
 HubSpot account is open
 ([memory/projects/phase-6.md](memory/projects/phase-6.md)).
-Phase 7, campaigns: built, tested and reviewed 2026-12-17; waiting for owner
-acceptance ([memory/projects/phase-7.md](memory/projects/phase-7.md)).
+Phase 7, campaigns: accepted by the owner 2026-12-17 ([memory/projects/phase-7.md](memory/projects/phase-7.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

@@ -20,7 +20,7 @@ No dates are set. Nothing has been released.
 | 4.5   | Edit before approving         | Accepted 2026-12-15                  |
 | 5     | Sending and automations       | Save to drafts: accepted             |
 | 6     | CRM and enrichment connectors | HubSpot import: accepted             |
-| 7     | Campaigns                     | Tested; waiting for owner acceptance |
+| 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Planned                              |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
@@ -234,8 +234,8 @@ later phase.
 ## Phase 7: Campaigns
 
 **Goal:** run a playbook over a list of accounts and review it together.
-**Status:** Built, tested and reviewed 2026-12-17; waiting for owner
-acceptance: [phase 7 plan](./phases/phase-7.md). Linking a Session to a
+**Status:** Built, tested and reviewed 2026-12-17; accepted by the owner
+2026-12-17: [phase 7 plan](./phases/phase-7.md). Linking a Session to a
 campaign moved to a later phase (owner, 2026-12-16). Defined by
 [decision 4](./open-decisions.md#4-what-a-campaign-is).
 
