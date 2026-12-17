@@ -4,6 +4,18 @@
 
 ### Added
 
+- **Pipeline digest.** Load a deals export on **Deals**, from a CSV file of
+  up to 5,000 rows or from HubSpot, and mark which stages are won and lost.
+  **Pipeline digest** compares it with the previous export from the same
+  source: open deals, by stage, closing in the next 30 days, past their close
+  date, new, gone, won, lost and changed, for all pipelines and each one.
+  NorthGTM computes the figures; each opens its deals. The Analyst writes a
+  summary of up to 200 words, and **Figures traced** blocks numbers that
+  aren't in the digest. After approval, copy or download it as Markdown.
+  [Write a pipeline digest](pipeline-digest.md)
+- **Analyst role.** **Add agent** in a Session offers **Analyst** under
+  **Start from a role**, with the Terminal and File Write toolkits.
+  [Analyse files in a Session](pipeline-digest.md#analyse-files-in-a-session)
 - **Campaigns.** Tick accounts on **Accounts**, or **Select all**, and add
   them to a campaign of up to 1,000. Run **Account research and outreach
   draft** or **Outbound sequence** over it: each account's contact is its first
@@ -200,6 +212,7 @@
 
 ### Fixed
 
+- Starting or cancelling a HubSpot import keeps keyboard focus in the dialog.
 - **Large pages.** Research reads pages whose HTML is over 400,000 bytes, such
   as homepages with large inline scripts, and pages that leave out `</head>`.
   A page with no readable text is reported to the agent and can't be cited.

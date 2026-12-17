@@ -12,6 +12,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   competitive battlecard or a launch kit, then copy or download it.
 - [Run a playbook over a campaign](campaigns.md): make a list of accounts and
   write a draft for each one's matching HubSpot contact.
+- [Write a pipeline digest](pipeline-digest.md): load a deals export, compare
+  it with the one before, and review the Analyst's summary of the figures.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send

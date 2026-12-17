@@ -408,6 +408,82 @@ can't go on after a restart without you.
 failed with "interrupted by a Brain restart"; to retry it, run the campaign
 again with **Only accounts without a draft from this campaign**.
 
+## Deals and digest problems
+
+### "This file has {count} rows. A deals export can have at most 5,000."
+
+**Cause:** the CSV file has more than 5,000 data rows. Nothing was loaded.
+
+**Fix:** export fewer deals, for example one pipeline or only open deals and
+those closed this quarter.
+
+### "This file has amounts in {count} currencies: … Export one currency at a time."
+
+**Cause:** the column mapped to **Currency** holds more than one value.
+NorthGTM converts no currency.
+
+**Fix:** export one currency's deals at a time.
+
+### "The HubSpot key doesn't have the crm.objects.deals.read scope. …"
+
+**Cause:** the private app's key can read companies and contacts but not
+deals.
+
+**Fix:** in HubSpot, add the `crm.objects.deals.read` scope to the private
+app, then select **Load from HubSpot** again. If HubSpot gives the app a new
+key, connect HubSpot again in the Space's settings.
+
+### "HubSpot has more than 5,000 deals. NorthGTM loads at most 5,000."
+
+**Cause:** NorthGTM stopped reading at 5,000 deals and loaded nothing.
+
+**Fix:** export the deals you need from HubSpot as a CSV file of 5,000 rows
+or fewer and select **Load CSV**.
+
+### "HubSpot has deals in {count} currencies: …"
+
+**Cause:** deals in HubSpot use more than one currency. NorthGTM compares one.
+
+**Fix:** export one currency's deals from HubSpot as a CSV file and select
+**Load CSV**.
+
+### "The load stopped when NorthGTM restarted. Nothing was loaded."
+
+**Cause:** NorthGTM closed during a HubSpot load.
+
+**Fix:** select **Load from HubSpot** again.
+
+### "The stages changed after you opened them. Reload to see the current marks."
+
+**Cause:** someone saved stage marks, or a load added stages, while the
+**Stages** dialog was open. Nothing was saved.
+
+**Fix:** close the dialog, open **Stages** again and mark the stages.
+
+### "{numbers} isn't a figure or a value of the deals sent to the model."
+
+**Cause:** **Figures traced** found numbers in the summary that aren't in
+the digest, such as a sum the model worked out itself or a rounded amount.
+
+**Fix:** select **Edit**, replace each number with the figure or deal value
+it means, and select **Save edit**. Or reject the digest and run it again.
+
+### The summary contradicts the figures
+
+**Cause:** **Figures traced** checks only that each number is in the digest,
+not that the summary uses it for the right thing. Small local models often
+mix figures up.
+
+**Fix:** read the summary against the figures before you approve. Edit it,
+or reject it and run the digest with a larger model.
+
+### "Load a deals export on Deals first."
+
+**Cause:** the Space has no deal export, so **Pipeline digest** has nothing
+to read.
+
+**Fix:** select **Open Deals** and load a CSV file or load from HubSpot.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"
@@ -495,8 +571,9 @@ because another program answered on the Brain's port.
 **Does NorthGTM send emails?** No. Copy the approved draft into your own mail
 client; see [Outreach compliance](outreach-compliance.md).
 
-**Can I edit a draft or undo a decision?** No. Reject the draft and start a
-new run.
+**Can I edit a draft or undo a decision?** You can edit a pending item before
+you decide; see [Edit before approving](reviewing-drafts.md#edit-before-approving).
+A decision can't be undone: reject the item and start a new run.
 
 **How do I see the setup steps again?** On an empty **Home**, select **Set up
 this Space**. Whether setup is finished or skipped is kept on each device.

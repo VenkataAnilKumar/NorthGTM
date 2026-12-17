@@ -278,6 +278,9 @@ state only cited research and write drafts for a person to review. Both are
 ordinary agents you can edit. The Session header lists the roles that worked
 on a task, such as "Researcher · Writer".
 
+**Start from a role** also offers **Analyst**, for sales data such as deal
+exports. See [Analyse files in a Session](pipeline-digest.md#analyse-files-in-a-session).
+
 > **An account Session asks before it sends.** It always runs in **Ask me
 > first**, and any tool call that can send a message to another person, such
 > as an email, a Slack message or a calendar invite, waits for your approval.

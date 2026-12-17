@@ -37,7 +37,7 @@ The hierarchy shown in the product is:
 | Tasks                                         | Task collections and Task APIs                                                                                                                                                                                    |
 | Dev mode                                      | `chatTimelineDetailLevel` in the `northgtm-page-tab` store: `trajectory` when on, `narrative` when off; `toggle-timeline-view` command; `chat.timeline-dev-mode` and `layout.shortcuts.toggle-timeline-view` keys |
 | Agents (the sidebar beside Sessions)          | `HomeSidebar`; the `home` shell place; `navigate-sessions` command; `layout.agents` key                                                                                                                           |
-| Agent roles (Settings)                        | Settings section `sub-agents`; `setting.agent-roles*` keys; `workerInfo.role` values `researcher` and `writer`                                                                                                    |
+| Agent roles (Settings)                        | Settings section `sub-agents`; `setting.agent-roles*` keys; `workerInfo.role` values `researcher`, `writer` and `analyst`                                                                                         |
 | Information density (Minimum, Moderate, Full) | `narrativeInformationDensity` in the `northgtm-page-tab` store: `compact`, `balanced`, `expanded`; `chat.timeline-information-density` and `chat.timeline-density-*` keys                                         |
 
 Use sentence case in headings, tabs, table headers, menus, dialogs, tooltips,

@@ -21,7 +21,7 @@ No dates are set. Nothing has been released.
 | 5     | Sending and automations       | Save to drafts: accepted             |
 | 6     | CRM and enrichment connectors | HubSpot import: accepted             |
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
-| 8     | Analyst role                  | Approved; building                   |
+| 8     | Analyst role                  | Tested; waiting for owner acceptance |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -252,8 +252,9 @@ campaign moved to a later phase (owner, 2026-12-16). Defined by
 ## Phase 8: Analyst role
 
 **Goal:** pipeline analysis with the same evidence rules. **Status:**
-Requirements, design and architecture approved 2026-12-17: [phase 8
-plan](./phases/phase-8.md).
+Built, tested and reviewed 2026-12-17; waiting for owner acceptance: [phase
+8 plan](./phases/phase-8.md). Open until the owner runs them: the digest with
+a local model on a real machine, and a HubSpot load with a real account.
 
 - Weekly pipeline digest playbook from a CSV or CRM export.
 - Analyst preset in Sessions with terminal and file tools.

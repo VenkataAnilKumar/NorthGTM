@@ -4,11 +4,12 @@ Status: Reference · Updated: 2026-12-17
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
-GTM settings, counts the usage of each Space and of No Space, and links
+GTM settings and deal exports, counts the usage of each Space and of No Space, and links
 Sessions to the accounts they are about. It has no
 send endpoint. Desktop app only.
 
-Code: `backend/app/controller/gtm_controller.py`, `backend/app/gtm/`,
+Code: `backend/app/controller/gtm_controller.py`,
+`backend/app/controller/gtm_deals_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
 models with `uv run northgtm-contracts` (run in `libs/`). The Brain also
 serves its OpenAPI document at `/docs`.
@@ -169,6 +170,12 @@ provided. The research step opens the run's target first: `company_domain`,
 `competitor_domain` or `launch_url`. Each agent turn is capped at 20 model
 calls (`NORTHGTM_GTM_MAX_ITERATIONS`).
 
+`pipeline-digest` is the other shape: one `analyst` step with output kind
+`pipeline_digest`. Its one input, `export`, is a deal export id in the run's
+Space; it takes no contact and opens no pages. The figures are computed
+when the run is stored, and the step makes one model call for the summary.
+See [Deals and pipeline digests](#deals-and-pipeline-digests).
+
 | Limit             | Default     | Setting                            | When reached                                               |
 | ----------------- | ----------- | ---------------------------------- | ---------------------------------------------------------- |
 | Run time          | 600 seconds | `NORTHGTM_GTM_RUN_TIMEOUT_SECONDS` | The run ends `failed`, `error` `Timed out after N seconds` |
@@ -227,6 +234,7 @@ the Space's policy as saved when the run finishes.
 | 422                  | `unknown inputs: <names>`, `missing required input: <name>`, `input '<name>' must be one of: ...` |
 | 422                  | `playbook '<id>' needs a contact` or `playbook '<id>' takes no contact`                           |
 | 422                  | `unknown model_platform '<value>'`                                                                |
+| 422                  | `playbook 'pipeline-digest' runs in a Space` or `export '<id>' is not in this Space`              |
 | 429                  | `Too many runs in progress. Wait for one to finish or cancel it.`                                 |
 
 ## List playbook runs
@@ -268,11 +276,12 @@ and both together the two combined.
 | `request`                  | object                                                                           | The start request without `model.api_key`                                                                                                                 |
 | `result`                   | [`PlaybookRun`](../../libs/contracts/schemas/playbook-run.schema.json) or `null` | Set when the playbook finished                                                                                                                            |
 | `error`                    | string or `null`                                                                 | Failure outside the playbook: crash, unsupported shape, `Timed out after N seconds`, or `interrupted by a Brain restart`; `Cancelled` for a cancelled run |
+| `export_name`              | string or `null`                                                                 | A digest run's export name, kept when the run fails or the export is deleted; `null` for other runs                                                       |
 | `created_at`, `updated_at` | date-time, UTC                                                                   |                                                                                                                                                           |
 
 `PlaybookRun` fields: `run_id`, `playbook_id`, `playbook_version`, `status`
 (`completed` or `failed`), `failed_step`, `reason`, `brief`, `draft`,
-`checks`, `review_item`. A failed run has `failed_step` and `reason`, no
+`sequence`, `battlecard`, `launch_kit`, `digest`, `checks`, `review_item`. A failed run has `failed_step` and `reason`, no
 `review_item`, and may carry the `brief` and `draft` produced before it
 failed. `result.review_item` is the item as created; read decisions from
 [list review items](#list-review-items).
@@ -531,9 +540,10 @@ with failing checks can be rejected.
 
 `GET /gtm/review-items/{item_id}/export?format=md|pptx`
 
-Returns an approved battlecard as Markdown (`format=md`) or an approved
-launch kit's slides as a PowerPoint file (`format=pptx`), with a
-`Content-Disposition` file name such as `battlecard-acme.example-2026-12-14.md`.
+Returns an approved battlecard or pipeline digest as Markdown (`format=md`)
+or an approved launch kit's slides as a PowerPoint file (`format=pptx`), with
+a `Content-Disposition` file name such as `battlecard-acme.example-2026-12-14.md`
+or `pipeline-digest-2026-12-17.md` (the export's load date).
 Nothing is sent or stored.
 
 | Status | `detail`                                                                                        |
@@ -701,6 +711,45 @@ at once, where the cap is `NORTHGTM_GTM_MAX_CONCURRENT_RUNS` (2 by default),
 so one slot stays free for research started by hand. Playbook runs and
 review items carry `campaign_id`; imported accounts carry `campaigns`, the
 number of campaigns they're in.
+
+## Deals and pipeline digests
+
+Deal exports belong to a Space. Nothing here writes to a CRM. Errors are
+`{"detail": {"code", "message", …}}`.
+
+| Request                                                        | Does                                                                                                                                                                                                           |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /gtm/spaces/{space_id}/deal-exports/csv/header`          | Body `text`, the file. Returns `headers`, `rows`, `proposed` (a column per field; the Space's saved mapping first) and `date_order_columns`, whose dates read two ways                                         |
+| `POST /gtm/spaces/{space_id}/deal-exports/csv`                 | Body `text`, `file_name`, `loaded_by`, `mapping`. Stores the export and saves the mapping; returns `export`, `skipped` (row, reason, value) and `new_stages`                                                   |
+| `POST /gtm/spaces/{space_id}/deal-exports/hubspot`             | Body `loaded_by`. Starts reading the Space's HubSpot deals; returns the load, `202`. 409 `load_running` or `hubspot_not_connected`; 503 `key_unavailable`                                                      |
+| `GET /gtm/spaces/{space_id}/deal-exports/hubspot`              | The Space's latest load since the Brain started, or `null`: `state`, `deals_read`, `export`, `skipped`, `code`, `message`, `scope`, `currencies`                                                               |
+| `DELETE /gtm/spaces/{space_id}/deal-exports/hubspot`           | Stops a running load before its next request; nothing is stored                                                                                                                                                |
+| `GET /gtm/spaces/{space_id}/deal-exports?cursor=`              | Exports, newest first, 100 at most: `id`, `source` (`csv` or `hubspot`), `name`, `loaded_at`, `loaded_by`, `currency`, `deal_count`, `pipeline_count`, `missing_amount`, `missing_close_date`, `latest_digest` |
+| `DELETE /gtm/deal-exports/{export_id}`                         | Deletes the export and its deals, `204`; digests keep their figures and deals. 404 `export_not_found`                                                                                                          |
+| `GET /gtm/spaces/{space_id}/deal-stages`                       | The Space's CSV stages, `stages` (`pipeline`, `stage`, `mark`: `open`, `won` or `lost`; `marked`: false until a person saves one), and `revision`                                                              |
+| `PUT /gtm/spaces/{space_id}/deal-stages`                       | Body `revision`, `stages` (`pipeline`, `stage`, `mark`). 409 `revision_conflict` when the marks changed since `revision`                                                                                       |
+| `GET /gtm/playbook-runs/{run_id}/digest-deals?figure=&cursor=` | One figure's deals, by index in `digest.figures`, 100 at a time: `deals`, `next_cursor`                                                                                                                        |
+
+| Status | `code` (CSV)                                                                                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 413    | `deal_csv_too_large` (over 2 MB)                                                                                                                                                                |
+| 422    | `deal_csv_too_many_rows` with `rows`; `deal_csv_not_csv`; `deal_csv_no_header`; `deal_mapping_incomplete`; `deal_mapping_repeats`; `deal_date_order_needed`; `mixed_currency` with `currencies` |
+
+A HubSpot load's `state` is `running`, `finished`, `cancelled` or `failed`;
+a failed load's `code` is `missing_scope` (with `scope`), `too_many_deals`,
+`mixed_currency` (with `currencies`), `bad_key`, `rate_limited` or `failed`.
+Deals are stored only when every deal is read. Won and lost come from each
+stage's `metadata.probability` (`1.0` and `0.0`); close dates are taken in
+the account's time zone from `GET /account-info/v3/details`, or UTC when
+HubSpot refuses that read.
+
+A digest's `figures` each have `name` (`open`, `open_in_stage`,
+`closing_30_days`, `past_close_date`, `new`, `gone`, `won`, `lost`,
+`stage_changed`, `close_date_later`, `amount_changed`), `pipeline` (`null`
+for all pipelines together), `stage`, `count`, `amount` and `top_deals`, the
+up to 10 deals the model was given. Its checks are `figures_traced`,
+`no_banned_phrases` and `length`. An edit (`OutputEdit`) changes only
+`digest.summary`.
 
 ## Get Space GTM settings
 
@@ -919,10 +968,10 @@ harmless.
 
 ## Storage
 
-| Item      | Value                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                         |
-| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`; WAL journal |
-| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                |
-| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                    |
-| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                  |
+| Item      | Value                                                                                                                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                      |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`, `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings`, `gtm_deal_stages`, `gtm_digest_deals`; WAL journal |
+| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                                                                                                             |
+| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                                                                                                                 |
+| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                                                                                                               |

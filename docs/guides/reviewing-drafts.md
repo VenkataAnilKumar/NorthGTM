@@ -93,8 +93,8 @@ unsubscribe.
 ## Edit before approving
 
 You can change any pending item before you decide on it: a draft's subject
-and body, each email of a sequence, a battlecard's points and objections, or
-a launch kit's email, one-pager and slides.
+and body, each email of a sequence, a battlecard's points and objections, a
+launch kit's email, one-pager and slides, or a pipeline digest's summary.
 
 1. Enter your name in **Reviewing as**.
 2. Select **Edit**. The output becomes a form; **Checks** and **Evidence**
@@ -102,6 +102,9 @@ a launch kit's email, one-pager and slides.
 3. Change the text. Under each piece, **Claims used** lists the brief's
    claims that have a source; tick the ones the piece relies on.
 4. Select **Save edit**.
+
+A pipeline digest has only the summary to edit and no **Claims used**; its
+figures can't be edited.
 
 The checks run again on your version, and **Approve** stays blocked until
 they pass. You can't type a new claim or source, and on a battlecard you can

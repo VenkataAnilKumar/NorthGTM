@@ -10,6 +10,7 @@ the agent opens.
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | GTM runs: inputs, contacts, research briefs, drafts, checks, decisions | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
 | Accounts and contacts imported from HubSpot                            | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
+| Deal exports and pipeline digests                                      | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
 | Mailbox password and HubSpot key, encrypted with the OS keychain       | `~/.northgtm/secure/workspace-secret-vault.v1.json`                                 |
 | Your **Reviewing as** name, **GTM defaults for new Spaces**            | The app's local storage on this device                                              |
 | Account, model settings and API keys, Session chat history             | The local server's PostgreSQL database, in the Docker volume `server_postgres_data` |
@@ -40,6 +41,10 @@ The contact email isn't sent to the model. A contact picked from HubSpot, or
 matched by a campaign's title words, is sent like a typed one; other imported
 contacts aren't sent. With a local model, such as Ollama
 on `localhost`, none of this leaves your machine.
+
+For a pipeline digest, the provider receives the figures and up to 10 deals
+per figure: their IDs, names, stages, amounts and close dates, and their
+values before for a change. The other deals aren't sent.
 
 Each provider has its own rules for logging, retention and training on API
 data. Read your provider's data-use terms before you research real contacts.
@@ -78,10 +83,11 @@ agent refused.
 
 ## What HubSpot sees
 
-With HubSpot connected, NorthGTM reads companies and contacts from
+With HubSpot connected, NorthGTM reads companies, contacts and, when you load
+deals, deals, deal pipelines and the account's time zone from
 `api.hubapi.com` over HTTPS with certificates checked, through the
-**Network Proxy** when one is set. It makes only four kinds of read request,
-at most 10 a second, and never writes to HubSpot. HubSpot sees the requests
+**Network Proxy** when one is set. It makes only seven kinds of read
+request, at most 10 a second, and never writes to HubSpot. HubSpot sees the requests
 and the key, as with any app you give a key to. Imported contacts aren't
 given to research or search.
 
@@ -95,7 +101,9 @@ given to research or search.
 
 The `-wal` and `-shm` files can hold recent data, so delete all three. You
 can't delete a single run from the app. You can remove an account that was
-never researched, and delete any account's HubSpot contacts from its page.
+never researched, delete any account's HubSpot contacts from its page, and
+delete a deal export on **Deals**; digests made from it keep their figures
+and deals.
 
 **Model settings, API keys and chat history:** from the `server` folder, run:
 
@@ -158,7 +166,8 @@ a quote can be on the page while the claim says something else. Read the sources
 ## Other limits
 
 - NorthGTM isn't a sandbox. Any program running as your user can read
-  `gtm.sqlite3`, which holds contact names, titles and emails unencrypted. Use
+  `gtm.sqlite3`, which holds contact names, titles and emails, and deal
+  names and amounts, unencrypted. Use
   disk encryption.
 - **Reviewing as** is a typed name. Anyone using the app on this device can
   enter any name.

@@ -12,6 +12,7 @@ approve. It runs on your machine with your own model key or a local model.
 - [Set up a Space for GTM](guides/space-gtm-settings.md)
 - [Research an account](guides/researching-accounts.md)
 - [Run a playbook over a campaign](guides/campaigns.md)
+- [Write a pipeline digest](guides/pipeline-digest.md)
 - [Review and approve drafts](guides/reviewing-drafts.md)
 - [Outreach compliance](guides/outreach-compliance.md)
 - [Security and privacy](guides/security-and-privacy.md)

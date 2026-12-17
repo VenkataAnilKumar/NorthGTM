@@ -1,8 +1,9 @@
 # Run a playbook
 
-Start any of NorthGTM's four playbooks from **Playbooks** in the GTM sidebar.
-Each one researches pages it opens, writes something, and puts it in
-**Review**. Nothing is sent or shared.
+Start any of NorthGTM's five playbooks from **Playbooks** in the GTM sidebar.
+The first four research pages they open and write something; **Pipeline
+digest** works from a deals export. Each puts its result in **Review**.
+Nothing is sent or shared.
 
 | Playbook                                | Needs                                       | Writes                                                                 |
 | --------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
@@ -10,6 +11,7 @@ Each one researches pages it opens, writes something, and puts it in
 | **Outbound sequence**                   | Company website, who to write to, a contact | A research brief and 3 emails, for day 1, day 4, day 8                 |
 | **Competitive battlecard**              | Competitor website                          | A research brief and a battlecard                                      |
 | **Launch kit**                          | Your launch page                            | A research brief, an announcement email, a one-pager and 5 to 8 slides |
+| **Pipeline digest**                     | A deals export on **Deals**                 | Figures from the export and a summary of them                          |
 
 The playbooks are YAML files in `content/playbooks/`.
 
@@ -30,7 +32,8 @@ When a playbook can't run here, its card says why instead of showing
 Web search."
 
 To run **Account research and outreach draft** or **Outbound sequence** over
-many accounts, see [Run a playbook over a campaign](campaigns.md).
+many accounts, see [Run a playbook over a campaign](campaigns.md). For
+**Pipeline digest**, see [Write a pipeline digest](pipeline-digest.md).
 
 Select **Runs** on a card to list the playbook's runs in the current Space,
 newest first, with their state and review status.
@@ -76,7 +79,7 @@ cites nothing, so **Claims cited** fails.
 
 ## Review and use it
 
-All four kinds wait in **Review**; see
+All five kinds wait in **Review**; see
 [Review and approve drafts](reviewing-drafts.md). Once approved:
 
 | Kind       | Copy                                                | Download                     |
@@ -85,6 +88,7 @@ All four kinds wait in **Review**; see
 | Sequence   | **Copy**: the 3 emails, each headed by its day      | None                         |
 | Battlecard | **Copy**: the Markdown file's text                  | **Download**: `.md`          |
 | Launch kit | **Copy email**, **Copy one-pager**, **Copy slides** | **Download slides**: `.pptx` |
+| Digest     | **Copy**: the Markdown file's text                  | **Download**: `.md`          |
 
 If the item was edited, copies and downloads use the edited version. The
 battlecard file lists its sources and says who approved it and when, and who
