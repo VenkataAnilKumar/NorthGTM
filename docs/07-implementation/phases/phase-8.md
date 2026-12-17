@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements, design and architecture approved 2026-12-17; implementation next · Updated: 2026-12-17
+Status: Requirements, design and architecture approved 2026-12-17; built and tested 2026-12-17, review next · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**
@@ -319,3 +319,110 @@ Recorded in [ADR 0010: pipeline digest and Analyst role](../../architecture/0010
   `deal_currency_code`, aren't stated in HubSpot's guides; the owner's run
   with a real account confirms them. **No new dependency.**
 - **Build order:** library, Brain, app.
+
+## 4. Implementation
+
+Built 2026-12-17 on `claude/happy-hawking-in70cq`: library, Brain, then app.
+
+- **Library** (5d01957, c01568d): `northgtm_gtm/deals.py` and
+  `northgtm_gtm/digest.py`, `run_digest` in `runner.py`, the
+  `pipeline-digest` playbook and two contract schemas.
+- **Brain** (93fa993): the four deal tables and `gtm_digest_deals` in
+  `store.py`, `deals_store.py`, `deals_load.py` (the HubSpot load job),
+  deal reads in `hubspot.py`, digest runs in `service.py`, and
+  `gtm_deals_controller.py`. 20 tests and one scripted end-to-end digest.
+- **App** (20402ca, 3d3c075): the **Deals** view, the CSV, HubSpot and stages
+  dialogs, the digest view on the run page and in **Review**, the `export`
+  input in the start dialog, and the **Analyst** preset; strings in 11
+  languages.
+- Differences from the design, recorded in ADR 0010: the CSV header read
+  returns which date columns read both ways, so the date order is asked only
+  for them; the HubSpot load runs in a thread; a run's figures go to its
+  task, not into `request_json`; two more error codes, `key_unavailable` and
+  `revision_conflict`.
+
+## 5. Test
+
+Run 2026-12-17 in this container.
+
+| Criterion                                                                                                      | Result                           | Evidence                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Library: CSV mapping and skipped rows, won and lost stages, every A-8 figure, **Figures traced**               | Passed                           | `test_deals.py` 15 tests, `test_digest.py` 21 tests (every figure against a hand-checked pair); libraries 326 passed, 1 skipped |
+| Brain: CSV and HubSpot loads, the missing-scope refusal, the digest run with a scripted model, its review item | Passed                           | `tests/app/gtm/test_deals.py` 20 tests against the local HubSpot fake; `test_gtm_playbooks.py` digest end to end                |
+| In the app: two exports, the digest, a figure's rows, edit, approve, copy, download; the Analyst preset        | Passed                           | See below; app GTM 518 passed                                                                                                   |
+| Themes, 200% zoom, keyboard, German                                                                            | Passed                           | See below                                                                                                                       |
+| Earlier phases' tests pass unchanged                                                                           | Passed                           | Brain GTM and scripted end-to-end 388 passed, 2 skipped                                                                         |
+| The digest end to end with a local model on a real machine                                                     | **Open until the owner runs it** | Here the model is qwen2.5 3B on a CPU                                                                                           |
+| A HubSpot load with a real account                                                                             | **Open until the owner runs it** | Here HubSpot is the local fake                                                                                                  |
+
+**In the desktop app**, with Ollama serving qwen2.5 3B:
+
+- **Deals** with no export showed the empty state; **Stages** was disabled.
+- **Load CSV** with a week-1 file: the columns were proposed, and because
+  its close dates read both ways **Date order** was required ("Choose the
+  date order."). The result, in a live region, read "Loaded 6 deals in 2
+  pipelines. 1 deal has no amount. 1 deal has no close date. Found 4 stages
+  not marked yet …"; **Done** focused the new row.
+- A week-2 file skipped "Row 8: Same deal ID as row 7" and "Row 9: Amount
+  isn't a number: lots". **Mark stages** opened the stages dialog on the
+  first stage not marked; marking Closed won, Closed lost and Live and
+  saving announced "Stages saved."
+- **Run digest** named the previous export, the model and what is sent to
+  it. The run page said "Writing the digest". The figures matched a count by
+  hand: open 3 for 13,200, won 2 for 14,000, lost 1 for 30,000.50, the new,
+  gone, close-date and amount-change deals. **Show deals** on Stage changed
+  listed each deal with "Negotiation → Closed won" under **Before**; Escape
+  returned focus to the button.
+- In **Review**, **Edit** with "9999" in the summary failed **Figures
+  traced** ("9999 isn't a figure or a value of the deals sent to the model.")
+  and blocked **Approve**; after a second edit the checks passed and
+  **Approve** recorded the name. **Copy** put the Markdown on the clipboard
+  and **Download** produced `pipeline-digest-2026-12-17.md` with the summary,
+  three tables and each figure's deals.
+- **Cancel digest** on a running digest showed "Digest cancelled" with
+  focus on it, and the notice "Digest cancelled: week-1.csv".
+- **Load from HubSpot**, against the fake with 133 deals in 2 pipelines,
+  loaded two weeks. The digest's figures matched a count by hand (Sales: 127
+  open for USD 8,503,199, 2 won, 1 lost; Renewals: 1 won), and the Amount
+  changed deal showed "USD 6,000 → USD 9,999". The missing-scope, two-currency
+  ("HubSpot has deals in 2 currencies: EUR, USD. …") and refused-key messages
+  showed as designed; **Cancel** during a read stored nothing.
+- **Delete** asked "Delete this export?" with its 133 deals, announced
+  "Export deleted." and focused the next row's delete button.
+- **Add agent** in a Session offered **Analyst**, which filled the name, the
+  instructions, Terminal and File Write.
+- Light and dark themes at 1440 × 900 and at 720 × 450 (200% zoom) on
+  **Deals**, the stages dialog, the run page and **Show deals**, also in
+  German: no sideways scrolling of the page and no page errors.
+
+**The summaries from qwen2.5 3B were wrong** and still passed every check:
+"no deals that were won or lost" for the CSV pair, and "130 new deals" and
+"75 deals with past close dates" for HubSpot (1 and 0). **Figures traced**
+only checks that each number is somewhere in the digest; 130, 75 and the
+others are. A 7B model run on the CSV pair (115 seconds) was closer but
+still said no new deals were added. The figures are right in every case;
+the summary needs the person's reading before **Approve**.
+
+Testing found 8 issues, each fixed with a test:
+
+1. A running digest offered **Cancel research**, and its cancelled and
+   failed cards and notices said "Research" (d7bf18a).
+2. A failed or cancelled digest has no result, so the runs list and notices
+   named it by run ID; runs now keep the export's name in
+   `playbook_runs.export_name` (d7bf18a).
+3. Amounts dropped trailing zeros: 30,000.5 for 30,000.50 (d7bf18a).
+4. The model read the figures as JSON; a plain-text list per pipeline, with
+   values before, is digest prompt version 2 (d7bf18a).
+5. Changes are counted only in the view, as designed, but the Markdown, the
+   prompt and **Figures traced** used a sum of the changed deals' amounts
+   (67c508f).
+6. Starting or cancelling a HubSpot deals load or HubSpot import (Phase 6)
+   dropped focus to the page (fd5e2cc).
+7. Every HubSpot export's delete button was named "Delete HubSpot"; the
+   name now has the load time (ad4d6ab).
+8. At 200% zoom export names broke mid-word (ad4d6ab).
+
+Not checked live: a read-only Space (unit tests only); more than 100
+exports or 100 deals in one figure (Brain paging tests); a load of 5,000
+deals; running a Session with the Analyst; a screen reader; real 200% zoom;
+the full Brain and app suites (about 13 minutes and longer).
