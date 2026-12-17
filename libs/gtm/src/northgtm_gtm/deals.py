@@ -17,7 +17,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 MAX_DEAL_CSV_BYTES = 2_000_000
 MAX_DEAL_ROWS = 5000
@@ -121,6 +121,10 @@ class DealHeader(BaseModel):
     headers: list[str]
     rows: int
     proposed: dict[DealField, str]
+    date_order_columns: list[str] = Field(
+        description="Columns whose dates can be read day first or month "
+        "first; the person picks the order if one is mapped to Close date."
+    )
 
 
 class DealCsvError(ValueError):
@@ -128,15 +132,21 @@ class DealCsvError(ValueError):
 
     ``code`` is ``too_large``, ``too_many_rows``, ``not_csv``, ``no_header``,
     ``mapping_incomplete``, ``mapping_repeats``, ``date_order_needed`` or
-    ``mixed_currency`` (with ``currencies``)."""
+    ``mixed_currency`` (with ``currencies``). ``rows`` is set for
+    ``too_many_rows``."""
 
     def __init__(
-        self, code: str, message: str, currencies: list[str] | None = None
+        self,
+        code: str,
+        message: str,
+        currencies: list[str] | None = None,
+        rows: int | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.currencies = currencies or []
+        self.rows = rows
 
 
 def _records(text: str) -> list[list[str]]:
@@ -158,6 +168,7 @@ def _records(text: str) -> list[list[str]]:
             "too_many_rows",
             f"the file has {len(records) - 1:,} rows; at most "
             f"{MAX_DEAL_ROWS:,} can be loaded",
+            rows=len(records) - 1,
         )
     return records
 
@@ -191,10 +202,16 @@ def read_deal_csv_header(text: str, saved: DealMapping | None = None) -> DealHea
     DealCsvError for a file that can't be loaded at all."""
     records = _records(text)
     headers = [cell.strip() for cell in records[0]]
+    ambiguous = [
+        header
+        for at, header in enumerate(headers)
+        if needs_date_order([record[at] for record in records[1:] if at < len(record)])
+    ]
     return DealHeader(
         headers=headers,
         rows=len(records) - 1,
         proposed=propose_mapping(headers, saved),
+        date_order_columns=ambiguous,
     )
 
 

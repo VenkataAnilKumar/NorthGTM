@@ -10,7 +10,7 @@ import json
 import logging
 import threading
 import uuid
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -41,12 +41,20 @@ from northgtm_gtm import (
     check_quotes,
     current_output,
     discard_edit,
+    is_digest,
     needs_contact,
     normalize_domain,
     reject,
     restrict_to_opened_sources,
+    run_digest,
     run_playbook,
     scan_playbooks,
+)
+from northgtm_gtm.digest import (
+    PipelineDigest,
+    build_digest,
+    compute_figures,
+    digest_markdown,
 )
 from pydantic import BaseModel, Field, model_validator
 
@@ -57,6 +65,7 @@ from app.gtm.browser_tool import (
     build_browser_tool,
 )
 from app.gtm.campaigns import CampaignQueue
+from app.gtm.deals_store import DealStore, ExportNotFoundError
 from app.gtm.exports import battlecard_markdown, export_name, launch_kit_pptx
 from app.gtm.fetch_tool import (
     OpenedUrls,
@@ -504,6 +513,7 @@ class GtmService:
         model_builder=build_model,
     ) -> None:
         self.store = store
+        self.deals = DealStore(store)
         self._playbooks_dir = playbooks_dir
         self._model_builder = model_builder
         self._tasks: set[asyncio.Task] = set()
@@ -611,7 +621,17 @@ class GtmService:
         playbook = self.playbook(request.playbook_id)
         request, context = self._apply_space(playbook, request)
         validate_inputs(playbook, request.inputs)  # PlaybookInputError
-        if needs_contact(playbook) != (request.contact is not None):
+        digest: PipelineDigest | None = None
+        digest_deals: list[list[str]] | None = None
+        if is_digest(playbook):
+            if request.contact is not None:
+                raise PlaybookInputError(
+                    f"playbook {playbook.id!r} takes no contact"
+                )
+            digest, digest_deals = self._digest_figures(
+                playbook, request.space_id, request.inputs
+            )
+        elif needs_contact(playbook) != (request.contact is not None):
             raise PlaybookInputError(
                 f"playbook {playbook.id!r} "
                 + (
@@ -641,11 +661,16 @@ class GtmService:
             space_id=request.space_id,
             campaign_id=campaign[0] if campaign else None,
             campaign_run_id=campaign[1] if campaign else None,
+            digest_deals=digest_deals,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:
             task = asyncio.get_running_loop().create_task(
-                self._execute(
+                self._execute_digest(
+                    run_id, playbook, request, model, context, digest
+                )
+                if digest is not None
+                else self._execute(
                     run_id, playbook, request, model, context, granted
                 )
             )
@@ -662,6 +687,50 @@ class GtmService:
             task.add_done_callback(forget)
 
         return record, launch
+
+    def _digest_figures(
+        self, playbook: Playbook, space_id: str | None, inputs: dict[str, str]
+    ) -> tuple[PipelineDigest, list[list[str]]]:
+        """The digest's figures for the export in ``inputs``, compared with
+        the previous export from the same source, under the Space's stage
+        marks as they are now; and every figure's deals as JSON, by deal ID.
+        Raises PlaybookInputError for a run without a Space or an export
+        that isn't in the Space."""
+        if space_id is None:
+            raise PlaybookInputError(
+                f"playbook {playbook.id!r} runs in a Space"
+            )
+        export_id = inputs.get("export", "").strip()
+        try:
+            export = self.deals.get_export(export_id)
+        except ExportNotFoundError:
+            export = None
+        if export is None or export.space_id != space_id:
+            raise PlaybookInputError(
+                f"export {export_id!r} is not in this Space"
+            )
+        previous = self.deals.previous_export(export)
+        figures = compute_figures(
+            self.deals.deals(export.id),
+            self.deals.deals(previous.id) if previous is not None else None,
+            self.deals.marks(space_id),
+            export.loaded_at,
+        )
+        digest = build_digest(
+            export.ref(),
+            previous.ref() if previous is not None else None,
+            figures,
+            missing_amount=export.missing_amount,
+            missing_close_date=export.missing_close_date,
+        )
+        deals = [
+            [
+                deal.model_dump_json()
+                for deal in sorted(figure.deals, key=lambda d: d.deal_id)
+            ]
+            for figure in figures
+        ]
+        return digest, deals
 
     async def cancel_run(self, run_id: str) -> RunRecord:
         """Cancel a running run: record ``cancelled`` first, then stop its
@@ -733,36 +802,77 @@ class GtmService:
             if launch
             else "the company's homepage",
         )
-        limit = gtm_run_timeout_seconds(local)
+        await self._guarded(
+            run_id,
+            gtm_run_timeout_seconds(local),
+            lambda: run_playbook(
+                playbook,
+                request.inputs,
+                runner,
+                policy=request.send_policy or SendPolicy(),
+                contact=request.contact,
+                account_id=(
+                    None
+                    if request.contact is not None
+                    else normalize_domain(target)
+                ),
+                offer=context.offer,
+                now=datetime.now(UTC),
+                run_id=run_id,
+                verify_brief=lambda brief: check_quotes(
+                    restrict_to_opened_sources(brief, opened.urls),
+                    opened.pages,
+                ),
+                capabilities=granted,
+                icp=context.icp,
+                brand_voice=context.brand_voice,
+                context_versions=context.context_versions,
+                limits=ResearchLimits(
+                    pages=budget.pages, searches=budget.searches
+                ),
+            ),
+        )
+
+    async def _execute_digest(
+        self,
+        run_id: str,
+        playbook: Playbook,
+        request: StartRunRequest,
+        model: BaseModelBackend,
+        context: RunContext,
+        digest: PipelineDigest,
+    ) -> None:
+        """The Analyst writes the summary of figures computed in
+        _digest_figures; no tools, no research (ADR 0010)."""
+        runner = CamelRunner(
+            lambda _spec: model, tools=[], max_iteration=gtm_max_iterations()
+        )
+        await self._guarded(
+            run_id,
+            gtm_run_timeout_seconds(is_local_model(request.model)),
+            lambda: run_digest(
+                playbook,
+                digest,
+                runner,
+                policy=request.send_policy or SendPolicy(),
+                now=datetime.now(UTC),
+                run_id=run_id,
+                context_versions=context.context_versions,
+            ),
+        )
+
+    async def _guarded(
+        self,
+        run_id: str,
+        limit: int,
+        run: Callable[[], Awaitable[PlaybookRun]],
+    ) -> None:
+        """Run ``run`` under the run timeout and store how it ended; a run
+        never stays "running" after an error."""
         deadline = asyncio.timeout(limit)
         try:
             async with deadline:
-                result: PlaybookRun = await run_playbook(
-                    playbook,
-                    request.inputs,
-                    runner,
-                    policy=request.send_policy or SendPolicy(),
-                    contact=request.contact,
-                    account_id=(
-                        None
-                        if request.contact is not None
-                        else normalize_domain(target)
-                    ),
-                    offer=context.offer,
-                    now=datetime.now(UTC),
-                    run_id=run_id,
-                    verify_brief=lambda brief: check_quotes(
-                        restrict_to_opened_sources(brief, opened.urls),
-                        opened.pages,
-                    ),
-                    capabilities=granted,
-                    icp=context.icp,
-                    brand_voice=context.brand_voice,
-                    context_versions=context.context_versions,
-                    limits=ResearchLimits(
-                        pages=budget.pages, searches=budget.searches
-                    ),
-                )
+                result = await run()
             await asyncio.to_thread(self.store.finish_run, run_id, result)
         except TimeoutError as error:
             if not deadline.expired():  # raised by the run itself
@@ -854,14 +964,27 @@ class GtmService:
         return self.store.save_edit(item_id, revision, discard_edit)
 
     def export(self, item_id: str, fmt: str) -> tuple[str, bytes]:
-        """The file name and bytes for an approved battlecard (``md``) or
-        launch kit (``pptx``). Raises ReviewItemNotFoundError or
+        """The file name and bytes for an approved battlecard or pipeline
+        digest (``md``) or launch kit (``pptx``). Raises ReviewItemNotFoundError or
         ExportNotAvailableError."""
         item = self.store.get_review_item(item_id)
         if item.item.status is not ReviewStatus.APPROVED:
             raise ExportNotAvailableError("only an approved item has a file")
         result = self.store.get_run(item.run_id).result
         decided = item.item.decided_at or datetime.now(UTC)
+        if result is not None and result.digest is not None:
+            if fmt != "md":
+                raise ExportNotAvailableError(f"this item has no {fmt} file")
+            summary = current_output(result).digest or result.digest
+            text = digest_markdown(
+                result.digest,
+                summary.summary,
+                self.deals.all_digest_deals(
+                    item.run_id, len(result.digest.figures)
+                ),
+            )
+            day = result.digest.export.loaded_at.date().isoformat()
+            return f"pipeline-digest-{day}.md", text.encode("utf-8")
         if result is None or result.brief is None:
             raise ExportNotAvailableError("the run has no output")
         out = current_output(result)

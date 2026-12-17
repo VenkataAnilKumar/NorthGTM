@@ -207,6 +207,58 @@ CREATE TABLE IF NOT EXISTS gtm_campaign_run_accounts (
     error TEXT,
     PRIMARY KEY (campaign_run_id, domain)
 );
+CREATE TABLE IF NOT EXISTS gtm_deal_exports (
+    id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    name TEXT NOT NULL,
+    loaded_at TEXT NOT NULL,
+    loaded_by TEXT NOT NULL,
+    currency TEXT,
+    deal_count INTEGER NOT NULL,
+    pipeline_count INTEGER NOT NULL,
+    missing_amount INTEGER NOT NULL,
+    missing_close_date INTEGER NOT NULL,
+    skipped_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gtm_deal_exports_space
+    ON gtm_deal_exports(space_id, source, loaded_at);
+CREATE TABLE IF NOT EXISTS gtm_deals (
+    export_id TEXT NOT NULL REFERENCES gtm_deal_exports(id) ON DELETE CASCADE,
+    row INTEGER,
+    deal_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    pipeline TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    amount TEXT,
+    close_date TEXT,
+    stage_mark TEXT,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (export_id, deal_id)
+);
+CREATE TABLE IF NOT EXISTS gtm_deal_settings (
+    space_id TEXT PRIMARY KEY,
+    mapping_json TEXT,
+    revision INTEGER NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gtm_deal_stages (
+    space_id TEXT NOT NULL,
+    pipeline TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    mark TEXT NOT NULL,
+    marked INTEGER NOT NULL,
+    first_seen_at TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (space_id, pipeline, stage)
+);
+CREATE TABLE IF NOT EXISTS gtm_digest_deals (
+    run_id TEXT NOT NULL REFERENCES playbook_runs(id),
+    figure INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    deal_json TEXT NOT NULL,
+    PRIMARY KEY (run_id, figure, position)
+);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
@@ -451,11 +503,13 @@ class GtmStore:
         space_id: str | None = None,
         campaign_id: str | None = None,
         campaign_run_id: str | None = None,
+        digest_deals: list[list[str]] | None = None,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
         both slip under the limit; at the limit TooManyRunsError is raised
-        and nothing is stored."""
+        and nothing is stored. ``digest_deals`` holds, for each figure of a
+        pipeline digest, every deal that makes it as JSON (ADR 0010)."""
         now = _now().isoformat()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -481,6 +535,15 @@ class GtmStore:
                     space_id,
                     campaign_id,
                     campaign_run_id,
+                ),
+            )
+            db.executemany(
+                "INSERT INTO gtm_digest_deals(run_id, figure, position,"
+                " deal_json) VALUES (?,?,?,?)",
+                (
+                    (run_id, figure, position, deal)
+                    for figure, deals in enumerate(digest_deals or [])
+                    for position, deal in enumerate(deals)
                 ),
             )
             db.execute("COMMIT")

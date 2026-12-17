@@ -271,3 +271,78 @@ def test_a_launch_kit_opens_the_launch_page_first_and_downloads_slides(
     titles = [slide.shapes.title.text for slide in deck.slides]
     assert titles == [f"Slide {n}" for n in range(5)] + ["Sources"]
     assert page in deck.slides[-1].placeholders[1].text_frame.text
+
+
+DEALS_HEADER = "Record ID,Deal Name,Deal Stage,Amount,Close Date,Pipeline"
+DEALS_MAPPING = {
+    "deal_id": "Record ID",
+    "name": "Deal Name",
+    "stage": "Deal Stage",
+    "amount": "Amount",
+    "close_date": "Close Date",
+    "pipeline": "Pipeline",
+}
+
+
+def load_deals(brain: Brain, space: str, rows: list[str], name: str) -> dict:
+    response = brain.client.post(
+        f"/gtm/spaces/{space}/deal-exports/csv",
+        json={
+            "text": "\n".join([DEALS_HEADER, *rows]),
+            "file_name": name,
+            "loaded_by": "Ana",
+            "mapping": DEALS_MAPPING,
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["export"]
+
+
+def test_a_pipeline_digest_is_written_by_the_analyst_and_downloads(
+    brain: Brain, fake_model: FakeOpenAI
+):
+    space = "space_e2e_digest"
+    load_deals(
+        brain,
+        space,
+        ["1,Acme,Proposal,1000,2027-02-01,Sales", "2,Beta,Proposal,500,,"],
+        "week-1.csv",
+    )
+    export = load_deals(
+        brain,
+        space,
+        ["1,Acme,Won,1000,2027-02-01,Sales", "2,Beta,Proposal,500,,"],
+        "week-2.csv",
+    )
+    stages = brain.client.get(f"/gtm/spaces/{space}/deal-stages").json()
+    marked = brain.client.put(
+        f"/gtm/spaces/{space}/deal-stages",
+        json={
+            "revision": stages["revision"],
+            "stages": [{"pipeline": "Sales", "stage": "Won", "mark": "won"}],
+        },
+    )
+    assert marked.status_code == 200, marked.text
+    summary = "Acme was won for 1000; Beta, worth 500, is still open."
+    fake_model.when(no_tools, [say(json.dumps({"summary": summary}))])
+    response = start(
+        brain,
+        fake_model,
+        "pipeline-digest",
+        {"export": export["id"]},
+        space_id=space,
+    )
+    assert response.status_code == 202, response.text
+    run = wait_done(brain, response.json()["id"])
+    assert run["state"] == "completed", run
+    assert run["result"]["digest"]["summary"] == summary
+    view = approve(brain, run["id"])
+    assert view["item"]["action"] == "use_content"
+    assert all(c["passed"] for c in view["item"]["checks"])
+    download = brain.client.get(
+        f"/gtm/review-items/{view['item']['id']}/export",
+        params={"format": "md"},
+    )
+    assert download.status_code == 200, download.text
+    assert summary in download.text
+    assert "Acme" in download.text

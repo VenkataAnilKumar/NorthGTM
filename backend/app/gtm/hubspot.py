@@ -2,9 +2,9 @@
 # Copyright 2026 NorthGTM contributors
 """Read companies and their contacts from HubSpot's CRM API.
 
-Read-only: the client can make only the four requests in ``ALLOWED`` (two of
+Read-only: the client can make only the requests in ``ALLOWED`` (two of
 them HubSpot's batch reads, sent as POST); anything else raises before it is
-sent. One limiter for the whole Brain keeps every HubSpot request, across
+sent. Deals and deal pipelines are read for a pipeline digest (ADR 0010). One limiter for the whole Brain keeps every HubSpot request, across
 imports and tests, to 10 a second (ADR 0008).
 """
 
@@ -26,6 +26,8 @@ COMPANIES = "/crm/v3/objects/companies"
 CONTACTS = "/crm/v3/objects/contacts"
 COMPANY_CONTACTS = "/crm/v4/associations/companies/contacts/batch/read"
 CONTACTS_BATCH = "/crm/v3/objects/contacts/batch/read"
+DEALS = "/crm/v3/objects/deals"
+DEAL_PIPELINES = "/crm/v3/pipelines/deals"
 
 ALLOWED = frozenset(
     {
@@ -33,16 +35,23 @@ ALLOWED = frozenset(
         ("GET", CONTACTS),
         ("POST", COMPANY_CONTACTS),
         ("POST", CONTACTS_BATCH),
+        ("GET", DEALS),
+        ("GET", DEAL_PIPELINES),
     }
 )
 
 COMPANIES_SCOPE = "crm.objects.companies.read"
 CONTACTS_SCOPE = "crm.objects.contacts.read"
+# HubSpot's guides don't say which scope the pipelines read needs; a 403 there
+# names the deals scope, and the owner's run with a real account checks it.
+DEALS_SCOPE = "crm.objects.deals.read"
 SCOPES = {
     COMPANIES: COMPANIES_SCOPE,
     CONTACTS: CONTACTS_SCOPE,
     COMPANY_CONTACTS: CONTACTS_SCOPE,
     CONTACTS_BATCH: CONTACTS_SCOPE,
+    DEALS: DEALS_SCOPE,
+    DEAL_PIPELINES: DEALS_SCOPE,
 }
 
 PAGE_SIZE = 100
@@ -135,6 +144,37 @@ class CompanyContacts:
 
     contact_ids: tuple[str, ...]
     more: bool
+
+
+@dataclass(frozen=True)
+class HubSpotStage:
+    label: str
+    won: bool
+    lost: bool
+
+
+@dataclass(frozen=True)
+class HubSpotPipeline:
+    label: str
+    stages: dict[str, HubSpotStage]
+
+
+@dataclass(frozen=True)
+class HubSpotDeal:
+    """A deal's properties as HubSpot gives them; ids, not labels."""
+
+    id: str
+    name: str
+    pipeline: str
+    stage: str
+    amount: str
+    close_date: str
+    currency: str
+
+
+DEAL_PROPERTIES = (
+    "dealname,dealstage,pipeline,amount,closedate,deal_currency_code"
+)
 
 
 def _text(value: object) -> str:
@@ -230,6 +270,53 @@ class HubSpotClient:
             self._sleep(SERVER_ERROR_WAIT_SECONDS)
 
     # -- reads -----------------------------------------------------------
+    def deal_pipelines(self) -> dict[str, HubSpotPipeline]:
+        """Deal pipelines by id. A stage's ``probability`` of 1.0 is won and
+        0.0 is lost, as HubSpot's guides define them."""
+        data = self._request("GET", DEAL_PIPELINES)
+        pipelines: dict[str, HubSpotPipeline] = {}
+        for pipeline in data.get("results") or []:
+            stages = {}
+            for stage in pipeline.get("stages") or []:
+                probability = _probability(stage)
+                stages[str(stage.get("id", ""))] = HubSpotStage(
+                    label=_text(stage.get("label")),
+                    won=probability == 1.0,
+                    lost=probability == 0.0,
+                )
+            pipelines[str(pipeline.get("id", ""))] = HubSpotPipeline(
+                label=_text(pipeline.get("label")), stages=stages
+            )
+        return pipelines
+
+    def deals(
+        self, after: str | None = None
+    ) -> tuple[list[HubSpotDeal], str | None]:
+        """One page of deals and the cursor of the next, if any."""
+        params: dict[str, str | int] = {
+            "limit": PAGE_SIZE,
+            "properties": DEAL_PROPERTIES,
+        }
+        if after:
+            params["after"] = after
+        data = self._request("GET", DEALS, params=params)
+        deals = []
+        for result in data.get("results") or []:
+            properties = result.get("properties") or {}
+            deals.append(
+                HubSpotDeal(
+                    id=str(result.get("id", "")),
+                    name=_text(properties.get("dealname")),
+                    pipeline=_text(properties.get("pipeline")),
+                    stage=_text(properties.get("dealstage")),
+                    amount=_text(properties.get("amount")),
+                    close_date=_text(properties.get("closedate")),
+                    currency=_text(properties.get("deal_currency_code")),
+                )
+            )
+        following = ((data.get("paging") or {}).get("next") or {}).get("after")
+        return deals, (str(following) if following else None)
+
     def test(self) -> None:
         """One read of companies and one of contacts, so a missing scope is
         found before an import. Raises HubSpotError."""
@@ -314,6 +401,14 @@ class HubSpotClient:
         return found
 
 
+def _probability(stage: dict) -> float | None:
+    value = (stage.get("metadata") or {}).get("probability")
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _retry_after(response: httpx.Response) -> float:
     try:
         seconds = float(response.headers.get("Retry-After", "10"))
@@ -328,6 +423,9 @@ __all__ = [
     "HubSpotClient",
     "HubSpotCompany",
     "HubSpotContact",
+    "HubSpotDeal",
+    "HubSpotPipeline",
+    "HubSpotStage",
     "HubSpotError",
     "HubSpotErrorCode",
     "ImportCancelled",

@@ -20,12 +20,14 @@ from northgtm_gtm import (
     Battlecard,
     CheckResult,
     CsvImportError,
+    DigestEdit,
     Draft,
     DraftEdit,
     EditChange,
     EditError,
     LaunchKit,
     LaunchKitEdit,
+    PipelineDigest,
     Playbook,
     PlaybookInputError,
     PlaybookRun,
@@ -45,6 +47,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.auth import require_local_control_principal
 from app.controller import (
+    gtm_deals_controller,
     gtm_hubspot_controller,
     gtm_mail_controller,
     gtm_session_links_controller,
@@ -82,6 +85,7 @@ router = APIRouter(
 router.include_router(gtm_session_links_controller.router)
 router.include_router(gtm_mail_controller.router)
 router.include_router(gtm_hubspot_controller.router)
+router.include_router(gtm_deals_controller.router)
 
 
 class OriginalOutput(BaseModel):
@@ -91,11 +95,12 @@ class OriginalOutput(BaseModel):
     sequence: Sequence | None = None
     battlecard: Battlecard | None = None
     launch_kit: LaunchKit | None = None
+    digest: PipelineDigest | None = None
 
 
 class ReviewItemView(BaseModel):
     """A review item with the output and research a reviewer needs to judge
-    it. One of draft, sequence, battlecard and launch_kit is set."""
+    it. One of draft, sequence, battlecard, launch_kit and digest is set."""
 
     run_id: str
     space_id: str | None = None
@@ -109,6 +114,7 @@ class ReviewItemView(BaseModel):
     sequence: Sequence | None = None
     battlecard: Battlecard | None = None
     launch_kit: LaunchKit | None = None
+    digest: PipelineDigest | None = None
     brief: ResearchBrief | None = None
     created_at: datetime
     original: OriginalOutput | None = Field(
@@ -346,6 +352,7 @@ def review_view(
         sequence=out.sequence,
         battlecard=out.battlecard,
         launch_kit=out.launch_kit,
+        digest=out.digest,
         brief=result.brief,
         created_at=created_at,
         original=OriginalOutput(
@@ -353,6 +360,7 @@ def review_view(
             sequence=result.sequence,
             battlecard=result.battlecard,
             launch_kit=result.launch_kit,
+            digest=result.digest,
         )
         if edit
         else None,
@@ -394,6 +402,7 @@ class EditOutput(BaseModel):
     sequence: SequenceAnswer | None = None
     battlecard: BattlecardAnswer | None = None
     launch_kit: LaunchKitEdit | None = None
+    digest: DigestEdit | None = None
 
     @model_validator(mode="after")
     def _one_kind(self) -> EditOutput:
@@ -404,12 +413,14 @@ class EditOutput(BaseModel):
                 self.sequence,
                 self.battlecard,
                 self.launch_kit,
+                self.digest,
             )
             if v is not None
         ]
         if len(set_) != 1:
             raise ValueError(
-                "set exactly one of draft, sequence, battlecard, launch_kit"
+                "set exactly one of draft, sequence, battlecard, launch_kit,"
+                " digest"
             )
         return self
 
@@ -422,6 +433,7 @@ class EditOutput(BaseModel):
                 self.sequence,
                 self.battlecard,
                 self.launch_kit,
+                self.digest,
             )
             if v is not None
         )
@@ -499,7 +511,8 @@ async def approve_review_item(item_id: str, body: ApproveBody):
 
 @router.get("/review-items/{item_id}/export")
 async def export_review_item(item_id: str, format: Literal["md", "pptx"]):
-    """An approved battlecard as Markdown or launch kit slides as a deck."""
+    """An approved battlecard or pipeline digest as Markdown, or launch kit
+    slides as a deck."""
     try:
         name, body = await run_in_threadpool(
             get_gtm_service().export, item_id, format

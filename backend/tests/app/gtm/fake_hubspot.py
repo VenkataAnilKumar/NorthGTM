@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 NorthGTM contributors
 
-"""A fake of the four HubSpot CRM requests the import makes, as an
-``httpx.MockTransport``, shaped as HubSpot documents them."""
+"""A fake of the HubSpot CRM requests the import and the deals load make,
+as an ``httpx.MockTransport``, shaped as HubSpot documents them."""
 
 from __future__ import annotations
 
@@ -14,7 +14,11 @@ import httpx
 
 KEY = "hubspot-service-key-1"
 ALL_SCOPES = frozenset(
-    {"crm.objects.companies.read", "crm.objects.contacts.read"}
+    {
+        "crm.objects.companies.read",
+        "crm.objects.contacts.read",
+        "crm.objects.deals.read",
+    }
 )
 
 
@@ -24,6 +28,8 @@ class FakeHubSpot:
     contacts: dict[str, dict] = field(default_factory=dict)
     links: dict[str, list[str]] = field(default_factory=dict)
     more_links: set[str] = field(default_factory=set)
+    deals: list[dict] = field(default_factory=list)
+    pipelines: list[dict] = field(default_factory=list)
     scopes: frozenset[str] = ALL_SCOPES
     key: str = KEY
     # Statuses to answer, in order, before answering normally.
@@ -56,6 +62,26 @@ class FakeHubSpot:
         }
         self.links.setdefault(company_id, []).append(contact_id)
 
+    def deal(self, deal_id: str, **properties) -> None:
+        self.deals.append({"id": deal_id, "properties": properties})
+
+    def pipeline(self, pipeline_id: str, label: str, *stages) -> None:
+        """``stages`` are ``(id, label, probability)``."""
+        self.pipelines.append(
+            {
+                "id": pipeline_id,
+                "label": label,
+                "stages": [
+                    {
+                        "id": stage_id,
+                        "label": stage_label,
+                        "metadata": {"probability": str(probability)},
+                    }
+                    for stage_id, stage_label, probability in stages
+                ],
+            }
+        )
+
     def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         self.requests.append((request.method, path))
@@ -69,6 +95,8 @@ class FakeHubSpot:
         needs = (
             "crm.objects.companies.read"
             if path == "/crm/v3/objects/companies"
+            else "crm.objects.deals.read"
+            if path in ("/crm/v3/objects/deals", "/crm/v3/pipelines/deals")
             else "crm.objects.contacts.read"
         )
         if needs not in self.scopes:
@@ -83,6 +111,23 @@ class FakeHubSpot:
             page = self.companies[start : start + limit]
             body: dict = {"results": page}
             if start + limit < len(self.companies):
+                body["paging"] = {"next": {"after": str(start + limit)}}
+            return httpx.Response(200, json=body)
+        if request.method == "GET" and path == "/crm/v3/pipelines/deals":
+            return httpx.Response(200, json={"results": self.pipelines})
+        if request.method == "GET" and path == "/crm/v3/objects/deals":
+            if self.hold is not None:
+                self.held.set()
+                self.hold.wait(5)
+                self.hold = None
+            assert request.url.params["properties"] == (
+                "dealname,dealstage,pipeline,amount,closedate,"
+                "deal_currency_code"
+            )
+            limit = int(request.url.params["limit"])
+            start = int(request.url.params.get("after", "0"))
+            body = {"results": self.deals[start : start + limit]}
+            if start + limit < len(self.deals):
                 body["paging"] = {"next": {"after": str(start + limit)}}
             return httpx.Response(200, json=body)
         if request.method == "GET" and path == "/crm/v3/objects/contacts":

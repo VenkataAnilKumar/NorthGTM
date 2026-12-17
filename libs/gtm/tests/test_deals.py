@@ -52,6 +52,23 @@ def test_the_header_proposes_hubspots_columns():
     }
 
 
+def test_the_header_names_columns_whose_dates_read_two_ways():
+    header = read_deal_csv_header(
+        csv_text(
+            "1,A,Open,10,03/04/2026,P",
+            "2,B,Open,10,05/06/2026,P",
+            header="Record ID,Deal Name,Deal Stage,Amount,Close Date,Pipeline",
+        )
+    )
+    assert header.date_order_columns == ["Close Date"]
+    settled = read_deal_csv_header(
+        csv_text("1,A,Open,10,03/04/2026,P", "2,B,Open,10,25/06/2026,P")
+    )
+    assert settled.date_order_columns == []
+    iso = read_deal_csv_header(csv_text("1,A,Open,10,2026-03-04,P"))
+    assert iso.date_order_columns == []
+
+
 def test_a_saved_mapping_wins_where_the_file_still_has_its_column():
     saved = MAPPING.model_copy(update={"name": "Opportunity"})
     proposed = propose_mapping(["Record ID", "Opportunity", "Deal Name"], saved)
@@ -79,6 +96,7 @@ def test_a_file_that_is_too_large_or_too_long_is_refused():
     with pytest.raises(DealCsvError) as long:
         read_deal_csv_header(csv_text(*rows))
     assert long.value.code == "too_many_rows"
+    assert long.value.rows == MAX_DEAL_ROWS + 1
     assert read_deal_csv_header(csv_text(*rows[:MAX_DEAL_ROWS])).rows == MAX_DEAL_ROWS
 
 

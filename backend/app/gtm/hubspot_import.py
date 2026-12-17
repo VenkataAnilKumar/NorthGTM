@@ -93,6 +93,19 @@ class HubSpotService:
             key, transport=self._transport(), cancelled=cancelled
         )
 
+    def open_for_space(
+        self, space_id: str, cancelled: Callable[[], bool]
+    ) -> HubSpotClient:
+        """A client with the Space's saved key, for a deals load (ADR 0010).
+        Raises NotConnectedError or KeyUnavailableError."""
+        connection = self.hubspot.get_connection(space_id)
+        if connection is None:
+            raise NotConnectedError(space_id)
+        key = self._key(
+            space_id, connection.secret_ref, connection.account_scope_digest
+        )
+        return self._open(key, cancelled)
+
     # -- connection ----------------------------------------------------
     def key_state(self, connection: HubSpotConnection) -> SecretState:
         return self._secrets.state(

@@ -55,9 +55,10 @@ New `northgtm_gtm/deals.py`, no I/O:
 - `DealMapping`: the column for each field, `date_order`
   (`day_first`, `month_first` or `None`).
 - `MAX_DEAL_CSV_BYTES = 2_000_000`, `MAX_DEAL_ROWS = 5000`.
-- `read_deal_csv_header(text)`: headers, row count, and whether the close
-  date column (once mapped) needs a date order. Raises `DealCsvError` with a
-  code (`too_large`, `too_many_rows`, `not_csv`, `no_header`).
+- `read_deal_csv_header(text, saved)`: headers, row count, the proposed
+  mapping, and the columns whose dates read day first and month first
+  (`date_order_columns`). Raises `DealCsvError` with a code (`too_large`,
+  `too_many_rows` with `rows`, `not_csv`, `no_header`).
 - `propose_mapping(headers, saved)`: the saved mapping where its columns
   still exist, then header names compared without case, spaces or
   punctuation (`recordid`, `dealid`, `id`; `dealname`, `name`; `dealstage`,
@@ -147,15 +148,17 @@ transaction:
   indexed on `(space_id, source, loaded_at)`.
 - `gtm_deals`: `export_id` (`ON DELETE CASCADE`), `row`, `deal_id`, `name`,
   `pipeline`, `stage`, `amount` (`TEXT`, the `Decimal` as written),
-  `close_date` (`TEXT`, ISO), `stage_mark`; primary key
-  `(export_id, deal_id)`.
+  `close_date` (`TEXT`, ISO), `stage_mark`, `position` (order in the
+  export); primary key `(export_id, deal_id)`.
 - `gtm_deal_settings`: `space_id` (key), `mapping_json`, `revision`,
   `updated_at`.
 - `gtm_deal_stages`: `space_id`, `pipeline`, `stage`, `mark`
-  (`open`, `won`, `lost`), `first_seen_at`; key `(space_id, pipeline,
-stage)`. A CSV load adds its stages not yet listed as `open` and reports
-  how many it added (A-3). HubSpot stages aren't listed: their marks come
-  with the deals.
+  (`open`, `won`, `lost`), `marked` (set once a person saves the stage),
+  `first_seen_at`, `position`; key `(space_id, pipeline, stage)`. A CSV
+  load adds its stages not yet listed as `open`, not marked, and reports
+  how many it added (A-3); `gtm_deal_settings.revision` goes up when it
+  adds any and on every save of marks. HubSpot stages aren't listed: their
+  marks come with the deals.
 - `gtm_digest_deals`: `run_id`, `figure` (its index in the digest),
   `position`, `deal_json`; key `(run_id, figure, position)`. Written with the
   run, in figure order, deals sorted by deal ID.
@@ -185,9 +188,10 @@ stated in the guides read; a 403 there reports that scope. The owner's run
 with a real HubSpot account confirms it, as for Phase 6.
 
 A HubSpot load is a job like the Phase 6 import, but held in Brain memory:
-`POST` starts it (one per Space; a second gets `409 load_running`), an
-asyncio task runs the client in a thread, and the app polls its progress
-every 2 seconds. Nothing is stored until all deals are read; then the
+`POST` reads the key and starts a thread (one load per Space; a second gets
+`409 load_running`), and the app polls its progress every 2 seconds. A
+skipped HubSpot deal's row is its place in the order HubSpot gave the
+deals. Nothing is stored until all deals are read; then the
 export is written in one transaction. A restart drops a load in progress,
 and the app shows it as ended without an export.
 
@@ -197,7 +201,10 @@ and the app shows it as ended without an export.
   export in the run's Space. It loads that export's deals, the previous
   export (same Space and source, newest `loaded_at` before it), and the
   Space's stage marks, and calls `compute_figures` in the worker thread.
-  The `PipelineDigest` without a summary is stored with the run (`request_json`), so the run has its figures even if the export is deleted while it runs.
+  Every figure's deals go into `gtm_digest_deals` in the transaction that
+  stores the run, and the `PipelineDigest` without a summary goes to the run
+  task, so the run has its figures even if the export is deleted while it
+  runs.
 - The run task calls `run_digest` with the run's model. The digest shares
   the run cap, cancel and timeout with other runs. It has no contact, no
   research, and no `company_domain`; the runs list shows the export's name
@@ -226,7 +233,8 @@ Errors follow the existing `{code, message}` shape: `deal_csv_too_large`,
 `deal_csv_too_many_rows`, `deal_csv_not_csv`, `deal_csv_no_header`,
 `deal_mapping_incomplete`, `deal_mapping_repeats`, `mixed_currency`,
 `too_many_deals`, `hubspot_not_connected`, `missing_scope` (with `scope`),
-`load_running`, `export_not_found`. A read-only Space is the app's rule, as for campaigns: the app offers no change there (A-16); the Brain has no read-only flag.
+`load_running`, `key_unavailable` (503), `export_not_found`,
+`revision_conflict`. A read-only Space is the app's rule, as for campaigns: the app offers no change there (A-16); the Brain has no read-only flag.
 
 ### App
 
