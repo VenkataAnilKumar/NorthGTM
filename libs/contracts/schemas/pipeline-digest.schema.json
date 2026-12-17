@@ -45,6 +45,66 @@
       "title": "DealBefore",
       "type": "object"
     },
+    "DigestFigure": {
+      "description": "A figure as the digest keeps it: the host stores every deal apart,\nand ``top_deals`` are the ones sent to the model.",
+      "properties": {
+        "amount": {
+          "description": "The sum of the deals' known amounts.",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/FigureName"
+        },
+        "pipeline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None for all pipelines together.",
+          "title": "Pipeline"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for open_in_stage.",
+          "title": "Stage"
+        },
+        "top_deals": {
+          "description": "At most 10: the largest amounts first, missing amounts last, then by deal ID.",
+          "items": {
+            "$ref": "#/$defs/FigureDeal"
+          },
+          "title": "Top Deals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "count",
+        "amount",
+        "top_deals"
+      ],
+      "title": "DigestFigure",
+      "type": "object"
+    },
     "ExportRef": {
       "properties": {
         "currency": {
@@ -84,64 +144,6 @@
         "loaded_at"
       ],
       "title": "ExportRef",
-      "type": "object"
-    },
-    "Figure": {
-      "properties": {
-        "amount": {
-          "description": "The sum of the deals' known amounts.",
-          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-          "title": "Amount",
-          "type": "string"
-        },
-        "count": {
-          "title": "Count",
-          "type": "integer"
-        },
-        "deals": {
-          "items": {
-            "$ref": "#/$defs/FigureDeal"
-          },
-          "title": "Deals",
-          "type": "array"
-        },
-        "name": {
-          "$ref": "#/$defs/FigureName"
-        },
-        "pipeline": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "None for all pipelines together.",
-          "title": "Pipeline"
-        },
-        "stage": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Set for open_in_stage.",
-          "title": "Stage"
-        }
-      },
-      "required": [
-        "name",
-        "count",
-        "amount",
-        "deals"
-      ],
-      "title": "Figure",
       "type": "object"
     },
     "FigureDeal": {
@@ -298,7 +300,7 @@
     },
     "figures": {
       "items": {
-        "$ref": "#/$defs/Figure"
+        "$ref": "#/$defs/DigestFigure"
       },
       "title": "Figures",
       "type": "array"
@@ -317,14 +319,6 @@
       "default": 0,
       "title": "Missing Close Date",
       "type": "integer"
-    },
-    "model_deal_ids": {
-      "description": "The deals sent to the model with the figures.",
-      "items": {
-        "type": "string"
-      },
-      "title": "Model Deal Ids",
-      "type": "array"
     },
     "previous": {
       "anyOf": [

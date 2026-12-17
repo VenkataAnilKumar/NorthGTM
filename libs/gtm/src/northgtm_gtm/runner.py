@@ -48,7 +48,6 @@ from .digest import (
     DigestSummary,
     PipelineDigest,
     check_digest,
-    model_deals,
     model_input,
 )
 from .evidence import MAX_BRIEF_SIGNALS, Provenance, ResearchBrief
@@ -957,12 +956,10 @@ async def run_digest(
         written = await runner.run(spec, _digest_prompt(step, digest), DigestSummary)
     except EngineError as error:
         return _failed(run, step.id, str(error))
-    sent = [deal.deal_id for deals in model_deals(digest.figures) for deal in deals]
     result = digest.model_copy(
         update={
             "id": f"{rid}:{OutputKind.PIPELINE_DIGEST.value}",
             "summary": written.output.summary.strip(),
-            "model_deal_ids": list(dict.fromkeys(sent)),
             "produced_by": Provenance(
                 agent=written.agent,
                 agent_version=written.agent_version,

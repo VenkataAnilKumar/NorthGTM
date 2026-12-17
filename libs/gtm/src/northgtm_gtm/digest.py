@@ -69,7 +69,7 @@ class FigureDeal(Deal):
     before: DealBefore | None = None
 
 
-class Figure(BaseModel):
+class _FigureHead(BaseModel):
     name: FigureName
     pipeline: str | None = Field(
         default=None, description="None for all pipelines together."
@@ -77,11 +77,26 @@ class Figure(BaseModel):
     stage: str | None = Field(default=None, description="Set for open_in_stage.")
     count: int
     amount: Decimal = Field(description="The sum of the deals' known amounts.")
-    deals: list[FigureDeal]
 
     @property
     def label(self) -> str:
         return _LABELS[self.name].format(stage=self.stage or "")
+
+
+class Figure(_FigureHead):
+    """A computed figure with every deal that makes it."""
+
+    deals: list[FigureDeal]
+
+
+class DigestFigure(_FigureHead):
+    """A figure as the digest keeps it: the host stores every deal apart,
+    and ``top_deals`` are the ones sent to the model."""
+
+    top_deals: list[FigureDeal] = Field(
+        description=f"At most {MODEL_DEALS_PER_FIGURE}: the largest amounts "
+        "first, missing amounts last, then by deal ID."
+    )
 
 
 class ExportRef(BaseModel):
@@ -100,14 +115,10 @@ class PipelineDigest(BaseModel):
     id: str = ""
     export: ExportRef
     previous: ExportRef | None = None
-    figures: list[Figure]
+    figures: list[DigestFigure]
     missing_amount: int = 0
     missing_close_date: int = 0
     summary: str = ""
-    model_deal_ids: list[str] = Field(
-        default_factory=list,
-        description="The deals sent to the model with the figures.",
-    )
     produced_by: Provenance | None = None
 
 
@@ -283,19 +294,42 @@ def _amount_key(deal: FigureDeal) -> tuple[int, Decimal, str]:
     return (0, -deal.amount, deal.deal_id)
 
 
-def model_deals(figures: list[Figure]) -> list[list[FigureDeal]]:
-    """For each figure, the deals sent to the model: the 10 with the largest
+def top_deals(deals: list[FigureDeal]) -> list[FigureDeal]:
+    """The deals sent to the model for a figure: the 10 with the largest
     amounts (missing amounts last), then by deal ID."""
-    return [
-        sorted(figure.deals, key=_amount_key)[:MODEL_DEALS_PER_FIGURE]
-        for figure in figures
-    ]
+    return sorted(deals, key=_amount_key)[:MODEL_DEALS_PER_FIGURE]
+
+
+def build_digest(
+    export: ExportRef,
+    previous: ExportRef | None,
+    figures: list[Figure],
+    *,
+    missing_amount: int,
+    missing_close_date: int,
+) -> PipelineDigest:
+    """The digest, without a summary, for computed ``figures``; each keeps
+    its top deals, and the host stores every deal apart."""
+    return PipelineDigest(
+        export=export,
+        previous=previous,
+        figures=[
+            DigestFigure(
+                **figure.model_dump(exclude={"deals"}),
+                top_deals=top_deals(figure.deals),
+            )
+            for figure in figures
+        ],
+        missing_amount=missing_amount,
+        missing_close_date=missing_close_date,
+    )
 
 
 def model_input(digest: PipelineDigest) -> list[dict[str, object]]:
     """The figures as the model sees them, with their model deals."""
     out = []
-    for figure, deals in zip(digest.figures, model_deals(digest.figures), strict=True):
+    for figure in digest.figures:
+        deals = figure.top_deals
         out.append(
             {
                 "figure": figure.label,
@@ -353,7 +387,6 @@ def _date_numbers(value: date | None) -> Iterable[Decimal]:
 def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
     """The values a summary may state, and the deal names and IDs a number
     may be part of."""
-    sent = set(digest.model_deal_ids)
     values: set[Decimal] = {Decimal(CLOSING_DAYS)}
     texts: list[str] = []
     for ref in (digest.export, digest.previous):
@@ -362,9 +395,7 @@ def allowed_numbers(digest: PipelineDigest) -> tuple[set[Decimal], list[str]]:
     for figure in digest.figures:
         values.add(Decimal(figure.count))
         values.add(figure.amount)
-        for deal in figure.deals:
-            if deal.deal_id not in sent:
-                continue
+        for deal in figure.top_deals:
             texts += [deal.name, deal.deal_id]
             if deal.amount is not None:
                 values.add(deal.amount)
@@ -435,9 +466,11 @@ def _money(amount: Decimal | None, currency: str | None) -> str:
     return f"{currency} {text}" if currency else text
 
 
-def digest_markdown(digest: PipelineDigest, summary: str) -> str:
+def digest_markdown(
+    digest: PipelineDigest, summary: str, deals: list[list[FigureDeal]]
+) -> str:
     """The digest as Markdown: the summary, each scope's figures, and each
-    figure's deals by deal ID and name."""
+    figure's deals (``deals``, in figure order) by deal ID and name."""
     currency = digest.export.currency
     lines = [f"# Pipeline digest: {digest.export.name}", ""]
     loaded = digest.export.loaded_at.date().isoformat()
@@ -472,10 +505,10 @@ def digest_markdown(digest: PipelineDigest, summary: str) -> str:
                     f"{_money(figure.amount, currency)} |"
                 )
     lines += ["", "## Deals behind each figure"]
-    for figure in digest.figures:
-        if not figure.deals:
+    for figure, figure_deals in zip(digest.figures, deals, strict=True):
+        if not figure_deals:
             continue
         scope = figure.pipeline if figure.pipeline is not None else "All pipelines"
         lines += ["", f"### {figure.label} ({scope})", ""]
-        lines += [f"- {deal.deal_id}: {deal.name}" for deal in figure.deals]
+        lines += [f"- {deal.deal_id}: {deal.name}" for deal in figure_deals]
     return "\n".join(lines).rstrip() + "\n"

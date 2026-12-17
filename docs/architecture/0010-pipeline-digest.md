@@ -92,21 +92,26 @@ New `northgtm_gtm/digest.py`:
   same for lost. `as_of` is the export's load time; "closing in 30 days" is
   `as_of.date() < close_date <= as_of.date() + 30 days`, "past close date" is
   `close_date < as_of.date()`.
-- `model_deals(figures, per_figure=10)`: for each figure, its deals sorted by
-  amount (largest first, missing last), then deal ID; at most 10.
+- `top_deals(deals)`: a figure's deals sorted by amount (largest first,
+  missing last), then deal ID; at most 10. These are the deals sent to the
+  model.
 - `PipelineDigest`: `export`, `previous`, `figures`, `missing_amount`,
-  `missing_close_date`, `summary` (at most 200 words), `model_deal_ids` (the
-  deal IDs sent to the model). Stored whole in the run's result, so deleting
-  an export changes no digest (A-6).
-- `check_digest(summary, digest, policy)`: **Figures traced**, **No banned
+  `missing_close_date`, `summary` (at most 200 words). Its figures are
+  `DigestFigure`s: the figure's name, scope, count and amount, and only its
+  `top_deals`. `build_digest` makes it from computed figures. The digest is
+  stored whole in the run's result, so deleting an export changes no digest
+  (A-6). Every deal of every figure is stored apart (`gtm_digest_deals`):
+  the runs list returns results in full and the app polls it every 3
+  seconds, and a 5,000-deal export would put about 30,000 deals in one run.
+- `check_digest(digest, policy)`, on the digest's summary: **Figures traced**, **No banned
   phrases** (the Space's policy, as for other content) and **Length** (at
   most 200 words). **Figures traced** reads every run of digits (with `,`
   and `.` inside) and allows it when, with separators removed, it equals a
   figure's count or amount, the amount, close date part or year of a deal
-  the model was given, or appears in such a deal's name or ID. Amounts are
+  the model was given, 30 (the closing window), or a part of either export's load date, or appears in such a deal's name or ID. Amounts are
   compared at their stored precision, and `1240000.00` matches `1240000`.
   The failing detail lists at most 10 numbers, then how many more.
-- `digest_markdown(digest, summary)`: the summary, each scope's figures as a
+- `digest_markdown(digest, summary, deals)`: the summary, each scope's figures as a
   table, and each figure's deals by deal ID and name.
 - `run_digest(playbook, digest, runner, *, policy, now, run_id, context_versions)`, in `runner.py` because `runner.py` imports the digest's models: one engine call with `AgentSpec(name="analyst")`, the
   step's instructions, and a prompt holding the figures and the model deals
@@ -151,7 +156,11 @@ transaction:
 stage)`. A CSV load adds its stages not yet listed as `open` and reports
   how many it added (A-3). HubSpot stages aren't listed: their marks come
   with the deals.
-- Deleting an export deletes its deals. Runs keep their digest.
+- `gtm_digest_deals`: `run_id`, `figure` (its index in the digest),
+  `position`, `deal_json`; key `(run_id, figure, position)`. Written with the
+  run, in figure order, deals sorted by deal ID.
+- Deleting an export deletes its deals. Runs keep their digest and its
+  deals.
 
 ### HubSpot deals
 
@@ -200,17 +209,18 @@ and the app shows it as ended without an export.
 
 ### API
 
-| Request                                                | Does                                                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `POST /gtm/spaces/{id}/deal-exports/csv/header`        | Body `{text}`: headers, row count, proposed mapping, whether a date order is needed                    |
-| `POST /gtm/spaces/{id}/deal-exports/csv`               | Body `{text, file_name, mapping, loaded_by}`: stores the export and the mapping; returns counts, skips |
-| `POST /gtm/spaces/{id}/deal-exports/hubspot`           | Body `{loaded_by}`: starts a HubSpot load                                                              |
-| `GET /gtm/spaces/{id}/deal-exports/hubspot`            | The load's state and deals read so far                                                                 |
-| `DELETE /gtm/spaces/{id}/deal-exports/hubspot`         | Cancels the load                                                                                       |
-| `GET /gtm/spaces/{id}/deal-exports?cursor=`            | Exports, newest first, 100 at a time, with the latest digest run of each                               |
-| `DELETE /gtm/deal-exports/{id}`                        | Deletes an export and its deals                                                                        |
-| `GET` and `PUT /gtm/spaces/{id}/deal-stages`           | CSV stages and marks; `PUT` takes `revision`, `409` when it changed                                    |
-| `POST /gtm/runs` with `playbook_id: "pipeline-digest"` | Existing; `inputs.export` is the export id                                                             |
+| Request                                                    | Does                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POST /gtm/spaces/{id}/deal-exports/csv/header`            | Body `{text}`: headers, row count, proposed mapping, whether a date order is needed                    |
+| `POST /gtm/spaces/{id}/deal-exports/csv`                   | Body `{text, file_name, mapping, loaded_by}`: stores the export and the mapping; returns counts, skips |
+| `POST /gtm/spaces/{id}/deal-exports/hubspot`               | Body `{loaded_by}`: starts a HubSpot load                                                              |
+| `GET /gtm/spaces/{id}/deal-exports/hubspot`                | The load's state and deals read so far                                                                 |
+| `DELETE /gtm/spaces/{id}/deal-exports/hubspot`             | Cancels the load                                                                                       |
+| `GET /gtm/spaces/{id}/deal-exports?cursor=`                | Exports, newest first, 100 at a time, with the latest digest run of each                               |
+| `DELETE /gtm/deal-exports/{id}`                            | Deletes an export and its deals                                                                        |
+| `GET /gtm/playbook-runs/{id}/digest-deals?figure=&cursor=` | One figure's deals, 100 at a time                                                                      |
+| `GET` and `PUT /gtm/spaces/{id}/deal-stages`               | CSV stages and marks; `PUT` takes `revision`, `409` when it changed                                    |
+| `POST /gtm/runs` with `playbook_id: "pipeline-digest"`     | Existing; `inputs.export` is the export id                                                             |
 
 Errors follow the existing `{code, message}` shape: `deal_csv_too_large`,
 `deal_csv_too_many_rows`, `deal_csv_not_csv`, `deal_csv_no_header`,

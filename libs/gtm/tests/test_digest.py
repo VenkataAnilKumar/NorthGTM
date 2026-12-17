@@ -27,10 +27,11 @@ from northgtm_gtm.digest import (
     ExportRef,
     FigureName,
     PipelineDigest,
+    build_digest,
     check_digest,
     compute_figures,
     digest_markdown,
-    model_deals,
+    top_deals,
     untraced_numbers,
 )
 from northgtm_gtm.runner import DIGEST_PROMPT_VERSION
@@ -174,29 +175,25 @@ def test_a_deal_already_closed_before_isnt_won_again():
 
 def digest_for(summary: str = "", previous=PREVIOUS) -> PipelineDigest:
     figures = compute_figures(CURRENT, previous, MARKS, NOW_AT)
-    sent = [d.deal_id for ds in model_deals(figures) for d in ds]
-    return PipelineDigest(
-        export=ExportRef(
+    digest = build_digest(
+        ExportRef(
             id="x2", name="deals-17.csv", source="csv", loaded_at=NOW_AT, currency="USD"
         ),
-        previous=ExportRef(
-            id="x1", name="deals-10.csv", source="csv", loaded_at=BEFORE_AT
-        )
+        ExportRef(id="x1", name="deals-10.csv", source="csv", loaded_at=BEFORE_AT)
         if previous
         else None,
-        figures=figures,
+        figures,
         missing_amount=1,
         missing_close_date=1,
-        summary=summary,
-        model_deal_ids=sent,
     )
+    return digest.model_copy(update={"summary": summary})
 
 
 def test_model_deals_are_the_largest_ten_then_by_id():
     many = [deal(f"d{n:02}", f"Deal {n}", "", "Open", str(n), None) for n in range(15)]
     many.append(deal("z", "No amount", "", "Open", None, None))
     figures = compute_figures(many, None, {}, NOW_AT)
-    chosen = model_deals(figures)[0]
+    chosen = top_deals(figures[0].deals)
     assert [d.deal_id for d in chosen] == [f"d{n:02}" for n in range(14, 4, -1)]
 
 
@@ -227,12 +224,32 @@ def test_figures_traced_lists_at_most_ten_numbers():
 
 
 def test_a_deal_the_model_wasnt_sent_doesnt_trace():
-    digest = digest_for("Delta was 300.").model_copy(update={"model_deal_ids": []})
-    assert untraced_numbers(digest.summary, digest) == []  # 300 is a figure
-    digest = digest_for("Alpha closes on day 20.").model_copy(
-        update={"model_deal_ids": []}
+    digest = digest_for("Delta was 300.")
+    unsent = digest.model_copy(
+        update={
+            "figures": [f.model_copy(update={"top_deals": []}) for f in digest.figures]
+        }
     )
-    assert untraced_numbers(digest.summary, digest) == ["20"]
+    assert untraced_numbers(unsent.summary, unsent) == []  # 300 is a figure
+    unsent = unsent.model_copy(update={"summary": "Alpha closes on day 20."})
+    assert untraced_numbers(unsent.summary, unsent) == ["20"]
+    sent = digest.model_copy(update={"summary": "Alpha closes on day 20."})
+    assert untraced_numbers(sent.summary, sent) == []
+
+
+def test_the_digest_keeps_at_most_ten_deals_per_figure():
+    many = [deal(f"d{n:02}", f"Deal {n}", "", "Open", str(n), None) for n in range(15)]
+    figures = compute_figures(many, None, {}, NOW_AT)
+    digest = build_digest(
+        ExportRef(id="x", name="x.csv", source="csv", loaded_at=NOW_AT),
+        None,
+        figures,
+        missing_amount=0,
+        missing_close_date=0,
+    )
+    assert digest.figures[0].count == 15
+    assert len(digest.figures[0].top_deals) == 10
+    assert "deals" not in digest.figures[0].model_dump()
 
 
 def test_length_and_banned_phrases():
@@ -273,7 +290,6 @@ async def test_the_analyst_writes_the_summary_and_it_goes_to_review():
     assert "compared with 'deals-10.csv'" in prompt
     assert '"figure": "Open deals"' in prompt
     assert "Delta" in prompt  # gone deals are sent with their figure
-    assert set(run.digest.model_deal_ids) == {"A", "B", "C", "D", "E", "F", "G"}
 
 
 async def test_an_engine_failure_fails_the_run_at_its_step():
@@ -313,12 +329,14 @@ async def test_editing_changes_only_the_summary_and_checks_again():
 
 
 def test_markdown_has_the_summary_figures_and_their_deals():
-    text = digest_markdown(digest_for(), "4 open deals.")
+    deals = [f.deals for f in compute_figures(CURRENT, PREVIOUS, MARKS, NOW_AT)]
+    text = digest_markdown(digest_for(), "4 open deals.", deals)
     assert text.startswith("# Pipeline digest: deals-17.csv\n")
     assert "deals-17.csv (2026-12-17) compared with deals-10.csv (2026-12-10)." in text
     assert "| Open deals | 4 | USD 2,200 |" in text
     assert "## Renewals" in text
     assert "### Won (All pipelines)\n\n- B: Beta" in text
     assert "Deals with no amount: 1." in text
-    first = digest_markdown(digest_for(previous=None), "x")
+    first_deals = [f.deals for f in compute_figures(CURRENT, None, MARKS, NOW_AT)]
+    first = digest_markdown(digest_for(previous=None), "x", first_deals)
     assert "No earlier export to compare with." in first
