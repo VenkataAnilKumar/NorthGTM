@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements approved 2026-12-17; design written and reviewed, waiting for owner approval · Updated: 2026-12-17
+Status: Requirements and design approved 2026-12-17; architecture written, waiting for owner approval · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**
@@ -293,3 +293,31 @@ Checked against the code and the requirements. Fixed above:
 - **Pipeline digest**'s description on **Playbooks** and its run notices
   are named.
 - `ChartColumn` is in the installed icon set.
+
+## 3. Architecture
+
+Recorded in [ADR 0010: pipeline digest and Analyst role](../../architecture/0010-pipeline-digest.md).
+
+- **Library:** `northgtm_gtm/deals.py` (CSV header, mapping, parsing,
+  amounts, dates, currency) and `northgtm_gtm/digest.py` (figures, the deals
+  sent to the model, **Figures traced**, Markdown, `run_digest`). Playbooks
+  gain the `export` input and the `pipeline_digest` output; `PlaybookRun`
+  gains `digest` and `OutputEdit` gains `digest_summary`.
+- **Storage:** `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings` and
+  `gtm_deal_stages`. A run stores its figures, so deleting an export changes
+  no digest.
+- **HubSpot:** reads of deals and deal pipelines; won and lost from the
+  stage's `probability`. A load is a job in Brain memory, stored only when
+  every deal is read.
+- **Runs:** the digest's figures are computed when the run is recorded; the
+  run task makes one call to the Analyst for the summary. It shares the run
+  cap, cancel and timeout.
+- **App:** **Deals** view, three dialogs, the digest view on the run page and
+  in Review, the `export` input in the start dialog, and the Analyst preset.
+- **Design correction:** the run page names no agent today; while a digest
+  runs it says "The Analyst is writing the summary", and the summary is
+  headed "Summary · Analyst".
+- **Open:** whether `crm.objects.deals.read` covers the pipelines read, and
+  `deal_currency_code`, aren't stated in HubSpot's guides; the owner's run
+  with a real account confirms them. **No new dependency.**
+- **Build order:** library, Brain, app.
