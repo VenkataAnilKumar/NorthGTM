@@ -32,7 +32,9 @@ from .content import (
     check_launch_kit,
     check_sequence,
 )
+from .digest import PipelineDigest, check_digest, compute_figures
 from .edit import (
+    DigestEdit,
     DraftEdit,
     EditChange,
     EditError,
@@ -92,8 +94,10 @@ from .runner import (
     check_capabilities,
     check_output,
     current_output,
+    is_digest,
     needs_contact,
     recheck_output,
+    run_digest,
     run_playbook,
 )
 from .space import (
@@ -105,6 +109,12 @@ from .space import (
 )
 
 __all__ = [
+    "DigestEdit",
+    "PipelineDigest",
+    "check_digest",
+    "compute_figures",
+    "is_digest",
+    "run_digest",
     "DraftEdit",
     "EditChange",
     "EditError",

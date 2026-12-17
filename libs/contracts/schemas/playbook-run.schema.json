@@ -196,6 +196,51 @@
       "title": "Claim",
       "type": "object"
     },
+    "DealBefore": {
+      "description": "A changed deal's values in the previous export.",
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "close_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Close Date"
+        },
+        "pipeline": {
+          "title": "Pipeline",
+          "type": "string"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pipeline",
+        "stage"
+      ],
+      "title": "DealBefore",
+      "type": "object"
+    },
     "Draft": {
       "properties": {
         "account_id": {
@@ -260,6 +305,210 @@
       ],
       "title": "Draft",
       "type": "object"
+    },
+    "ExportRef": {
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "loaded_at": {
+          "format": "date-time",
+          "title": "Loaded At",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "loaded_at"
+      ],
+      "title": "ExportRef",
+      "type": "object"
+    },
+    "Figure": {
+      "properties": {
+        "amount": {
+          "description": "The sum of the deals' known amounts.",
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "deals": {
+          "items": {
+            "$ref": "#/$defs/FigureDeal"
+          },
+          "title": "Deals",
+          "type": "array"
+        },
+        "name": {
+          "$ref": "#/$defs/FigureName"
+        },
+        "pipeline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None for all pipelines together.",
+          "title": "Pipeline"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for open_in_stage.",
+          "title": "Stage"
+        }
+      },
+      "required": [
+        "name",
+        "count",
+        "amount",
+        "deals"
+      ],
+      "title": "Figure",
+      "type": "object"
+    },
+    "FigureDeal": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DealBefore"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "close_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Close Date"
+        },
+        "deal_id": {
+          "title": "Deal Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "pipeline": {
+          "default": "",
+          "title": "Pipeline",
+          "type": "string"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "string"
+        },
+        "stage_mark": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StageMark"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "deal_id",
+        "name",
+        "stage"
+      ],
+      "title": "FigureDeal",
+      "type": "object"
+    },
+    "FigureName": {
+      "enum": [
+        "open",
+        "open_in_stage",
+        "closing_30_days",
+        "past_close_date",
+        "new",
+        "gone",
+        "won",
+        "lost",
+        "stage_changed",
+        "close_date_later",
+        "amount_changed"
+      ],
+      "title": "FigureName",
+      "type": "string"
     },
     "LaunchEmail": {
       "properties": {
@@ -403,6 +652,17 @@
           ],
           "default": null
         },
+        "digest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PipelineDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "draft": {
           "anyOf": [
             {
@@ -472,6 +732,77 @@
         "text"
       ],
       "title": "Paragraph",
+      "type": "object"
+    },
+    "PipelineDigest": {
+      "description": "Figures from one export compared with the one before it, and the\nAnalyst's summary. Stored whole with the run, so deleting an export\nchanges no digest.",
+      "properties": {
+        "export": {
+          "$ref": "#/$defs/ExportRef"
+        },
+        "figures": {
+          "items": {
+            "$ref": "#/$defs/Figure"
+          },
+          "title": "Figures",
+          "type": "array"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "missing_amount": {
+          "default": 0,
+          "title": "Missing Amount",
+          "type": "integer"
+        },
+        "missing_close_date": {
+          "default": 0,
+          "title": "Missing Close Date",
+          "type": "integer"
+        },
+        "model_deal_ids": {
+          "description": "The deals sent to the model with the figures.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Model Deal Ids",
+          "type": "array"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "produced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "export",
+        "figures"
+      ],
+      "title": "PipelineDigest",
       "type": "object"
     },
     "PositioningPoint": {
@@ -942,6 +1273,15 @@
       "title": "SourceOrigin",
       "type": "string"
     },
+    "StageMark": {
+      "enum": [
+        "open",
+        "won",
+        "lost"
+      ],
+      "title": "StageMark",
+      "type": "string"
+    },
     "Unknown": {
       "description": "Something the research looked for and could not establish.",
       "properties": {
@@ -991,6 +1331,17 @@
       },
       "title": "Checks",
       "type": "array"
+    },
+    "digest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PipelineDigest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "draft": {
       "anyOf": [

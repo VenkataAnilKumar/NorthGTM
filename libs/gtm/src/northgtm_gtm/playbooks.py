@@ -23,6 +23,7 @@ class InputType(StrEnum):
     NUMBER = "number"
     CHOICE = "choice"
     LIST = "list"
+    EXPORT = "export"
 
 
 class PlaybookInput(BaseModel):
@@ -49,6 +50,7 @@ class OutputKind(StrEnum):
     SEQUENCE = "sequence"
     BATTLECARD = "battlecard"
     LAUNCH_KIT = "launch_kit"
+    PIPELINE_DIGEST = "pipeline_digest"
 
 
 class PlaybookOutput(BaseModel):

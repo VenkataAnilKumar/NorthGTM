@@ -8,7 +8,9 @@ A playbook declares:
 
 - `inputs` the person fills in before a run
 - `steps`, each run by a named agent and producing declared outputs
-- `outputs` and their kinds (`accounts`, `research_brief`, `draft`, `report`)
+- `outputs` and their kinds (`research_brief`, `draft`, `sequence`,
+  `battlecard`, `launch_kit`, `pipeline_digest`; `accounts` and `report` are
+  declared but no runner writes them)
 - `requires`: capabilities the run needs. The Brain checks them against
   what it provides for the run and refuses to start a playbook that needs
   anything missing.

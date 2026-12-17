@@ -42,6 +42,15 @@ from .content import (
     check_launch_kit,
     check_sequence,
 )
+from .digest import (
+    MAX_SUMMARY_WORDS,
+    MODEL_DEALS_PER_FIGURE,
+    DigestSummary,
+    PipelineDigest,
+    check_digest,
+    model_deals,
+    model_input,
+)
 from .evidence import MAX_BRIEF_SIGNALS, Provenance, ResearchBrief
 from .outreach import Channel, CheckResult, Draft, SendPolicy, check_draft
 from .playbooks import Capability, InputType, OutputKind, Playbook, PlaybookStep
@@ -115,6 +124,7 @@ class OutputEdit(BaseModel):
     sequence: Sequence | None = None
     battlecard: Battlecard | None = None
     launch_kit: LaunchKit | None = None
+    digest: PipelineDigest | None = None
     editor: str
     edited_at: datetime
 
@@ -131,6 +141,7 @@ class PlaybookRun(BaseModel):
     sequence: Sequence | None = None
     battlecard: Battlecard | None = None
     launch_kit: LaunchKit | None = None
+    digest: PipelineDigest | None = None
     checks: list[CheckResult] = Field(default_factory=list)
     review_item: ReviewItem | None = Field(
         default=None,
@@ -220,7 +231,11 @@ def _step_kind(playbook: Playbook, step: PlaybookStep) -> OutputKind:
     if len(step.produces) != 1 or len(kinds) != 1:
         raise PlaybookConfigError(f"step {step.id!r} must produce exactly one output")
     kind = next(iter(kinds))
-    if kind not in (OutputKind.RESEARCH_BRIEF, *_WRITING_KINDS):
+    if kind not in (
+        OutputKind.RESEARCH_BRIEF,
+        OutputKind.PIPELINE_DIGEST,
+        *_WRITING_KINDS,
+    ):
         raise PlaybookConfigError(
             f"step {step.id!r} produces {kind.value!r}, which this runner "
             "does not support"
@@ -560,9 +575,11 @@ def check_output(
     """The checks for the run's current output (see ``current_output``).
     Raises ValueError when the output is about another account or contact
     than the brief."""
+    out = current_output(run)
+    if out.digest is not None:
+        return check_digest(out.digest, policy)
     if run.brief is None:
         raise ValueError("the run has no research brief")
-    out = current_output(run)
     if out.draft is not None or out.sequence is not None:
         if contact is None:
             raise ValueError("a draft or sequence needs its contact")
@@ -855,4 +872,115 @@ def recheck_output(
     item = run.review_item
     if item is not None and item.status is ReviewStatus.PENDING:
         item = item.model_copy(update={"checks": checks})
+    return run.model_copy(update={"checks": checks, "review_item": item})
+
+
+# --- Pipeline digest (ADR 0010) ---------------------------------------------
+
+# The digest prompt's version, recorded in provenance as "digest_prompt".
+DIGEST_PROMPT_VERSION = "1"
+
+
+def is_digest(playbook: Playbook) -> bool:
+    """Whether the playbook is one step that writes a pipeline digest."""
+    if len(playbook.steps) != 1:
+        return False
+    return _step_kind(playbook, playbook.steps[0]) is OutputKind.PIPELINE_DIGEST
+
+
+def _digest_prompt(step: PlaybookStep, digest: PipelineDigest) -> str:
+    loaded = digest.export.loaded_at.date().isoformat()
+    if digest.previous is not None:
+        compared = (
+            f"The export {digest.export.name!r}, loaded {loaded}, compared with "
+            f"{digest.previous.name!r}, loaded "
+            f"{digest.previous.loaded_at.date().isoformat()}."
+        )
+    else:
+        compared = (
+            f"The export {digest.export.name!r}, loaded {loaded}. There is no "
+            "earlier export, so nothing about change since then is known."
+        )
+    currency = digest.export.currency or "not stated"
+    return (
+        f"{compared}\n"
+        f"Currency of every amount: {currency}.\n"
+        f"Deals with no amount: {digest.missing_amount}. Deals with no close "
+        f"date: {digest.missing_close_date}.\n\n"
+        "Figures, computed by NorthGTM, each with at most "
+        f"{MODEL_DEALS_PER_FIGURE} of its largest deals:\n"
+        f"{json.dumps(model_input(digest), ensure_ascii=False)}\n\n"
+        f"Write a summary of at most {MAX_SUMMARY_WORDS} words for the sales "
+        "team. Use only "
+        "these figures and deals. Write every number in digits exactly as "
+        "given here: no rounding, no percentages or sums you work out "
+        "yourself, no shortened amounts such as 1.2M. Say what the figures "
+        "don't show rather than guessing.\n"
+        f"Answer with JSON matching this schema: {_schema(DigestSummary)}"
+    )
+
+
+async def run_digest(
+    playbook: Playbook,
+    digest: PipelineDigest,
+    runner: AgentRunner,
+    *,
+    policy: SendPolicy,
+    now: datetime,
+    run_id: str | None = None,
+    context_versions: Mapping[str, str] | None = None,
+) -> PlaybookRun:
+    """Have the Analyst write the summary for ``digest``, whose figures the
+    host computed, then check it and queue it for review.
+
+    The model gets the figures and at most 10 deals per figure, and nothing
+    else. Raises PlaybookConfigError unless ``playbook`` is a digest
+    playbook. An engine failure returns a failed run at the step."""
+    if not is_digest(playbook):
+        raise PlaybookConfigError(
+            f"playbook {playbook.id!r} is not a pipeline digest playbook"
+        )
+    rid = run_id or uuid.uuid4().hex[:12]
+    run = PlaybookRun(
+        run_id=rid,
+        playbook_id=playbook.id,
+        playbook_version=playbook.version,
+        status=RunStatus.COMPLETED,
+    )
+    step = playbook.steps[0]
+    spec = AgentSpec(
+        name=step.agent,
+        version=str(playbook.version),
+        instructions=render_instructions(step, {}),
+    )
+    try:
+        written = await runner.run(spec, _digest_prompt(step, digest), DigestSummary)
+    except EngineError as error:
+        return _failed(run, step.id, str(error))
+    sent = [deal.deal_id for deals in model_deals(digest.figures) for deal in deals]
+    result = digest.model_copy(
+        update={
+            "id": f"{rid}:{OutputKind.PIPELINE_DIGEST.value}",
+            "summary": written.output.summary.strip(),
+            "model_deal_ids": list(dict.fromkeys(sent)),
+            "produced_by": Provenance(
+                agent=written.agent,
+                agent_version=written.agent_version,
+                context_versions={
+                    **(context_versions or {}),
+                    "playbook": f"{playbook.id}@{playbook.version}",
+                    "digest_prompt": DIGEST_PROMPT_VERSION,
+                },
+                created_at=now,
+            ),
+        }
+    )
+    run = run.model_copy(update={"digest": result})
+    checks = check_digest(result, policy)
+    item = ReviewItem(
+        id=f"{rid}:review",
+        action=ActionKind.USE_CONTENT,
+        subject_id=result.id,
+        checks=checks,
+    )
     return run.model_copy(update={"checks": checks, "review_item": item})

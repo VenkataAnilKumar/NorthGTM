@@ -18,7 +18,8 @@
         "text",
         "number",
         "choice",
-        "list"
+        "list",
+        "export"
       ],
       "title": "InputType",
       "type": "string"
@@ -31,7 +32,8 @@
         "report",
         "sequence",
         "battlecard",
-        "launch_kit"
+        "launch_kit",
+        "pipeline_digest"
       ],
       "title": "OutputKind",
       "type": "string"

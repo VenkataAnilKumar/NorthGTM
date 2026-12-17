@@ -38,7 +38,13 @@ class LaunchKitEdit(BaseModel):
     slides: list[Slide]
 
 
-EditChange = DraftEdit | SequenceAnswer | BattlecardAnswer | LaunchKitEdit
+class DigestEdit(BaseModel):
+    """A pipeline digest's summary; its figures can't be edited."""
+
+    summary: str
+
+
+EditChange = DraftEdit | SequenceAnswer | BattlecardAnswer | LaunchKitEdit | DigestEdit
 
 
 class EditError(ReviewError):
@@ -139,6 +145,11 @@ def _edited_output(run: PlaybookRun, change: EditChange) -> dict[str, object]:
                 }
             )
         }
+    if run.digest is not None:
+        if not isinstance(change, DigestEdit):
+            raise EditError("output", "this item is a pipeline digest")
+        summary = _filled(change.summary, "summary").strip()
+        return {"digest": run.digest.model_copy(update={"summary": summary})}
     raise EditError("output", "the run has no output to edit")
 
 

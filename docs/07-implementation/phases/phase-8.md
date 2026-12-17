@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements and design approved 2026-12-17; architecture written, waiting for owner approval · Updated: 2026-12-17
+Status: Requirements, design and architecture approved 2026-12-17; implementation next · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**
@@ -300,9 +300,7 @@ Recorded in [ADR 0010: pipeline digest and Analyst role](../../architecture/0010
 
 - **Library:** `northgtm_gtm/deals.py` (CSV header, mapping, parsing,
   amounts, dates, currency) and `northgtm_gtm/digest.py` (figures, the deals
-  sent to the model, **Figures traced**, Markdown, `run_digest`). Playbooks
-  gain the `export` input and the `pipeline_digest` output; `PlaybookRun`
-  gains `digest` and `OutputEdit` gains `digest_summary`.
+  sent to the model, **Figures traced**, Markdown); `run_digest` in `runner.py`. Playbooks gain the `export` input and the `pipeline_digest` output; `PlaybookRun` and `OutputEdit` gain `digest`, and an edit changes only the summary.
 - **Storage:** `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings` and
   `gtm_deal_stages`. A run stores its figures, so deleting an export changes
   no digest.

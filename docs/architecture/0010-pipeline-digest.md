@@ -1,6 +1,6 @@
 # ADR 0010: Pipeline digest and Analyst role
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-17)
 - **Date:** 2026-12-17
 - **Deciders:** project owner
 - **Scope:** deal exports (CSV and HubSpot), their storage, the figures and
@@ -86,8 +86,7 @@ New `northgtm_gtm/digest.py`:
 - `ExportRef`: `id`, `name`, `source`, `loaded_at`, `currency`.
 - `compute_figures(current, previous, marks, as_of)`: pure. `marks` maps
   `(pipeline, stage)` to a mark; a HubSpot deal's own `stage_mark` wins. A
-  deal is open unless its mark is `won` or `lost`. Figures per pipeline and
-  for all pipelines together, in `FigureName` order; `open_in_stage` in the
+  deal is open unless its mark is `won` or `lost`. Figures for all pipelines together, then for each pipeline when there are two or more, in `FigureName` order; `open_in_stage` in the
   order stages first appear in the export. With `previous=None`, only the
   first four names. "Won since" is won now and open or absent before; the
   same for lost. `as_of` is the export's load time; "closing in 30 days" is
@@ -109,8 +108,7 @@ New `northgtm_gtm/digest.py`:
   The failing detail lists at most 10 numbers, then how many more.
 - `digest_markdown(digest, summary)`: the summary, each scope's figures as a
   table, and each figure's deals by deal ID and name.
-- `run_digest(playbook, digest, runner, *, policy, now, run_id,
-context_versions)`: one engine call with `AgentSpec(name="analyst")`, the
+- `run_digest(playbook, digest, runner, *, policy, now, run_id, context_versions)`, in `runner.py` because `runner.py` imports the digest's models: one engine call with `AgentSpec(name="analyst")`, the
   step's instructions, and a prompt holding the figures and the model deals
   as JSON; output `DigestSummary(summary: str)`. Returns a `PlaybookRun`
   with `digest` set, its checks, and a pending `USE_CONTENT` review item
@@ -122,8 +120,7 @@ Changes to existing modules:
 - `playbooks.py`: `InputType.EXPORT = "export"`;
   `OutputKind.PIPELINE_DIGEST = "pipeline_digest"`.
 - `runner.py`: `PlaybookRun.digest: PipelineDigest | None`;
-  `OutputEdit.digest_summary: str | None` (the only editable part, so the
-  figures can't change); `is_digest(playbook)` (one step producing
+  `OutputEdit.digest: PipelineDigest | None`, built by `edit.py` from a `DigestEdit(summary)` so only the summary can change; `is_digest(playbook)` (one step producing
   `pipeline_digest`); `check_output` and `recheck_output` handle the digest.
   `writing_kind` is unchanged and isn't called for a digest.
 - Contracts: new `pipeline-digest.schema.json`; `playbook.schema.json` and
@@ -196,8 +193,7 @@ and the app shows it as ended without an export.
   the run cap, cancel and timeout with other runs. It has no contact, no
   research, and no `company_domain`; the runs list shows the export's name
   in **For**.
-- Review: `USE_CONTENT`, checks from `check_digest`. **Edit** saves
-  `OutputEdit.digest_summary` and reruns the checks (ADR 0006's revision
+- Review: `USE_CONTENT`, checks from `check_digest`. **Edit** saves a `DigestEdit` as `OutputEdit.digest` and reruns the checks (ADR 0006's revision
   rule unchanged).
 - Export: the existing review export endpoint returns `digest_markdown` as
   `pipeline-digest-{export date}.md`.

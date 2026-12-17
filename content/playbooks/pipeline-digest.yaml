@@ -1,0 +1,30 @@
+# Compare a deals export with the one before it and have the Analyst write a
+# summary of the figures for review. Validated by
+# northgtm_gtm.playbooks.Playbook (libs/gtm). NorthGTM computes the figures;
+# the model only writes the summary (ADR 0010).
+id: pipeline-digest
+name: Pipeline digest
+description: >-
+  Compares a deals export with the one before it, works out the figures, and
+  has the Analyst write a summary. Nothing is shared: the digest goes to
+  Review.
+version: 1
+inputs:
+  - name: export
+    label: Export
+    type: export
+steps:
+  - id: summary
+    agent: analyst
+    instructions: >-
+      You are the Analyst. Summarise what changed in the sales pipeline for
+      the team, using only the figures and deals you are given. Every number
+      you write must be one of them, in digits, exactly as given. Do not
+      round, estimate, forecast or add figures of your own, and say what the
+      figures don't show rather than guessing.
+    produces: [pipeline_digest]
+outputs:
+  - name: pipeline_digest
+    kind: pipeline_digest
+requires: []
+send_policy: human_approval
