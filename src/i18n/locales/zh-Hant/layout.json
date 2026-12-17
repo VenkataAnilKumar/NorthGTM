@@ -2397,6 +2397,7 @@
   "gtm-campaign-announce-resumed": "行銷活動執行已繼續。",
   "gtm-campaign-announce-cancelled": "行銷活動執行已取消。",
   "gtm-campaign-announce-finished": "行銷活動執行已完成。",
+  "gtm-campaign-announce-deleted": "行銷活動已刪除。",
   "gtm-campaign-run-title": "對 {{name}} 執行劇本",
   "gtm-campaign-scope": "帳戶",
   "gtm-campaign-scope-all_other": "全部帳戶（{{count}}）",

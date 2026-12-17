@@ -114,6 +114,7 @@ export default function CampaignPage({
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const menuAction = useRef<'rename' | 'delete' | null>(null);
   const [runOpen, setRunOpen] = useState(false);
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -380,11 +381,29 @@ export default function CampaignPage({
                   />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setRenaming(true)}>
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={() => {
+                  // Open the dialog once focus is back on the menu button,
+                  // so the dialog returns focus there when it closes.
+                  const action = menuAction.current;
+                  menuAction.current = null;
+                  if (action === 'rename') setRenaming(true);
+                  if (action === 'delete') setDeleting(true);
+                }}
+              >
+                <DropdownMenuItem
+                  onSelect={() => {
+                    menuAction.current = 'rename';
+                  }}
+                >
                   {t('layout.gtm-campaign-rename')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDeleting(true)}>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    menuAction.current = 'delete';
+                  }}
+                >
                   {t('layout.gtm-campaign-delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>

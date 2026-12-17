@@ -2505,6 +2505,7 @@
   "gtm-campaign-announce-resumed": "Ejecución de la campaña reanudada.",
   "gtm-campaign-announce-cancelled": "Ejecución de la campaña cancelada.",
   "gtm-campaign-announce-finished": "Ejecución de la campaña terminada.",
+  "gtm-campaign-announce-deleted": "Campaña eliminada.",
   "gtm-campaign-run-title": "Ejecutar un playbook en {{name}}",
   "gtm-campaign-scope": "Cuentas",
   "gtm-campaign-scope-all_one": "Todas las cuentas ({{count}})",

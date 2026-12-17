@@ -2451,6 +2451,7 @@
   "gtm-campaign-announce-resumed": "Campaign run resumed.",
   "gtm-campaign-announce-cancelled": "Campaign run cancelled.",
   "gtm-campaign-announce-finished": "Campaign run finished.",
+  "gtm-campaign-announce-deleted": "Campaign deleted.",
   "gtm-campaign-run-title": "Run a playbook on {{name}}",
   "gtm-campaign-scope": "Accounts",
   "gtm-campaign-scope-all_one": "All accounts ({{count}})",

@@ -2559,6 +2559,7 @@
   "gtm-campaign-announce-resumed": "Запуск кампании возобновлён.",
   "gtm-campaign-announce-cancelled": "Запуск кампании отменён.",
   "gtm-campaign-announce-finished": "Запуск кампании завершён.",
+  "gtm-campaign-announce-deleted": "Кампания удалена.",
   "gtm-campaign-run-title": "Запустить плейбук для {{name}}",
   "gtm-campaign-scope": "Аккаунты",
   "gtm-campaign-scope-all_one": "Все аккаунты ({{count}})",

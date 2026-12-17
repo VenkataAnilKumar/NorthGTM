@@ -550,6 +550,48 @@ describe('CampaignPage', () => {
     );
   });
 
+  it('returns focus to Campaign actions after Rename closes', async () => {
+    vi.mocked(api.getCampaign).mockResolvedValue(campaign());
+    vi.mocked(api.listCampaignAccounts).mockResolvedValue({
+      accounts: [],
+      total: 0,
+      next_after: null,
+    });
+    page();
+    const actions = await screen.findByRole('button', {
+      name: 'Campaign actions',
+    });
+    await userEvent.click(actions);
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Rename' })
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(actions).toHaveFocus());
+  });
+
+  it('returns focus to Campaign actions after Delete is cancelled', async () => {
+    vi.mocked(api.getCampaign).mockResolvedValue(campaign());
+    vi.mocked(api.listCampaignAccounts).mockResolvedValue({
+      accounts: [],
+      total: 0,
+      next_after: null,
+    });
+    page();
+    const actions = await screen.findByRole('button', {
+      name: 'Campaign actions',
+    });
+    await userEvent.click(actions);
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete campaign' })
+    );
+    const confirm = await screen.findByRole('alertdialog');
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Cancel' })
+    );
+    await waitFor(() => expect(actions).toHaveFocus());
+  });
+
   it('shows no actions in a read-only Space', async () => {
     vi.mocked(api.getCampaign).mockResolvedValue(campaign());
     vi.mocked(api.listCampaignAccounts).mockResolvedValue({

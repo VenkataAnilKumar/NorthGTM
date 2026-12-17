@@ -144,6 +144,11 @@ export default function GtmWorkspace({
     !space || isLegacySpace(space) || space.status === 'archived';
   const [focusCampaignHeading, setFocusCampaignHeading] = useState(false);
   const [focusNewCampaign, setFocusNewCampaign] = useState(false);
+  // Outlives the campaign page, so "Campaign deleted." is read on the list.
+  const [campaignAnnouncement, setCampaignAnnouncement] = useState('');
+  useEffect(() => {
+    if (campaign) setCampaignAnnouncement('');
+  }, [campaign]);
   const settings = useSpaceGtmSettings(spaceId);
   const { inSpace, noSpace } = useMemo(
     () => ({
@@ -322,43 +327,51 @@ export default function GtmWorkspace({
           onOpenReview={onOpenReview}
         />
       ) : view === 'campaigns' ? (
-        campaign ? (
-          <CampaignPage
-            key={campaign}
-            campaignId={campaign}
-            readOnly={readOnly}
-            researchDefaults={researchDefaults}
-            focusHeading={focusCampaignHeading}
-            onHeadingFocused={() => setFocusCampaignHeading(false)}
-            onBack={() => onOpenCampaign(null)}
-            onOpenAccount={(domain) => onOpenAccount(domain)}
-            onOpenAccounts={() => onOpenAccount(null)}
-            onOpenReview={(id) => onOpenReviewOf(id)}
-            onDeleted={() => {
-              setFocusNewCampaign(true);
-              onOpenCampaign(null);
-            }}
-            onChanged={() => void campaigns.refresh()}
-          />
-        ) : (
-          <CampaignsView
-            spaceId={spaceId}
-            readOnly={readOnly}
-            campaigns={campaigns.data}
-            loading={campaigns.loading}
-            error={campaigns.error}
-            onRetry={() => void campaigns.refresh()}
-            onCreated={(created) => {
-              void campaigns.refresh();
-              setFocusCampaignHeading(true);
-              onOpenCampaign(created.id);
-            }}
-            onOpenCampaign={(id) => onOpenCampaign(id)}
-            onOpenAccounts={() => onOpenAccount(null)}
-            focusNew={focusNewCampaign}
-            onNewFocused={() => setFocusNewCampaign(false)}
-          />
-        )
+        <>
+          <div role="status" aria-live="polite" className="sr-only">
+            {campaignAnnouncement}
+          </div>
+          {campaign ? (
+            <CampaignPage
+              key={campaign}
+              campaignId={campaign}
+              readOnly={readOnly}
+              researchDefaults={researchDefaults}
+              focusHeading={focusCampaignHeading}
+              onHeadingFocused={() => setFocusCampaignHeading(false)}
+              onBack={() => onOpenCampaign(null)}
+              onOpenAccount={(domain) => onOpenAccount(domain)}
+              onOpenAccounts={() => onOpenAccount(null)}
+              onOpenReview={(id) => onOpenReviewOf(id)}
+              onDeleted={() => {
+                setCampaignAnnouncement(
+                  t('layout.gtm-campaign-announce-deleted')
+                );
+                setFocusNewCampaign(true);
+                onOpenCampaign(null);
+              }}
+              onChanged={() => void campaigns.refresh()}
+            />
+          ) : (
+            <CampaignsView
+              spaceId={spaceId}
+              readOnly={readOnly}
+              campaigns={campaigns.data}
+              loading={campaigns.loading}
+              error={campaigns.error}
+              onRetry={() => void campaigns.refresh()}
+              onCreated={(created) => {
+                void campaigns.refresh();
+                setFocusCampaignHeading(true);
+                onOpenCampaign(created.id);
+              }}
+              onOpenCampaign={(id) => onOpenCampaign(id)}
+              onOpenAccounts={() => onOpenAccount(null)}
+              focusNew={focusNewCampaign}
+              onNewFocused={() => setFocusNewCampaign(false)}
+            />
+          )}
+        </>
       ) : view === 'review' ? (
         <ReviewView
           status={status}

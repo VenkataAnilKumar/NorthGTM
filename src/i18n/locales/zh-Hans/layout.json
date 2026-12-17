@@ -2397,6 +2397,7 @@
   "gtm-campaign-announce-resumed": "营销活动运行已继续。",
   "gtm-campaign-announce-cancelled": "营销活动运行已取消。",
   "gtm-campaign-announce-finished": "营销活动运行已完成。",
+  "gtm-campaign-announce-deleted": "营销活动已删除。",
   "gtm-campaign-run-title": "对 {{name}} 运行剧本",
   "gtm-campaign-scope": "账户",
   "gtm-campaign-scope-all_other": "全部账户（{{count}}）",

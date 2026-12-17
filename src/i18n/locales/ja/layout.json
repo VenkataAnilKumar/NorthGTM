@@ -2397,6 +2397,7 @@
   "gtm-campaign-announce-resumed": "キャンペーンの実行を再開しました。",
   "gtm-campaign-announce-cancelled": "キャンペーンの実行をキャンセルしました。",
   "gtm-campaign-announce-finished": "キャンペーンの実行が完了しました。",
+  "gtm-campaign-announce-deleted": "キャンペーンを削除しました。",
   "gtm-campaign-run-title": "{{name}} でプレイブックを実行",
   "gtm-campaign-scope": "アカウント",
   "gtm-campaign-scope-all_other": "すべてのアカウント ({{count}})",

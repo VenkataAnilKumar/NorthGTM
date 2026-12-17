@@ -2667,6 +2667,7 @@
   "gtm-campaign-announce-resumed": "استُؤنف تشغيل الحملة.",
   "gtm-campaign-announce-cancelled": "أُلغي تشغيل الحملة.",
   "gtm-campaign-announce-finished": "انتهى تشغيل الحملة.",
+  "gtm-campaign-announce-deleted": "حُذفت الحملة.",
   "gtm-campaign-run-title": "تشغيل دليل على {{name}}",
   "gtm-campaign-scope": "الحسابات",
   "gtm-campaign-scope-all_zero": "كل الحسابات ({{count}})",
