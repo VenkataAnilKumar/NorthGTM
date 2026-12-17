@@ -1,3 +1,21 @@
+NorthGTM
+Copyright 2025-2026 NorthGTM contributors
+
+NorthGTM is licensed under the Apache License, Version 2.0, below.
+
+Credits
+
+NorthGTM is built on these projects, both licensed under the Apache License,
+Version 2.0:
+
+- Eigent (https://github.com/eigent-ai/eigent), Copyright 2025-2026 Eigent.ai.
+  NorthGTM started from the Eigent source code and has been changed by
+  NorthGTM contributors.
+- CAMEL-AI (https://github.com/camel-ai/camel), Copyright 2023-2026
+  CAMEL-AI.org. NorthGTM's agents run on the CAMEL-AI framework.
+
+--------------------------------------------------------------------------------
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

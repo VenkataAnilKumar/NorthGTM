@@ -131,6 +131,4 @@ use a cloud model, and to HubSpot or your mailbox if you connect them. See
 
 ## License
 
-[Apache License 2.0](./LICENSE). NorthGTM is built on
-[Eigent](https://github.com/eigent-ai/eigent) and
-[CAMEL-AI](https://github.com/camel-ai/camel); see [NOTICE](./NOTICE).
+[Apache License 2.0](./LICENSE).

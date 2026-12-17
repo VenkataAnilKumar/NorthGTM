@@ -3,9 +3,9 @@
 ## Owner rules (standing)
 
 - CAMEL-AI is the only agent framework.
-- Built on Eigent and CAMEL-AI; `NOTICE` credits both (owner, 2026-12-17).
-  No other reference to Eigent in code or docs. Licence: Apache 2.0, notices
-  kept (decision 9).
+- Built on Eigent and CAMEL-AI; `LICENSE` credits both (owner, 2026-12-17).
+  No other reference to Eigent in code or docs, no upstream headers. Licence:
+  Apache 2.0 (decision 9).
 - Local-first; no hosted domain. Repo: `github.com/VenkataAnilKumar/NorthGTM`.
 - Free and open-source dependencies only.
 - Use agents and skills for multi-part work.

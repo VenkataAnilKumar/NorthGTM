@@ -15,10 +15,10 @@ owner something already decided.
 
 - **Agent framework: CAMEL-AI only.** GTM library code reaches it only through
   `libs/engine`.
-- **Upstream credit lives in `NOTICE` only.** NorthGTM is built on Eigent and
-  CAMEL-AI; `NOTICE` credits both (owner, 2026-12-17). Don't name Eigent
-  anywhere else in code or docs. Licence: Apache 2.0, notices kept
-  (decision 9).
+- **Upstream credit lives in `LICENSE` only.** NorthGTM is built on Eigent and
+  CAMEL-AI; `LICENSE` credits both (owner, 2026-12-17). Don't name Eigent
+  anywhere else in code or docs, and don't add upstream headers. Licence:
+  Apache 2.0 (decision 9).
 - **Local-first, no hosted domain.** Links point to
   `github.com/VenkataAnilKumar/NorthGTM`. Don't describe NorthGTM as a hosted
   service.
