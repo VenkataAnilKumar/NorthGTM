@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements written and reviewed 2026-12-17, waiting for owner approval · Updated: 2026-12-17
+Status: Requirements approved 2026-12-17; design written and reviewed, waiting for owner approval · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**
@@ -104,3 +104,192 @@ Owner answer (2026-12-17), now in A-3 and A-8:
 1. **More than one pipeline.** A digest covers every pipeline: figures for
    all pipelines together and for each one, with stages marked per
    pipeline.
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). No new primitive, token
+or exception. It reuses the **Accounts** import dialog's file step and
+skipped-rows list, the **Playbooks** start dialog and run page, the Review
+card with edit (Phase 4.5), `ApprovedActions`' copy and download, and
+`Button`, `Select`, `Table`, `Dialog`, `AlertDialog`, `Alert`, `Card`,
+`DsText` and `DsIcon`. Strings marked "(reused)" already exist; every other
+string is new, in all 11 languages, with plural forms wherever a count
+appears. "Deal", "export", "pipeline" and "stage" are the UI words; backend
+names are set in the architecture stage.
+
+### Sidebar and address
+
+**Deals** sits between **Campaigns** and **Playbooks**, icon `ChartColumn`
+(`main`). The address is `/gtm?view=deals`. The digest's run page stays on **Playbooks**
+(`&playbook=pipeline-digest&run=<id>`), as for every playbook (A-17).
+
+### Deals view
+
+- Description: "Load a deals export from a CSV file or from HubSpot. Pipeline
+  digest compares each export with the one before it."
+- Header actions: **Load CSV** (`primary`, `sm`), **Load from HubSpot**
+  (`secondary`, `sm`) and **Stages** (`secondary`, `sm`). **Load from
+  HubSpot** is disabled without a saved HubSpot key, with the hint
+  "Connect HubSpot in Space settings first." (reused). **Stages** is
+  disabled until a CSV export exists. In a read-only Space there are no
+  actions, and an information `Alert` says "This Space is read-only, so its
+  deal exports can't be changed." (A-16).
+- **Empty:** "No deal exports yet" / "Load a CSV export of your deals, or
+  load them from HubSpot." with **Load CSV**.
+- **Table**, newest first, 100 rows at a time with **Show {{count}} more
+  exports**: **Export** (the file name, or "HubSpot"), **Loaded** (time), **Deals** (count), **Pipelines**
+  (count) and **Digest**: a button **Run digest** that opens the start
+  dialog with this export chosen, or, after a run, the run's state linking to
+  its page, and a `ghost` icon-only **Delete export** button labelled "Delete {{name}}" (not in a read-only Space).
+- Loading, error with **Try again** (reused), and no Space, as on
+  **Accounts**.
+
+### Load CSV dialog
+
+Title "Load deals from a CSV file". Three steps in one `Dialog`; **Back**
+returns to the previous step.
+
+1. **File.** Body "A CSV export of your deals with a header row: at most 2
+   MB and 5,000 rows." and **Choose file** (reused pattern). Refusals under
+   the button: the reused not-UTF-8 and too-large messages, "This file has
+   {{count}} rows. A deals export can have at most 5,000." and "This file
+   has amounts in {{count}} currencies: {{currencies}}. Export one currency
+   at a time."
+2. **Columns.** One `Select` per field: **Deal ID**, **Deal name**,
+   **Stage**, **Amount**, **Close date** (required), **Pipeline** and
+   **Currency** (optional, with "None" first). Each lists the file's
+   headers, proposed from the saved mapping, then from the header names.
+   A required field left empty shows "Choose the column for {{field}}." under it, and a column chosen for two fields shows "{{column}} is already used for {{field}}." under the second. When the close dates can be read both ways, **Date order** appears:
+   **Day first (31/12/2026)** or **Month first (12/31/2026)**, with no
+   default and the hint "Every date in this file could be read either way."
+   **Next**.
+3. **Result**, after the Brain loads the file: "Loaded {{count}} deals in
+   {{pipelines}} pipelines.", "Skipped {{count}} rows." with the reused
+   skipped-rows list ("Row {{row}}: {{reason}}"), "{{count}} deals have no
+   amount." and "{{count}} deals have no close date." when any, and "Found
+   {{count}} stages not marked yet. Until you mark them, they count as
+   open." with **Mark stages**. **Done** closes the dialog and focuses the
+   new export's row.
+
+Skip reasons: "No deal ID", "Same deal ID as row {{row}}", "Amount isn't a
+number: {{value}}", "Close date isn't a date: {{value}}". **Load** is busy
+as **Loading…**; a failure shows "The export didn't load: {{message}}".
+
+### Load from HubSpot
+
+A `Dialog` titled "Load deals from HubSpot", body "Reads every deal in
+HubSpot: ID, name, pipeline, stage, amount, currency and close date.
+Nothing is written to HubSpot." **Load** (busy "Reading deals… {{count}} so far", plural forms, with **Cancel** that stops the read and loads nothing). Refusals:
+"The HubSpot key doesn't have the crm.objects.deals.read scope. Add it to
+the private app in HubSpot, then try again.", "HubSpot has more than 5,000
+deals. NorthGTM loads at most 5,000.", "HubSpot has deals in {{count}} currencies: {{currencies}}. NorthGTM compares one currency; load a CSV export of one currency instead.", and the reused HubSpot errors. The result step is the CSV one without the stage
+line: HubSpot marks won and lost itself.
+
+### Stages dialog
+
+Title "Mark won and lost stages". Body "Stages from CSV exports. Every stage
+you don't mark is open. HubSpot exports use HubSpot's own won and lost
+stages." A `Table`: **Pipeline** (empty for a CSV without one), **Stage**,
+and a `Select` (`sm`) labelled "{{stage}} in {{pipeline}}" (or "{{stage}}")
+with **Open**, **Won** and **Lost**. Stages not marked yet come first,
+under "Not marked yet". **Save** (busy **Saving…**, reused) and **Cancel**
+(reused). Saving changes no digest already made (A-3).
+
+### Deleting an export
+
+**Delete export** confirms "Delete this export?" / "Its {{count}} deals are
+deleted from NorthGTM. Digests made from it keep their figures." with
+**Delete export** (`tone="error"`) and **Cancel** (reused). Afterwards
+"Export deleted." is announced and focus moves to the next row's delete
+button, or **Load CSV** after the last.
+
+### Pipeline digest start dialog
+
+The **Playbooks** start dialog (reused) with one input, **Export** (a
+`Select` of the Space's exports, newest first, as "{{name}} · {{time}} ·
+{{count}} deals"). Under it, "Compared with {{name}} · {{time}}." or "No
+earlier export from this source to compare with." Then (A-14): "The
+figures and up to 10 deals per figure (names, stages, amounts, dates) are
+sent to {{model}}." **Start** (reused). With no export: "Load a deals
+export on Deals first." and **Open Deals**; **Start** is disabled.
+
+### Digest on the run page
+
+The run page (reused) shows the agent as **Analyst** (A-13) in the activity
+list, then a section headed **Pipeline digest** (`h3`, `section`):
+
+- The comparison line: "{{export}} ({{time}}) compared with {{previous}}
+  ({{time}})." or "No earlier export to compare with."
+- The **Summary** in a `Card` (`base` text), with the reused edited-by line.
+- **Figures**: a `Table` per scope, headed "All pipelines" and then each
+  pipeline by name (`h4`, `base`, semibold). Rows: **Figure**, **Deals**,
+  **Amount**, and a `ghost` `sm` button **Show deals**, labelled "Show the
+  {{count}} deals in {{figure}}". A figure with 0 deals shows 0 and no
+  button (A-9). Open deals by stage are rows named "Open in {{stage}}".
+  Stage changes, close dates moved later and amount changes show counts
+  only; their deals show the old and new value. The missing-data lines from
+  the load follow the table.
+- **Show deals** opens a `Dialog` titled the figure's name with a `Table`
+  of its deals, 100 at a time: **Deal ID**, **Deal**, **Stage**, **Amount**,
+  **Close date**, **Row**, and, for a change, **Before** ("{{old}} →
+  {{new}}"). Closing returns focus to the button.
+- **Checks** (reused list) and **Open in Review** (reused).
+
+Figure names: "Open deals", "Closing in the next 30 days", "Past close
+date", "New deals", "No longer in the export", "Won", "Lost", "Stage
+changed", "Close date moved later", "Amount changed". Amounts show with the
+export's currency code when it has one ("USD 1,240,000"), in the app
+language's number format; with no currency, the number alone.
+
+### Review
+
+- A digest card shows "Pipeline digest" as its kind (new `gtm-kind-*`
+  string), the export's name, the summary, a collapsed **Figures** section
+  (`Button` `ghost` `sm` "Show figures" / "Hide figures", `aria-expanded`)
+  with the same tables and **Show deals**, and the checks.
+- **Edit** (reused, Phase 4.5) edits the summary only; the figures stay.
+- **Figures traced** failing shows "{{numbers}} isn't a figure or a value of
+  the deals sent to the model." with the numbers in the order found, at
+  most 10, then "and {{count}} more".
+- Approve, reject and the typed name are unchanged.
+- After approval: **Copy** (reused) puts the Markdown on the clipboard, and
+  **Download** (reused) saves `pipeline-digest-{{date}}.md` (A-12).
+
+### Sessions: Analyst role
+
+**Add agent** → **Start from a role** gains **Analyst**, after Writer.
+Name "Analyst"; tools Terminal and File Write. Description, which becomes
+the instructions: "You analyse sales data, such as CSV exports of deals,
+in this session's files. Work only from files the person gives you. For
+every figure you report, say which rows it comes from. Don't estimate or
+fill gaps; say what the data doesn't show. Never send, post or publish
+anything." The Session header shows "Analyst" as for the other roles.
+
+### Announcements and focus
+
+Loaded, skipped and saved results are in a polite live region. After a
+load, focus moves to the new export's row; after **Mark stages**, to the
+first stage not marked; after deleting an export, as above. Dialogs
+return focus to the control that opened them.
+
+### Playbooks and notices
+
+**Pipeline digest** is listed on **Playbooks** after **Launch kit**, with the
+description "Compares a deals export with the one before it, works out the
+figures, and has the Analyst write a summary. Nothing is shared: the digest
+goes to Review." A digest run gives the same run notices as other runs
+(reused): finished with a review item, or failed with its reason.
+
+### Review of the design (2026-12-17)
+
+Checked against the code and the requirements. Fixed above:
+
+- An export page that listed every deal was cut: no requirement needs it.
+  Deleting moved to a row button on **Deals**.
+- The Columns step refuses one column for two fields.
+- HubSpot's currency refusal says what to do instead; the CSV wording
+  ("Export one currency at a time") didn't fit.
+- **Pipeline digest**'s description on **Playbooks** and its run notices
+  are named.
+- `ChartColumn` is in the installed icon set.
