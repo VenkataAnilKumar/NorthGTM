@@ -809,6 +809,15 @@ class CampaignStore:
                 )
             ]
 
+    def going_count(self) -> int:
+        """Playbook runs in progress started by any campaign run."""
+        with self._store._connect() as db:
+            return db.execute(
+                "SELECT COUNT(*) FROM playbook_runs WHERE campaign_run_id"
+                " IS NOT NULL AND state=?",
+                (RunState.RUNNING.value,),
+            ).fetchone()[0]
+
     def next_waiting(self, run_id: str) -> tuple[str, CampaignContact] | None:
         with self._store._connect() as db:
             row = db.execute(
@@ -946,14 +955,16 @@ class CampaignQueue:
         if not settings.title_words:
             raise ValueError("at least one title word is needed")
         self._check_model(model)
-        run_id = await asyncio.to_thread(
-            self.store.create_run,
-            campaign_id,
-            settings,
-            model.model_platform,
-            model.model_type,
-        )
-        self._settings[run_id] = (model, search)
+        # Under the lock, so a pump never sees the run without its settings.
+        async with self._get_lock():
+            run_id = await asyncio.to_thread(
+                self.store.create_run,
+                campaign_id,
+                settings,
+                model.model_platform,
+                model.model_type,
+            )
+            self._settings[run_id] = (model, search)
         await self.pump()
         return await asyncio.to_thread(self.store.get_run, run_id)
 
@@ -969,15 +980,16 @@ class CampaignQueue:
         self, run_id: str, model: ModelSettings, search: SearchSettings | None
     ) -> CampaignRun:
         self._check_model(model)
-        await asyncio.to_thread(
-            self.store.set_state,
-            run_id,
-            ("paused",),
-            "running",
-            None,
-            (model.model_platform, model.model_type),
-        )
-        self._settings[run_id] = (model, search)
+        async with self._get_lock():
+            await asyncio.to_thread(
+                self.store.set_state,
+                run_id,
+                ("paused",),
+                "running",
+                None,
+                (model.model_platform, model.model_type),
+            )
+            self._settings[run_id] = (model, search)
         await self.pump()
         return await asyncio.to_thread(self.store.get_run, run_id)
 
@@ -1038,13 +1050,26 @@ class CampaignQueue:
                 )
                 while True:
                     going = await asyncio.to_thread(self.store.going, run_id)
-                    if len(going) >= limit:
-                        break
-                    waiting = await asyncio.to_thread(
-                        self.store.next_waiting, run_id
+                    # The limit is for all campaign runs together, so one
+                    # slot stays free for research started by hand (C-8).
+                    at_limit = (
+                        await asyncio.to_thread(self.store.going_count)
+                        >= limit
+                    )
+                    waiting = (
+                        None
+                        if at_limit
+                        else await asyncio.to_thread(
+                            self.store.next_waiting, run_id
+                        )
                     )
                     if waiting is None:
-                        if not going:
+                        if not going and not (
+                            at_limit
+                            and await asyncio.to_thread(
+                                self.store.has_waiting, run_id
+                            )
+                        ):
                             await asyncio.to_thread(
                                 self.store.set_state,
                                 run_id,

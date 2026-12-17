@@ -26,10 +26,17 @@ def _request_path(request: Request) -> str:
 
 
 async def request_exception(request: Request, e: RequestValidationError):
-    logger.warning(
-        f"Validation error on {_request_path(request)}: {e.errors()}"
-    )
-    errors = list(e.errors())
+    # Without the input: a request body can carry a model API key or a
+    # password, which must reach neither the log nor the reply.
+    errors = [
+        {
+            key: value
+            for key, value in error.items()
+            if key not in ("input", "ctx")
+        }
+        for error in e.errors()
+    ]
+    logger.warning(f"Validation error on {_request_path(request)}: {errors}")
     try:
         # Translation support is optional in the packaged local runtime. Keep
         # exception registration independent from fastapi-babel/Jinja2 so a

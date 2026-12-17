@@ -95,8 +95,11 @@ Four tables in the GTM store, created with the others:
   `model_type` for the summary (C-8, C-17).
 - **Pump.** `pump()` runs under one `asyncio.Lock`. For each `running`
   campaign run with settings in memory, oldest first, it starts the next
-  `waiting` account while the campaign has fewer than
-  `max(1, cap - 1)` runs going. Each start goes through the same
+  `waiting` account while all campaign runs together have fewer than
+  `max(1, cap - 1)` runs going, so two campaigns don't take the slot left
+  for research by hand. `start` and `resume` store the run's state and its
+  settings under the same lock, so a pump never sees a running campaign run
+  without them. Each start goes through the same
   `_prepare_run` as a run started by hand, with `campaign_id` and
   `campaign_run_id` passed to `create_run`, which still enforces the total
   cap. `TooManyRunsError` stops the pump until a run ends. Any other error

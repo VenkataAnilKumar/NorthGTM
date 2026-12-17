@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
+import threading
 import time
 import uuid
 from datetime import UTC, datetime
@@ -397,6 +399,87 @@ async def test_a_person_can_start_research_while_a_campaign_runs(svc):
 
 
 @pytest.mark.asyncio
+async def test_two_campaigns_together_leave_one_slot_free(svc):
+    seed(svc, list(THREE), THREE)
+    store = svc.campaigns.store
+    first, _, _ = store.create(SPACE, "Q1", ["a.example", "b.example"])
+    second, _, _ = store.create(SPACE, "Q2", ["c.example"])
+    GatedRunner.gate = asyncio.Event()
+    one = await svc.campaigns.start(first.id, settings(), MODEL, None)
+    two = await svc.campaigns.start(second.id, settings(), MODEL, None)
+    await _until(lambda: GatedRunner.started)
+    await asyncio.sleep(0.05)
+    # One slot of the default 2 for all campaign runs (C-8).
+    assert GatedRunner.started == ["a.example"]
+    assert store.get_run(two.id).counts.waiting == 1
+    GatedRunner.gate.set()
+    await _until(lambda: store.get_run(two.id).state == "finished")
+    await _until(lambda: store.get_run(one.id).state == "finished")
+    await _idle(svc)
+    assert sorted(GatedRunner.started) == [
+        "a.example",
+        "b.example",
+        "c.example",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_pump_during_start_or_resume_does_not_pause_the_run(
+    svc, monkeypatch
+):
+    seed(svc, list(THREE), THREE)
+    store = svc.campaigns.store
+    campaign, _, _ = store.create(SPACE, "Q1", list(THREE))
+    GatedRunner.gate = asyncio.Event()
+    stored = threading.Event()
+    release = threading.Event()
+    create_run = store.create_run
+
+    def slow_create_run(*args):
+        run_id = create_run(*args)
+        stored.set()
+        release.wait(5)
+        return run_id
+
+    monkeypatch.setattr(store, "create_run", slow_create_run)
+    start = asyncio.create_task(
+        svc.campaigns.start(campaign.id, settings(), MODEL, None)
+    )
+    await asyncio.to_thread(stored.wait, 5)
+    # A run ending elsewhere pumps while the run is stored but not started.
+    pump = asyncio.create_task(svc.campaigns.pump())
+    await asyncio.sleep(0.05)
+    release.set()
+    run = await start
+    await pump
+    assert store.get_run(run.id).state == "running"
+    await svc.campaigns.pause(run.id)
+    set_state = store.set_state
+    stored.clear()
+    release.clear()
+
+    def slow_set_state(*args):
+        set_state(*args)
+        if args[2] == "running":
+            stored.set()
+            release.wait(5)
+
+    monkeypatch.setattr(store, "set_state", slow_set_state)
+    resume = asyncio.create_task(svc.campaigns.resume(run.id, MODEL, None))
+    await asyncio.to_thread(stored.wait, 5)
+    pump = asyncio.create_task(svc.campaigns.pump())
+    await asyncio.sleep(0.05)
+    release.set()
+    await resume
+    await pump
+    assert store.get_run(run.id).state == "running"
+    assert store.get_run(run.id).paused_by is None
+    await svc.campaigns.cancel(run.id)
+    GatedRunner.gate.set()
+    await _idle(svc)
+
+
+@pytest.mark.asyncio
 async def test_one_failure_does_not_stop_the_others(svc, monkeypatch):
     seed(svc, list(THREE), THREE)
     GatedRunner.fail = {"b.example"}
@@ -675,12 +758,25 @@ def test_api_creates_adds_and_refuses(client, svc, monkeypatch):
     assert client.get("/gtm/campaigns/nope").status_code == 404
 
 
-def test_api_never_returns_the_model_key(client, svc):
+def test_api_never_returns_the_model_key(client, svc, caplog):
     seed(svc, list(THREE), THREE)
     campaign_id = client.post(
         f"/gtm/spaces/{SPACE}/campaigns",
         json={"name": "Q1", "all_in_space": True},
     ).json()["campaign"]["id"]
+    # A refused request doesn't echo the key in its errors or the log.
+    with caplog.at_level(logging.WARNING):
+        refused = client.post(
+            f"/gtm/campaigns/{campaign_id}/runs",
+            json={
+                "playbook_id": "account-outreach",
+                "persona": "RevOps",
+                "title_words": "RevOps",
+                "model": {"model_platform": "openai", "api_key": KEY},
+            },
+        )
+    assert refused.json()["code"] == 100
+    assert KEY not in refused.text and KEY not in caplog.text
     started = client.post(
         f"/gtm/campaigns/{campaign_id}/runs",
         json={
