@@ -70,6 +70,10 @@ digest goes to Review before anyone shares it.
 - "Weekly" means comparing an export with the previous one; started by hand.
 - The Analyst preset gets the Terminal and File Write toolkits.
 - A digest covers every pipeline, with figures by pipeline and stage.
+- A summary that misstates the figures but uses only traced numbers passes
+  **Figures traced** (found in the test stage). The check stays as it is;
+  the guide tells the person to read the summary against the figures before
+  **Approve** (decided after the test stage).
 
 ### Review of the requirements (2026-12-17)
 
@@ -401,7 +405,8 @@ Run 2026-12-17 in this container.
 only checks that each number is somewhere in the digest; 130, 75 and the
 others are. A 7B model run on the CSV pair (115 seconds) was closer but
 still said no new deals were added. The figures are right in every case;
-the summary needs the person's reading before **Approve**.
+the summary needs the person's reading before **Approve**. The owner chose
+to keep the check and document the limit in the guide.
 
 Testing found 8 issues, each fixed with a test:
 
