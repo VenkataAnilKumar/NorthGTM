@@ -1,6 +1,6 @@
 # Phase 8 plan: Analyst role
 
-Status: Requirements, design and architecture approved 2026-12-17; built and tested 2026-12-17, review next · Updated: 2026-12-17
+Status: Requirements, design and architecture approved 2026-12-17; built, tested and reviewed 2026-12-17, docs next · Updated: 2026-12-17
 
 Phase 8 adds the Analyst: a weekly pipeline digest built from a deals export,
 where every figure traces to rows in the export (US-37), and an **Analyst**
@@ -26,7 +26,7 @@ digest goes to Review before anyone shares it.
 | A-5  | With the Space's saved HubSpot private app key (Phase 6), a person loads deals from HubSpot instead, read-only: ID, name, pipeline, stage, amount, currency and close date. It needs the `crm.objects.deals.read` scope; without it the load is refused and names the scope. Stage names, and which stages are won or lost, come from HubSpot's deal pipelines (whether that read needs only this scope is confirmed in the architecture stage). More than 5,000 deals, or deals in more than one currency, is refused, as for a CSV.                                                                                                                                                                                                                   | Owner            |
 | A-6  | Each load is kept in the Space as an export: its time, its source (file name, or HubSpot) and its rows. Exports are kept until a person deletes one. A digest keeps its own figures and their rows, so deleting an export doesn't change a digest made from it. Nothing is written back to the CRM.                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Owner, Review    |
 | A-7  | **Pipeline digest** compares an export with the previous export from the same source in the Space (CSV with CSV, HubSpot with HubSpot), matching deals by Deal ID. The digest names both exports and their times. With no previous export, it shows only the A-8 figures that need one export and says "No earlier export to compare with."                                                                                                                                                                                                                                                                                                                                                                                                             | Owner            |
-| A-8  | NorthGTM computes the figures in code, not the model, for all pipelines together and for each pipeline: open deals (count, total amount), open deals by stage (count, amount), open deals with a close date in the 30 days after the export, and open deals past their close date. With a previous export, also: new deals, deals no longer in the export, won and lost since then (deals won or lost now that were open or absent before; count, amount), stage changes (from and to, with the pipeline when it changed), close dates moved later, and amounts changed (old and new). A digest covers every pipeline in the export.                                                                                                                    | Owner, US-37     |
+| A-8  | NorthGTM computes the figures in code, not the model, for all pipelines together and for each pipeline: open deals (count, total amount), open deals by stage (count, amount), open deals with a close date on the export's day or in the 30 days after it, and open deals past their close date. With a previous export, also: new deals, deals no longer in the export, won and lost since then (deals won or lost now that were open or absent before; count, amount), stage changes (from and to, with the pipeline when it changed), close dates moved later, and amounts changed (old and new). A digest covers every pipeline in the export.                                                                                                     | Owner, US-37     |
 | A-9  | Every figure records the rows that make it. On the digest, each figure opens its rows: Deal ID, name, stage, amount, close date and the row number in the export, with the previous values for a change. A figure with no rows shows 0, not a blank.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | US-37            |
 | A-10 | The model writes a summary of at most 200 words. It gets the figures and, for each figure, at most the 10 rows with the largest amounts, and no other data, so a 5,000-row export fits a local model. A check, **Figures traced**, fails when the summary has a number written in digits that isn't one of the digest's figures, an amount or date of a row the model was given, or part of a deal name in those rows; it names the number. An amount matches when its digits are equal, with or without a currency sign and separators; a rounded or shortened amount (`1.2M`) fails. The model is told to write numbers in digits; numbers written as words aren't checked, and the guide says so. A failing check blocks **Approve**, as for drafts. | US-37, standing  |
 | A-11 | The digest goes to **Review** as its own item with the checks **Figures traced**, **No banned phrases** and **Length**. A person can edit the summary before approving (Phase 4.5); the checks run again on the edit. The figures can't be edited. Approval is a typed name, as today.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | US-37, Phase 4.5 |
@@ -431,3 +431,31 @@ Not checked live: a read-only Space (unit tests only); more than 100
 exports or 100 deals in one figure (Brain paging tests); a load of 5,000
 deals; running a Session with the Analyst; a screen reader; real 200% zoom;
 the full Brain and app suites (about 13 minutes and longer).
+
+## 6. Review
+
+Code review of the Phase 8 change (7816dba..03db5f7), 2026-12-17. Fixed in
+1a1c46c, each with a test that fails without the fix:
+
+1. **Figures traced** accepted a number found anywhere inside a deal ID sent
+   to the model. HubSpot IDs are 10 or more digits, so most small numbers
+   passed; live, "130 new deals" passed because 130 was a deal ID. A deal ID
+   now traces only whole, and a number inside a deal name only with no digit
+   right before or after it (A-10 allows "part of a deal name").
+2. An open deal closing on the export's day was in neither **Closing in the
+   next 30 days** nor **Past close date**. It now counts in **Closing in the
+   next 30 days** (A-8 reworded to say so).
+3. HubSpot close dates were taken as UTC dates, so a deal closing at
+   midnight in a Tokyo account was dated the day before. The load now reads
+   the account's time zone (`GET /account-info/v3/details`) and takes each
+   close date in it; a zone this computer doesn't know falls back to the
+   account's UTC offset, and a refused read (403) to UTC. HubSpot's guides
+   don't name the read's scope or say at what time a picked close date is
+   stored; the owner's run with a real account checks both.
+
+Checked after the fixes: libraries 328 passed, 1 skipped; Brain GTM and
+scripted end-to-end tests 389 passed, 2 skipped; Ruff on the libraries and on
+`app/gtm` and the GTM tests; import boundaries and contract schemas in the
+libraries. Not checked: the fixes live in the app (the changed code is in the
+libraries and the Brain, covered by the tests above), and a load from a real
+HubSpot account.

@@ -91,7 +91,7 @@ New `northgtm_gtm/digest.py`:
   order stages first appear in the export. With `previous=None`, only the
   first four names. "Won since" is won now and open or absent before; the
   same for lost. `as_of` is the export's load time; "closing in 30 days" is
-  `as_of.date() < close_date <= as_of.date() + 30 days`, "past close date" is
+  `as_of.date() <= close_date <= as_of.date() + 30 days`, "past close date" is
   `close_date < as_of.date()`.
 - `top_deals(deals)`: a figure's deals sorted by amount (largest first,
   missing last), then deal ID; at most 10. These are the deals sent to the
@@ -109,7 +109,8 @@ New `northgtm_gtm/digest.py`:
   most 200 words). **Figures traced** reads every run of digits (with `,`
   and `.` inside) and allows it when, with separators removed, it equals a
   figure's count or amount, the amount, close date part or year of a deal
-  the model was given, 30 (the closing window), or a part of either export's load date, or appears in such a deal's name or ID. Amounts are
+  the model was given, 30 (the closing window), or a part of either export's load date, or is such a deal's whole ID, or
+  appears in its name with no digit right before or after it. Amounts are
   compared at their stored precision, and `1240000.00` matches `1240000`.
   The failing detail lists at most 10 numbers, then how many more.
 - `digest_markdown(digest, summary, deals)`: the summary, each scope's figures as a
@@ -170,7 +171,7 @@ transaction:
 
 ### HubSpot deals
 
-`hubspot.py` allows two more reads, both mapped to the scope
+`hubspot.py` allows three more reads, the first two mapped to the scope
 `crm.objects.deals.read`:
 
 - `GET /crm/v3/objects/deals` with `properties=dealname,dealstage,pipeline,
@@ -178,6 +179,10 @@ amount,closedate,deal_currency_code`, 100 per page, following `after`.
 - `GET /crm/v3/pipelines/deals`: pipeline labels, stage labels and
   `metadata.probability`; `1.0` is won, `0.0` is lost, any other value open.
   `isClosed` isn't used: the guides don't define it.
+- `GET /account-info/v3/details`: the account's `timeZone`. Each `closedate`
+  timestamp is taken as a date in that zone; a zone this computer doesn't
+  know falls back to `utcOffsetMilliseconds`, and a 403 to UTC. The guides
+  don't name this read's scope.
 
 `read_deals(cancelled, on_progress)` reads the pipelines first, so a missing
 scope stops it before any deal is read, then the deals; more than 5,000

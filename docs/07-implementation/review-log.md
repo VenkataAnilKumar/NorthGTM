@@ -837,3 +837,17 @@ Brain tests; a screen reader; real 200% zoom; the full Brain and app suites.
 
 **Open.** Counts in messages aren't number-formatted ("at most 1000
 accounts"), as in every count in the app.
+
+## 2026-12-17: Phase 8, pipeline digest
+
+Code review of 7816dba..03db5f7 found 3 issues, fixed in 1a1c46c with tests:
+**Figures traced** accepted numbers found inside deal IDs; a deal closing on
+the export's day was in no date figure; HubSpot close dates were taken as UTC
+dates. Details in the [Phase 8 plan](phases/phase-8.md#6-review).
+
+**Checked.** Libraries 328 passed, 1 skipped; Brain GTM and scripted
+end-to-end tests 389 passed, 2 skipped; Ruff, import boundaries and contract
+schemas.
+
+**Not checked.** The fixes live in the app; a load from a real HubSpot
+account (its account-info scope and how it stores a picked close date).
