@@ -15,7 +15,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { runTarget } from '../accounts';
 import { gtmErrorMessage } from '../api';
-import type { RunRecord, RunState } from '../types';
+import {
+  PIPELINE_DIGEST_PLAYBOOK_ID,
+  type RunRecord,
+  type RunState,
+} from '../types';
 
 /**
  * The polite live region of a view that lists runs. It announces a change of
@@ -128,13 +132,20 @@ export function RunStateCard({
 }) {
   const { t } = useTranslation();
   const result = run.result;
+  const digest = run.playbook_id === PIPELINE_DIGEST_PLAYBOOK_ID;
   return run.state === 'running' ? (
     <Card className="flex flex-col gap-ds-8 p-ds-card-inset">
       <DsText as="h3" role="title" weight="semibold" className="m-0">
-        {t('layout.gtm-run-running')}
+        {t(
+          digest ? 'layout.gtm-digest-running-title' : 'layout.gtm-run-running'
+        )}
       </DsText>
       <DsText role="base" className="m-0 text-ds-ink-muted-default">
-        {t('layout.gtm-run-running-body')}
+        {t(
+          digest
+            ? 'layout.gtm-digest-running-body'
+            : 'layout.gtm-run-running-body'
+        )}
       </DsText>
       {cancellation.error ? (
         <Alert tone="error">

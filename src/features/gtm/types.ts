@@ -202,6 +202,8 @@ export interface PlaybookRunResult {
   sequence?: Sequence | null;
   battlecard?: Battlecard | null;
   launch_kit?: LaunchKit | null;
+  /** Absent on runs stored before Phase 8. */
+  digest?: PipelineDigest | null;
   checks: CheckResult[];
   review_item: ReviewItem | null;
   /** A person's edit, beside the untouched original; absent before Phase 4.5. */
@@ -214,8 +216,194 @@ export interface OutputEdit {
   sequence: Sequence | null;
   battlecard: Battlecard | null;
   launch_kit: LaunchKit | null;
+  /** Only the summary differs from the run's digest. */
+  digest?: PipelineDigest | null;
   editor: string;
   edited_at: string;
+}
+
+// -- Deals and the pipeline digest (ADR 0010) ----------------------------
+
+export type DealSource = 'csv' | 'hubspot';
+export type StageMark = 'open' | 'won' | 'lost';
+
+export type FigureName =
+  | 'open'
+  | 'open_in_stage'
+  | 'closing_30_days'
+  | 'past_close_date'
+  | 'new'
+  | 'gone'
+  | 'won'
+  | 'lost'
+  | 'stage_changed'
+  | 'close_date_later'
+  | 'amount_changed';
+
+/** A deals export as a digest names it. */
+export interface ExportRef {
+  id: string;
+  name: string;
+  source: DealSource;
+  loaded_at: string;
+  currency: string | null;
+}
+
+/** A deal's values in the previous export, for a change. */
+export interface DealBefore {
+  pipeline: string;
+  stage: string;
+  amount: string | null;
+  close_date: string | null;
+}
+
+/** One deal behind a figure; amounts are decimal strings. */
+export interface FigureDeal {
+  /** The row in the CSV file; null for a HubSpot export. */
+  row: number | null;
+  deal_id: string;
+  name: string;
+  /** Empty when the export has no pipeline column. */
+  pipeline: string;
+  stage: string;
+  amount: string | null;
+  /** `YYYY-MM-DD`. */
+  close_date: string | null;
+  stage_mark: StageMark | null;
+  before: DealBefore | null;
+}
+
+export interface DigestFigure {
+  name: FigureName;
+  /** Null for all pipelines together. */
+  pipeline: string | null;
+  /** For `open_in_stage`. */
+  stage: string | null;
+  count: number;
+  /** Sum of the known amounts, as a decimal string. */
+  amount: string;
+  /** At most 10 deals: the ones the model was given. */
+  top_deals: FigureDeal[];
+}
+
+export interface PipelineDigest {
+  id: string;
+  export: ExportRef;
+  previous: ExportRef | null;
+  figures: DigestFigure[];
+  missing_amount: number;
+  missing_close_date: number;
+  summary: string;
+  produced_by: Provenance | null;
+}
+
+export interface DealExport {
+  id: string;
+  space_id: string;
+  source: DealSource;
+  /** The file name, or "HubSpot". */
+  name: string;
+  loaded_at: string;
+  loaded_by: string;
+  currency: string | null;
+  deal_count: number;
+  pipeline_count: number;
+  missing_amount: number;
+  missing_close_date: number;
+  /** The newest digest run of this export. */
+  latest_digest: { run_id: string; state: RunState } | null;
+}
+
+export interface SkippedDeal {
+  /** The CSV record number, with the header as row 1. */
+  row: number;
+  reason: 'no_deal_id' | 'repeat' | 'bad_amount' | 'bad_close_date';
+  value: string | null;
+  /** For `repeat`: the row that first had this deal ID. */
+  repeats_row: number | null;
+}
+
+export type DealField =
+  | 'deal_id'
+  | 'name'
+  | 'stage'
+  | 'amount'
+  | 'close_date'
+  | 'pipeline'
+  | 'currency';
+
+export type DateOrder = 'day_first' | 'month_first';
+
+export interface DealCsvHeader {
+  headers: string[];
+  rows: number;
+  /** Columns proposed from the saved mapping, then from the header names. */
+  proposed: Partial<Record<DealField, string>>;
+  /** Columns whose dates could be read day first or month first. */
+  date_order_columns: string[];
+}
+
+export interface DealMapping {
+  deal_id: string;
+  name: string;
+  stage: string;
+  amount: string;
+  close_date: string;
+  pipeline: string | null;
+  currency: string | null;
+  date_order: DateOrder | null;
+}
+
+export interface DealCsvLoaded {
+  export: DealExport;
+  skipped: SkippedDeal[];
+  /** Stages this load listed for the first time, open until marked. */
+  new_stages: number;
+}
+
+/** A HubSpot load, held in Brain memory while the Brain runs. */
+export interface DealLoad {
+  state: 'running' | 'finished' | 'cancelled' | 'failed';
+  deals_read: number;
+  export: DealExport | null;
+  skipped: SkippedDeal[];
+  /** Why a failed load stopped. */
+  code:
+    | 'missing_scope'
+    | 'too_many_deals'
+    | 'mixed_currency'
+    | 'bad_key'
+    | 'rate_limited'
+    | 'failed'
+    | null;
+  message: string | null;
+  scope: string | null;
+  currencies: string[];
+}
+
+export interface DealStage {
+  /** Empty when the CSV had no pipeline column. */
+  pipeline: string;
+  stage: string;
+  mark: StageMark;
+  /** False until a person saves a mark for it. */
+  marked: boolean;
+}
+
+export interface DealStages {
+  stages: DealStage[];
+  revision: number;
+}
+
+export interface FigureDealPage {
+  deals: FigureDeal[];
+  /** An offset into the figure's deals; pass it back as `cursor`. */
+  next_cursor: number | null;
+}
+
+export interface DealExportPage {
+  exports: DealExport[];
+  next_cursor: string | null;
 }
 
 export interface ModelSettings {
@@ -361,6 +549,8 @@ export interface ReviewItemView {
   sequence: Sequence | null;
   battlecard: Battlecard | null;
   launch_kit: LaunchKit | null;
+  /** Absent from a Brain older than Phase 8. */
+  digest?: PipelineDigest | null;
   created_at: string;
   /** The model's output when a person edited it; the fields above are then the edit. */
   original: OriginalOutput | null;
@@ -470,6 +660,8 @@ export interface EditOutput {
     | 'objections'
   >;
   launch_kit?: Pick<LaunchKit, 'email' | 'one_pager' | 'slides'>;
+  /** A digest's summary; its figures can't be edited. */
+  digest?: { summary: string };
 }
 
 export interface OriginalOutput {
@@ -477,9 +669,11 @@ export interface OriginalOutput {
   sequence: Sequence | null;
   battlecard: Battlecard | null;
   launch_kit: LaunchKit | null;
+  digest?: PipelineDigest | null;
 }
 
-export type PlaybookInputType = 'text' | 'number' | 'choice' | 'list';
+export type PlaybookInputType =
+  'text' | 'number' | 'choice' | 'list' | 'export';
 export type Capability = 'web_fetch' | 'browser' | 'search';
 
 export interface PlaybookInput {
@@ -521,6 +715,7 @@ const RUN_STATE_MAP: { [K in RunState]: true } = {
 export const RUN_STATES = Object.keys(RUN_STATE_MAP).sort() as RunState[];
 
 export const ACCOUNT_OUTREACH_PLAYBOOK_ID = 'account-outreach';
+export const PIPELINE_DIGEST_PLAYBOOK_ID = 'pipeline-digest';
 export const OUTBOUND_SEQUENCE_PLAYBOOK_ID = 'outbound-sequence';
 
 /** Playbooks started from Research account: they write to one contact. */
@@ -682,6 +877,7 @@ export const WIRE_KEYS = {
     sequence: true,
     battlecard: true,
     launch_kit: true,
+    digest: true,
     checks: true,
     review_item: true,
     edit: true,
@@ -691,6 +887,7 @@ export const WIRE_KEYS = {
     sequence: true,
     battlecard: true,
     launch_kit: true,
+    digest: true,
     editor: true,
     edited_at: true,
   }),
@@ -711,6 +908,48 @@ export const WIRE_KEYS = {
     target_companies: true,
   }),
   BrandVoice: keysOf<BrandVoice>({ tone: true, example_email: true }),
+  PipelineDigest: keysOf<PipelineDigest>({
+    id: true,
+    export: true,
+    previous: true,
+    figures: true,
+    missing_amount: true,
+    missing_close_date: true,
+    summary: true,
+    produced_by: true,
+  }),
+  ExportRef: keysOf<ExportRef>({
+    id: true,
+    name: true,
+    source: true,
+    loaded_at: true,
+    currency: true,
+  }),
+  DigestFigure: keysOf<DigestFigure>({
+    name: true,
+    pipeline: true,
+    stage: true,
+    count: true,
+    amount: true,
+    top_deals: true,
+  }),
+  FigureDeal: keysOf<FigureDeal>({
+    row: true,
+    deal_id: true,
+    name: true,
+    pipeline: true,
+    stage: true,
+    amount: true,
+    close_date: true,
+    stage_mark: true,
+    before: true,
+  }),
+  DealBefore: keysOf<DealBefore>({
+    pipeline: true,
+    stage: true,
+    amount: true,
+    close_date: true,
+  }),
 } as const;
 
 /** A Space's HubSpot connection as the Brain keeps it; never the key. */

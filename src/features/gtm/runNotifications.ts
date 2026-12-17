@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { accountDomain, normalizeDomain } from './accounts';
+import { accountDomain, normalizeDomain, runTarget } from './accounts';
 import type { RunRecord, RunState } from './types';
 
 /** What a finished run tells the person. */
@@ -11,12 +11,12 @@ export interface RunNotice {
   runId: string;
   kind: RunNoticeKind;
   /**
-   * The account's company domain, or for a battlecard or launch kit run the
-   * competitor's domain or the launch page's host.
+   * The account's company domain, for a battlecard or launch kit run the
+   * competitor's domain or the launch page's host, for a digest its export.
    */
   domain: string;
   playbookId: string;
-  /** Battlecard and launch kit runs open their run page, not an account. */
+  /** Runs without an account open their run page. */
   opensRunPage: boolean;
   /** Null for a run in No Space. */
   spaceId: string | null;
@@ -36,7 +36,10 @@ export function runNotice(run: RunRecord): RunNotice | null {
   const { competitor_domain: competitor, launch_url: launch } =
     run.request.inputs;
   const target = competitor ?? launch;
-  const domain = account || (target ? normalizeDomain(target) : null);
+  const domain =
+    account ||
+    (target ? normalizeDomain(target) : null) ||
+    (run.request.inputs.export ? runTarget(run) : null);
   if (!domain || run.state === 'running') return null;
   const base = {
     runId: run.id,

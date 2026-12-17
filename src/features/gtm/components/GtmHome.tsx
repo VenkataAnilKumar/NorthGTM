@@ -415,7 +415,11 @@ function ReviewRow({ view }: { view: ReviewItemView }) {
   const { t } = useTranslation();
   const { item, draft, brief } = view;
   // The same title the Review card shows.
-  const title = brief?.account_id ?? draft?.account_id ?? item.subject_id;
+  const title =
+    view.digest?.export.name ??
+    brief?.account_id ??
+    draft?.account_id ??
+    item.subject_id;
   const failed = item.checks.filter((check) => !check.passed).length;
   return (
     <SectionRow>

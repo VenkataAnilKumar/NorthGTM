@@ -110,7 +110,7 @@ declare global {
       selectedTools: any;
       model_provider_id?: number;
       /** Set when the worker was created from a role preset in Add agent. */
-      role?: 'researcher' | 'writer';
+      role?: 'researcher' | 'writer' | 'analyst';
     };
   }
 

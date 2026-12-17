@@ -30,6 +30,7 @@ import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
 import CampaignPage from './CampaignPage';
 import CampaignsView from './CampaignsView';
+import DealsView from './DealsView';
 import GtmHome, { isHomeEmpty } from './GtmHome';
 import GtmOnboarding from './GtmOnboarding';
 import type { GtmView } from './GtmSidebar';
@@ -59,12 +60,14 @@ interface GtmWorkspaceProps {
   onOpenCampaign?: (campaign: string | null) => void;
   /** Open Review filtered to a campaign, or unfiltered with null. */
   onOpenReviewOf?: (campaign: string | null) => void;
+  onOpenDeals?: () => void;
 }
 
 const TITLE_KEYS: Record<GtmView, string> = {
   home: 'layout.gtm-home',
   accounts: 'layout.gtm-accounts',
   campaigns: 'layout.gtm-campaigns',
+  deals: 'layout.gtm-deals',
   playbooks: 'layout.gtm-playbooks',
   review: 'layout.gtm-review',
 };
@@ -90,6 +93,7 @@ export default function GtmWorkspace({
   onOpenPlaybook,
   onOpenCampaign = () => undefined,
   onOpenReviewOf = () => undefined,
+  onOpenDeals = () => undefined,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ReviewStatus>('pending');
@@ -317,6 +321,7 @@ export default function GtmWorkspace({
       ) : view === 'playbooks' ? (
         <PlaybooksView
           spaceId={spaceId}
+          readOnly={readOnly}
           runs={runs}
           playbookId={playbook}
           runId={run}
@@ -325,6 +330,14 @@ export default function GtmWorkspace({
           onOpenRun={(id, runId) => onOpenPlaybook(id, runId)}
           onOpenAccount={(domain) => onOpenAccount(domain)}
           onOpenReview={onOpenReview}
+          onOpenDeals={onOpenDeals}
+        />
+      ) : view === 'deals' ? (
+        <DealsView
+          spaceId={spaceId}
+          readOnly={readOnly}
+          runs={runs}
+          onOpenRun={(id, runId) => onOpenPlaybook(id, runId)}
         />
       ) : view === 'campaigns' ? (
         <>
