@@ -1,7 +1,7 @@
 # Phase 9: scheduled runs
 
-Phase 5's automations, as their own phase. Requirements written and reviewed
-2026-12-17 ([phase-9.md](../../docs/07-implementation/phases/phase-9.md)),
+Phase 5's automations, as their own phase. Requirements written and reviewed twice
+(2026-12-17, 2026-12-18; [phase-9.md](../../docs/07-implementation/phases/phase-9.md)),
 waiting for owner approval. Owner answers 2026-12-17: missed times don't count
 toward auto-off; a firing that finds its run busy is skipped, not failed.
 
