@@ -462,6 +462,42 @@ describe('SchedulesSection', () => {
       within(dialog).getByText(/^Add a model under Settings → Models first/)
     ).toBeInTheDocument();
   });
+
+  it('orders History by scheduled time, not by when it was recorded', async () => {
+    const at = (iso: string, status: ExecutionStatus) => ({
+      ...execution(status),
+      execution_id: iso,
+      input_data: { scheduled_at: iso },
+    });
+    // A time found late, after a sleep, is recorded after a later time.
+    triggerApi.proxyFetchExecutions.mockResolvedValue([
+      at('2026-12-18T20:44:00Z', ExecutionStatus.Missed),
+      at('2026-12-18T20:53:00Z', ExecutionStatus.Missed),
+      at('2026-12-18T16:38:00Z', ExecutionStatus.Running),
+    ]);
+    section([{ trigger: schedule(1), last: null }]);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More actions for Schedule 1' })
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'History' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'History of Schedule 1',
+    });
+    await within(dialog).findAllByText('Missed');
+    const outcomes = within(dialog)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[1].textContent);
+    expect(outcomes).toEqual(['Missed', 'Missed', 'Running']);
+    const times = within(dialog)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0].textContent);
+    expect(times[0]).not.toEqual(times[1]);
+    expect(new Date(times[0] ?? '').getTime()).toBeGreaterThan(
+      new Date(times[1] ?? '').getTime()
+    );
+  });
 });
 
 describe('ScheduleDialog', () => {

@@ -56,7 +56,15 @@ vi.mock('@/components/Home/hooks/useHomeHubProjects', () => ({
 }));
 vi.mock('@/components/Home/hooks/useHomeHubTriggers', () => ({
   useHomeHubTriggers: () => ({
-    triggers: [{ id: 7, name: 'Morning digest', space_id: 'space-ops' }],
+    triggers: [
+      { id: 7, name: 'Morning digest', space_id: 'space-ops' },
+      {
+        id: 8,
+        name: 'Weekly pipeline digest',
+        space_id: 'space-ops',
+        config: { gtm: { kind: 'hubspot_digest' } },
+      },
+    ],
   }),
 }));
 vi.mock('@/components/Layout/AppCommandProvider', () => ({
@@ -315,6 +323,27 @@ describe('global search', () => {
     await user.click(within(reopened).getByRole('button', { name: 'Spaces' }));
     await user.click(within(reopened).getByText('Ops'));
     expect(mocks.openSpaceView).toHaveBeenCalledWith('space-ops');
+  });
+
+  it('opens a GTM schedule on its GTM page, in its Space', async () => {
+    const user = userEvent.setup();
+    act(() => useGlobalSearchStore.setState({ open: true }));
+    renderSearch();
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Automations' })
+    );
+    await user.click(within(dialog).getByText('Weekly pipeline digest'));
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/gtm?view=deals'
+      )
+    );
+    expect(mocks.switchToSpace).toHaveBeenCalledWith('space-ops', {
+      project: null,
+      tab: null,
+    });
+    expect(useGlobalSearchStore.getState().open).toBe(false);
   });
 
   describe('with a source such as GTM', () => {

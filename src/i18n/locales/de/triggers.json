@@ -86,7 +86,7 @@
   "frequency-daily": "Täglich",
   "frequency-weekly": "Wöchentlich",
   "frequency-monthly": "Monatlich",
-  "frequency-one-time": "Einesmal",
+  "frequency-one-time": "Einmalig",
   "frequency-custom": "Benutzerdefinierter",
   "invalid-time-format": "Ungültiges Zeitformat. Verwenden Sie HH:MM (z. B. 09:30)",
   "schedule-day-of-month-note": "Wenn der gewählte Tag nicht in diesem Monat existiert (z.B. den 31sten), wird die Aufgabe übergangen.",

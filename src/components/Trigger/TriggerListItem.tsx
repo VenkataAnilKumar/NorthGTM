@@ -16,7 +16,7 @@ import {
   isSettingsRoutePath,
   shellBackState,
 } from '@/service/orchestration/shellRoutes';
-import { GtmScheduleSpec, Trigger, TriggerStatus, TriggerType } from '@/types';
+import { Trigger, TriggerStatus, TriggerType } from '@/types';
 import {
   CirclePlay,
   MoreHorizontal,
@@ -33,23 +33,9 @@ import {
   getNextRun,
   parseTriggerSchedule,
 } from './automationSchedule';
+import { gtmSchedulePath, gtmScheduleSpec } from './gtmSchedulePath';
 
 const WARN_AFTER_FAILURES = 2;
-
-/** The GTM page a GTM schedule belongs to; `edit` opens its dialog there. */
-function gtmSchedulePath(
-  trigger: Trigger,
-  spec: GtmScheduleSpec,
-  edit: boolean
-): string {
-  const search = new URLSearchParams(
-    spec.kind === 'campaign_run'
-      ? { view: 'campaigns', campaign: spec.campaign_id }
-      : { view: 'deals' }
-  );
-  if (edit) search.set('schedule', String(trigger.id));
-  return `/gtm?${search.toString()}`;
-}
 
 type TriggerListItemProps = {
   trigger: Trigger;
@@ -83,10 +69,7 @@ export const TriggerListItem: React.FC<TriggerListItemProps> = ({
     trigger.status === TriggerStatus.PendingAuth &&
     trigger.config?.authentication_required;
   const failures = trigger.consecutive_failures ?? 0;
-  const gtm =
-    trigger.config?.gtm && typeof trigger.config.gtm === 'object'
-      ? (trigger.config.gtm as GtmScheduleSpec)
-      : null;
+  const gtm = gtmScheduleSpec(trigger);
   const navigate = useNavigate();
   const location = useLocation();
   const openGtm = (edit: boolean) => {

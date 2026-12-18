@@ -25,7 +25,7 @@ import type { Trigger, TriggerExecution } from '@/types';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
-import { formatScheduledTime } from '../schedules';
+import { formatScheduledTime, scheduledTime } from '../schedules';
 import { useReturnFocus } from '../useReturnFocus';
 import { useFormatTime } from './Evidence';
 import { OutcomeDetail, OutcomeTag } from './ScheduleOutcome';
@@ -58,7 +58,12 @@ export default function ScheduleHistoryDialog({
     setError(null);
     proxyFetchExecutions({ trigger_id: triggerId, size: HISTORY_SIZE })
       .then((items) => {
-        if (alive) setExecutions(items);
+        // The server orders by when it recorded a firing; a time found late
+        // (missed while the computer slept) is recorded after later ones.
+        if (alive)
+          setExecutions(
+            [...items].sort((a, b) => scheduledTime(b) - scheduledTime(a))
+          );
       })
       .catch((caught: unknown) => {
         if (alive) setError(gtmErrorMessage(caught));

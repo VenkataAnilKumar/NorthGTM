@@ -7,6 +7,10 @@ import { useAppCommand } from '@/components/Layout/AppCommandProvider';
 import { getChoosableSpaces } from '@/components/Layout/AppRail/pinnedSpaces';
 import { SpaceGlyph } from '@/components/SpaceSidebar/SpaceGlyph';
 import {
+  gtmSchedulePath,
+  gtmScheduleSpec,
+} from '@/components/Trigger/gtmSchedulePath';
+import {
   Command,
   CommandGroup,
   CommandItem,
@@ -41,6 +45,7 @@ import {
   useSpaceStore,
 } from '@/store/spaceStore';
 import { useTriggerStore } from '@/store/triggerStore';
+import type { Trigger } from '@/types';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
   Building2,
@@ -104,6 +109,11 @@ const TYPE_ICONS: Record<
   automations: AUTOMATION_ICON,
   dispatch: Cast,
 };
+
+function gtmPathOf(trigger: Trigger): string | undefined {
+  const spec = gtmScheduleSpec(trigger);
+  return spec ? gtmSchedulePath(trigger, spec, false) : undefined;
+}
 
 const timeOf = (value?: string | null) => {
   const time = value ? parseServerTimestamp(value) : Number.NaN;
@@ -239,6 +249,8 @@ function useSearchItems(): GlobalSearchItem[] {
         spaceId,
         projectId: trigger.project_id ?? undefined,
         triggerId: trigger.id,
+        // A GTM schedule opens on the GTM page it belongs to, as in the list.
+        path: gtmPathOf(trigger),
       });
     }
 
@@ -325,7 +337,18 @@ function useOpenSearchItem() {
       }
       const { path } = item;
       if (path) {
-        void runAfterWorkspaceConfigurationSave(() => {
+        void runAfterWorkspaceConfigurationSave(async () => {
+          // GTM pages show the active Space; Automations can be in any Space.
+          if (
+            item.spaceId &&
+            item.spaceId !== useSpaceStore.getState().activeSpaceId
+          ) {
+            const switched = await switchToSpace(item.spaceId, {
+              project: null,
+              tab: null,
+            });
+            if (!switched) return;
+          }
           closeSettings();
           navigate(path);
         });
