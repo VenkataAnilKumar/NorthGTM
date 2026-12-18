@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements approved 2026-12-18; design written and reviewed twice, waiting for owner approval · Updated: 2026-12-18
+Status: Requirements and design approved 2026-12-18; architecture written, waiting for owner approval · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -380,3 +380,30 @@ Checked against the code again. Fixed above:
   anyone. Owner answer (2026-12-18): a failed firing gives a notice while
   NorthGTM is open, naming the reason, and says when the schedule turned off
   (owner answer 3; S-14 updated).
+
+## 3. Architecture
+
+Recorded in [ADR 0011: scheduled runs](../../architecture/0011-scheduled-runs.md).
+
+- **Local server:** a GTM schedule is a `trigger` with `space_id`, no
+  `project_id` (the column becomes nullable) and `config.gtm` saying what to
+  run; `max_failure_count` is 3. For GTM schedules only: a time reached more
+  than 5 minutes late is recorded as missed without dispatching, missed and
+  cancelled firings don't count toward auto-off, and resuming resets the
+  count. The event carries `gtm` and the schedule's name.
+- **Outcomes:** Started is `completed`, Failed `failed`, Missed `missed`,
+  and Skipped and Interrupted `cancelled`, each with
+  `output_data.gtm` holding the outcome, a reason code and its values.
+- **Brain:** `gtm_schedule_firings`, keyed by the server's execution ID. One
+  endpoint starts a firing: it checks the model, the campaign or HubSpot
+  key, and whether the same thing is running, then starts the campaign run,
+  or a HubSpot load followed by a digest run in a Brain task. Firings still
+  running at start-up become interrupted. Campaign and playbook runs gain
+  `schedule_name`.
+- **App:** events with `gtm` go to a new `GtmScheduleRunner` beside the run
+  notices instead of the Session executor; it posts firings to the Brain,
+  reports ended firings to the server, and shows failure notices. Schedules
+  use the existing trigger API; the automations list opens GTM pages by
+  address.
+- **No new dependency.** One server migration.
+- **Build order:** server, Brain, app.

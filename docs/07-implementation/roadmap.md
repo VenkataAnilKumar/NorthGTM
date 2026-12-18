@@ -22,7 +22,7 @@ No dates are set. Nothing has been released.
 | 6     | CRM and enrichment connectors | HubSpot import: accepted              |
 | 7     | Campaigns                     | Accepted 2026-12-17                   |
 | 8     | Analyst role                  | Accepted 2026-12-17                   |
-| 9     | Scheduled runs                | Requirements approved; design written |
+| 9     | Scheduled runs                | Design approved; architecture written |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled)  |
 
 ## Phase 0: Base platform
