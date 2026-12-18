@@ -1,7 +1,7 @@
 # Phase 9: scheduled runs
 
 Phase 5's automations, as their own phase. Requirements reviewed twice and
-approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) written,
+approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) written and reviewed,
 waiting for owner approval
 ([phase-9.md](../../docs/07-implementation/phases/phase-9.md)). Owner answers 2026-12-17: missed times don't count
 toward auto-off; a firing that finds its run busy is skipped, not failed.
@@ -18,3 +18,5 @@ toward auto-off; a firing that finds its run busy is skipped, not failed.
   zone, once or recurring, end date, missed executions and auto-disable.
   The app runs each execution with its current model, so no new place holds
   a model key.
+- Owner answer 2026-12-18 (architecture review): a "new accounts only"
+  campaign firing with no new accounts is skipped, not failed.

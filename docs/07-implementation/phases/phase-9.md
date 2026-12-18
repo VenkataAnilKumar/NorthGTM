@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements and design approved 2026-12-18; architecture written, waiting for owner approval · Updated: 2026-12-18
+Status: Requirements and design approved 2026-12-18; architecture written and reviewed, waiting for owner approval · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -28,7 +28,7 @@ schedules for GTM runs.
 | S-6  | A firing runs with the model selected in the app at that moment, as a run started by hand does, whichever Space the app is showing. The model's key stays where it is today; neither the schedule nor the Brain stores it.                                                                                                                                                                                                                                                                                                      | Standing, A-14          |
 | S-7  | Each firing has one outcome, kept with the schedule: **Started**, **Failed** (with the reason), **Missed**, **Skipped** (with the reason) or **Interrupted**. A campaign firing's outcome is **Started**, with a link to the campaign run, once the run starts. A digest firing's outcome is set when the digest ends: **Started**, with a link to the digest in **Review**, or **Failed**. The schedule shows its next time and its last 20 outcomes.                                                                          | Owner                   |
 | S-8  | A firing fails when its run can't start: no usable model under **Settings → Models** (the reason the run dialogs give today); no HubSpot key, or the key lacks a scope (named); the HubSpot load fails; no account in the run's scope has a matching contact; the campaign was emptied. A digest firing also fails when the digest run fails or times out. Accounts that fail inside a campaign run don't fail the firing; the campaign page counts them as today. A person cancelling a scheduled run doesn't fail the firing. | Owner, Phase 7          |
-| S-9  | A firing is skipped, not failed, when the same thing is already running: a run of the same campaign is in progress or paused (including paused because NorthGTM restarted), or a HubSpot deals load is in progress in the Space. The outcome names what was running.                                                                                                                                                                                                                                                            | Phase 7, A-5            |
+| S-9  | A firing is skipped, not failed, when the same thing is already running: a run of the same campaign is in progress or paused (including paused because NorthGTM restarted), or a HubSpot deals load is in progress in the Space. A campaign firing set to **Only accounts without a draft from this campaign** is also skipped when every account already has one. The outcome names what was running, or says no account was new.                                                                                              | Phase 7, A-5            |
 | S-10 | A digest firing whose load or digest is still going when NorthGTM quits is **Interrupted** when NorthGTM next opens. Like a missed time, it doesn't count toward turning the schedule off.                                                                                                                                                                                                                                                                                                                                      | Owner answer 1          |
 | S-11 | Three failures in a row turn a schedule off. It shows "Turned off after 3 failures" and the last failure's reason; a person turns it on again after fixing the cause. A **Started** outcome resets the count. **Missed**, **Skipped** and **Interrupted** outcomes don't count and don't reset it.                                                                                                                                                                                                                              | Owner                   |
 | S-12 | The schedule dialog says before saving: which model a firing uses (S-6), that NorthGTM must be open at the scheduled time (S-5), and, for a campaign, how many accounts are in scope now. For a digest it repeats Phase 8's notice of what is sent to the model.                                                                                                                                                                                                                                                                | Standing, A-14          |
@@ -110,6 +110,9 @@ Owner answers (2026-12-17), now in S-9 and S-11:
    count toward turning the schedule off.
 3. **A failed firing gives a notice** while NorthGTM is open (2026-12-18,
    design review), and says when the failure turned the schedule off.
+4. **No new accounts is skipped**, not failed (2026-12-18, architecture
+   review): a weekly "new accounts only" schedule in a week with none stays
+   on (S-9).
 
 ### Second review of the requirements (2026-12-18)
 
@@ -207,14 +210,14 @@ row".
 
 Each outcome is a status word and a detail:
 
-| Outcome     | Detail                                                                                                   |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| Running     | "Loading deals from HubSpot…" or "Digest running…" (digest only)                                         |
-| Started     | Campaign: "{{count}} accounts queued." Digest: "Digest in Review." with **Open in Review** (reused)      |
-| Failed      | The reason, below                                                                                        |
-| Missed      | "NorthGTM or this computer wasn't running at {{time}}, so it didn't run."                                |
-| Skipped     | "{{campaign}} was still running.", "{{campaign}} was paused." or "A HubSpot deals load was in progress." |
-| Interrupted | "NorthGTM closed before the digest finished."                                                            |
+| Outcome     | Detail                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Running     | "Loading deals from HubSpot…" or "Digest running…" (digest only)                                                                                            |
+| Started     | Campaign: "{{count}} accounts queued." Digest: "Digest in Review." with **Open in Review** (reused)                                                         |
+| Failed      | The reason, below                                                                                                                                           |
+| Missed      | "NorthGTM or this computer wasn't running at {{time}}, so it didn't run."                                                                                   |
+| Skipped     | "{{campaign}} was still running.", "{{campaign}} was paused.", "No accounts without a draft from this campaign." or "A HubSpot deals load was in progress." |
+| Interrupted | "NorthGTM closed before the digest finished."                                                                                                               |
 
 Failure reasons are the messages the run dialogs give today (reused): no
 usable model (`gtm-research-no-model`), "Connect HubSpot in Space settings
@@ -407,3 +410,27 @@ Recorded in [ADR 0011: scheduled runs](../../architecture/0011-scheduled-runs.md
   address.
 - **No new dependency.** One server migration.
 - **Build order:** server, Brain, app.
+
+### Review of the architecture (2026-12-18)
+
+Checked against the code. Fixed in the ADR:
+
+- **No new accounts.** With **Only accounts without a draft**, an empty
+  scope raises `NoMatchingContactError` (`campaigns.py`, `create_run`), a
+  failure, so three quiet weeks would turn a weekly schedule off. Owner
+  answer 4: it is skipped. S-9 and the design's outcome table updated.
+- **The run cap.** A digest run is refused when the cap is reached
+  (`TooManyRunsError`); a scheduled digest now waits for a slot instead of
+  failing.
+- **Races with runs started by hand.** The Brain's own refusals
+  (`CampaignRunActiveError`, `LoadRunningError`) map to skipped, so a run a
+  person starts a moment earlier isn't a failure.
+- **Missed then run.** An execution the server marks missed after 60
+  seconds without an acknowledgement could still have been run by the app.
+  The app now runs it only after the server's `ack_confirmed`.
+- **Deleted schedules.** Reporting a firing of a deleted schedule gets 404;
+  it is marked reported instead of being retried forever.
+- **`project_id` can be null** in the server's output and the app's type.
+
+Checked and right as written: deleting a Space deletes its triggers by
+`space_id` (`space_service.py`), so GTM schedules go with it.

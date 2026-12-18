@@ -115,16 +115,24 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
 - **No model:** `failed`, `no_model`.
 - **Campaign run:** the campaign is gone or empty → `failed`,
   `campaign_empty`; a run of it is running or paused → `skipped`,
-  `campaign_running` or `campaign_paused` with the campaign's name; no
-  account in scope has a matching contact → `failed`, `no_match`.
-  Otherwise `CampaignRunService.start` with the stored settings, and the
-  firing is `started` with the campaign run and the number queued.
+  `campaign_running` or `campaign_paused` with the campaign's name; scope
+  **Only accounts without a draft** and every account already has one →
+  `skipped`, `no_new_accounts`; no account in scope has a matching contact
+  → `failed`, `no_match`. Otherwise `CampaignRunService.start` with the
+  stored settings, and the firing is `started` with the campaign run and the
+  number queued. The checks and the start race with a person starting a run
+  by hand: `CampaignRunActiveError` from the start is `skipped`,
+  `campaign_running`, and `NoMatchingContactError` is `failed`, `no_match`.
 - **HubSpot digest:** no key → `failed`, `hubspot_not_connected`; a load in
-  progress → `skipped`, `load_running`. Otherwise `DealLoadService.start`;
+  progress, or `LoadRunningError` from the start → `skipped`,
+  `load_running`. Otherwise `DealLoadService.start`;
   the firing stays `running` while a Brain task waits for the load. A
   refused or failed load → `failed` with the load's code (`missing_scope`,
   `too_many`, `currencies`, `hubspot_error`). A finished load starts a
-  `pipeline-digest` run on the new export; the firing is `started` with the
+  `pipeline-digest` run on the new export. When the run cap is reached
+  (`TooManyRunsError`), the task waits for a slot, checking every 5 seconds;
+  campaigns leave one slot free (ADR 0009), so only runs started by hand
+  hold it. the firing is `started` with the
   run and its review item when the run completes, or `failed`,
   `digest_failed` with the run's error when it fails or times out. A
   person cancelling the digest run makes it `started` without a review item.
@@ -142,7 +150,12 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
 
 - **Routing.** `useExecutionSubscription` acknowledges every event as
   today. An event with `gtm` is queued in `triggerStore` as a separate GTM
-  event, which `useTriggerTaskExecutor` ignores.
+  event, which `useTriggerTaskExecutor` ignores. It is released to the
+  runner only when the server's `ack_confirmed` for it arrives: an execution
+  the server already marked missed is never run.
+- **Types.** `TriggerOut.project_id` and the app's `Trigger.project_id`
+  allow `null`; Session code that reads it (`triggerExecutionRequests.ts`,
+  `TriggerDialog.tsx`) is reached only for Session schedules.
 - **`GtmScheduleRunner`** (`src/features/gtm`), mounted next to
   `GtmRunNotifications`, takes each GTM event, reads the model selected now
   (as the run dialogs do), and posts the firing to the Brain. Every 5
@@ -150,7 +163,8 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
   unreported firings, sends each outcome with `PUT /executions/{id}`, marks
   it reported, and for a failure shows the notice (S-14), reading the
   trigger back to see whether it turned off. A report the server doesn't
-  accept stays unreported and is sent again on the next read. GTM events
+  accept stays unreported and is sent again on the next read, except a 404:
+  the schedule was deleted, so the firing is marked reported. GTM events
   wait in `triggerStore` until the runner is mounted, so an event that
   arrives on a page outside the main shell isn't lost.
 - **At start-up** it also finds GTM executions the server still has as
@@ -158,7 +172,7 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
   acknowledgement and the Brain's answer) and reports them interrupted.
 - **Schedules** are made, edited, paused, resumed and deleted through the
   existing trigger API (`triggerApi.ts`). History reads
-  `GET /executions?trigger_id=…`, first page of 20.
+  `GET /executions?trigger_id=…&size=20`.
 - **Deleting a campaign** deletes its schedules on the server first; if that
   fails, the campaign isn't deleted and the error is shown.
 - **The automations list** reads `config.gtm` for the label, the failure
