@@ -45,7 +45,7 @@ export function campaignRunGoing(run: CampaignRun | null | undefined): boolean {
  * runs are polled; never while the window is hidden or a request is open,
  * and at once when the window is shown or focused again.
  */
-function usePoll(
+export function usePoll(
   load: () => Promise<void>,
   enabled: boolean,
   intervalMs: number

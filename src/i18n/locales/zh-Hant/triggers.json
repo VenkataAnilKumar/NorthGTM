@@ -435,5 +435,9 @@
   "action-pause": "暫停",
   "action-resume": "恢復",
   "action-run-queued": "已請求執行",
-  "action-run-failed": "無法啟動此次執行。請重試。"
+  "action-run-failed": "無法啟動此次執行。請重試。",
+  "gtm-campaign-run": "行銷活動執行",
+  "gtm-hubspot-digest": "來自 HubSpot 的管道摘要",
+  "gtm-failures_other": "連續失敗 {{count}}/3 次",
+  "gtm-turned-off": "失敗 3 次後已關閉"
 }

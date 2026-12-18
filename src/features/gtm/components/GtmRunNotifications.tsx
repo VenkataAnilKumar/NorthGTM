@@ -2,15 +2,8 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { isDesktop } from '@/client/platform';
-import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
-import {
-  isSettingsRoutePath,
-  shellBackState,
-} from '@/service/orchestration/shellRoutes';
-import { useSpaceStore } from '@/store/spaceStore';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   CampaignNoticeTracker,
@@ -18,6 +11,7 @@ import {
   type CampaignNotice,
 } from '../campaigns';
 import { useGtmRuns } from '../hooks';
+import { useOpenInSpace } from '../openInSpace';
 import {
   RunNoticeTracker,
   runNoticeOpensReview,
@@ -43,6 +37,17 @@ function shortReason(reason: string | null): string | undefined {
     : text;
 }
 
+/** A notice's description, one line each: the reason, then the schedule. */
+function noticeLines(...lines: (string | undefined)[]): ReactNode | undefined {
+  const shown = lines.filter((line): line is string => Boolean(line));
+  if (shown.length < 2) return shown[0];
+  return shown.map((line) => (
+    <span key={line} className="block">
+      {line}
+    </span>
+  ));
+}
+
 /**
  * Shows a notice when a GTM run finishes with a draft ready for review,
  * fails, or is cancelled. Reads the newest runs of every Space while the
@@ -57,43 +62,6 @@ export default function GtmRunNotifications() {
       <CampaignNotifier />
     </>
   ) : null;
-}
-
-/**
- * Opens a GTM address from a notice, switching to the notice's Space first:
- * GTM shows the current Space.
- */
-function useOpenInSpace() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  // Read when a notice is clicked, which may be long after it was shown.
-  const locationRef = useRef(location);
-  useEffect(() => {
-    locationRef.current = location;
-  }, [location]);
-  return useCallback(
-    (spaceId: string | null, target: string) => {
-      void runAfterWorkspaceConfigurationSave(() => {
-        const spaces = useSpaceStore.getState();
-        if (
-          spaceId &&
-          spaceId !== spaces.activeSpaceId &&
-          spaces.spaces[spaceId]
-        ) {
-          spaces.setActiveSpace(spaceId);
-        }
-        const { pathname, search, state } = locationRef.current;
-        navigate(target, {
-          // As the Agents sidebar's GTM entry: remember where GTM was opened
-          // from, keeping the shell's own origin when already in it.
-          state: isSettingsRoutePath(pathname)
-            ? state
-            : shellBackState(`${pathname}${search}`),
-        });
-      });
-    },
-    [navigate]
-  );
 }
 
 function RunNotifier() {
@@ -114,7 +82,14 @@ function RunNotifier() {
         id: `gtm-run-${notice.runId}`,
         duration: RUN_NOTICE_DURATION_MS,
         closeButton: true,
-        description: shortReason(notice.reason),
+        description: noticeLines(
+          shortReason(notice.reason),
+          notice.scheduleName
+            ? t('layout.gtm-schedule-started-by', {
+                schedule: notice.scheduleName,
+              })
+            : undefined
+        ),
         action: {
           label: runNoticeOpensReview(notice)
             ? t('layout.gtm-notify-open-review')
@@ -167,6 +142,11 @@ function CampaignNotifier() {
         id: `gtm-campaign-${kind}-${run.id}`,
         duration: RUN_NOTICE_DURATION_MS,
         closeButton: true,
+        description: run.schedule_name
+          ? t('layout.gtm-schedule-started-by', {
+              schedule: run.schedule_name,
+            })
+          : undefined,
         action: {
           label: t('layout.gtm-campaign-open'),
           onClick: () =>

@@ -221,6 +221,36 @@ describe('GtmRunNotifications', () => {
     );
   });
 
+  it('names the schedule that started a run on a second line', () => {
+    const { rerender } = renderNotifier();
+    const ready = sampleDigestRun({
+      id: 'd1',
+      state: 'running',
+      result: null,
+      created_at: '2026-01-01T00:00:00Z',
+      schedule_name: 'Monday digest',
+    });
+    const failed = { ...ready, id: 'd2' };
+    setRuns({ loading: false, data: [ready, failed] });
+    rerender();
+    setRuns({
+      data: [
+        sampleDigestRun({ id: 'd1', schedule_name: 'Monday digest' }),
+        { ...failed, state: 'failed', error: 'Model offline' },
+      ],
+    });
+    rerender();
+
+    expect(toasts.success.mock.calls[0][1].description).toBe(
+      'Started by the schedule Monday digest.'
+    );
+    render(<>{toasts.error.mock.calls[0][1].description}</>);
+    expect(screen.getByText('Model offline')).toBeInTheDocument();
+    expect(
+      screen.getByText('Started by the schedule Monday digest.')
+    ).toBeInTheDocument();
+  });
+
   it('treats a failed poll as no change', () => {
     const { rerender } = renderNotifier();
     setRuns({ loading: false, data: [runningRun('r1')] });

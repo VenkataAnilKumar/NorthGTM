@@ -50,6 +50,9 @@ interface GtmWorkspaceProps {
   run: string | null;
   /** On Campaigns, the campaign page; on Review, the campaign filter. */
   campaign?: string | null;
+  /** On a campaign page or Deals, a schedule to open for editing. */
+  schedule?: string | null;
+  onScheduleHandled?: () => void;
   /** Runs, shared with the rest of the GTM page. */
   runs: GtmRunsState;
   /** The pending Review queue, shared with the sidebar count. */
@@ -86,6 +89,8 @@ export default function GtmWorkspace({
   playbook,
   run,
   campaign = null,
+  schedule = null,
+  onScheduleHandled = () => undefined,
   runs,
   pendingReview,
   onOpenAccount,
@@ -338,6 +343,9 @@ export default function GtmWorkspace({
           readOnly={readOnly}
           runs={runs}
           onOpenRun={(id, runId) => onOpenPlaybook(id, runId)}
+          onOpenReview={onOpenReview}
+          editScheduleId={schedule}
+          onEditScheduleHandled={onScheduleHandled}
         />
       ) : view === 'campaigns' ? (
         <>
@@ -350,6 +358,8 @@ export default function GtmWorkspace({
               campaignId={campaign}
               readOnly={readOnly}
               researchDefaults={researchDefaults}
+              editScheduleId={schedule}
+              onEditScheduleHandled={onScheduleHandled}
               focusHeading={focusCampaignHeading}
               onHeadingFocused={() => setFocusCampaignHeading(false)}
               onBack={() => onOpenCampaign(null)}

@@ -10,6 +10,7 @@ import {
   fetchPut,
 } from '@/api/http';
 import type { SessionLink } from '@/store/sessionLinkStore';
+import type { GtmScheduleSpec } from '@/types';
 import i18next from 'i18next';
 import type {
   Campaign,
@@ -44,6 +45,7 @@ import type {
   ReviewItemView,
   ReviewStatus,
   RunRecord,
+  ScheduleFiring,
   SearchSettings,
   Seniority,
   SpaceSettings,
@@ -1126,6 +1128,61 @@ export async function listFigureDeals(
         ...(cursor !== null ? { cursor } : {}),
       }),
     asObject<FigureDealPage>()
+  );
+}
+
+// -- Schedule firings ----------------------------------------------------
+
+const firingPath = (executionId: string) =>
+  `/gtm/schedule-firings/${encodeURIComponent(executionId)}`;
+
+/**
+ * Start a schedule's firing with the model selected now, or none. A repeat
+ * with the same execution returns the stored firing.
+ */
+export async function startScheduleFiring(
+  spaceId: string,
+  body: {
+    execution_id: string;
+    trigger_id: number;
+    schedule_name: string;
+    gtm: GtmScheduleSpec;
+    model: ModelSettings | null;
+    search: SearchSettings | null;
+  }
+): Promise<ScheduleFiring> {
+  return call(
+    () => fetchPost(`${spacePath(spaceId)}/schedule-firings`, body),
+    asObject<ScheduleFiring>()
+  );
+}
+
+/** Firings that have ended and aren't reported to the local server yet. */
+export async function listUnreportedScheduleFirings(): Promise<
+  ScheduleFiring[]
+> {
+  return call(
+    () => fetchGet('/gtm/schedule-firings', { unreported: true }),
+    asList<ScheduleFiring>()
+  );
+}
+
+/** 404 when the Brain has no firing for the execution. */
+export async function getScheduleFiring(
+  executionId: string
+): Promise<ScheduleFiring> {
+  return call(
+    () => fetchGet(firingPath(executionId)),
+    asObject<ScheduleFiring>()
+  );
+}
+
+export async function markScheduleFiringReported(
+  executionId: string
+): Promise<ScheduleFiring> {
+  return call(
+    () => fetchPost(`${firingPath(executionId)}/reported`),
+    asObject<ScheduleFiring>()
   );
 }
 

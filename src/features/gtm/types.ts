@@ -537,6 +537,8 @@ export interface RunRecord {
   campaign_id: string | null;
   /** A digest's export name when it started; null for other runs. */
   export_name: string | null;
+  /** The schedule that started it; null when a person or campaign did. */
+  schedule_name?: string | null;
 }
 
 export interface ReviewItemView {
@@ -1064,6 +1066,8 @@ export interface CampaignRun {
   done: number;
   /** Accounts the run started with a matching contact. */
   total: number;
+  /** The schedule that started it; null when a person did. */
+  schedule_name?: string | null;
 }
 
 export interface Campaign {
@@ -1107,4 +1111,30 @@ export interface CampaignReviewPage {
   items: ReviewItemView[];
   total: number;
   next_after: string | null;
+}
+
+// -- Schedule firings (ADR 0011) ------------------------------------------
+
+export type ScheduleFiringState =
+  'running' | 'started' | 'failed' | 'skipped' | 'interrupted';
+
+/** One firing of a GTM schedule, as the Brain keeps it. */
+export interface ScheduleFiring {
+  execution_id: string;
+  trigger_id: number;
+  schedule_name: string;
+  space_id: string;
+  kind: 'campaign_run' | 'hubspot_digest';
+  state: ScheduleFiringState;
+  /** A failure's or skip's code, such as `no_model`. */
+  reason: string | null;
+  /** The reason's values; `step` while a digest firing runs. */
+  params: Record<string, unknown>;
+  campaign_run_id: string | null;
+  queued: number | null;
+  run_id: string | null;
+  review_item_id: string | null;
+  created_at: string;
+  ended_at: string | null;
+  reported_at: string | null;
 }

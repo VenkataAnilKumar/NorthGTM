@@ -102,6 +102,8 @@ export enum TriggerStatus {
   PendingAuth = 'pending_verification',
   Inactive = 'inactive',
   Active = 'active',
+  /** A schedule past its end date. */
+  Completed = 'completed',
 }
 
 export enum ListenerType {
@@ -129,12 +131,29 @@ export enum ExecutionStatus {
   Missed = 'missed',
 }
 
+/** What a GTM schedule runs (`trigger.config.gtm`, ADR 0011). */
+export type GtmScheduleSpec =
+  | {
+      kind: 'campaign_run';
+      campaign_id: string;
+      run: {
+        playbook_id: string;
+        persona: string;
+        angle: string;
+        title_words: string;
+        seniority: string;
+        scope: 'all' | 'without_draft';
+      };
+    }
+  | { kind: 'hubspot_digest' };
+
 export type Trigger = {
   id: number;
   user_id: string;
   name: string;
   space_id?: string;
-  project_id?: string;
+  /** Null for a GTM schedule, which belongs to a Space only. */
+  project_id?: string | null;
   description: string;
   trigger_type: TriggerType;
   status: TriggerStatus;

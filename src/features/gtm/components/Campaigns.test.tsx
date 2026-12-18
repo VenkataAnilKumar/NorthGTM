@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 NorthGTM contributors
 
+import { TriggerStatus, TriggerType, type Trigger } from '@/types';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,6 +53,17 @@ vi.mock('../api', async (importOriginal) => {
     cancelCampaignRun: vi.fn(),
   };
 });
+
+// Schedules come from the local server; none unless a test adds them.
+const triggerApi = vi.hoisted(() => ({
+  proxyFetchSpaceTriggers: vi.fn(),
+  proxyFetchExecutions: vi.fn(),
+  proxyDeleteTrigger: vi.fn(),
+}));
+vi.mock('@/service/triggerApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/service/triggerApi')>()),
+  ...triggerApi,
+}));
 
 vi.mock('../onboarding', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../onboarding')>()),
@@ -142,6 +154,11 @@ function row(
 }
 
 beforeEach(() => {
+  triggerApi.proxyFetchSpaceTriggers
+    .mockReset()
+    .mockResolvedValue({ items: [] });
+  triggerApi.proxyFetchExecutions.mockReset().mockResolvedValue([]);
+  triggerApi.proxyDeleteTrigger.mockReset().mockResolvedValue(undefined);
   vi.clearAllMocks();
   vi.mocked(api.listCampaigns).mockResolvedValue([]);
   vi.mocked(api.countSpaceAccounts).mockResolvedValue(3);
@@ -590,6 +607,102 @@ describe('CampaignPage', () => {
       within(confirm).getByRole('button', { name: 'Cancel' })
     );
     await waitFor(() => expect(actions).toHaveFocus());
+  });
+
+  function scheduleOf(id: number, campaignId = 'camp-1'): Trigger {
+    return {
+      id,
+      user_id: '1',
+      name: `Weekly ${id}`,
+      trigger_type: TriggerType.Schedule,
+      status: TriggerStatus.Active,
+      is_single_execution: false,
+      custom_cron_expression: '0 9 * * 1',
+      space_id: 'space_a',
+      project_id: null,
+      created_at: `2026-12-1${id}T08:00:00Z`,
+      config: {
+        timezone: 'UTC',
+        max_failure_count: 3,
+        gtm: {
+          kind: 'campaign_run',
+          campaign_id: campaignId,
+          run: {
+            playbook_id: 'account-outreach',
+            persona: 'VP Sales',
+            angle: '',
+            title_words: 'sales',
+            seniority: 'director',
+            scope: 'without_draft',
+          },
+        },
+      },
+    };
+  }
+
+  async function confirmDelete() {
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Campaign actions' })
+    );
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete campaign' })
+    );
+    return screen.findByRole('alertdialog');
+  }
+
+  it('deletes the campaign’s schedules first, and says so', async () => {
+    vi.mocked(api.getCampaign).mockResolvedValue(campaign());
+    vi.mocked(api.listCampaignAccounts).mockResolvedValue({
+      accounts: [],
+      total: 0,
+      next_after: null,
+    });
+    vi.mocked(api.deleteCampaign).mockResolvedValue(undefined as never);
+    triggerApi.proxyFetchSpaceTriggers.mockResolvedValue({
+      items: [scheduleOf(1), scheduleOf(2), scheduleOf(3, 'camp-2')],
+    });
+    const props = page();
+    await screen.findByRole('table', { name: 'Schedules' });
+
+    const confirm = await confirmDelete();
+    expect(
+      within(confirm).getByText(/Its 2 schedules are deleted too\./)
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Delete campaign' })
+    );
+
+    await waitFor(() => expect(props.onDeleted).toHaveBeenCalled());
+    expect(triggerApi.proxyDeleteTrigger.mock.calls).toEqual([[1], [2]]);
+    expect(
+      triggerApi.proxyDeleteTrigger.mock.invocationCallOrder[1]
+    ).toBeLessThan(vi.mocked(api.deleteCampaign).mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the campaign when a schedule can’t be deleted', async () => {
+    vi.mocked(api.getCampaign).mockResolvedValue(campaign());
+    vi.mocked(api.listCampaignAccounts).mockResolvedValue({
+      accounts: [],
+      total: 0,
+      next_after: null,
+    });
+    triggerApi.proxyFetchSpaceTriggers.mockResolvedValue({
+      items: [scheduleOf(1)],
+    });
+    triggerApi.proxyDeleteTrigger.mockRejectedValue(
+      new Error('Server unavailable')
+    );
+    const props = page();
+    await screen.findByRole('table', { name: 'Schedules' });
+
+    const confirm = await confirmDelete();
+    await userEvent.click(
+      within(confirm).getByRole('button', { name: 'Delete campaign' })
+    );
+
+    expect(await screen.findByText(/Server unavailable/)).toBeInTheDocument();
+    expect(api.deleteCampaign).not.toHaveBeenCalled();
+    expect(props.onDeleted).not.toHaveBeenCalled();
   });
 
   it('shows no actions in a read-only Space', async () => {

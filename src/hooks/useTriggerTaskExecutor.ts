@@ -405,6 +405,8 @@ export function useTriggerTaskExecutor() {
             const trigger =
               store.getTriggerById(execution.trigger_id) ??
               (await proxyFetchTrigger(execution.trigger_id));
+            // A GTM firing runs only after the websocket's ack is confirmed.
+            if (trigger.config?.gtm) continue;
             console.log(
               '[TriggerTaskExecutor] Starting an execution the websocket missed:',
               execution.execution_id

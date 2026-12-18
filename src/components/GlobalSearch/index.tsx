@@ -237,7 +237,7 @@ function useSearchItems(): GlobalSearchItem[] {
         detail: spaceName(spaceId),
         time: 0,
         spaceId,
-        projectId: trigger.project_id,
+        projectId: trigger.project_id ?? undefined,
         triggerId: trigger.id,
       });
     }

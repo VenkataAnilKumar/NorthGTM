@@ -60,6 +60,8 @@ type SchedulePickerProps = {
   isEditing?: boolean;
   /** Only a blank create form treats the default cron as unchosen. */
   useDefaultTime?: boolean;
+  /** Leave out the failure-count field, for schedules whose count is fixed. */
+  hideFailureCount?: boolean;
 };
 
 /** New schedules start at the next full hour so the first run is never already past. */
@@ -100,6 +102,7 @@ export const SchedulePicker: React.FC<SchedulePickerProps> = ({
   initialConfig,
   isEditing = false,
   useDefaultTime = false,
+  hideFailureCount = false,
   timezone,
 }) => {
   const { t, i18n } = useTranslation();
@@ -716,21 +719,23 @@ export const SchedulePicker: React.FC<SchedulePickerProps> = ({
       </div>
 
       {/* Max Failure Count - for auto-disable after consecutive failures */}
-      <Input
-        id="max_failure_count"
-        title={t('triggers.base.max_failure_count.label')}
-        placeholder={t('triggers.base.max_failure_count.placeholder')}
-        note={t('triggers.base.max_failure_count.notice')}
-        type="number"
-        value={maxFailureCount ?? ''}
-        onChange={(e) =>
-          setMaxFailureCount(
-            e.target.value ? parseInt(e.target.value) : undefined
-          )
-        }
-        min={1}
-        optional
-      />
+      {hideFailureCount ? null : (
+        <Input
+          id="max_failure_count"
+          title={t('triggers.base.max_failure_count.label')}
+          placeholder={t('triggers.base.max_failure_count.placeholder')}
+          note={t('triggers.base.max_failure_count.notice')}
+          type="number"
+          value={maxFailureCount ?? ''}
+          onChange={(e) =>
+            setMaxFailureCount(
+              e.target.value ? parseInt(e.target.value) : undefined
+            )
+          }
+          min={1}
+          optional
+        />
+      )}
 
       {/* Scheduled Times Preview */}
       <Accordion type="single" collapsible className="mt-auto w-full">

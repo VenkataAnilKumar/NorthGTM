@@ -36,6 +36,12 @@ vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
 }));
+// Schedules come from the local server; none in these tests.
+vi.mock('@/service/triggerApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/service/triggerApi')>()),
+  proxyFetchSpaceTriggers: vi.fn(async () => ({ items: [] })),
+}));
+
 vi.mock('../onboarding', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../onboarding')>()),
   useGtmModel: () => ({
@@ -119,6 +125,7 @@ function renderView(props: { readOnly?: boolean } = {}) {
       readOnly={props.readOnly ?? false}
       runs={runs}
       onOpenRun={onOpenRun}
+      onOpenReview={vi.fn()}
     />
   );
   return { runs, onOpenRun };

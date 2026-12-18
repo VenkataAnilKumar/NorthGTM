@@ -37,11 +37,13 @@ import {
 import { campaignRunGoing, useCampaign } from '../campaigns';
 import { NoModelConfiguredError, resolveModelSettings } from '../modelSettings';
 import { useGtmModel } from '../onboarding';
+import { deleteCampaignSchedules, useGtmSchedules } from '../schedules';
 import { resolveSearchSettings } from '../searchSettings';
 import type { CampaignAccount, CampaignCounts, CampaignRun } from '../types';
 import CampaignNameDialog from './CampaignNameDialog';
 import CampaignRunDialog from './CampaignRunDialog';
 import { useFormatTime } from './Evidence';
+import SchedulesSection from './SchedulesSection';
 
 /** The eight counts of a run, in the order the summary lists them (C-11). */
 const COUNT_KEYS: (keyof CampaignCounts)[] = [
@@ -73,6 +75,9 @@ interface CampaignPageProps {
   readOnly: boolean;
   /** The Space's persona and offer, filled in when a run starts. */
   researchDefaults?: { persona: string; angle: string };
+  /** A schedule to open for editing, from the address. */
+  editScheduleId?: string | null;
+  onEditScheduleHandled?: () => void;
   /** Focus the campaign's heading once it shows, as after Create. */
   focusHeading?: boolean;
   onHeadingFocused?: () => void;
@@ -91,6 +96,8 @@ export default function CampaignPage({
   campaignId,
   readOnly,
   researchDefaults,
+  editScheduleId = null,
+  onEditScheduleHandled = () => undefined,
   focusHeading = false,
   onHeadingFocused,
   onBack,
@@ -116,6 +123,12 @@ export default function CampaignPage({
   const [cancelling, setCancelling] = useState(false);
   const menuAction = useRef<'rename' | 'delete' | null>(null);
   const [runOpen, setRunOpen] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const scheduleButton = useRef<HTMLButtonElement>(null);
+  const schedules = useGtmSchedules(campaign?.space_id ?? null, {
+    kind: 'campaign_run',
+    campaignId,
+  });
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -247,6 +260,8 @@ export default function CampaignPage({
     if (!campaign) return;
     setActionError(null);
     try {
+      // Its schedules go first; a campaign whose schedules stay isn't deleted.
+      await deleteCampaignSchedules(campaign.space_id, campaign.id);
       await deleteCampaign(campaign.id);
       onChanged();
       onDeleted();
@@ -365,6 +380,16 @@ export default function CampaignPage({
                 {t('layout.gtm-campaign-run-playbook')}
               </Button>
             )}
+            <Button
+              ref={scheduleButton}
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={campaign.accounts === 0}
+              onClick={() => setScheduling(true)}
+            >
+              {t('layout.gtm-schedule')}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -463,6 +488,13 @@ export default function CampaignPage({
           <DsText as="p" role="meta" className={meta}>
             {t(runStateKey(run))}
           </DsText>
+          {run.schedule_name ? (
+            <DsText as="p" role="meta" className={meta}>
+              {t('layout.gtm-schedule-started-by', {
+                schedule: run.schedule_name,
+              })}
+            </DsText>
+          ) : null}
           <dl className="m-0 flex flex-wrap gap-x-ds-24 gap-y-ds-8">
             {COUNT_KEYS.map((key) => (
               <div key={key} className="flex min-w-0 flex-col">
@@ -500,6 +532,25 @@ export default function CampaignPage({
           </dl>
         </div>
       ) : null}
+
+      <SchedulesSection
+        spaceId={campaign.space_id}
+        schedules={schedules}
+        readOnly={readOnly}
+        campaign={campaign}
+        defaults={researchDefaults}
+        creating={scheduling}
+        onCreatingChange={setScheduling}
+        editId={editScheduleId}
+        onEditHandled={onEditScheduleHandled}
+        scheduleButton={() =>
+          scheduleButton.current && !scheduleButton.current.disabled
+            ? scheduleButton.current
+            : heading.current
+        }
+        onAnnounce={setAnnouncement}
+        onOpenReview={() => onOpenReview(campaign.id)}
+      />
 
       {accounts.length === 0 && !loading ? (
         <HomeHubEmptyState
@@ -661,6 +712,13 @@ export default function CampaignPage({
         message={[
           t('layout.gtm-campaign-delete-body', { count: campaign.accounts }),
           ...(going ? [t('layout.gtm-campaign-delete-cancels')] : []),
+          ...(schedules.rows.length > 0
+            ? [
+                t('layout.gtm-campaign-delete-schedules', {
+                  count: schedules.rows.length,
+                }),
+              ]
+            : []),
         ].join(' ')}
         confirmText={t('layout.gtm-campaign-delete')}
         cancelText={t('layout.cancel')}

@@ -1160,7 +1160,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
 type TriggerDialogButtonProps = {
   selectedTrigger?: Trigger | null;
   onTriggerCreating?: (triggerData: TriggerInput) => void;
-  onTriggerCreated?: (triggerData: TriggerInput) => void;
+  onTriggerCreated?: (triggerData: Trigger) => void;
   buttonVariant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   buttonSize?: 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'icon';
   buttonText?: string;

@@ -39,6 +39,7 @@ describe('runNotice', () => {
       opensRunPage: false,
       spaceId: 's1',
       reason: null,
+      scheduleName: null,
     });
   });
 
@@ -96,6 +97,7 @@ describe('runNoticeTarget', () => {
     opensRunPage: false,
     spaceId: 's1',
     reason: null,
+    scheduleName: null,
     ...overrides,
   });
 

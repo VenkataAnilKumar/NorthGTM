@@ -435,5 +435,10 @@
   "action-pause": "Pausieren",
   "action-resume": "Fortsetzen",
   "action-run-queued": "Ausführung angefordert",
-  "action-run-failed": "Die Ausführung konnte nicht gestartet werden. Versuche es erneut."
+  "action-run-failed": "Die Ausführung konnte nicht gestartet werden. Versuche es erneut.",
+  "gtm-campaign-run": "Kampagnenausführung",
+  "gtm-hubspot-digest": "Pipeline-Digest aus HubSpot",
+  "gtm-failures_one": "{{count}} von 3 Fehlschlägen in Folge",
+  "gtm-failures_other": "{{count}} von 3 Fehlschlägen in Folge",
+  "gtm-turned-off": "Nach 3 Fehlschlägen ausgeschaltet"
 }

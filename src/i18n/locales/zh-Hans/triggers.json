@@ -435,5 +435,9 @@
   "action-pause": "暂停",
   "action-resume": "恢复",
   "action-run-queued": "已请求运行",
-  "action-run-failed": "无法启动此次运行。请重试。"
+  "action-run-failed": "无法启动此次运行。请重试。",
+  "gtm-campaign-run": "营销活动运行",
+  "gtm-hubspot-digest": "来自 HubSpot 的管道摘要",
+  "gtm-failures_other": "连续失败 {{count}}/3 次",
+  "gtm-turned-off": "失败 3 次后已关闭"
 }

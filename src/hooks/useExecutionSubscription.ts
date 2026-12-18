@@ -8,7 +8,12 @@ import { proxyFetchTriggerConfig } from '@/service/triggerApi';
 import { ActivityType, useActivityLogStore } from '@/store/activityLogStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTriggerStore } from '@/store/triggerStore';
-import { ExecutionStatus, ExecutionType, TriggerType } from '@/types';
+import {
+  ExecutionStatus,
+  ExecutionType,
+  GtmScheduleSpec,
+  TriggerType,
+} from '@/types';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
@@ -30,9 +35,12 @@ interface ExecutionCreatedMessage {
   execution_type: ExecutionType;
   input_data: any;
   user_id: number;
-  project_id: string;
+  project_id: string | null;
   timestamp: string;
   task_prompt?: string;
+  /** Set for a GTM schedule's firing. */
+  gtm?: GtmScheduleSpec | null;
+  trigger_name?: string;
 }
 
 interface ExecutionUpdatedMessage {
@@ -42,7 +50,8 @@ interface ExecutionUpdatedMessage {
   status: ExecutionStatus;
   updated_fields: string[];
   user_id: number;
-  project_id: string;
+  /** Null for a GTM schedule, whose runner gives its own notices. */
+  project_id: string | null;
   timestamp: string;
   task_prompt?: string;
 }
@@ -123,6 +132,8 @@ export function useExecutionSubscription(enabled: boolean = true) {
   const { addLog } = useActivityLogStore();
   const {
     emitWebSocketEvent,
+    emitGtmEvent,
+    confirmExecution,
     triggers,
     setWsConnectionStatus,
     setLastPongTimestamp,
@@ -134,6 +145,8 @@ export function useExecutionSubscription(enabled: boolean = true) {
   const triggersRef = useRef(triggers);
   const addLogRef = useRef(addLog);
   const emitWebSocketEventRef = useRef(emitWebSocketEvent);
+  const emitGtmEventRef = useRef(emitGtmEvent);
+  const confirmExecutionRef = useRef(confirmExecution);
   const setWsConnectionStatusRef = useRef(setWsConnectionStatus);
   const setLastPongTimestampRef = useRef(setLastPongTimestamp);
   const markWsSubscribedRef = useRef(markWsSubscribed);
@@ -143,6 +156,8 @@ export function useExecutionSubscription(enabled: boolean = true) {
     triggersRef.current = triggers;
     addLogRef.current = addLog;
     emitWebSocketEventRef.current = emitWebSocketEvent;
+    emitGtmEventRef.current = emitGtmEvent;
+    confirmExecutionRef.current = confirmExecution;
     setWsConnectionStatusRef.current = setWsConnectionStatus;
     setLastPongTimestampRef.current = setLastPongTimestamp;
     markWsSubscribedRef.current = markWsSubscribed;
@@ -281,6 +296,7 @@ export function useExecutionSubscription(enabled: boolean = true) {
                 (t) => t.id === message.trigger_id
               );
               const triggerName =
+                message.trigger_name ||
                 trigger?.name ||
                 i18n.t('triggers.automation-fallback-name', {
                   id: message.trigger_id,
@@ -314,6 +330,16 @@ export function useExecutionSubscription(enabled: boolean = true) {
                 executionId: message.execution_id,
               });
 
+              if (message.gtm) {
+                emitGtmEventRef.current({
+                  executionId: message.execution_id,
+                  triggerId: message.trigger_id,
+                  triggerName,
+                  gtm: message.gtm,
+                });
+                break;
+              }
+
               // Emit WebSocket event with full context for task execution
               // server provides task_prompt
               emitWebSocketEventRef.current({
@@ -334,6 +360,7 @@ export function useExecutionSubscription(enabled: boolean = true) {
               console.log(
                 `[ExecutionSubscription] ACK confirmed for: ${message.execution_id}`
               );
+              confirmExecutionRef.current(message.execution_id);
               break;
 
             case 'execution_updated': {
@@ -350,6 +377,7 @@ export function useExecutionSubscription(enabled: boolean = true) {
               console.log(
                 `[ExecutionSubscription] Execution updated: ${message.execution_id} - ${message.status}`
               );
+              if (message.project_id === null) break;
 
               if (message.status === 'completed') {
                 addLogRef.current({

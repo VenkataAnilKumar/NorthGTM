@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { Trigger, TriggerType } from '@/types';
+import { GtmScheduleSpec, Trigger, TriggerType } from '@/types';
 import { create } from 'zustand';
 
 export interface WebSocketEvent {
@@ -29,6 +29,14 @@ export interface WebSocketEvent {
   needsClaim?: boolean;
 }
 
+/** A GTM schedule's firing, for GtmScheduleRunner (ADR 0011). */
+export interface GtmScheduleEvent {
+  executionId: string;
+  triggerId: number;
+  triggerName: string;
+  gtm: GtmScheduleSpec;
+}
+
 export type WebSocketConnectionStatus =
   'disconnected' | 'connecting' | 'connected' | 'unhealthy';
 
@@ -54,6 +62,12 @@ interface TriggerStore {
   triggers: Trigger[];
   /** Executions waiting for useTriggerTaskExecutor, oldest first. */
   webSocketEvents: WebSocketEvent[];
+  /**
+   * GTM firings, oldest first. Each waits here until the server's
+   * `ack_confirmed` for it arrives, so one the server already marked missed
+   * never runs, and until GtmScheduleRunner takes it.
+   */
+  gtmEvents: (GtmScheduleEvent & { confirmed: boolean })[];
   /** Increments each time the execution websocket subscribes. */
   wsConnectionEpoch: number;
   /** True while this window runs useTriggerTaskExecutor. */
@@ -78,6 +92,10 @@ interface TriggerStore {
   getTriggerById: (triggerId: number) => Trigger | undefined;
   emitWebSocketEvent: (event: WebSocketEvent) => void;
   takeWebSocketEvents: () => WebSocketEvent[];
+  emitGtmEvent: (event: GtmScheduleEvent) => void;
+  confirmExecution: (executionId: string) => void;
+  /** Removes and returns the GTM firings the server confirmed. */
+  takeConfirmedGtmEvents: () => GtmScheduleEvent[];
   addRemoteControlSession: (session: RemoteControlSession) => void;
   removeRemoteControlSession: (sessionId: string) => void;
   addRemoteControlLog: (
@@ -89,6 +107,7 @@ export const useTriggerStore = create<TriggerStore>((set, get) => ({
   // Initialize with mock data
   triggers: [],
   webSocketEvents: [],
+  gtmEvents: [],
   wsConnectionEpoch: 0,
   executionAdmissionAvailable: false,
   wsConnectionStatus: 'disconnected' as WebSocketConnectionStatus,
@@ -170,6 +189,30 @@ export const useTriggerStore = create<TriggerStore>((set, get) => ({
     const events = get().webSocketEvents;
     if (events.length) set({ webSocketEvents: [] });
     return events;
+  },
+
+  emitGtmEvent: (event: GtmScheduleEvent) => {
+    set((state) => ({
+      gtmEvents: [...state.gtmEvents, { ...event, confirmed: false }],
+    }));
+  },
+
+  confirmExecution: (executionId: string) => {
+    set((state) => ({
+      gtmEvents: state.gtmEvents.map((event) =>
+        event.executionId === executionId
+          ? { ...event, confirmed: true }
+          : event
+      ),
+    }));
+  },
+
+  takeConfirmedGtmEvents: () => {
+    const { gtmEvents } = get();
+    const taken = gtmEvents.filter((event) => event.confirmed);
+    if (!taken.length) return [];
+    set({ gtmEvents: gtmEvents.filter((event) => !event.confirmed) });
+    return taken.map(({ confirmed: _confirmed, ...event }) => event);
   },
 
   addRemoteControlSession: (session: RemoteControlSession) => {

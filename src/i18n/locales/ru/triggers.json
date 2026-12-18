@@ -435,5 +435,12 @@
   "action-pause": "Приостановить",
   "action-resume": "Возобновить",
   "action-run-queued": "Запуск запрошен",
-  "action-run-failed": "Не удалось начать выполнение. Попробуйте ещё раз."
+  "action-run-failed": "Не удалось начать выполнение. Попробуйте ещё раз.",
+  "gtm-campaign-run": "Запуск кампании",
+  "gtm-hubspot-digest": "Сводка по воронке из HubSpot",
+  "gtm-failures_one": "Сбоев подряд: {{count}} из 3",
+  "gtm-failures_few": "Сбоев подряд: {{count}} из 3",
+  "gtm-failures_many": "Сбоев подряд: {{count}} из 3",
+  "gtm-failures_other": "Сбоев подряд: {{count}} из 3",
+  "gtm-turned-off": "Отключено после 3 сбоев"
 }

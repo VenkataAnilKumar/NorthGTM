@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-const notifier = vi.hoisted(() => ({ mounts: 0 }));
+const notifier = vi.hoisted(() => ({ mounts: 0, runnerMounts: 0 }));
 // Run notices have their own tests; here, only where they are mounted.
 vi.mock('@/features/gtm/components/GtmRunNotifications', async () => {
   const { useEffect } = await import('react');
@@ -19,6 +19,19 @@ vi.mock('@/features/gtm/components/GtmRunNotifications', async () => {
         notifier.mounts += 1;
       }, []);
       return <span data-testid="gtm-run-notifications" />;
+    },
+  };
+});
+
+// The schedule runner has its own tests; here, only where it is mounted.
+vi.mock('@/features/gtm/components/GtmScheduleRunner', async () => {
+  const { useEffect } = await import('react');
+  return {
+    default: function GtmScheduleRunnerProbe() {
+      useEffect(() => {
+        notifier.runnerMounts += 1;
+      }, []);
+      return <span data-testid="gtm-schedule-runner" />;
     },
   };
 });
@@ -93,8 +106,9 @@ describe('WorkspaceSettingsRouteLayout', () => {
     expect(screen.getByLabelText('Draft')).toHaveValue('Keep this prompt');
   });
 
-  it('keeps GTM run notices mounted while the shell pages change', async () => {
+  it('keeps GTM run notices and the schedule runner mounted while the shell pages change', async () => {
     notifier.mounts = 0;
+    notifier.runnerMounts = 0;
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -117,6 +131,8 @@ describe('WorkspaceSettingsRouteLayout', () => {
     await user.click(screen.getByRole('button', { name: 'Back to workspace' }));
     // One poller for the whole visit, not one per page.
     expect(notifier.mounts).toBe(1);
+    expect(screen.getByTestId('gtm-schedule-runner')).toBeInTheDocument();
+    expect(notifier.runnerMounts).toBe(1);
   });
 
   it('does not initialize Workspace for a direct Settings load', () => {

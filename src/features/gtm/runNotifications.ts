@@ -22,6 +22,8 @@ export interface RunNotice {
   spaceId: string | null;
   /** Why a failed run stopped, when the Brain says. */
   reason: string | null;
+  /** The schedule that started the run, if one did. */
+  scheduleName: string | null;
 }
 
 /**
@@ -48,6 +50,7 @@ export function runNotice(run: RunRecord): RunNotice | null {
     opensRunPage: !account,
     spaceId: run.space_id,
     reason: null,
+    scheduleName: run.schedule_name ?? null,
   };
   if (run.state === 'cancelled') return { ...base, kind: 'cancelled' };
   if (run.state === 'failed' || run.result?.status === 'failed') {

@@ -24,6 +24,7 @@ import { DsText } from '@/components/ui/ds-text';
 import { useTriggerCacheInvalidation } from '@/hooks/queries/useTriggerQueries';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
 import { cn } from '@/lib/utils';
+import { isLegacySpace } from '@/service/orchestration/spaceLabel';
 import { startRequestedExecution } from '@/service/orchestration/triggerExecutionRequests';
 import {
   proxyActivateTrigger,
@@ -96,6 +97,12 @@ export default function Overview({
     useTriggerStore();
   const { projectStore } = useChatStoreAdapter();
   const activeSpaceId = useSpaceStore((state) => state.activeSpaceId);
+  const readOnlySpace = useSpaceStore((state) => {
+    const space = state.activeSpaceId
+      ? state.spaces[state.activeSpaceId]
+      : undefined;
+    return !space || isLegacySpace(space) || space.status === 'archived';
+  });
   const { addLog } = useActivityLogStore();
   const { invalidateUserTriggerCount } = useTriggerCacheInvalidation();
 
@@ -462,6 +469,7 @@ export default function Overview({
                       isSelected={selectedTriggerId === trigger.id}
                       isNew={justAddedId === trigger.id}
                       isBusy={pendingIds.includes(trigger.id)}
+                      readOnly={readOnlySpace}
                       onRunNow={handleRunNow}
                       onSelect={onSelectedTriggerIdChange}
                       onEdit={(item) => openDialog({ trigger: item })}

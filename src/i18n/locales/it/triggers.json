@@ -435,5 +435,11 @@
   "action-pause": "Sospendi",
   "action-resume": "Riprendi",
   "action-run-queued": "Esecuzione richiesta",
-  "action-run-failed": "Impossibile avviare questa esecuzione. Riprova."
+  "action-run-failed": "Impossibile avviare questa esecuzione. Riprova.",
+  "gtm-campaign-run": "Esecuzione della campagna",
+  "gtm-hubspot-digest": "Riepilogo della pipeline da HubSpot",
+  "gtm-failures_one": "{{count}} errore su 3 di fila",
+  "gtm-failures_many": "{{count}} errori su 3 di fila",
+  "gtm-failures_other": "{{count}} errori su 3 di fila",
+  "gtm-turned-off": "Disattivata dopo 3 errori"
 }

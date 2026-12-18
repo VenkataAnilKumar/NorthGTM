@@ -24,6 +24,7 @@ import { deleteDealExport, gtmErrorMessage } from '../api';
 import { useDealExports, useFollowDealLoad } from '../deals';
 import { usePlaybooks, type GtmRunsState } from '../hooks';
 import { useHubSpot } from '../hubspot';
+import { useGtmSchedules } from '../schedules';
 import {
   PIPELINE_DIGEST_PLAYBOOK_ID,
   type DealExport,
@@ -34,6 +35,7 @@ import DealStagesDialog from './DealStagesDialog';
 import { useFormatTime } from './Evidence';
 import LoadDealsCsvDialog from './LoadDealsCsvDialog';
 import LoadDealsHubSpotDialog from './LoadDealsHubSpotDialog';
+import SchedulesSection from './SchedulesSection';
 import StartPlaybookDialog from './StartPlaybookDialog';
 
 interface DealsViewProps {
@@ -43,6 +45,10 @@ interface DealsViewProps {
   /** Shared runs, for a digest's live state and for starting one. */
   runs: GtmRunsState;
   onOpenRun: (playbookId: string, runId: string) => void;
+  onOpenReview: () => void;
+  /** A digest schedule to open for editing, from the address. */
+  editScheduleId?: string | null;
+  onEditScheduleHandled?: () => void;
 }
 
 /** The newest digest run of an export, from the runs poll when it has it. */
@@ -68,6 +74,9 @@ export default function DealsView({
   readOnly,
   runs,
   onOpenRun,
+  onOpenReview,
+  editScheduleId = null,
+  onEditScheduleHandled = () => undefined,
 }: DealsViewProps) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -87,6 +96,9 @@ export default function DealsView({
   // The body keeps its count while the confirmation animates out.
   const [confirmCount, setConfirmCount] = useState(0);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState(false);
+  const scheduleButton = useRef<HTMLButtonElement>(null);
+  const schedules = useGtmSchedules(spaceId, { kind: 'hubspot_digest' });
 
   // The new export's row takes focus when its load dialog closes.
   const loadedId = useRef<string | null>(null);
@@ -167,6 +179,17 @@ export default function DealsView({
           {t('layout.gtm-deals-load-hubspot')}
         </Button>
         <Button
+          ref={scheduleButton}
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={!hubspotConnected}
+          aria-describedby={hubspotMissing ? hintId : undefined}
+          onClick={() => setScheduling(true)}
+        >
+          {t('layout.gtm-schedule-digest')}
+        </Button>
+        <Button
           type="button"
           variant="secondary"
           size="sm"
@@ -209,6 +232,25 @@ export default function DealsView({
         <Alert tone="information" role="note">
           <AlertDescription>{t('layout.gtm-deals-read-only')}</AlertDescription>
         </Alert>
+      ) : null}
+
+      {spaceId !== null ? (
+        <SchedulesSection
+          spaceId={spaceId}
+          schedules={schedules}
+          readOnly={readOnly}
+          creating={scheduling}
+          onCreatingChange={setScheduling}
+          editId={editScheduleId}
+          onEditHandled={onEditScheduleHandled}
+          scheduleButton={() =>
+            scheduleButton.current && !scheduleButton.current.disabled
+              ? scheduleButton.current
+              : loadButton()
+          }
+          onAnnounce={setAnnouncement}
+          onOpenReview={onOpenReview}
+        />
       ) : null}
 
       {list.error ? (

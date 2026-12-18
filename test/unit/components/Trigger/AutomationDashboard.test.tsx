@@ -28,6 +28,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/triggerApi', () => ({
@@ -371,7 +372,8 @@ describe('automation details and compact list', () => {
         onSelect={select}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
-      />
+      />,
+      { wrapper: MemoryRouter }
     );
     await userEvent.click(
       screen.getByRole('button', { name: 'More actions for Daily brief' })
@@ -399,7 +401,8 @@ describe('automation details and compact list', () => {
         onSelect={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
-      />
+      />,
+      { wrapper: MemoryRouter }
     );
     await userEvent.click(
       screen.getByRole('button', { name: 'More actions for Daily brief' })
@@ -430,7 +433,8 @@ describe('automation details and compact list', () => {
         onRunNow={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
-      />
+      />,
+      { wrapper: MemoryRouter }
     );
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     await userEvent.click(

@@ -285,6 +285,16 @@ export const proxyFetchPendingExecutions = async (): Promise<
   return Array.isArray(res?.items) ? res.items : [];
 };
 
+/** The signed-in user's executions, newest first. */
+export const proxyFetchExecutions = async (params: {
+  trigger_id?: number;
+  status?: ExecutionStatus;
+  size: number;
+}): Promise<TriggerExecution[]> => {
+  const res = await proxyFetchGet('/api/v1/execution/', params);
+  return Array.isArray(res?.items) ? res.items : [];
+};
+
 export const proxyFetchTriggerExecutions = async (
   triggerId: number,
   page: number = 1,

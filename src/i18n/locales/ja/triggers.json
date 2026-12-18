@@ -435,5 +435,9 @@
   "action-pause": "一時停止",
   "action-resume": "再開",
   "action-run-queued": "実行をリクエストしました",
-  "action-run-failed": "実行を開始できませんでした。もう一度お試しください。"
+  "action-run-failed": "実行を開始できませんでした。もう一度お試しください。",
+  "gtm-campaign-run": "キャンペーン実行",
+  "gtm-hubspot-digest": "HubSpot からのパイプラインダイジェスト",
+  "gtm-failures_other": "3 回中 {{count}} 回連続で失敗",
+  "gtm-turned-off": "3 回失敗したためオフ"
 }

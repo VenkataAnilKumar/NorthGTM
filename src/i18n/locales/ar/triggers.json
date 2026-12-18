@@ -435,5 +435,14 @@
   "action-pause": "إيقاف مؤقت",
   "action-resume": "استئناف",
   "action-run-queued": "تم طلب التشغيل",
-  "action-run-failed": "تعذر بدء هذا التشغيل. حاول مجددًا."
+  "action-run-failed": "تعذر بدء هذا التشغيل. حاول مجددًا.",
+  "gtm-campaign-run": "تشغيل حملة",
+  "gtm-hubspot-digest": "ملخص خط المبيعات من HubSpot",
+  "gtm-failures_zero": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-failures_one": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-failures_two": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-failures_few": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-failures_many": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-failures_other": "{{count}} من 3 إخفاقات متتالية",
+  "gtm-turned-off": "أُوقف بعد 3 إخفاقات"
 }

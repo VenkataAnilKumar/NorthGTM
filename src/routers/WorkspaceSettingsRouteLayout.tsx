@@ -3,6 +3,7 @@
 
 import { HomeSidebarHost } from '@/components/Home/HomeSidebarHost';
 import GtmRunNotifications from '@/features/gtm/components/GtmRunNotifications';
+import GtmScheduleRunner from '@/features/gtm/components/GtmScheduleRunner';
 import {
   isHomePagePath,
   isSettingsRoutePath,
@@ -49,8 +50,9 @@ export default function WorkspaceSettingsRouteLayout({
       workspaceOnScreen={!settingsActive}
     >
       {/* Mounted with the main shell's pages, so GTM run notices keep
-          coming while any of them is open. */}
+          coming and schedules keep running while any of them is open. */}
       <GtmRunNotifications />
+      <GtmScheduleRunner />
       {shouldMountWorkspace ? (
         <div
           ref={workspaceRef}

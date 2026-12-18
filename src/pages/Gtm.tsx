@@ -21,7 +21,8 @@ import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
  * GTM: Home, Accounts, Campaigns, Deals, Playbooks and Review, at
  * `/gtm?view=home|accounts|campaigns|deals|playbooks|review&account=<domain>`
  * (Accounts), `&campaign=<id>` (a campaign page, or Review's campaign
- * filter) or `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
+ * filter), `&schedule=<trigger id>` (a campaign page or Deals, to edit that
+ * schedule) or `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
  * `view` opens Home. Desktop app only: the web build has no local Brain for
  * `/gtm` (every call answers 503), so the route sends a web visitor to the
  * Home page instead.
@@ -44,6 +45,10 @@ function GtmPage() {
   const campaign =
     view === 'campaigns' || view === 'review'
       ? searchParams.get('campaign')
+      : null;
+  const schedule =
+    view === 'campaigns' || view === 'deals'
+      ? searchParams.get('schedule')
       : null;
   // Shared by every view: Home lists both, and the sidebar shows the
   // pending count wherever GTM is open. Both follow the current Space: runs
@@ -110,6 +115,20 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
+  // The schedule's dialog opens once; the address then drops it.
+  const scheduleHandled = useCallback(
+    () =>
+      setSearchParams(
+        (params) => {
+          const next = new URLSearchParams(params);
+          next.delete('schedule');
+          return next;
+        },
+        { replace: true, state: location.state }
+      ),
+    [setSearchParams, location.state]
+  );
+
   const pendingReviewCount =
     pendingReview.loading && pendingReview.data.length === 0
       ? null
@@ -138,6 +157,8 @@ function GtmPage() {
             playbook={playbook}
             run={run}
             campaign={campaign}
+            schedule={schedule}
+            onScheduleHandled={scheduleHandled}
             runs={runs}
             pendingReview={pendingReview}
             onOpenAccount={openAccount}
