@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements, design and architecture approved 2026-12-18; implemented, test stage next · Updated: 2026-12-18
+Status: Requirements, design and architecture approved 2026-12-18; implemented and tested, review stage next · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -454,3 +454,121 @@ Built 2026-12-18 on `claude/happy-hawking-in70cq`: server, Brain, then app.
   tags, failure notices, the automations list changes and 69 strings in 11
   languages.
 - Differences from the architecture are recorded in ADR 0011.
+
+## 5. Test
+
+Run 2026-12-18 in this container: the local server with Postgres 16, Redis
+and a Celery worker with beat; the desktop app with Ollama serving qwen2.5
+3B on a CPU; HubSpot as the local fake of its API.
+
+| Criterion                                                                                                      | Result                           | Evidence                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brain: campaign and digest firings, each S-8 failure and S-9 skip, the S-10 interruption, the reported outcome | Passed                           | `test_schedule_firings.py` 16 tests; Brain GTM and scripted end-to-end 405 passed, 2 skipped (before the fixes below, which don't touch the Brain) |
+| Local server: missed times (S-5), the three-failure turn-off and what doesn't count (S-11)                     | Passed                           | `test_gtm_schedules.py` 37 tests, `test_execution_ack.py` 2 tests; server 267 passed                                                               |
+| In the app: make, edit, turn off and delete; a firing starting a run and its outcome                           | Passed, after fixes 1 to 4       | See below; app GTM, Trigger, GlobalSearch and hooks tests 1,014 passed                                                                             |
+| In the app: the read-only Space                                                                                | **Not checked in the app**       | The demo has no legacy Space; `Schedules.test.tsx` and the server's 403 tests cover it                                                             |
+| Themes, 200% zoom, keyboard, German                                                                            | Passed                           | See below                                                                                                                                          |
+| Earlier phases' tests pass unchanged                                                                           | Passed                           | As above                                                                                                                                           |
+| A schedule firing on a real machine with a local model                                                         | **Open until the owner runs it** | Here the model is qwen2.5 3B on a CPU                                                                                                              |
+| A scheduled HubSpot digest with a real account                                                                 | **Open until the owner runs it** | Here HubSpot is the local fake                                                                                                                     |
+
+To avoid waiting a day between firings, `trigger.next_run_at` was set in
+Postgres to the next minute (or, for the late case, 10 minutes back); the
+schedules themselves were made and changed in the app. The test campaign was
+made through the app's own API module, as Phase 7 tested that dialog.
+
+**In the desktop app:**
+
+- **Deals** before a HubSpot key: **Schedule digest** was disabled with
+  "Connect HubSpot in Space settings first." With the key, the dialog showed
+  the name, the digest note, the model ("Ollama · qwen2.5-3b-t3:latest"),
+  the open-app and failure notes and what is sent to the model. Saved daily
+  at 16:29: the server row has no Session, the Space, a failure limit of 3
+  and `gtm.kind` `hubspot_digest`.
+- **The first two firings were missed with the app open** (fix 1). After the
+  fix, a firing 158 seconds after the app connected was acknowledged in 6 ms.
+  The row showed **Running** with "Digest running…", the new HubSpot export
+  "Writing the digest", then **Started** with "Digest in Review." and
+  **Open in Review**. The server execution is `completed` with
+  `output_data.gtm` naming the run and review item. A later firing's notice
+  read "Digest ready for review: HubSpot. Started by the schedule Pipeline
+  digest from HubSpot." with **Open Review**, on **Accounts**.
+- A campaign schedule on "Engineering leads" (big.example, acme.example,
+  over.example from the HubSpot import), title words "Engineer": the dialog
+  said "1 of 3 accounts have a matching contact. 2 will be listed as No
+  matching contact." The firing started campaign run 8ab3be873d84 with 1
+  account queued, contact "Person1 Big · Engineer"; the campaign page said
+  "Started by the schedule Account research and outreach draft on
+  Engineering leads." and the row "1 account queued."
+- Firing again while that run was going: **Skipped**, "Engineering leads was
+  still running."; the server stored `cancelled` and the failure count stayed 0.
+- Quitting NorthGTM (Electron and the Brain stopped by signal) during a
+  digest firing's digest step, then reopening: **Interrupted**, "NorthGTM
+  closed before the digest finished."; reported as `cancelled`.
+- **Edit** opened with the saved values; title words "Zzz" showed "No
+  account has a matching contact. Try other title words." and saved. Three
+  firings failed with that reason, each with the notice "… didn't run: No
+  account has a matching contact. Try other title words." and **Open
+  schedule**; the row showed "2 of 3 failures in a row". The third notice
+  said "… didn't run and is turned off after 3 failures: …"; the row's
+  **Next** read "Turned off after 3 failures" and an alert offered
+  **Resume**, which announced "Schedule resumed." and reset the count.
+- With the app closed, a firing became **Missed** after 60 seconds; a time
+  10 minutes past was recorded **Missed** at the next poll, not sent, and
+  **Next** moved to the next daily time. Neither counted as a failure.
+- **History** listed the 20 latest firings with their outcomes and details,
+  newest first by scheduled time (fix 3).
+- **Pause** showed "Paused · Daily at 20:41" and the menu offered
+  **Resume**; **Delete** asked "Delete Account research and outreach draft
+  on Engineering leads? It won't run again. Runs it started, and their
+  drafts and digests, stay.", announced "Schedule deleted." and moved focus to a secondary button in
+  the page header; its name, **Schedule** by the design, wasn't read.
+- Search found both schedules under **Automations**; opening one opens its
+  campaign page or **Deals** (fix 4).
+- By keyboard: Tab reached the row's **More actions**, Enter and the arrow
+  keys opened **History**, and Escape returned focus to **More actions**.
+- Light and dark themes at 1440 × 900 and 720 × 450 (200% zoom) on
+  **Deals**, the row menu, **History** and the schedule dialog, the last in
+  German: no sideways scrolling and no page errors.
+
+Testing found these issues. Fixed, each with a test that fails without it:
+
+1. **Every scheduled run was missed on Postgres**, Session schedules too. The
+   server's subscribe WebSocket kept one database session open from sign-in;
+   Postgres ends a connection idle in a transaction after 60 seconds, so
+   every acknowledgement after the first minute raised, the error was
+   swallowed and the socket stopped reading. Each database use now gets its
+   own short session, and a failed acknowledgement is logged without ending
+   the loop (cc88813).
+2. The schedules table asked the Brain for a pending firing's record, which
+   can't exist yet, and logged "Firing not found" every 5 seconds (cc88813).
+3. **History** showed scheduled times in the server's order, by when a
+   firing was recorded, so a time found late sat above a later one
+   (cf06860).
+4. Opening a GTM schedule from search showed the Sessions workspace, where
+   nothing shows it (cf06860).
+5. German: the picker's one-time tab read "Einesmal"; now "Einmalig"
+   (cf06860).
+
+For the owner:
+
+6. **S-13: the automations list can't be opened in a Space with no
+   Session.** The sidebar's **Automations** says "Select a session", and the
+   list renders only inside a Session. In a GTM-only Space, schedules show
+   only on the campaign page and **Deals**. Allowing the list without a
+   Session needs its **Add** to handle having none.
+7. **S-4 promises a time-zone choice; the reused picker has none.** It always
+   uses the computer's time zone. Either S-4 says so, or the picker gains a
+   time-zone field.
+8. Nits in the reused picker and table: **When** uses 24-hour times and
+   **Next** 12-hour ones ("Daily at 16:29", "4:29 PM"); "Expiration Date",
+   "Preview Scheduled Times" and "One Time" are in title case; the picker's
+   "NorthGTM needs to be open then." repeats the dialog's note; a paused
+   row's **Next** repeats **When** ("Paused · Daily at 20:41").
+
+Not checked in the app: the `no_new_accounts` and `load_running` skips and
+the failure reasons other than no matching contact (Brain tests cover them);
+**Outbound sequence**, one-time, weekly and monthly schedules; a campaign run
+started by a schedule reaching a draft (the fake's domains have no pages, and
+its one research run was interrupted on purpose); the automations list's GTM
+rows (issue 6; `TriggerListItem.gtm.test.tsx` covers them).
