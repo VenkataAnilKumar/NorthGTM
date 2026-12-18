@@ -1,6 +1,6 @@
 # ADR 0011: Scheduled runs
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-18)
 - **Date:** 2026-12-18
 - **Deciders:** project owner
 - **Scope:** GTM schedules on the local server's triggers, the Brain's

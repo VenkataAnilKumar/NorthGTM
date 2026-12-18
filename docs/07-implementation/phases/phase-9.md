@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements and design approved 2026-12-18; architecture written and reviewed, waiting for owner approval · Updated: 2026-12-18
+Status: Requirements, design and architecture approved 2026-12-18; implementation in progress · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
