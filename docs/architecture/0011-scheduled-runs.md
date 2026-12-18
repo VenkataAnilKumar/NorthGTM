@@ -31,7 +31,7 @@
   `cancelled`. `_check_auto_disable` turns a trigger off at
   `max_failure_count`. `activate` doesn't reset the count. At most 25
   triggers per person are active (`MAX_ACTIVE_PER_USER`), and 5 per Session.
-- The Brain starts a campaign run with `CampaignRunService.start` (settings,
+- The Brain starts a campaign run with `CampaignQueue.start` (settings,
   model, search) and refuses a second run of a running or paused campaign;
   after a restart, running campaign runs are paused (`paused_by='restart'`).
   A HubSpot deals load is a job in Brain memory
@@ -118,7 +118,7 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
   `campaign_running` or `campaign_paused` with the campaign's name; scope
   **Only accounts without a draft** and every account already has one →
   `skipped`, `no_new_accounts`; no account in scope has a matching contact
-  → `failed`, `no_match`. Otherwise `CampaignRunService.start` with the
+  → `failed`, `no_match`. Otherwise `CampaignQueue.start` with the
   stored settings, and the firing is `started` with the campaign run and the
   number queued. The checks and the start race with a person starting a run
   by hand: `CampaignRunActiveError` from the start is `skipped`,
@@ -127,8 +127,7 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
   progress, or `LoadRunningError` from the start → `skipped`,
   `load_running`. Otherwise `DealLoadService.start`;
   the firing stays `running` while a Brain task waits for the load. A
-  refused or failed load → `failed` with the load's code (`missing_scope`,
-  `too_many`, `currencies`, `hubspot_error`). A finished load starts a
+  refused or failed load → `failed` with the load's code (`missing_scope`, `too_many_deals`, `mixed_currency`, `bad_key`, `rate_limited`, or `load_failed` for any other failure). A finished load starts a
   `pipeline-digest` run on the new export. When the run cap is reached
   (`TooManyRunsError`), the task waits for a slot, checking every 5 seconds;
   campaigns leave one slot free (ADR 0009), so only runs started by hand
@@ -209,3 +208,22 @@ run columns, API), app (routing, runner, schedule UI, list changes).
   `execution_id`, so a second post returns the first firing.
 - **Clock changes:** times are computed by the server in the schedule's time
   zone, as for Session schedules.
+
+## Differences found while building (2026-12-18)
+
+- The campaign queue is `CampaignQueue.start`; the load codes are the
+  existing `LoadCode` values (`too_many_deals`, `mixed_currency`, `bad_key`,
+  `rate_limited`), with `load_failed` for anything else.
+- The firings are a separate instance (`get_schedule_firings`), not part of
+  `GtmService`: the service may not import the HubSpot code (the Brain's
+  import layers).
+- A person cancelling the scheduled HubSpot load ends the firing `started`
+  with no run, as cancelling the digest run does.
+- `execution_created` has no `space_id`; the runner reads the trigger.
+- At the 25-automations limit the server saves a new trigger switched off
+  instead of refusing it (`_determine_initial_status`); the app deletes it
+  and shows the limit message.
+- Activating a GTM schedule also moves `next_run_at` to the next time from
+  now, so the time it was off isn't recorded as missed.
+- `trigger_to_out` now returns `consecutive_failures` and
+  `auto_disabled_at`, which it never filled before.

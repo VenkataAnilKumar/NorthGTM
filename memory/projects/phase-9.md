@@ -1,8 +1,7 @@
 # Phase 9: scheduled runs
 
 Phase 5's automations, as their own phase. Requirements reviewed twice and
-approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) written and reviewed,
-waiting for owner approval
+approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) approved; built 2026-12-18 (server 6965268, Brain a0a7341, app e36630e), test stage next
 ([phase-9.md](../../docs/07-implementation/phases/phase-9.md)). Owner answers 2026-12-17: missed times don't count
 toward auto-off; a firing that finds its run busy is skipped, not failed.
 

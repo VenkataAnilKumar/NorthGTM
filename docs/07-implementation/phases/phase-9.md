@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements, design and architecture approved 2026-12-18; implementation in progress · Updated: 2026-12-18
+Status: Requirements, design and architecture approved 2026-12-18; implemented, test stage next · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -434,3 +434,23 @@ Checked against the code. Fixed in the ADR:
 
 Checked and right as written: deleting a Space deletes its triggers by
 `space_id` (`space_service.py`), so GTM schedules go with it.
+
+## 4. Implementation
+
+Built 2026-12-18 on `claude/happy-hawking-in70cq`: server, Brain, then app.
+
+- **Local server** (6965268): migration `trigger_project_optional`
+  (`trigger.project_id` nullable), `config.gtm` in
+  `ScheduleTriggerConfig`, create and update rules, read-only refusals,
+  late times recorded as missed (latest 20), GTM failure counting, resume
+  resets, and `gtm` and `trigger_name` on `execution_created`. 38 new tests.
+- **Brain** (a0a7341): `gtm_schedule_firings`,
+  `backend/app/gtm/schedule_firings.py`, `gtm_schedules_controller.py`,
+  `schedule_name` on campaign and playbook runs, firings interrupted at
+  start-up. 16 new tests.
+- **App** (e36630e): the GTM event queue gated on `ack_confirmed`,
+  `GtmScheduleRunner`, the schedule dialog with `CampaignRunFields` shared
+  with **Run playbook**, the **Schedules** section, history and outcome
+  tags, failure notices, the automations list changes and 69 strings in 11
+  languages.
+- Differences from the architecture are recorded in ADR 0011.
