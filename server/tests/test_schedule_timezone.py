@@ -49,17 +49,22 @@ def test_spring_gap_is_skipped_and_fall_hour_executes_once():
 
 def load_schedule_config():
     import ast
-    from typing import Optional, Tuple
-    from pydantic import BaseModel, Field, field_validator
+    from typing import Literal, Optional, Tuple
+    from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
     path = Path(__file__).parents[1] / "app/model/trigger/app_configs/schedule_config.py"
     tree = ast.parse(path.read_text())
-    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ScheduleTriggerConfig")
+    names = {"GtmCampaignRunSettings", "GtmScheduleSpec", "ScheduleTriggerConfig"}
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name in names]
     namespace = dict(
+        BaseModel=BaseModel,
         BaseTriggerConfig=BaseModel,
+        ConfigDict=ConfigDict,
         Field=Field,
         field_validator=field_validator,
+        model_validator=model_validator,
+        Literal=Literal,
         Optional=Optional,
         Tuple=Tuple,
         datetime=datetime,
@@ -67,7 +72,7 @@ def load_schedule_config():
         ZoneInfo=ZoneInfo,
         ZoneInfoNotFoundError=ZoneInfoNotFoundError,
     )
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[cls], type_ignores=[])), str(path), "exec"), namespace)
+    exec(compile(ast.fix_missing_locations(ast.Module(body=classes, type_ignores=[])), str(path), "exec"), namespace)
     return namespace["ScheduleTriggerConfig"]
 
 

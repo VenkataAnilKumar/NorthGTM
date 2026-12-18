@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
-from datetime import datetime, timedelta, timezone
+from collections import deque
+from datetime import UTC, datetime, timedelta, timezone
 from typing import List, Tuple, Optional
 from loguru import logger
 from app.core.schedule_time import next_schedule_time
@@ -14,6 +15,16 @@ from app.model.trigger.trigger_execution import TriggerExecution
 from app.shared.types.trigger_types import TriggerStatus, ExecutionType, ExecutionStatus, TriggerType
 from app.core.trigger_utils import check_rate_limits, MAX_DISPATCH_PER_TICK
 from app.model.trigger.app_configs import ScheduleTriggerConfig
+from app.model.trigger.app_configs.schedule_config import gtm_spec
+
+# A GTM schedule reached later than this after its time is recorded as missed
+# instead of starting (phase 9, S-5); the app shows its last 20 outcomes.
+GTM_LATE_AFTER = timedelta(seconds=300)
+GTM_MAX_MISSED_RECORDED = 20
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 
 class TriggerScheduleService:
@@ -138,12 +149,16 @@ class TriggerScheduleService:
             
             # Create execution record
             execution_id = str(uuid4())
+            gtm = gtm_spec(trigger.config)
+            scheduled_at = (
+                _as_utc(trigger.next_run_at) if gtm is not None and trigger.next_run_at else datetime.now(timezone.utc)
+            )
             execution = TriggerExecution(
                 trigger_id=trigger.id,
                 execution_id=execution_id,
                 execution_type=ExecutionType.scheduled,
                 status=ExecutionStatus.pending,
-                input_data={"scheduled_at": datetime.now(timezone.utc).isoformat()},
+                input_data={"scheduled_at": scheduled_at.isoformat()},
                 started_at=datetime.now(timezone.utc)
             )
             
@@ -205,7 +220,9 @@ class TriggerScheduleService:
                     "task_prompt": trigger.task_prompt,
                     "execution_type": "schedule",
                     "user_id": str(trigger.user_id),
-                    "project_id": str(trigger.project_id)
+                    "project_id": trigger.project_id,
+                    "gtm": gtm,
+                    "trigger_name": trigger.name,
                 })
                 
                 logger.debug("WebSocket notification sent", extra={
@@ -248,6 +265,9 @@ class TriggerScheduleService:
         rate_limited_count = 0
         
         for trigger in due_schedules:
+            if gtm_spec(trigger.config) is not None and self._record_missed_if_late(trigger):
+                continue
+
             # Check rate limits
             if not check_rate_limits(self.session, trigger):
                 rate_limited_count += 1
@@ -327,6 +347,62 @@ class TriggerScheduleService:
         
         return total_dispatched, total_rate_limited
     
+    def _record_missed_if_late(self, trigger: Trigger) -> bool:
+        """Record a late GTM schedule's passed times as missed and move it on, without dispatching.
+
+        Returns True when the schedule was late and nothing must be dispatched.
+        """
+        if trigger.next_run_at is None:
+            return False
+        now = datetime.now(UTC)
+        scheduled = _as_utc(trigger.next_run_at)
+        if now - scheduled <= GTM_LATE_AFTER:
+            return False
+
+        config = ScheduleTriggerConfig(**trigger.config)
+        missed: deque[datetime] = deque(maxlen=GTM_MAX_MISSED_RECORDED)
+        while scheduled <= now and not config.is_expired(scheduled):
+            missed.append(scheduled)
+            try:
+                scheduled = self.calculate_next_run_at(trigger, scheduled)
+            except ValueError:
+                break
+        for scheduled_at in missed:
+            self.session.add(
+                TriggerExecution(
+                    trigger_id=trigger.id,
+                    execution_id=str(uuid4()),
+                    execution_type=ExecutionType.scheduled,
+                    status=ExecutionStatus.missed,
+                    input_data={"scheduled_at": scheduled_at.isoformat()},
+                    completed_at=now,
+                )
+            )
+        if missed:
+            trigger.last_execution_status = ExecutionStatus.missed.value
+
+        # Done as a schedule that fired or expired is.
+        if trigger.is_single_execution:
+            trigger.status = TriggerStatus.inactive
+        elif config.is_expired(now):
+            trigger.status = TriggerStatus.completed
+        try:
+            trigger.next_run_at = self.calculate_next_run_at(trigger, now)
+        except ValueError:
+            trigger.next_run_at = now + timedelta(days=365)
+        self.session.add(trigger)
+        self.session.commit()
+
+        logger.info(
+            "Late GTM schedule recorded as missed",
+            extra={
+                "trigger_id": trigger.id,
+                "missed_count": len(missed),
+                "next_run_at": trigger.next_run_at.isoformat(),
+            },
+        )
+        return True
+
     def _check_schedule_valid(self, trigger: Trigger) -> bool:
         """
         Check if a scheduled trigger is valid for execution.

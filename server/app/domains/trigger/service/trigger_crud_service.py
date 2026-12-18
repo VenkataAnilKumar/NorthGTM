@@ -23,6 +23,8 @@ from app.model.trigger.app_configs import (
     ActivationError,
 )
 from app.model.trigger.app_configs.config_registry import requires_authentication
+from app.model.trigger.app_configs.schedule_config import GTM_MAX_FAILURE_COUNT, gtm_spec
+from app.model.space.space import SpaceSourceType
 from app.model.chat.chat_history import ChatHistory
 from app.shared.types.trigger_types import TriggerType, TriggerStatus
 from app.core.redis_utils import get_redis_manager
@@ -106,6 +108,8 @@ class TriggerCrudService:
             last_executed_at=trigger.last_executed_at,
             next_run_at=trigger.next_run_at,
             last_execution_status=trigger.last_execution_status,
+            consecutive_failures=trigger.consecutive_failures,
+            auto_disabled_at=trigger.auto_disabled_at,
             created_at=trigger.created_at,
             updated_at=trigger.updated_at,
         )
@@ -192,6 +196,25 @@ class TriggerCrudService:
                 raise ValueError(f"Invalid config for {trigger_type.value}: {e.errors()}")
 
     @staticmethod
+    def _gtm_space_refusal(space_id: str | None, user_id: int, s: Session) -> dict | None:
+        """A GTM schedule needs a Space of the user's that isn't read-only (legacy)."""
+        if not space_id:
+            return {"success": False, "error": "A GTM schedule needs space_id", "status_code": 400}
+        try:
+            space = SpaceService.get_space(space_id, user_id, s)
+        except ValueError as e:
+            return {"success": False, "error": str(e), "status_code": 404}
+        if space.source_type == SpaceSourceType.LEGACY:
+            return {"success": False, "error": "Schedules in a read-only Space can't be changed", "status_code": 403}
+        return None
+
+    @staticmethod
+    def gtm_read_only_refusal(trigger: Trigger, user_id: int, s: Session) -> dict | None:
+        if gtm_spec(trigger.config) is None:
+            return None
+        return TriggerCrudService._gtm_space_refusal(trigger.space_id, user_id, s)
+
+    @staticmethod
     def _determine_initial_status(
         data: TriggerIn, user_id: int, s: Session
     ) -> TriggerStatus:
@@ -228,6 +251,19 @@ class TriggerCrudService:
         Create a new trigger with all business rules.
         Returns {"success": True, "trigger_out": TriggerOut} or {"success": False, "error": str, "status_code": int}.
         """
+        gtm = gtm_spec(data.config)
+        if not data.project_id and gtm is None:
+            return {"success": False, "error": "A trigger needs project_id or config.gtm", "status_code": 400}
+        if data.project_id and gtm is not None:
+            return {"success": False, "error": "A GTM schedule has no project_id", "status_code": 400}
+        if gtm is not None:
+            if data.trigger_type != TriggerType.schedule:
+                return {"success": False, "error": "A GTM trigger must be a schedule", "status_code": 400}
+            refusal = TriggerCrudService._gtm_space_refusal(data.space_id, user_id, s)
+            if refusal:
+                return refusal
+            data.config = {**data.config, "max_failure_count": GTM_MAX_FAILURE_COUNT}
+
         # 1. Ensure project ChatHistory exists
         try:
             TriggerCrudService._ensure_project_chat_history(data, user_id, s)
@@ -289,7 +325,26 @@ class TriggerCrudService:
         if not trigger:
             return {"success": False, "error": "Trigger not found", "status_code": 404}
 
+        refusal = TriggerCrudService.gtm_read_only_refusal(trigger, user_id, s)
+        if refusal:
+            return refusal
+
         update_data = data.model_dump(exclude_unset=True)
+
+        is_gtm = gtm_spec(trigger.config) is not None
+        if "config" in update_data:
+            if (gtm_spec(update_data["config"]) is not None) != is_gtm:
+                return {
+                    "success": False,
+                    "error": "A schedule can't change between a GTM schedule and a Session one",
+                    "status_code": 400,
+                }
+            if is_gtm:
+                update_data["config"] = {**update_data["config"], "max_failure_count": GTM_MAX_FAILURE_COUNT}
+        if is_gtm and "space_id" in update_data:
+            refusal = TriggerCrudService._gtm_space_refusal(update_data["space_id"], user_id, s)
+            if refusal:
+                return refusal
 
         # Validate config if being updated
         if "config" in update_data and update_data["config"] is not None:
@@ -336,6 +391,9 @@ class TriggerCrudService:
         ).first()
         if not trigger:
             return {"success": False, "error": "Trigger not found", "status_code": 404}
+        refusal = TriggerCrudService.gtm_read_only_refusal(trigger, user_id, s)
+        if refusal:
+            return refusal
 
         # 1. Check concurrency limits
         user_active, project_active = TriggerCrudService.get_active_trigger_counts(
@@ -391,6 +449,16 @@ class TriggerCrudService:
                 }
 
         # 4. Activate
+        if gtm_spec(trigger.config) is not None:
+            # A person turns a GTM schedule on again after fixing the cause; the
+            # time it was off is neither failed nor missed.
+            if trigger.custom_cron_expression:
+                try:
+                    trigger.next_run_at = TriggerScheduleService(s).calculate_next_run_at(trigger)
+                except ValueError as e:
+                    return {"success": False, "error": str(e), "status_code": 400}
+            trigger.consecutive_failures = 0
+            trigger.auto_disabled_at = None
         trigger.status = TriggerStatus.active
         s.add(trigger)
         s.commit()
@@ -418,6 +486,9 @@ class TriggerCrudService:
         ).first()
         if not trigger:
             return {"success": False, "error": "Trigger not found", "status_code": 404}
+        refusal = TriggerCrudService.gtm_read_only_refusal(trigger, user_id, s)
+        if refusal:
+            return refusal
 
         trigger.status = TriggerStatus.inactive
         s.add(trigger)
@@ -451,8 +522,11 @@ class TriggerCrudService:
                 "execution_type": execution.execution_type.value,
                 "user_id": str(user_id),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
-                "project_id": str(trigger.project_id),
+                "project_id": trigger.project_id,
             }
+            if event_type == "execution_created":
+                payload["gtm"] = gtm_spec(trigger.config)
+                payload["trigger_name"] = trigger.name
             if extra:
                 payload.update(extra)
             get_redis_manager().publish_execution_event(payload)

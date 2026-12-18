@@ -145,6 +145,9 @@ def delete_trigger(
     ).first()
     if not trigger:
         raise HTTPException(status_code=404, detail="Trigger not found")
+    refusal = TriggerCrudService.gtm_read_only_refusal(trigger, auth.id, db_session)
+    if refusal:
+        _raise_on_error(refusal)
 
     try:
         db_session.exec(delete(TriggerExecution).where(TriggerExecution.trigger_id == trigger_id))

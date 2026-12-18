@@ -258,3 +258,34 @@ def test_live_session_promoted_out_of_the_space_keeps_its_rows(fixture):
 def test_unknown_space_is_not_found(fixture):
     client, _engine = fixture
     assert client.delete("/spaces/space-missing").status_code == 404
+
+
+def test_deleting_a_space_deletes_its_gtm_schedules(fixture):
+    client, engine = fixture
+    with Session(engine) as db:
+        for space_id in ("space-a", "space-b"):
+            trigger = Trigger(
+                user_id="7",
+                space_id=space_id,
+                project_id=None,
+                name="Weekly outreach",
+                trigger_type=TriggerType.schedule,
+                config={"gtm": {"kind": "hubspot_digest"}},
+            )
+            db.add(trigger)
+            db.flush()
+            db.add(
+                TriggerExecution(
+                    trigger_id=trigger.id,
+                    execution_id=f"execution-gtm-{space_id}",
+                    execution_type=ExecutionType.scheduled,
+                )
+            )
+        db.commit()
+
+    response = client.delete("/spaces/space-a")
+
+    assert response.status_code == 204, response.text
+    with Session(engine) as db:
+        assert [trigger.space_id for trigger in db.exec(select(Trigger)).all()] == ["space-b"]
+        assert [e.execution_id for e in db.exec(select(TriggerExecution)).all()] == ["execution-gtm-space-b"]

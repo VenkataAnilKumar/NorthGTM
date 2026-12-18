@@ -12,10 +12,49 @@ are handled by custom_cron_expression. This config only handles:
 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from typing import Optional, Tuple
-from pydantic import Field, field_validator
+from typing import Literal, Optional, Tuple
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.model.trigger.app_configs.base_config import BaseTriggerConfig
+
+
+GTM_MAX_FAILURE_COUNT = 3
+
+
+class GtmCampaignRunSettings(BaseModel):
+    """The run settings a campaign schedule starts its campaign with."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    playbook_id: Literal["account-outreach", "outbound-sequence"]
+    persona: str = Field(min_length=1, max_length=2000)
+    angle: str = Field(max_length=2000)
+    title_words: str = Field(min_length=1, max_length=2000)
+    seniority: str
+    scope: Literal["all", "without_draft"]
+
+
+class GtmScheduleSpec(BaseModel):
+    """What a GTM schedule runs: a campaign run or a HubSpot digest."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["campaign_run", "hubspot_digest"]
+    campaign_id: str | None = Field(default=None, min_length=1)
+    run: GtmCampaignRunSettings | None = None
+
+    @model_validator(mode="after")
+    def match_kind(self) -> "GtmScheduleSpec":
+        if self.kind == "campaign_run" and (self.campaign_id is None or self.run is None):
+            raise ValueError("A campaign_run schedule needs campaign_id and run")
+        if self.kind == "hubspot_digest" and (self.campaign_id is not None or self.run is not None):
+            raise ValueError("A hubspot_digest schedule takes no campaign_id or run")
+        return self
+
+
+def gtm_spec(config: dict | None) -> dict | None:
+    """The `gtm` part of a trigger config, or None for a Session trigger."""
+    return (config or {}).get("gtm")
 
 
 class ScheduleTriggerConfig(BaseTriggerConfig):
@@ -43,6 +82,7 @@ class ScheduleTriggerConfig(BaseTriggerConfig):
     """
     
     timezone: Optional[str] = Field(default=None, description="IANA time zone for local cron times")
+    gtm: GtmScheduleSpec | None = Field(default=None, description="What a GTM schedule runs")
 
     @field_validator("timezone")
     @classmethod

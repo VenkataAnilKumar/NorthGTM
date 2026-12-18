@@ -15,6 +15,7 @@ from app.domains.trigger.service.trigger_schedule_service import TriggerSchedule
 from app.core.trigger_utils import SCHEDULED_FETCH_BATCH_SIZE, check_rate_limits
 from app.model.trigger.app_configs import ScheduleTriggerConfig, WebhookTriggerConfig
 from app.model.trigger.app_configs.base_config import BaseTriggerConfig
+from app.model.trigger.app_configs.schedule_config import gtm_spec
 
 
 TERMINAL_EXECUTION_STATUSES = frozenset(
@@ -149,10 +150,11 @@ class TriggerService:
                 trigger.last_execution_status = "cancelled"
             elif status == ExecutionStatus.missed:
                 trigger.last_execution_status = "missed"
-                
-                trigger.consecutive_failures += 1
-                # Check for auto-disable based on max_failure_count in config
-                self._check_auto_disable(trigger)
+                # A GTM schedule's missed firing neither counts nor resets (S-11).
+                if gtm_spec(trigger.config) is None:
+                    trigger.consecutive_failures += 1
+                    # Check for auto-disable based on max_failure_count in config
+                    self._check_auto_disable(trigger)
             
             self.session.add(trigger)
             self.session.commit()

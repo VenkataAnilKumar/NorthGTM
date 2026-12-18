@@ -16,7 +16,9 @@ class Trigger(AbstractModel, DefaultTimes, table=True):
     id: int = Field(default=None, primary_key=True)
     user_id: str = Field(index=True, description="User ID who owns this trigger")
     space_id: Optional[str] = Field(default=None, index=True, description="Space ID this trigger belongs to")
-    project_id: str = Field(index=True, description="Project ID this trigger belongs to")
+    project_id: str | None = Field(
+        default=None, index=True, description="Project ID of a Session trigger; empty for a GTM schedule"
+    )
     name: str = Field(max_length=100, description="Human readable name for the trigger")
     description: str = Field(default="", max_length=1000, description="Description of what this trigger does")
     
@@ -121,7 +123,7 @@ class TriggerIn(BaseModel):
     name: str = Field(max_length=100)
     description: str = Field(default="", max_length=1000)
     space_id: Optional[str] = None
-    project_id: str
+    project_id: str | None = None
     trigger_type: TriggerType
     custom_cron_expression: Optional[str] = None
     listener_type: Optional[ListenerType] = None
@@ -156,7 +158,7 @@ class TriggerOut(BaseModel):
     id: int
     user_id: str
     space_id: Optional[str] = None
-    project_id: str
+    project_id: str | None = None
     name: str
     description: str
     trigger_type: TriggerType

@@ -236,7 +236,9 @@ async def webhook_trigger(
                 "status": "pending",
                 "input_data": execution_input,
                 "user_id": str(trigger.user_id),
-                "project_id": str(trigger.project_id)
+                "project_id": str(trigger.project_id),
+                "gtm": None,
+                "trigger_name": trigger.name,
             })
             
             if has_active_sessions:
