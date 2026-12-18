@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements approved 2026-12-18; design written and reviewed, waiting for owner approval · Updated: 2026-12-18
+Status: Requirements approved 2026-12-18; design written and reviewed twice, waiting for owner approval · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -18,23 +18,23 @@ schedules for GTM runs.
 
 ### Requirements
 
-| ID   | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Source         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| S-1  | A person can schedule two kinds of GTM run in a Space: a **HubSpot pipeline digest** and a **campaign run**. Nothing else is schedulable in this phase. A schedule starts the run; every draft and digest it makes goes to **Review** and waits for a person's typed name. Nothing is sent.                                                                                                                                                                                                                                     | Owner          |
-| S-2  | A HubSpot pipeline digest schedule loads deals from HubSpot with the Space's saved key (Phase 8, A-5), then runs **Pipeline digest** on that export against the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM can't fetch a new file by itself, and the schedule dialog says so.                                                                                                                                                                                                                           | Owner          |
-| S-3  | A campaign run schedule stores what **Run playbook** asks for: the playbook (**Account research and outreach draft** or **Outbound sequence**), **Who to write to**, the **Offer**, the title words, the seniority and the accounts. **Accounts** defaults to **Only accounts without a draft from this campaign**; **All accounts** is the other choice. Each firing starts one campaign run with those choices (Phase 7).                                                                                                     | Owner, Phase 7 |
-| S-4  | Schedule choices are the ones Session schedules have: once on a date, daily, weekly on chosen weekdays, or monthly on a day of the month; a time of day; a time zone (the computer's by default); and an optional end date. A schedule can be edited, turned off and on, and deleted. Deleting a schedule keeps the runs it started. Deleting a campaign deletes its schedules.                                                                                                                                                 | Platform       |
-| S-5  | A schedule fires only while NorthGTM and its local server are running. A time that passes while either is closed is recorded as **Missed** with its time, and nothing starts late: a firing the server reaches more than 5 minutes after its time is recorded as missed instead of starting, including when the server itself was stopped. The next run is at the next scheduled time.                                                                                                                                          | Owner          |
-| S-6  | A firing runs with the model selected in the app at that moment, as a run started by hand does, whichever Space the app is showing. The model's key stays where it is today; neither the schedule nor the Brain stores it.                                                                                                                                                                                                                                                                                                      | Standing, A-14 |
-| S-7  | Each firing has one outcome, kept with the schedule: **Started**, **Failed** (with the reason), **Missed**, **Skipped** (with the reason) or **Interrupted**. A campaign firing's outcome is **Started**, with a link to the campaign run, once the run starts. A digest firing's outcome is set when the digest ends: **Started**, with a link to the digest in **Review**, or **Failed**. The schedule shows its next time and its last 20 outcomes.                                                                          | Owner          |
-| S-8  | A firing fails when its run can't start: no usable model under **Settings → Models** (the reason the run dialogs give today); no HubSpot key, or the key lacks a scope (named); the HubSpot load fails; no account in the run's scope has a matching contact; the campaign was emptied. A digest firing also fails when the digest run fails or times out. Accounts that fail inside a campaign run don't fail the firing; the campaign page counts them as today. A person cancelling a scheduled run doesn't fail the firing. | Owner, Phase 7 |
-| S-9  | A firing is skipped, not failed, when the same thing is already running: a run of the same campaign is in progress or paused (including paused because NorthGTM restarted), or a HubSpot deals load is in progress in the Space. The outcome names what was running.                                                                                                                                                                                                                                                            | Phase 7, A-5   |
-| S-10 | A digest firing whose load or digest is still going when NorthGTM quits is **Interrupted** when NorthGTM next opens. Like a missed time, it doesn't count toward turning the schedule off.                                                                                                                                                                                                                                                                                                                                      | Owner answer 1 |
-| S-11 | Three failures in a row turn a schedule off. It shows "Turned off after 3 failures" and the last failure's reason; a person turns it on again after fixing the cause. A **Started** outcome resets the count. **Missed**, **Skipped** and **Interrupted** outcomes don't count and don't reset it.                                                                                                                                                                                                                              | Owner          |
-| S-12 | The schedule dialog says before saving: which model a firing uses (S-6), that NorthGTM must be open at the scheduled time (S-5), and, for a campaign, how many accounts are in scope now. For a digest it repeats Phase 8's notice of what is sent to the model.                                                                                                                                                                                                                                                                | Standing, A-14 |
-| S-13 | A campaign's schedules are shown and made on the campaign page; HubSpot digest schedules on **Deals**. Both are also listed with the Space's other automations, labelled with what they run, so one list shows everything that runs on its own.                                                                                                                                                                                                                                                                                 | Platform       |
-| S-14 | When a scheduled run ends while NorthGTM is open, the notice runs already give (drafts in **Review**, failed accounts, or a digest ready) says it was started by a schedule and names it.                                                                                                                                                                                                                                                                                                                                       | Phase 7        |
-| S-15 | Schedules are in the desktop app only, like the rest of GTM. In a read-only Space, schedules can be viewed but not made, edited, turned on or off, or deleted.                                                                                                                                                                                                                                                                                                                                                                  | Standing       |
+| ID   | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Source                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| S-1  | A person can schedule two kinds of GTM run in a Space: a **HubSpot pipeline digest** and a **campaign run**. Nothing else is schedulable in this phase. A schedule starts the run; every draft and digest it makes goes to **Review** and waits for a person's typed name. Nothing is sent.                                                                                                                                                                                                                                     | Owner                   |
+| S-2  | A HubSpot pipeline digest schedule loads deals from HubSpot with the Space's saved key (Phase 8, A-5), then runs **Pipeline digest** on that export against the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM can't fetch a new file by itself, and the schedule dialog says so.                                                                                                                                                                                                                           | Owner                   |
+| S-3  | A campaign run schedule stores what **Run playbook** asks for: the playbook (**Account research and outreach draft** or **Outbound sequence**), **Who to write to**, the **Offer**, the title words, the seniority and the accounts. **Accounts** defaults to **Only accounts without a draft from this campaign**; **All accounts** is the other choice. Each firing starts one campaign run with those choices (Phase 7).                                                                                                     | Owner, Phase 7          |
+| S-4  | Schedule choices are the ones Session schedules have: once on a date, daily, weekly on chosen weekdays, or monthly on a day of the month; a time of day; a time zone (the computer's by default); and an optional end date. A schedule can be edited, turned off and on, and deleted. Deleting a schedule keeps the runs it started. Deleting a campaign deletes its schedules.                                                                                                                                                 | Platform                |
+| S-5  | A schedule fires only while NorthGTM and its local server are running. A time that passes while either is closed is recorded as **Missed** with its time, and nothing starts late: a firing the server reaches more than 5 minutes after its time is recorded as missed instead of starting, including when the server itself was stopped. The next run is at the next scheduled time.                                                                                                                                          | Owner                   |
+| S-6  | A firing runs with the model selected in the app at that moment, as a run started by hand does, whichever Space the app is showing. The model's key stays where it is today; neither the schedule nor the Brain stores it.                                                                                                                                                                                                                                                                                                      | Standing, A-14          |
+| S-7  | Each firing has one outcome, kept with the schedule: **Started**, **Failed** (with the reason), **Missed**, **Skipped** (with the reason) or **Interrupted**. A campaign firing's outcome is **Started**, with a link to the campaign run, once the run starts. A digest firing's outcome is set when the digest ends: **Started**, with a link to the digest in **Review**, or **Failed**. The schedule shows its next time and its last 20 outcomes.                                                                          | Owner                   |
+| S-8  | A firing fails when its run can't start: no usable model under **Settings → Models** (the reason the run dialogs give today); no HubSpot key, or the key lacks a scope (named); the HubSpot load fails; no account in the run's scope has a matching contact; the campaign was emptied. A digest firing also fails when the digest run fails or times out. Accounts that fail inside a campaign run don't fail the firing; the campaign page counts them as today. A person cancelling a scheduled run doesn't fail the firing. | Owner, Phase 7          |
+| S-9  | A firing is skipped, not failed, when the same thing is already running: a run of the same campaign is in progress or paused (including paused because NorthGTM restarted), or a HubSpot deals load is in progress in the Space. The outcome names what was running.                                                                                                                                                                                                                                                            | Phase 7, A-5            |
+| S-10 | A digest firing whose load or digest is still going when NorthGTM quits is **Interrupted** when NorthGTM next opens. Like a missed time, it doesn't count toward turning the schedule off.                                                                                                                                                                                                                                                                                                                                      | Owner answer 1          |
+| S-11 | Three failures in a row turn a schedule off. It shows "Turned off after 3 failures" and the last failure's reason; a person turns it on again after fixing the cause. A **Started** outcome resets the count. **Missed**, **Skipped** and **Interrupted** outcomes don't count and don't reset it.                                                                                                                                                                                                                              | Owner                   |
+| S-12 | The schedule dialog says before saving: which model a firing uses (S-6), that NorthGTM must be open at the scheduled time (S-5), and, for a campaign, how many accounts are in scope now. For a digest it repeats Phase 8's notice of what is sent to the model.                                                                                                                                                                                                                                                                | Standing, A-14          |
+| S-13 | A campaign's schedules are shown and made on the campaign page; HubSpot digest schedules on **Deals**. Both are also listed with the Space's other automations, labelled with what they run, so one list shows everything that runs on its own.                                                                                                                                                                                                                                                                                 | Platform                |
+| S-14 | When a scheduled run ends while NorthGTM is open, the notice runs already give (drafts in **Review**, failed accounts, or a digest ready) says it was started by a schedule and names it. A firing that fails while NorthGTM is open gives a notice naming the schedule and the reason, and says when the failure turned the schedule off.                                                                                                                                                                                      | Phase 7, owner answer 3 |
+| S-15 | Schedules are in the desktop app only, like the rest of GTM. In a read-only Space, schedules can be viewed but not made, edited, turned on or off, or deleted.                                                                                                                                                                                                                                                                                                                                                                  | Standing                |
 
 ### Not in Phase 9
 
@@ -108,6 +108,8 @@ Owner answers (2026-12-17), now in S-9 and S-11:
    schedules keep today's behaviour.
 2. **A firing that finds its run busy is skipped**, not failed, and doesn't
    count toward turning the schedule off.
+3. **A failed firing gives a notice** while NorthGTM is open (2026-12-18,
+   design review), and says when the failure turned the schedule off.
 
 ### Second review of the requirements (2026-12-18)
 
@@ -185,7 +187,8 @@ The same on both pages, one row per schedule, in the order made:
   with "Ends {{date}}" (`meta`) when it has an end date.
 - **Next**: the next time; "Paused · {{schedule}}" (reused) when paused by a
   person; "Turned off after 3 failures" (warning text, semibold) when turned
-  off by failures; "Done" for a one-time schedule that has fired.
+  off by failures; "Ended" for a one-time schedule that has fired or a
+  schedule past its end date.
 - **Last run**: the last outcome (below), or "Not run yet".
 - A `ghost` icon-only button labelled "More actions for {{name}}" (reused)
   opens a menu: **History**, **Edit** (reused), **Pause** or **Resume**
@@ -194,7 +197,9 @@ The same on both pages, one row per schedule, in the order made:
 
 When a schedule is turned off by failures, a warning `Alert` under the table
 says "{{name}} turned off after 3 failures in a row. Last: {{reason}} Fix the
-cause, then resume it." with **Resume**. With one or two failures in a row,
+cause, then resume it." with **Resume**. Resuming starts the count again from
+0; a person can resume it before fixing the cause, and it then turns off
+again after 3 more failures. With one or two failures in a row,
 **Last run** shows the failure and `meta` text "{{count}} of 3 failures in a
 row".
 
@@ -207,7 +212,7 @@ Each outcome is a status word and a detail:
 | Running     | "Loading deals from HubSpot…" or "Digest running…" (digest only)                                         |
 | Started     | Campaign: "{{count}} accounts queued." Digest: "Digest in Review." with **Open in Review** (reused)      |
 | Failed      | The reason, below                                                                                        |
-| Missed      | "NorthGTM wasn't open at {{time}}, so it didn't run."                                                    |
+| Missed      | "NorthGTM or this computer wasn't running at {{time}}, so it didn't run."                                |
 | Skipped     | "{{campaign}} was still running.", "{{campaign}} was paused." or "A HubSpot deals load was in progress." |
 | Interrupted | "NorthGTM closed before the digest finished."                                                            |
 
@@ -218,9 +223,10 @@ first.", the missing-scope message, the HubSpot load refusals (more than
 contact. Try other title words." New ones: "The campaign has no accounts."
 and "The digest failed: {{reason}}".
 
-Started, Failed and Running use the success, error and neutral text tokens;
-Missed, Skipped and Interrupted use muted text. Status is never shown by
-color alone: the word is always there.
+The status word is a `Tag` (`xs`, `outline`), as Review's kind tag:
+Started `success`, Failed `error`, and Running, Missed, Skipped and
+Interrupted `neutral`. The detail follows in `meta` text. The word is always
+there, so status isn't shown by color alone.
 
 ### History dialog
 
@@ -268,7 +274,9 @@ schedule" (both). Fields, in order:
 failed save shows "The schedule wasn't saved: {{message}}" above the buttons.
 When 25 automations are already on, saving or resuming one more is refused
 with "25 automations are on, the most NorthGTM allows. Pause one first."
-Editing keeps the schedule's history and failure count.
+Editing keeps the schedule's history and failure count. Pausing, editing or
+deleting a schedule doesn't stop a run it already started; the run carries
+on and is stopped from its own page.
 
 ### Deleting
 
@@ -281,21 +289,30 @@ deleted too."
 ### The Space's automations list
 
 GTM schedules are listed with the Space's other automations (reused list).
-Each shows its name, a `meta` label "Campaign run · {{campaign}}" or
-"Pipeline digest from HubSpot", and the reused status line (next time,
-paused, or turned off). Selecting one, or **Edit**, opens the page it
+Each shows its name, a `meta` label "Campaign run" or "Pipeline digest from
+HubSpot", and the reused status line (next time or paused). The label leaves
+out the campaign's name, which can change after the schedule is saved; the
+default schedule name carries it. For GTM schedules the list's failure lines
+use the GTM wording: "{{count}} of 3 failures in a row" and "Turned off
+after 3 failures", not "runs did not complete". Selecting one, or **Edit**, opens the page it
 belongs to (the campaign page or **Deals**); **Edit** opens its schedule
 dialog there. **Pause**, **Resume** and **Delete** work in the list as for
-other automations. **Run now** isn't offered for a GTM schedule: **Run
+other automations, except in a read-only Space, where a GTM schedule's menu
+has no actions and selecting it still opens its page (S-15). **Run now** isn't offered for a GTM schedule: **Run
 playbook** and **Run digest** start the same runs by hand.
 
 ### Notices
 
 The run notices (reused) gain a second line when a schedule started the
 run: "Started by the schedule {{schedule}}." This covers a campaign run's
-finished and paused notices and a digest's ready and failed notices. A
-firing that fails, is skipped or is missed gives no notice; it is in the
-schedule's **Last run** and **History**.
+finished and paused notices and a digest's ready and failed notices.
+
+A firing that fails while NorthGTM is open gives an error notice in any
+Space: "{{schedule}} didn't run: {{reason}}" with **Open schedule**, which
+opens the schedule's page. When that failure turns the schedule off, the
+notice is "{{schedule}} didn't run and is turned off after 3 failures:
+{{reason}}". Missed, skipped and interrupted firings give no notice; they are
+in the schedule's **Last run** and **History**.
 
 ### Announcements and focus
 
@@ -307,7 +324,7 @@ Dialogs return focus to the control that opened them.
 
 ### States to check
 
-Empty, one schedule, paused, turned off after failures, one-time and done,
+Empty, one schedule, paused, turned off after failures, the failure notice, one-time and done,
 running digest, each outcome, no model, no HubSpot key, read-only Space; in
 light and dark themes, at 200% zoom, by keyboard and in German.
 
@@ -335,3 +352,31 @@ Checked and kept: **Pause** and **Resume** are the words the automations list
 already uses for turning a schedule off and on; "Turned off after 3
 failures" stays for the automatic case (S-11). **Running** is shown while a
 digest firing is going; it isn't an outcome (S-7).
+
+### Second review of the design (2026-12-18)
+
+Checked against the code again. Fixed above:
+
+- **Resuming after auto-off.** The local server's activate doesn't reset
+  the failure count (`trigger_crud_service.py`, `activate`), so a resumed
+  schedule would turn off at its next failure. Resuming now starts the count
+  from 0.
+- **Read-only Space in the automations list.** The list has no read-only
+  state (`Triggers.tsx`), so it would let a GTM schedule in a read-only
+  Space be paused or deleted, against S-15. Its menu now has no actions
+  there.
+- **Stale campaign names.** The list loads automations from the local
+  server, which doesn't know a campaign's current name; the label is now
+  "Campaign run" alone.
+- **Failure wording in the list.** The list says "runs did not complete"
+  (`triggers.json`); GTM schedules use "failures", as S-11 does.
+- **Status colour.** Outcomes use the `Tag` primitive with a tone, as
+  Review's kind tag does, not text colours.
+- **Missed wording.** A computer asleep at the time is missed too; the
+  detail now says "NorthGTM or this computer wasn't running".
+- **Runs already started** carry on when their schedule is paused, edited
+  or deleted.
+- **Failure notices.** A failure turned a schedule off without telling
+  anyone. Owner answer (2026-12-18): a failed firing gives a notice while
+  NorthGTM is open, naming the reason, and says when the schedule turned off
+  (owner answer 3; S-14 updated).
