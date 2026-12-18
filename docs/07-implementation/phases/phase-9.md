@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements written and reviewed twice, waiting for owner approval · Updated: 2026-12-18
+Status: Requirements approved 2026-12-18; design written and reviewed, waiting for owner approval · Updated: 2026-12-18
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -22,7 +22,7 @@ schedules for GTM runs.
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | S-1  | A person can schedule two kinds of GTM run in a Space: a **HubSpot pipeline digest** and a **campaign run**. Nothing else is schedulable in this phase. A schedule starts the run; every draft and digest it makes goes to **Review** and waits for a person's typed name. Nothing is sent.                                                                                                                                                                                                                                     | Owner          |
 | S-2  | A HubSpot pipeline digest schedule loads deals from HubSpot with the Space's saved key (Phase 8, A-5), then runs **Pipeline digest** on that export against the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM can't fetch a new file by itself, and the schedule dialog says so.                                                                                                                                                                                                                           | Owner          |
-| S-3  | A campaign run schedule stores what **Run playbook** asks for: the playbook (**Account research and outreach draft** or **Outbound sequence**), the title words, the seniority and the accounts. **Accounts** defaults to **Only accounts without a draft from this campaign**; **All accounts** is the other choice. Each firing starts one campaign run with those choices (Phase 7).                                                                                                                                         | Owner, Phase 7 |
+| S-3  | A campaign run schedule stores what **Run playbook** asks for: the playbook (**Account research and outreach draft** or **Outbound sequence**), **Who to write to**, the **Offer**, the title words, the seniority and the accounts. **Accounts** defaults to **Only accounts without a draft from this campaign**; **All accounts** is the other choice. Each firing starts one campaign run with those choices (Phase 7).                                                                                                     | Owner, Phase 7 |
 | S-4  | Schedule choices are the ones Session schedules have: once on a date, daily, weekly on chosen weekdays, or monthly on a day of the month; a time of day; a time zone (the computer's by default); and an optional end date. A schedule can be edited, turned off and on, and deleted. Deleting a schedule keeps the runs it started. Deleting a campaign deletes its schedules.                                                                                                                                                 | Platform       |
 | S-5  | A schedule fires only while NorthGTM and its local server are running. A time that passes while either is closed is recorded as **Missed** with its time, and nothing starts late: a firing the server reaches more than 5 minutes after its time is recorded as missed instead of starting, including when the server itself was stopped. The next run is at the next scheduled time.                                                                                                                                          | Owner          |
 | S-6  | A firing runs with the model selected in the app at that moment, as a run started by hand does, whichever Space the app is showing. The model's key stays where it is today; neither the schedule nor the Brain stores it.                                                                                                                                                                                                                                                                                                      | Standing, A-14 |
@@ -139,3 +139,199 @@ Checked and right as written: the schedule choices match the Session
 schedule picker (`src/components/Trigger/SchedulePicker.tsx`: one-time,
 daily, weekly with weekdays, monthly), and the Space's automations list
 already filters by Space (`src/components/Trigger/Triggers.tsx`).
+
+## 2. Design
+
+Follows the [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). No new primitive, token
+or exception. It reuses the Session schedule picker (`SchedulePicker`), the
+schedule wording of the Space's automations list (`formatScheduleLabel`,
+"Paused · {{schedule}}", **Pause** and **Resume**), the campaign **Run
+playbook** dialog's fields and preview, and `Button`, `Input`, `Select`,
+`Table`, `Dialog`, `AlertDialog`, `Alert`, `DropdownMenu`, `DsText` and
+`DsIcon`. Strings marked "(reused)" already exist; every other string is new,
+in all 11 languages, with plural forms wherever a count appears. "Schedule"
+is the UI word; backend names are set in the architecture stage.
+
+### Campaign page
+
+- Header actions gain **Schedule** (`secondary`, `sm`) after **Run
+  playbook**, or after **Pause** and **Cancel run** while a run is going.
+  It is disabled while the campaign has no accounts, as **Run playbook**
+  is. In a read-only Space there are no actions (as today).
+- A section headed **Schedules** (`h3`, `section`) follows the run summary
+  and comes before the accounts table. With none: "No schedules yet."
+  (`meta`).
+- When a scheduled run is going or was the last run, the run summary gains
+  "Started by the schedule {{schedule}}." (`meta`).
+
+### Deals
+
+- Header actions gain **Schedule digest** (`secondary`, `sm`) after **Load
+  from HubSpot**. Without a saved HubSpot key it is disabled with the hint
+  "Connect HubSpot in Space settings first." (reused).
+- A **Schedules** section, as on the campaign page, between the description
+  and the exports table. It lists the Space's digest schedules.
+
+### Schedules table
+
+The same on both pages, one row per schedule, in the order made:
+
+- **Schedule**: the name (`base`, semibold) and, for a campaign, a `meta`
+  line "{{playbook}} · {{accounts}}", where accounts is "All accounts" or
+  "Only accounts without a draft from this campaign" (new: the **Run
+  playbook** choices carry a count, which changes between runs).
+- **When**: the schedule label (reused, for example "Every Mon at 09:00"),
+  with "Ends {{date}}" (`meta`) when it has an end date.
+- **Next**: the next time; "Paused · {{schedule}}" (reused) when paused by a
+  person; "Turned off after 3 failures" (warning text, semibold) when turned
+  off by failures; "Done" for a one-time schedule that has fired.
+- **Last run**: the last outcome (below), or "Not run yet".
+- A `ghost` icon-only button labelled "More actions for {{name}}" (reused)
+  opens a menu: **History**, **Edit** (reused), **Pause** or **Resume**
+  (reused), and **Delete** (reused, error text). A read-only Space shows
+  **History** only.
+
+When a schedule is turned off by failures, a warning `Alert` under the table
+says "{{name}} turned off after 3 failures in a row. Last: {{reason}} Fix the
+cause, then resume it." with **Resume**. With one or two failures in a row,
+**Last run** shows the failure and `meta` text "{{count}} of 3 failures in a
+row".
+
+### Outcomes
+
+Each outcome is a status word and a detail:
+
+| Outcome     | Detail                                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Running     | "Loading deals from HubSpot…" or "Digest running…" (digest only)                                         |
+| Started     | Campaign: "{{count}} accounts queued." Digest: "Digest in Review." with **Open in Review** (reused)      |
+| Failed      | The reason, below                                                                                        |
+| Missed      | "NorthGTM wasn't open at {{time}}, so it didn't run."                                                    |
+| Skipped     | "{{campaign}} was still running.", "{{campaign}} was paused." or "A HubSpot deals load was in progress." |
+| Interrupted | "NorthGTM closed before the digest finished."                                                            |
+
+Failure reasons are the messages the run dialogs give today (reused): no
+usable model (`gtm-research-no-model`), "Connect HubSpot in Space settings
+first.", the missing-scope message, the HubSpot load refusals (more than
+5,000 deals, several currencies) and errors, and "No account has a matching
+contact. Try other title words." New ones: "The campaign has no accounts."
+and "The digest failed: {{reason}}".
+
+Started, Failed and Running use the success, error and neutral text tokens;
+Missed, Skipped and Interrupted use muted text. Status is never shown by
+color alone: the word is always there.
+
+### History dialog
+
+**History** opens a `Dialog` titled "History of {{name}}" with a `Table` of
+the last 20 firings, newest first: **Time** (the scheduled time), **Outcome**
+and **Detail**, as above. With none: "Not run yet." **Close** (reused)
+returns focus to the menu button.
+
+### Schedule dialog
+
+One `Dialog` for making and editing. Titles: "Schedule a playbook on
+{{name}}" (campaign), "Schedule pipeline digest" (Deals), and "Edit
+schedule" (both). Fields, in order:
+
+1. **Name** (`Input`, at most 100 characters), filled with "{{playbook}} on
+   {{campaign}}" or "Pipeline digest from HubSpot". Empty shows "Enter a
+   name." under it.
+2. Campaign only: the **Run playbook** fields (reused): **Playbook**, **Who
+   to write to**, **Offer**, **Title words**, **Seniority** and **Accounts**,
+   with **Accounts** set to **Only accounts without a draft from this
+   campaign** for a new schedule. Under them, the preview lines for
+   matched, without a match and researched before (reused) count the
+   campaign now, followed by "Counted now. Each run counts again when it
+   starts. With a cloud model, each run is paid like one you start
+   yourself." The reused "Starts {{count}} runs…" line isn't shown: nothing
+   starts on **Save**.
+3. Digest only: "Each run loads deals from HubSpot, then compares them with
+   the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM
+   can't fetch a new file by itself."
+4. **When**: the schedule picker (reused): once on a date, daily, weekly on
+   chosen weekdays, or monthly on a day; time; time zone; optional end date.
+   Its failure-count field isn't shown; the count is fixed at 3 (S-11).
+5. An information `Alert` (`role="note"`) with, one per line:
+   - "Runs with the model selected in NorthGTM when it runs; now that's
+     {{model}}." With no usable model, the reused no-model message instead,
+     and **Save** is disabled.
+   - "NorthGTM must be open at that time. A time it's closed is recorded as
+     missed and doesn't run later."
+   - "Three failures in a row turn this schedule off."
+   - Digest only: "The figures and up to 10 deals per figure (names,
+     stages, amounts, dates) are sent to {{model}}." (reused)
+   - Campaign only: the search hint when search isn't set up (reused).
+
+**Save** (`primary`, busy "Saving…", reused from campaigns) and **Cancel** (reused). A
+failed save shows "The schedule wasn't saved: {{message}}" above the buttons.
+When 25 automations are already on, saving or resuming one more is refused
+with "25 automations are on, the most NorthGTM allows. Pause one first."
+Editing keeps the schedule's history and failure count.
+
+### Deleting
+
+**Delete** confirms in an `AlertDialog`: "Delete {{name}}?" / "It won't run
+again. Runs it started, and their drafts and digests, stay." with **Delete
+schedule** (`tone="error"`) and **Cancel** (reused). Deleting a campaign
+with schedules adds to its confirmation: "Its {{count}} schedules are
+deleted too."
+
+### The Space's automations list
+
+GTM schedules are listed with the Space's other automations (reused list).
+Each shows its name, a `meta` label "Campaign run · {{campaign}}" or
+"Pipeline digest from HubSpot", and the reused status line (next time,
+paused, or turned off). Selecting one, or **Edit**, opens the page it
+belongs to (the campaign page or **Deals**); **Edit** opens its schedule
+dialog there. **Pause**, **Resume** and **Delete** work in the list as for
+other automations. **Run now** isn't offered for a GTM schedule: **Run
+playbook** and **Run digest** start the same runs by hand.
+
+### Notices
+
+The run notices (reused) gain a second line when a schedule started the
+run: "Started by the schedule {{schedule}}." This covers a campaign run's
+finished and paused notices and a digest's ready and failed notices. A
+firing that fails, is skipped or is missed gives no notice; it is in the
+schedule's **Last run** and **History**.
+
+### Announcements and focus
+
+"Schedule saved.", "Schedule paused.", "Schedule resumed." and "Schedule
+deleted." are announced in the page's polite live region. After saving,
+focus moves to the schedule's row menu button; after deleting, to the next
+row's menu button, or **Schedule** (**Schedule digest**) after the last.
+Dialogs return focus to the control that opened them.
+
+### States to check
+
+Empty, one schedule, paused, turned off after failures, one-time and done,
+running digest, each outcome, no model, no HubSpot key, read-only Space; in
+light and dark themes, at 200% zoom, by keyboard and in German.
+
+### Review of the design (2026-12-18)
+
+Checked against the code and the requirements. Fixed above:
+
+- **S-3 missed two fields.** **Run playbook** also asks **Who to write to**
+  and **Offer** (`CampaignRunDialog.tsx`); S-3 and the dialog now include
+  them.
+- **Counts that go stale.** The **Accounts** choices and the "Starts
+  {{count}} runs" preview carry counts from the moment the dialog opens. A
+  schedule shows the choices without counts and says each run counts again.
+- **Failure count.** The schedule picker shows a failure-count field
+  (`SchedulePicker.tsx`, `max_failure_count`); S-11 fixes it at 3, so the
+  GTM dialog hides it.
+- **The 25 limit.** The local server allows at most 25 automations on per
+  person (`trigger_crud_service.py`, `MAX_ACTIVE_PER_USER`); GTM schedules
+  count toward it, and the refusal is worded for them.
+- **The automations list can't open GTM dialogs.** `src/components` may not
+  import `src/features` (`scripts/check-import-boundaries.mjs`), so the list
+  opens the schedule's page by address instead.
+
+Checked and kept: **Pause** and **Resume** are the words the automations list
+already uses for turning a schedule off and on; "Turned off after 3
+failures" stays for the automatic case (S-11). **Running** is shown while a
+digest firing is going; it isn't an outcome (S-7).
