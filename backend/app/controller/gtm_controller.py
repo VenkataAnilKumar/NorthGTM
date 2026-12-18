@@ -50,6 +50,7 @@ from app.controller import (
     gtm_deals_controller,
     gtm_hubspot_controller,
     gtm_mail_controller,
+    gtm_schedules_controller,
     gtm_session_links_controller,
 )
 from app.gtm import StartRunRequest, get_gtm_service
@@ -86,6 +87,7 @@ router.include_router(gtm_session_links_controller.router)
 router.include_router(gtm_mail_controller.router)
 router.include_router(gtm_hubspot_controller.router)
 router.include_router(gtm_deals_controller.router)
+router.include_router(gtm_schedules_controller.router)
 
 
 class OriginalOutput(BaseModel):

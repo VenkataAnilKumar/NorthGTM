@@ -525,6 +525,12 @@ class GtmService:
             )
         # After fail_interrupted, so a restart's cut-off runs count as ended.
         self.campaigns = CampaignQueue(self)
+        interrupted = store.interrupt_firings()
+        if interrupted:
+            logger.warning(
+                "marked %d schedule firing(s) interrupted after a restart",
+                interrupted,
+            )
 
     # -- playbooks -----------------------------------------------------
     def _scan(self) -> tuple[list[Playbook], dict[str, str]]:
@@ -612,10 +618,12 @@ class GtmService:
         self,
         request: StartRunRequest,
         campaign: tuple[str, str] | None = None,
+        schedule_name: str | None = None,
     ):
         """Blocking half of start_run: returns the stored record and a
         ``launch`` callable that must run on the event loop. ``campaign`` is
-        the campaign and campaign run starting it, when one is."""
+        the campaign and campaign run starting it, and ``schedule_name`` the
+        schedule, when one is."""
         from northgtm_gtm.runner import validate_inputs
 
         playbook = self.playbook(request.playbook_id)
@@ -665,6 +673,7 @@ class GtmService:
             campaign_run_id=campaign[1] if campaign else None,
             digest_deals=digest_deals,
             export_name=export_name,
+            schedule_name=schedule_name,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:

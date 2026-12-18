@@ -259,6 +259,23 @@ CREATE TABLE IF NOT EXISTS gtm_digest_deals (
     deal_json TEXT NOT NULL,
     PRIMARY KEY (run_id, figure, position)
 );
+CREATE TABLE IF NOT EXISTS gtm_schedule_firings (
+    execution_id TEXT PRIMARY KEY,
+    trigger_id INTEGER NOT NULL,
+    schedule_name TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    state TEXT NOT NULL,
+    reason TEXT,
+    params_json TEXT NOT NULL,
+    campaign_run_id TEXT,
+    queued INTEGER,
+    run_id TEXT,
+    review_item_id TEXT,
+    created_at TEXT NOT NULL,
+    ended_at TEXT,
+    reported_at TEXT
+);
 """
 
 # Added after the first release: existing files gain the columns (as NULL,
@@ -270,6 +287,9 @@ CAMPAIGN_COLUMNS = ("campaign_id", "campaign_run_id")
 # Added in Phase 8: the name of a digest's export when the run started, so a
 # digest that ended without a result, or whose export was deleted, keeps it.
 EXPORT_NAME_COLUMN = "export_name"
+# Added in Phase 9: the schedule that started a campaign run or a digest run;
+# null for runs started by hand. Kept after the schedule is deleted.
+SCHEDULE_NAME_COLUMN = "schedule_name"
 SPACE_INDEXES = """
 CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
 CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
@@ -324,6 +344,11 @@ class RunRecord(BaseModel):
         default=None,
         description="For a pipeline digest, the export's name when the run "
         "started; kept after the export is deleted. Null for other runs.",
+    )
+    schedule_name: str | None = Field(
+        default=None,
+        description="The schedule that started the run; null when a person "
+        "or a campaign started it.",
     )
 
 
@@ -460,6 +485,8 @@ class GtmStore:
             for column in CAMPAIGN_COLUMNS:
                 self._add_column(db, "playbook_runs", column, "TEXT")
             self._add_column(db, "playbook_runs", EXPORT_NAME_COLUMN, "TEXT")
+            for table in ("playbook_runs", "gtm_campaign_runs"):
+                self._add_column(db, table, SCHEDULE_NAME_COLUMN, "TEXT")
             db.executescript(SPACE_INDEXES)
 
     @staticmethod
@@ -514,6 +541,7 @@ class GtmStore:
         campaign_run_id: str | None = None,
         digest_deals: list[list[str]] | None = None,
         export_name: str | None = None,
+        schedule_name: str | None = None,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
@@ -534,8 +562,8 @@ class GtmStore:
             db.execute(
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
                 " request_json, created_at, updated_at, space_id,"
-                " campaign_id, campaign_run_id, export_name)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                " campaign_id, campaign_run_id, export_name, schedule_name)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
@@ -547,6 +575,7 @@ class GtmStore:
                     campaign_id,
                     campaign_run_id,
                     export_name,
+                    schedule_name,
                 ),
             )
             db.executemany(
@@ -683,6 +712,16 @@ class GtmStore:
             )
             return cursor.rowcount
 
+    def interrupt_firings(self) -> int:
+        """Schedule firings still 'running' when the Brain starts: the task
+        that waited for their run is gone (ADR 0011)."""
+        with self._connect() as db:
+            return db.execute(
+                "UPDATE gtm_schedule_firings SET state='interrupted',"
+                " ended_at=? WHERE state='running'",
+                (_now().isoformat(),),
+            ).rowcount
+
     @staticmethod
     def _run_from_row(row: sqlite3.Row) -> RunRecord:
         return RunRecord(
@@ -701,6 +740,7 @@ class GtmStore:
             updated_at=datetime.fromisoformat(row["updated_at"]),
             campaign_id=row["campaign_id"],
             export_name=row["export_name"],
+            schedule_name=row["schedule_name"],
         )
 
     def get_run(self, run_id: str) -> RunRecord:

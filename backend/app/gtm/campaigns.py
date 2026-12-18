@@ -137,6 +137,11 @@ class CampaignRun(BaseModel):
     total: int = Field(
         description="Accounts the run started with a matching contact."
     )
+    schedule_name: str | None = Field(
+        default=None,
+        description="The schedule that started the run; null when a person "
+        "started it.",
+    )
 
 
 class Campaign(BaseModel):
@@ -577,6 +582,7 @@ class CampaignStore:
             counts=counts,
             done=done,
             total=total,
+            schedule_name=row["schedule_name"],
         )
 
     def get_run(self, run_id: str) -> CampaignRun:
@@ -611,6 +617,11 @@ class CampaignStore:
             return domains
         drafted = self._completed_domains(db, "campaign_id", campaign_id)
         return [domain for domain in domains if domain not in drafted]
+
+    def scope_size(self, campaign_id: str, scope: Scope) -> int:
+        with self._store._connect() as db:
+            self._campaign_row(db, campaign_id)
+            return len(self._scope(db, campaign_id, scope))
 
     @staticmethod
     def _completed_domains(
@@ -699,6 +710,7 @@ class CampaignStore:
         settings: RunSettings,
         model_platform: str,
         model_type: str,
+        schedule_name: str | None = None,
     ) -> str:
         """Store a running campaign run with every account in its scope:
         waiting with its matched contact, or no matching contact."""
@@ -721,8 +733,8 @@ class CampaignStore:
                     "INSERT INTO gtm_campaign_runs(id, campaign_id, space_id,"
                     " playbook_id, state, persona, angle, title_words_json,"
                     " seniority, scope, model_platform, model_type,"
-                    " created_at, updated_at)"
-                    " VALUES (?,?,?,?,'running',?,?,?,?,?,?,?,?,?)",
+                    " created_at, updated_at, schedule_name)"
+                    " VALUES (?,?,?,?,'running',?,?,?,?,?,?,?,?,?,?)",
                     (
                         run_id,
                         campaign_id,
@@ -737,6 +749,7 @@ class CampaignStore:
                         model_type,
                         now,
                         now,
+                        schedule_name,
                     ),
                 )
             except sqlite3.IntegrityError as error:
@@ -947,6 +960,7 @@ class CampaignQueue:
         settings: RunSettings,
         model: ModelSettings,
         search: SearchSettings | None,
+        schedule_name: str | None = None,
     ) -> CampaignRun:
         if settings.playbook_id not in CAMPAIGN_PLAYBOOKS:
             raise ValueError(
@@ -963,6 +977,7 @@ class CampaignQueue:
                 settings,
                 model.model_platform,
                 model.model_type,
+                schedule_name,
             )
             self._settings[run_id] = (model, search)
         await self.pump()
