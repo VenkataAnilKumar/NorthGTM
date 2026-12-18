@@ -294,8 +294,9 @@ async function loadRow(trigger: Trigger): Promise<ScheduleRow> {
     trigger_id: trigger.id,
     size: 1,
   });
+  // A pending firing has no Brain record until the server confirms the ack.
   const running =
-    last && executionOutcome(last) === 'running'
+    last?.status === ExecutionStatus.Running
       ? await getScheduleFiring(last.execution_id).catch(() => null)
       : null;
   return { trigger, spec, last, running };

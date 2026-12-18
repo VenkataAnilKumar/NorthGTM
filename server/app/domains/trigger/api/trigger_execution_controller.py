@@ -186,12 +186,13 @@ async def subscribe_executions(websocket: WebSocket):
     await websocket.accept()
     session_id = None
     user_id = None
-    ws_db_session = None
 
     try:
-        # Create database session manually for WebSocket
+        # Each database use gets its own short session. One session held for
+        # the socket's life sits idle in a transaction, and Postgres ends such
+        # a connection after DB_IDLE_IN_TRANSACTION_TIMEOUT_MS (60 s), which
+        # made every later acknowledgment fail.
         from app.core.database import session_make
-        ws_db_session = session_make()
         # Wait for subscription message
         data = await websocket.receive_json()
         
@@ -223,7 +224,8 @@ async def subscribe_executions(websocket: WebSocket):
             jti = _get_jti(auth_token)
             if jti and await _is_blacklisted(jti):
                 raise Exception("Token has been revoked")
-            user = ws_db_session.get(User, auth.id)
+            with session_make() as auth_db:
+                user = auth_db.get(User, auth.id)
             if not user:
                 raise Exception("User not found")
             auth._user = user
@@ -281,18 +283,31 @@ async def subscribe_executions(websocket: WebSocket):
                         redis_manager.remove_pending_execution(session_id, execution_id)
                         
                         # Update execution status to running
-                        execution = ws_db_session.exec(
-                            select(TriggerExecution).where(
-                                TriggerExecution.execution_id == execution_id
-                            )
-                        ).first()
-                        
-                        if execution and execution.status == ExecutionStatus.pending:
-                            execution.status = ExecutionStatus.running
-                            execution.started_at = datetime.now(timezone.utc)
-                            ws_db_session.add(execution)
-                            ws_db_session.commit()
-                            
+                        try:
+                            with session_make() as ack_db:
+                                execution = ack_db.exec(
+                                    select(TriggerExecution).where(
+                                        TriggerExecution.execution_id == execution_id
+                                    )
+                                ).first()
+                                started = bool(
+                                    execution and execution.status == ExecutionStatus.pending
+                                )
+                                if started:
+                                    execution.status = ExecutionStatus.running
+                                    execution.started_at = datetime.now(timezone.utc)
+                                    ack_db.add(execution)
+                                    ack_db.commit()
+                        except Exception:
+                            # Keep reading: an uncaught error here would end
+                            # this loop while the heartbeat keeps the socket open.
+                            logger.exception("Could not acknowledge execution", extra={
+                                "session_id": session_id,
+                                "execution_id": execution_id
+                            })
+                            continue
+
+                        if started:
                             logger.info("Execution acknowledged and started", extra={
                                 "session_id": session_id,
                                 "execution_id": execution_id
@@ -353,10 +368,7 @@ async def subscribe_executions(websocket: WebSocket):
             if session_id in active_websockets:
                 del active_websockets[session_id]
             logger.info("Session cleaned up", extra={"session_id": session_id})
-        
-        # Close database session
-        if ws_db_session:
-            ws_db_session.close()
+
 
 
 async def handle_pubsub_message(event_data: Dict[str, Any]):
