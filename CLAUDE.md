@@ -127,5 +127,7 @@ Phase 9, scheduled runs: accepted by the owner 2026-12-20; S-13 and S-4
 closed 2026-12-20; a firing on a real machine and a scheduled digest with a
 real HubSpot account are open
 ([memory/projects/phase-9.md](memory/projects/phase-9.md)).
+The real-machine and real-HubSpot items of Phases 2, 3, 6, 8 and 9 are one
+list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).
