@@ -3,7 +3,9 @@
 Lift the newest-200 limit from Accounts, the account page, Review, Playbooks,
 Home counts and global search. Requirements written 2026-12-20
 ([phase-10.md](../../docs/07-implementation/phases/phase-10.md)), waiting for
-owner review.
+owner approval. Reviewed 2026-12-20 against the code: L-3, L-4, L-5, L-9,
+L-11, L-12 and L-13 sharpened; a run's website is stored only inside its
+request, so the architecture needs it stored on its own.
 
 - Owner answers 2026-12-20: a search box on Accounts; global search runs in
   the Brain over every record; lists load 100 at a time with Show more and
