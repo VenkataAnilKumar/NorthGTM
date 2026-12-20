@@ -17,6 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.gtm import search_index
 from app.gtm.store import GtmStore
 
 ImportState = Literal[
@@ -249,13 +250,34 @@ class HubSpotStore:
             for domain in domains:
                 if domain in researched:
                     continue
-                added += db.execute(
+                inserted = db.execute(
                     "INSERT OR IGNORE INTO accounts"
                     "(id, space_id, domain, import_id, created_at, source)"
                     " VALUES (?,?,?,?,?,'hubspot')",
                     (uuid.uuid4().hex[:12], space_id, domain, import_id, now),
                 ).rowcount
+                if inserted:
+                    search_index.refresh_account(db, space_id, domain)
+                added += inserted
         return added, len(domains) - added
+
+    def save_names(self, space_id: str, names: dict[str, str]) -> None:
+        """Store each domain's HubSpot company name, whichever import added
+        the account and whether or not it was researched (L-13). A name
+        that didn't change isn't written again."""
+        now = _now()
+        with self._write() as db:
+            for domain, name in names.items():
+                changed = db.execute(
+                    "INSERT INTO gtm_account_names(space_id, domain, name,"
+                    " updated_at) VALUES (?,?,?,?) ON CONFLICT(space_id, domain)"
+                    " DO UPDATE SET name=excluded.name,"
+                    " updated_at=excluded.updated_at"
+                    " WHERE gtm_account_names.name <> excluded.name",
+                    (space_id, domain, name, now),
+                ).rowcount
+                if changed:
+                    search_index.refresh_account(db, space_id, domain)
 
     def write_contacts(
         self,

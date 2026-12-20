@@ -26,6 +26,7 @@ from app.gtm.hubspot import (
     RateLimiter,
 )
 from app.gtm.hubspot_import import HubSpotService
+from app.gtm.lists import ListStore
 from app.gtm.service import GtmService, default_playbooks_dir
 from app.gtm.space_secrets import SpaceSecrets
 from app.gtm.store import GtmStore
@@ -280,6 +281,29 @@ def test_accounts_already_in_the_space_get_contacts(client, hub):
     assert (result["added"], result["existing"]) == (0, 1)
     assert accounts(client)["acme.example"]["source"] == "csv"
     assert [c["name"] for c in contacts(client, "acme.example")] == ["Ana"]
+
+
+def test_an_import_names_new_and_existing_accounts(client, hub):
+    """L-13: a CSV account found by a HubSpot import gets the name too."""
+    client.post(
+        f"/gtm/spaces/{SPACE}/accounts/import",
+        json={"csv": "domain\nacme.example\n"},
+    )
+    hub.company(1, "acme.example", name="Acme Corp")
+    hub.company(2, "beta.example", name="Beta Labs")
+    connect(client)
+    run_import(client)
+    rows, total = ListStore(client.store).account_rows(
+        SPACE, "labs", None, 100
+    )
+    assert total == 1 and (rows[0].domain, rows[0].name) == (
+        "beta.example",
+        "Beta Labs",
+    )
+    rows, _ = ListStore(client.store).account_rows(SPACE, "corp", None, 100)
+    assert [(row.domain, row.name) for row in rows] == [
+        ("acme.example", "Acme Corp")
+    ]
 
 
 def test_a_second_import_replaces_contacts_and_keeps_shared_domains(

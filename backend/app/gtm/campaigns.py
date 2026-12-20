@@ -35,6 +35,7 @@ from northgtm_gtm.campaigns import (
 )
 from pydantic import BaseModel, Field
 
+from app.gtm import search_index
 from app.gtm.hubspot_store import StoredContact
 from app.gtm.store import (
     GtmStore,
@@ -264,19 +265,24 @@ class CampaignStore:
 
     # -- accounts in a Space -------------------------------------------
     def _space_domains(
-        self, db: sqlite3.Connection, space_id: str
+        self, db: sqlite3.Connection, space_id: str, q: str | None = None
     ) -> set[str]:
+        """The Space's accounts, imported or researched; with ``q``, only
+        those whose website or HubSpot company name contains it (L-3)."""
         imported = {
             row["domain"]
             for row in db.execute(
                 "SELECT domain FROM accounts WHERE space_id=?", (space_id,)
             )
         }
-        return imported | self._store._run_domains(db, space_id)
+        domains = imported | self._store._run_domains(db, space_id)
+        if q:
+            domains &= search_index.matching_domains(db, space_id, q)
+        return domains
 
-    def count_space_accounts(self, space_id: str) -> int:
+    def count_space_accounts(self, space_id: str, q: str | None = None) -> int:
         with self._store._connect() as db:
-            return len(self._space_domains(db, space_id))
+            return len(self._space_domains(db, space_id, q))
 
     # -- campaigns -----------------------------------------------------
     def _campaign_row(self, db: sqlite3.Connection, campaign_id: str):
@@ -327,6 +333,7 @@ class CampaignStore:
         name: str,
         domains: Sequence[str] = (),
         all_in_space: bool = False,
+        q: str | None = None,
     ) -> tuple[Campaign, int, int]:
         """Create a campaign and add accounts to it in one transaction.
         Returns it, how many were added and how many were already in it."""
@@ -349,7 +356,7 @@ class CampaignStore:
             except sqlite3.IntegrityError as error:
                 raise CampaignNameTakenError(name) from error
             added, already = self._add(
-                db, campaign_id, space_id, domains, all_in_space
+                db, campaign_id, space_id, domains, all_in_space, q
             )
         return self.get(campaign_id), added, already
 
@@ -380,10 +387,13 @@ class CampaignStore:
         space_id: str,
         domains: Sequence[str],
         all_in_space: bool,
+        q: str | None = None,
     ) -> tuple[int, int]:
         in_space = self._space_domains(db, space_id)
         if all_in_space:
-            wanted = sorted(in_space)
+            wanted = sorted(
+                self._space_domains(db, space_id, q) if q else in_space
+            )
         else:
             wanted = list(dict.fromkeys(normalize_domain(d) for d in domains))
             missing = [domain for domain in wanted if domain not in in_space]
@@ -414,12 +424,16 @@ class CampaignStore:
         return len(new), len(wanted) - len(new)
 
     def add_accounts(
-        self, campaign_id: str, domains: Sequence[str], all_in_space: bool
+        self,
+        campaign_id: str,
+        domains: Sequence[str],
+        all_in_space: bool,
+        q: str | None = None,
     ) -> tuple[int, int]:
         with self._write() as db:
             row = self._campaign_row(db, campaign_id)
             return self._add(
-                db, campaign_id, row["space_id"], domains, all_in_space
+                db, campaign_id, row["space_id"], domains, all_in_space, q
             )
 
     def remove_account(self, campaign_id: str, domain: str) -> bool:

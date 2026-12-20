@@ -51,6 +51,9 @@ Domain = Annotated[str, StringConstraints(min_length=1, max_length=253)]
 Text = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=2000)
 ]
+SearchText = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=200)
+]
 
 
 def _error(status: int, code: str, message: str, **extra: object):
@@ -79,11 +82,18 @@ class AccountsBody(BaseModel):
         default=False,
         description="Add every account in the Space; the Brain resolves them.",
     )
+    q: SearchText | None = Field(
+        default=None,
+        description="With all_in_space, only the accounts whose website or "
+        "company name contains this text, as the Accounts search finds them.",
+    )
 
     @model_validator(mode="after")
     def _one_source(self) -> AccountsBody:
         if self.all_in_space and self.domains:
             raise ValueError("send domains or all_in_space, not both")
+        if self.q and not self.all_in_space:
+            raise ValueError("q goes with all_in_space")
         return self
 
 
@@ -162,6 +172,7 @@ async def create_campaign(space_id: SpacePath, body: CreateBody):
             body.name,
             body.domains,
             body.all_in_space,
+            body.q,
         )
     except CampaignNameTakenError as error:
         raise _error(
@@ -179,9 +190,15 @@ async def create_campaign(space_id: SpacePath, body: CreateBody):
 @router.get(
     "/spaces/{space_id}/accounts/count", response_model=SpaceAccountCount
 )
-async def count_space_accounts(space_id: SpacePath):
+async def count_space_accounts(
+    space_id: SpacePath, q: str | None = Query(None, max_length=200)
+):
+    """How many accounts the Space has, imported or researched; with ``q``,
+    how many the Accounts search finds."""
     total = await run_in_threadpool(
-        _queue().store.count_space_accounts, space_id
+        _queue().store.count_space_accounts,
+        space_id,
+        (q or "").strip() or None,
     )
     return SpaceAccountCount(total=total)
 
@@ -240,6 +257,7 @@ async def add_campaign_accounts(campaign_id: str, body: AccountsBody):
             campaign_id,
             body.domains,
             body.all_in_space,
+            body.q,
         )
     except CampaignNotFoundError as error:
         raise _not_found() from error

@@ -73,6 +73,7 @@ from app.gtm.fetch_tool import (
     build_fetch_tool,
     safe_fetch,
 )
+from app.gtm.lists import ListStore
 from app.gtm.search_tool import SearchSettings, build_search_tool
 from app.gtm.site_rules import SiteAccess
 from app.gtm.store import (
@@ -514,6 +515,7 @@ class GtmService:
     ) -> None:
         self.store = store
         self.deals = DealStore(store)
+        self.lists = ListStore(store)
         self._playbooks_dir = playbooks_dir
         self._model_builder = model_builder
         self._tasks: set[asyncio.Task] = set()
@@ -923,9 +925,13 @@ class GtmService:
         *,
         space_id: str | None = None,
         include_no_space: bool = False,
+        run_ids: list[str] | None = None,
     ):
         return self.store.list_review_views(
-            status, space_id=space_id, include_no_space=include_no_space
+            status,
+            space_id=space_id,
+            include_no_space=include_no_space,
+            run_ids=run_ids,
         )
 
     # -- Spaces --------------------------------------------------------
@@ -938,8 +944,17 @@ class GtmService:
         """Save, and check the Space's pending drafts again (see GtmStore)."""
         return self.store.save_space_settings(space_id, settings)
 
-    def move_runs(self, space_id: str, run_ids: list[str]) -> tuple[int, int]:
-        return self.store.move_runs(space_id, run_ids)
+    def move_runs(
+        self,
+        space_id: str,
+        run_ids: list[str],
+        *,
+        domains: list[str] | None = None,
+        all_accounts: bool = False,
+    ) -> tuple[int, int]:
+        return self.store.move_runs(
+            space_id, run_ids, domains=domains, all_accounts=all_accounts
+        )
 
     def space_usage(self, space_id: str) -> SpaceUsage:
         """Runs, drafts and accounts in the Space, counted locally."""

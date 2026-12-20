@@ -39,6 +39,7 @@ from northgtm_gtm import (
     SkippedRow,
     SpaceSettings,
     current_output,
+    normalize_domain,
     parse_account_csv,
 )
 from northgtm_gtm.content import BattlecardAnswer, SequenceAnswer
@@ -190,9 +191,40 @@ class SpaceSettingsSaved(SpaceSettingsRecord):
 
 
 class MoveRunsBody(BaseModel):
+    """Which No Space runs to move: ``run_ids``, the runs of ``domains``,
+    or with ``all`` every No Space run that names an account (L-4)."""
+
     run_ids: list[Annotated[str, StringConstraints(min_length=1)]] = Field(
-        min_length=1, max_length=500
+        default_factory=list, max_length=500
     )
+    domains: list[
+        Annotated[str, StringConstraints(min_length=1, max_length=253)]
+    ] = Field(default_factory=list, max_length=500)
+    all: bool = False
+
+    @model_validator(mode="after")
+    def _one_source(self) -> MoveRunsBody:
+        if sum((bool(self.run_ids), bool(self.domains), self.all)) != 1:
+            raise ValueError("send one of run_ids, domains or all")
+        return self
+
+
+class RunsPage(BaseModel):
+    runs: list[RunRecord]
+    total: int
+    next_after: str | None = Field(
+        default=None, description="Cursor for the next page; null at the end."
+    )
+
+
+def parse_cursor(after: str | None) -> tuple[str, str] | None:
+    """A ``"{at}|{id}"`` cursor as its two parts; None without one."""
+    if not after:
+        return None
+    at, separator, key = after.partition("|")
+    if not separator or not at or not key:
+        raise HTTPException(422, "after must be a cursor from an earlier page")
+    return at, key
 
 
 class MoveRunsResult(BaseModel):
@@ -242,6 +274,40 @@ async def list_playbook_runs(
     )
 
 
+# Before /playbook-runs/{run_id}, which would otherwise match "page".
+@router.get("/playbook-runs/page", response_model=RunsPage)
+async def page_playbook_runs(
+    space_id: SpaceQuery = None,
+    no_space: NoSpaceQuery = False,
+    playbook_id: str | None = Query(None, max_length=100),
+    account_domain: str | None = Query(None, max_length=253),
+    after: str | None = Query(None, max_length=300),
+    limit: int = Query(100, ge=1, le=100),
+):
+    """Runs newest first, a page at a time, and how many match in all."""
+    runs, total = await run_in_threadpool(
+        partial(
+            get_gtm_service().lists.runs_page,
+            space_id,
+            no_space,
+            playbook_id=playbook_id,
+            account_domain=(
+                normalize_domain(account_domain) if account_domain else None
+            ),
+            after=parse_cursor(after),
+            limit=limit,
+        )
+    )
+    last = runs[-1] if len(runs) == limit else None
+    return RunsPage(
+        runs=runs,
+        total=total,
+        next_after=f"{last.created_at.isoformat()}|{last.id}"
+        if last
+        else None,
+    )
+
+
 @router.get("/playbook-runs/{run_id}", response_model=RunRecord)
 async def get_playbook_run(run_id: str):
     try:
@@ -266,6 +332,13 @@ async def list_review_items(
     status: Literal["pending", "approved", "rejected"] | None = None,
     space_id: SpaceQuery = None,
     no_space: NoSpaceQuery = False,
+    run_id: Annotated[
+        list[str] | None,
+        Query(
+            max_length=100,
+            description="Only these runs' items, every one of them.",
+        ),
+    ] = None,
 ):
     wanted = ReviewStatus(status) if status else None
     rows = await run_in_threadpool(
@@ -274,6 +347,7 @@ async def list_review_items(
             wanted,
             space_id=space_id,
             include_no_space=no_space,
+            run_ids=run_id or None,
         )
     )
     return await build_review_views(rows)
@@ -586,7 +660,17 @@ async def move_runs_into_space(space_id: SpacePath, body: MoveRunsBody):
     All or nothing: 404 for an unknown run, 409 for a run in another Space."""
     try:
         moved, rechecked = await run_in_threadpool(
-            get_gtm_service().move_runs, space_id, body.run_ids
+            partial(
+                get_gtm_service().move_runs,
+                space_id,
+                body.run_ids,
+                domains=(
+                    [normalize_domain(domain) for domain in body.domains]
+                    if body.domains
+                    else None
+                ),
+                all_accounts=body.all,
+            )
         )
     except RunNotFoundError as error:
         raise HTTPException(404, "run not found") from error
@@ -683,7 +767,11 @@ async def run_search_test(body: SearchTestBody) -> dict:
     return await run_in_threadpool(check_searxng, body.url)
 
 
-# Last: the campaigns router imports this module's review views.
-from app.controller import gtm_campaigns_controller  # noqa: E402
+# Last: the campaigns and lists routers import this module's review views.
+from app.controller import (  # noqa: E402
+    gtm_campaigns_controller,
+    gtm_lists_controller,
+)
 
 router.include_router(gtm_campaigns_controller.router)
+router.include_router(gtm_lists_controller.router)

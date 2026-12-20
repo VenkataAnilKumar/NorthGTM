@@ -222,6 +222,7 @@ def _import(
         record.companies_read += len(companies)
 
         domain_of: dict[str, str] = {}
+        names: dict[str, str] = {}
         for company in companies:
             domain, why = domain_or_reason(company.domain)
             if domain is None:
@@ -235,10 +236,13 @@ def _import(
                 )
             else:
                 domain_of[company.id] = domain
+                if company.name.strip():
+                    names[domain] = company.name.strip()
         domains = list(dict.fromkeys(domain_of.values()))
         added, existing = hubspot.add_accounts(
             record.space_id, record.id, domains
         )
+        hubspot.save_names(record.space_id, names)
         record.added += added
         record.existing += existing
 

@@ -36,7 +36,9 @@
    (battlecards, launch kits, digests). Set on insert. When the column is
    added, every existing row is filled in, in one transaction, in Python
    with the same `normalize_domain`. Index
-   `playbook_runs_account(space_id, account_domain, created_at)`.
+   `playbook_runs_account(space_id, account_domain, created_at, id)`: with
+   `id`, the index also gives "newest run of an account" its order, so
+   SQLite doesn't walk the Space's runs by date instead.
    `_run_domains` reads the column instead of the JSON.
 2. **`gtm_account_names(space_id, domain, name, updated_at)`**, primary key
    `(space_id, domain)`. A HubSpot import upserts the name of every company
@@ -44,13 +46,15 @@
    researched accounts get names too (L-13). Undoing an import or removing
    an account leaves names; they are only shown next to an account that
    exists.
-3. **`gtm_search_rows(id, space_id, kind, ref, domain, text, at)`**: one row
+3. **`gtm_search_rows(id, space_id, kind, ref, domain, text, title, at)`**: one row
    per account (`kind='account'`, text = domain and name), per claim of each
    account's newest brief in a scope (`kind='claim'`, `ref` = run id and
    claim id), and per draft (`kind='draft'`, `ref` = item id, text = subject
    and body). `text` is stored case-folded (`str.casefold`), and queries are
    case-folded the same way, so case is ignored for any script, not only
-   ASCII. `space_id` null is No Space. Index `(space_id, kind, at)`.
+   ASCII. `title` is what search shows: the company name, the claim, or
+   the draft's subject (else its first line). `space_id` null is No Space.
+   Indexes `(space_id, kind, at)`, `(domain, kind)` and `(ref)`.
    It is written by the store in the same transaction as the change it
    follows:
    - a run's result is stored: its account's claim rows in that scope are

@@ -11,14 +11,14 @@ import time
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from northgtm_gtm import SendPolicy, SpaceSettings
+from northgtm_gtm import SendPolicy, SpaceSettings, normalize_domain
 
 from app.auth import require_local_control_principal
 from app.controller import gtm_controller
 from app.exception.handler import register_exception_handlers
 from app.gtm import service as service_module
 from app.gtm.service import GtmService, default_playbooks_dir
-from app.gtm.store import GtmStore, RunState, normalize_domain
+from app.gtm.store import GtmStore, RunState
 from tests.app.gtm.test_service import FakeCamelRunner, brief_json, draft_json
 
 MODEL = {"model_platform": "openai-compatible-model", "model_type": "m"}

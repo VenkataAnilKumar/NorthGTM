@@ -41,11 +41,12 @@ from northgtm_gtm import (
     ReviewStatus,
     SendPolicy,
     SpaceSettings,
-    normalize_domain,
     recheck_output,
     require_revision,
 )
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
+
+from app.gtm import search_index
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS playbook_runs (
@@ -290,6 +291,9 @@ EXPORT_NAME_COLUMN = "export_name"
 # Added in Phase 9: the schedule that started a campaign run or a digest run;
 # null for runs started by hand. Kept after the schedule is deleted.
 SCHEDULE_NAME_COLUMN = "schedule_name"
+# Added in Phase 10: the run's normalised company domain, so lists and counts
+# by account don't parse each request (ADR 0012). Null without one.
+ACCOUNT_DOMAIN_COLUMN = "account_domain"
 SPACE_INDEXES = """
 CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
 CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
@@ -488,6 +492,36 @@ class GtmStore:
             for table in ("playbook_runs", "gtm_campaign_runs"):
                 self._add_column(db, table, SCHEDULE_NAME_COLUMN, "TEXT")
             db.executescript(SPACE_INDEXES)
+            self._add_long_lists(db)
+
+    @classmethod
+    def _add_long_lists(cls, db: sqlite3.Connection) -> None:
+        """Phase 10's column, tables and indexes. A file opened for the
+        first time by a Brain with this code is backfilled in one
+        transaction: every run's ``account_domain``, then every search
+        row."""
+        had_column = ACCOUNT_DOMAIN_COLUMN in {
+            row["name"]
+            for row in db.execute("PRAGMA table_info(playbook_runs)")
+        }
+        had_rows = (
+            db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table'"
+                " AND name='gtm_search_rows'"
+            ).fetchone()
+            is not None
+        )
+        cls._add_column(db, "playbook_runs", ACCOUNT_DOMAIN_COLUMN, "TEXT")
+        db.executescript(search_index.SCHEMA + search_index.INDEXES)
+        if had_column and had_rows:
+            return
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            search_index.backfill(db, runs=not had_column, rows=not had_rows)
+        except BaseException:
+            db.execute("ROLLBACK")
+            raise
+        db.execute("COMMIT")
 
     @staticmethod
     def _add_column(
@@ -559,16 +593,18 @@ class GtmStore:
                 if running >= max_running:
                     db.execute("ROLLBACK")
                     raise TooManyRunsError(running)
+            request_json = json.dumps(request)
+            domain = search_index.account_domain(request_json)
             db.execute(
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
                 " request_json, created_at, updated_at, space_id,"
-                " campaign_id, campaign_run_id, export_name, schedule_name)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                " campaign_id, campaign_run_id, export_name, schedule_name,"
+                " account_domain) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
                     RunState.RUNNING.value,
-                    json.dumps(request),
+                    request_json,
                     now,
                     now,
                     space_id,
@@ -576,8 +612,11 @@ class GtmStore:
                     campaign_run_id,
                     export_name,
                     schedule_name,
+                    domain,
                 ),
             )
+            if domain is not None:
+                search_index.refresh_account(db, space_id, domain)
             db.executemany(
                 "INSERT INTO gtm_digest_deals(run_id, figure, position,"
                 " deal_json) VALUES (?,?,?,?)",
@@ -615,8 +654,8 @@ class GtmStore:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
-                "SELECT request_json, space_id FROM playbook_runs"
-                " WHERE id=? AND state=?",
+                "SELECT request_json, space_id, account_domain"
+                " FROM playbook_runs WHERE id=? AND state=?",
                 (run_id, RunState.RUNNING.value),
             ).fetchone()
             space_id = row["space_id"] if row is not None else None
@@ -652,6 +691,11 @@ class GtmStore:
                         now,
                         space_id,
                     ),
+                )
+                search_index.refresh_draft(db, result.review_item.id)
+            if updated and row["account_domain"] is not None:
+                search_index.refresh_account(
+                    db, space_id, row["account_domain"]
                 )
             db.execute("COMMIT")
         return self.get_run(run_id)
@@ -827,8 +871,11 @@ class GtmStore:
         *,
         space_id: str | None = None,
         include_no_space: bool = False,
+        run_ids: Sequence[str] | None = None,
     ) -> list[tuple[ReviewItemRecord, PlaybookRun | None]]:
-        """Review items with their run's result, in one query (no N+1)."""
+        """Review items with their run's result, in one query (no N+1).
+        With ``run_ids``, every item of those runs: the limit doesn't
+        apply."""
         query = (
             "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
             " r.result_json, r.campaign_id FROM review_items i"
@@ -841,8 +888,13 @@ class GtmStore:
         where, space_args = _space_filter(
             "i.space_id", space_id, include_no_space
         )
-        query += where + " ORDER BY i.created_at DESC, i.id LIMIT ?"
         args.extend(space_args)
+        if run_ids is not None:
+            wanted = list(dict.fromkeys(run_ids))
+            where += f" AND i.run_id IN ({','.join('?' * len(wanted))})"
+            args.extend(wanted)
+            limit = -1
+        query += where + " ORDER BY i.created_at DESC, i.id LIMIT ?"
         args.append(limit)
         with self._connect() as db:
             rows = db.execute(query, args).fetchall()
@@ -942,6 +994,7 @@ class GtmStore:
                     "UPDATE playbook_runs SET result_json=? WHERE id=?",
                     (run.model_dump_json(), row["run_id"]),
                 )
+                search_index.refresh_draft(db, item_id)
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
@@ -981,21 +1034,16 @@ class GtmStore:
                     ),
                     {status.value for status in ReviewStatus},
                 )
-                domains = {
-                    normalize_domain(str(row["domain"] or ""))
-                    for row in db.execute(
-                        "SELECT DISTINCT json_extract(request_json,"
-                        " '$.inputs.company_domain') AS domain"
-                        f" FROM playbook_runs WHERE 1=1{where}",
-                        args,
-                    )
-                }
+                (accounts,) = db.execute(
+                    "SELECT COUNT(DISTINCT account_domain) FROM playbook_runs"
+                    f" WHERE 1=1{where}",
+                    args,
+                ).fetchone()
             finally:
                 db.execute("COMMIT")
-        domains.discard("")
         return SpaceUsage(
             space_id=space_id,
-            accounts=len(domains),
+            accounts=accounts,
             runs=RunCounts(**run_counts),
             drafts=DraftCounts(**draft_counts),
         )
@@ -1004,17 +1052,14 @@ class GtmStore:
     @staticmethod
     def _run_domains(db: sqlite3.Connection, space_id: str) -> set[str]:
         """The domains the Space's runs name."""
-        domains = {
-            normalize_domain(str(row["domain"] or ""))
+        return {
+            row["account_domain"]
             for row in db.execute(
-                "SELECT DISTINCT json_extract(request_json,"
-                " '$.inputs.company_domain') AS domain"
-                " FROM playbook_runs WHERE space_id=?",
+                "SELECT DISTINCT account_domain FROM playbook_runs"
+                " WHERE space_id=? AND account_domain IS NOT NULL",
                 (space_id,),
             )
         }
-        domains.discard("")
-        return domains
 
     @staticmethod
     def _account_from_row(row: sqlite3.Row) -> AccountRecord:
@@ -1043,7 +1088,7 @@ class GtmStore:
                 for row in rows:
                     if row.domain in researched:
                         continue
-                    added += db.execute(
+                    inserted = db.execute(
                         "INSERT OR IGNORE INTO accounts"
                         "(id, space_id, domain, import_id, created_at)"
                         " VALUES (?,?,?,?,?)",
@@ -1055,6 +1100,9 @@ class GtmStore:
                             now,
                         ),
                     ).rowcount
+                    if inserted:
+                        search_index.refresh_account(db, space_id, row.domain)
+                    added += inserted
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
@@ -1087,6 +1135,7 @@ class GtmStore:
                         (space_id, row["domain"]),
                     )
                     self._drop_from_campaigns(db, space_id, row["domain"])
+                    search_index.refresh_account(db, space_id, row["domain"])
                     removed += 1
             except BaseException:
                 db.execute("ROLLBACK")
@@ -1152,6 +1201,9 @@ class GtmStore:
                     (row["space_id"], row["domain"]),
                 )
                 self._drop_from_campaigns(db, row["space_id"], row["domain"])
+                search_index.refresh_account(
+                    db, row["space_id"], row["domain"]
+                )
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
@@ -1223,22 +1275,35 @@ class GtmStore:
         return record, rechecked
 
     def move_runs(
-        self, space_id: str, run_ids: Sequence[str]
+        self,
+        space_id: str,
+        run_ids: Sequence[str] = (),
+        *,
+        domains: Sequence[str] | None = None,
+        all_accounts: bool = False,
     ) -> tuple[int, int]:
         """Move runs that have no Space, with their review items, into a
         Space, and check their pending items against its send policy.
+
+        The runs are ``run_ids``; or, with ``domains``, every No Space run
+        of those accounts; or, with ``all_accounts``, every No Space run
+        that names an account. The Brain resolves them in the move's
+        transaction (L-4).
 
         All or nothing: an unknown run raises RunNotFoundError and a run in
         another Space raises RunInOtherSpaceError, and then nothing moves.
         Runs already in this Space are left as they are. Returns how many
         runs moved and how many pending items were checked again."""
-        wanted = list(dict.fromkeys(run_ids))
-        if not wanted:
-            return 0, 0
-        marks = ",".join("?" * len(wanted))
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             try:
+                if domains is not None or all_accounts:
+                    run_ids = self._no_space_runs(db, domains)
+                wanted = list(dict.fromkeys(run_ids))
+                if not wanted:
+                    db.execute("ROLLBACK")
+                    return 0, 0
+                marks = ",".join("?" * len(wanted))
                 rows = db.execute(
                     f"SELECT id, space_id FROM playbook_runs WHERE id IN ({marks})",
                     wanted,
@@ -1272,6 +1337,20 @@ class GtmStore:
                         f" WHERE run_id IN ({moving_marks})",
                         [space_id, *moving],
                     )
+                    db.execute(
+                        "UPDATE gtm_search_rows SET space_id=?"
+                        " WHERE kind='draft' AND ref IN (SELECT id FROM"
+                        f" review_items WHERE run_id IN ({moving_marks}))",
+                        [space_id, *moving],
+                    )
+                    for (domain,) in db.execute(
+                        "SELECT DISTINCT account_domain FROM playbook_runs"
+                        f" WHERE id IN ({moving_marks})"
+                        " AND account_domain IS NOT NULL",
+                        moving,
+                    ).fetchall():
+                        search_index.refresh_account(db, None, domain)
+                        search_index.refresh_account(db, space_id, domain)
                     policy = self._space_settings(db, space_id).send_policy
                     rechecked = self._recheck_pending(
                         db, f"i.run_id IN ({moving_marks})", moving, policy
@@ -1281,6 +1360,24 @@ class GtmStore:
                 raise
             db.execute("COMMIT")
         return len(moving), rechecked
+
+    @staticmethod
+    def _no_space_runs(
+        db: sqlite3.Connection, domains: Sequence[str] | None
+    ) -> list[str]:
+        """The No Space runs of ``domains``, or of every account."""
+        query = (
+            "SELECT id FROM playbook_runs WHERE space_id IS NULL"
+            " AND account_domain IS NOT NULL"
+        )
+        args: list[object] = []
+        if domains is not None:
+            wanted = list(dict.fromkeys(domains))
+            if not wanted:
+                return []
+            query += f" AND account_domain IN ({','.join('?' * len(wanted))})"
+            args = list(wanted)
+        return [row["id"] for row in db.execute(query, args)]
 
     @staticmethod
     def _recheck_pending(
