@@ -22,7 +22,7 @@ No dates are set. Nothing has been released.
 | 6     | CRM and enrichment connectors | HubSpot import: accepted             |
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
-| 9     | Scheduled runs                | Reviewed; waiting for acceptance     |
+| 9     | Scheduled runs                | Accepted 2026-12-20                  |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -271,8 +271,10 @@ a local model on a real machine, and a HubSpot load with a real account.
 
 **Goal:** a HubSpot pipeline digest or a campaign run starts on a schedule
 while NorthGTM is open; results go to Review and nothing is sent.
-**Status:** Requirements written 2026-12-17, waiting for owner approval:
-[phase 9 plan](./phases/phase-9.md).
+**Status:** Built, tested and reviewed 2026-12-18 to 2026-12-20; accepted by
+the owner 2026-12-20: [phase 9 plan](./phases/phase-9.md). Open until the
+owner runs them: a scheduled firing on a real machine, and a scheduled digest
+with a real HubSpot account.
 
 **Exit criteria**
 

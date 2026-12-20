@@ -123,5 +123,9 @@ Phase 7, campaigns: accepted by the owner 2026-12-17 ([memory/projects/phase-7.m
 Phase 8, Analyst role: accepted by the owner 2026-12-17; a digest run with a
 local model on a real machine and a HubSpot deals load with a real account are
 open ([memory/projects/phase-8.md](memory/projects/phase-8.md)).
+Phase 9, scheduled runs: accepted by the owner 2026-12-20; S-13 (automations
+list without a Session), S-4 (time-zone choice), a firing on a real machine
+and a scheduled digest with a real HubSpot account are open
+([memory/projects/phase-9.md](memory/projects/phase-9.md)).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)
 and [memory/projects/phase-2.md](memory/projects/phase-2.md).

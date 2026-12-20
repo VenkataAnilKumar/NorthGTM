@@ -1,7 +1,7 @@
 # Phase 9: scheduled runs
 
 Phase 5's automations, as their own phase. Requirements reviewed twice and
-approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) approved; built 2026-12-18 (server 6965268, Brain a0a7341, app e36630e); tested 2026-12-18 with fixes cc88813 and cf06860 (the server missed every scheduled run on Postgres); reviewed 2026-12-20, six findings fixed (phase plan §6); waiting for owner acceptance. Open for the owner: S-13 automations list without a Session, S-4 time zone, a firing on a real machine, a scheduled digest with a real HubSpot account
+approved by the owner 2026-12-18; design approved 2026-12-18; architecture (ADR 0011) approved; built 2026-12-18 (server 6965268, Brain a0a7341, app e36630e); tested 2026-12-18 with fixes cc88813 and cf06860 (the server missed every scheduled run on Postgres); reviewed 2026-12-20, six findings fixed (phase plan §6); accepted by the owner 2026-12-20. Open for the owner: S-13 automations list without a Session, S-4 time zone, a firing on a real machine, a scheduled digest with a real HubSpot account
 ([phase-9.md](../../docs/07-implementation/phases/phase-9.md)). Owner answers 2026-12-17: missed times don't count
 toward auto-off; a firing that finds its run busy is skipped, not failed.
 
