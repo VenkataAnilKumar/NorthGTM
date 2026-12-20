@@ -30,24 +30,26 @@ pages and **Review**'s campaign filter already read the Brain 100 at a time
 | ID   | Requirement                                                                                                                                                                                                                                                                                                                              | Source             |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | L-1  | **Accounts** lists every account in the Space: imported, or researched in any run. One row per website, newest event first (last run, or import for an account never researched), with the same columns as today. It shows 100 rows, then **Show more** adds 100. The total above the list is the Brain's count of the Space's accounts. | Roadmap            |
-| L-2  | A search box on **Accounts** finds accounts whose website contains the typed text, ignoring case, among every account in the Space. Results show 100 at a time with **Show more**, newest event first, with the number found. Clearing the box shows the full list again.                                                                | Owner 2026-12-20   |
+| L-2  | A search box on **Accounts** finds accounts whose website or HubSpot company name (L-13) contains the typed text, ignoring case, among every account in the Space. Results show 100 at a time with **Show more**, newest event first, with the number found. Clearing the box shows the full list again.                                 | Owner 2026-12-20   |
 | L-3  | With a search, **Select all** ticks every account the search finds, and **Add to campaign** adds those; the Brain resolves the same search. Without a search, **Select all** works as in Phase 7 (C-2).                                                                                                                                  | L-2, C-2           |
 | L-4  | **No Space** lists every account researched in No Space, 100 at a time, like L-1.                                                                                                                                                                                                                                                        | L-1                |
 | L-5  | The account page lists every run for its website in the Space and every approved and rejected draft from them, newest first, 100 at a time.                                                                                                                                                                                              | Roadmap            |
 | L-6  | **Review** lists each status's items newest first, 100 at a time with **Show more**. The campaign filter works as in Phase 7.                                                                                                                                                                                                            | Roadmap            |
 | L-7  | Every count of pending drafts (**Review**'s tab, the GTM sidebar, **Home**'s **Needs review**) is the Brain's count, not the length of a list.                                                                                                                                                                                           | L-6                |
 | L-8  | **Playbooks** lists a playbook's runs in the Space newest first, 100 at a time.                                                                                                                                                                                                                                                          | Roadmap            |
-| L-9  | Global search finds accounts by website, claims by text and drafts by subject or body among every record in the current Space, or every Space when none is set up. It shows up to 20 of each, best match first, and answers within 1 second of the last key typed, measured as in L-11.                                                  | Owner 2026-12-20   |
+| L-9  | Global search finds accounts by website or company name, claims by text and drafts by subject or body among every record in the current Space, or every Space when none is set up. It shows up to 20 of each, best match first, and answers within 1 second of the last key typed, measured as in L-11.                                  | Owner 2026-12-20   |
 | L-10 | Lists stay current without losing a person's place: a researching run's row still updates every 3 seconds; a run or item made elsewhere appears at the top within 15 seconds (10 for **Review**); rows already loaded with **Show more** stay loaded; a decided draft leaves **Review** as today.                                        | Phases 2, 4        |
 | L-11 | With 10,000 accounts, 20,000 runs and 20,000 review items in one Space, the first 100 rows of **Accounts** and **Review** and a search on **Accounts** each come back from the Brain in under 500 ms on the test machine.                                                                                                                | L-1, L-2, L-6      |
 | L-12 | Nothing else changes: draft checks, review decisions, campaigns, schedules, run notices and the API's existing answers keep their behaviour. New endpoints and parameters are added; none is removed.                                                                                                                                    | Turn, don't remove |
+| L-13 | A HubSpot import stores each company's name with its account. An import also fills in, or updates, the name of an account already in the Space from an earlier HubSpot import. A CSV import stores no name. The name is used by search (L-2, L-9); no view shows it in this phase.                                                       | Owner 2026-12-20   |
 
 ### Not in Phase 10
 
 - Sorting or filtering **Accounts** by anything but newest event and website
   text.
-- Searching accounts by company name: NorthGTM stores only the website of an
-  imported account (see question 1).
+- Company names for CSV accounts, or for HubSpot accounts imported before
+  this phase until a later HubSpot import fills them in.
+- Showing company names in lists.
 - Deleting old runs or setting how long records are kept.
 - GTM in the web build.
 
@@ -70,10 +72,5 @@ pages and **Review**'s campaign filter already read the Brain 100 at a time
 - Global search runs in the Brain over every record.
 - Long lists load 100 at a time with **Show more**; counts come from the
   Brain.
-
-### Questions for the owner
-
-1. **Company names.** HubSpot import reads each company's name but stores
-   only its website, and a CSV import has only websites. Search by website
-   only (as L-2 says), or store the HubSpot company name from now on, so
-   search also matches names of accounts imported after this phase?
+- Search matches the HubSpot company name too; a HubSpot import stores it
+  from now on (L-13).

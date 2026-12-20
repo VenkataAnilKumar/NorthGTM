@@ -8,6 +8,6 @@ owner review.
 - Owner answers 2026-12-20: a search box on Accounts; global search runs in
   the Brain over every record; lists load 100 at a time with Show more and
   counts come from the Brain.
-- Found: HubSpot import reads company names but stores only the website, so
-  account search can match websites only unless names are stored (question 1
-  in the plan).
+- Found: HubSpot import read company names but stored only the website.
+  Owner answer 2026-12-20: store HubSpot company names (L-13); search matches
+  website or name.
