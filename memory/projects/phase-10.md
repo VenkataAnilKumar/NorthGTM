@@ -17,3 +17,7 @@ request, so the architecture needs it stored on its own.
   reviewed 2026-12-20: search field on Accounts, Show more on every long
   list, Brain counts, global search through the Brain (dialog limits 8/50
   kept, correcting L-9's 20).
+- Design approved by the owner 2026-12-20, with company names shown on
+  Accounts rows and global search rows. Architecture ADR 0012 written and
+  reviewed 2026-12-20: `account_domain` column, `gtm_account_names`,
+  `gtm_search_rows` (case-folded), cursor pages with totals, `/gtm/search`.

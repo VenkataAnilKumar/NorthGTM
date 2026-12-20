@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements approved 2026-12-20; design written and reviewed, waiting for owner approval · Updated: 2026-12-20
+Status: Requirements and design approved 2026-12-20; architecture (ADR 0012) written and reviewed, waiting for owner approval · Updated: 2026-12-20
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.
@@ -270,3 +270,40 @@ Checked against the requirements and the code:
   `DsText` (`meta`), `Button` (`secondary`, `sm`; `text`, `sm`),
   `HomeHubEmptyState`, `Alert` (`error`), `Table`. No new token, primitive
   or exception.
+
+## 3. Architecture
+
+[ADR 0012](../../architecture/0012-long-lists.md). In short:
+
+- The Brain stores each run's normalised website in a new
+  `playbook_runs.account_domain` column, filled in for old runs at the first
+  start, and indexes it with the Space and time.
+- HubSpot company names go in a new `gtm_account_names` table, for every
+  company with a usable website, so researched accounts get names too.
+- A new `gtm_search_rows` table holds case-folded text for accounts, the
+  claims of each account's newest brief, and drafts. The store keeps it in
+  step in the same transaction as each change, and fills it at the first
+  start.
+- New endpoints page with a cursor and return a total: account rows,
+  playbook runs, review items. Global search is `GET /gtm/search`. Existing
+  endpoints gain optional parameters; none changes its answer without them.
+- The app reads pages through new hooks; the run notifier, **Home**'s
+  **Researching** and GTM setup keep the newest-200 runs poll.
+
+### Review of the architecture (2026-12-20)
+
+Checked against the requirements, the design and the code:
+
+- **HubSpot import skips researched accounts.** `add_accounts` adds no
+  `accounts` row for a domain the Space has researched, so a name column on
+  `accounts` couldn't hold their names (L-13). Names have their own table.
+- **Case.** SQLite's `LIKE` ignores case for ASCII only; company names
+  aren't always ASCII. Search text and queries are case-folded in Python.
+- **Move all (L-4)** moved the runs of the accounts listed. With `all`, the
+  Brain moves every No Space run that names an account, which is what the
+  group lists; battlecards and launch kits in No Space stay, as today.
+- **`useReviewItems`** would have been left with one reader, **Home**,
+  fetching 200 pending items to show 5. **Home** reads the pending page
+  instead and the hook is removed.
+- **Not changed:** campaign pages and their review filter already page
+  (Phase 7); the Spaces table's counts come from `SpaceUsage`.
