@@ -160,6 +160,7 @@ describe('GtmScheduleRunner', () => {
           triggerName: 'Weekly outreach',
           gtm: GTM,
           confirmed: true,
+          receivedAt: Date.now(),
         },
         {
           executionId: 'ex-2',
@@ -167,6 +168,7 @@ describe('GtmScheduleRunner', () => {
           triggerName: 'Weekly outreach',
           gtm: GTM,
           confirmed: false,
+          receivedAt: Date.now(),
         },
       ],
     });
@@ -385,6 +387,91 @@ describe('GtmScheduleRunner', () => {
         },
       },
     });
+  });
+
+  it('reports failed a firing the Brain refused, with a notice', async () => {
+    vi.useFakeTimers();
+    brain.start.mockRejectedValue(
+      new GtmApiError('request', 'Unprocessable Entity', { status: 422 })
+    );
+    mount();
+    await act(async () => {
+      useTriggerStore.getState().emitGtmEvent({
+        executionId: 'ex-1',
+        triggerId: 7,
+        triggerName: 'Weekly outreach',
+        gtm: GTM,
+      });
+      useTriggerStore.getState().confirmExecution('ex-1');
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(brain.start).toHaveBeenCalledTimes(1);
+    expect(http.put).not.toHaveBeenCalled();
+
+    // The next read finds no firing in the Brain.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(brain.get).toHaveBeenCalledWith('ex-1');
+    expect(http.put).toHaveBeenCalledWith('/api/v1/execution/ex-1', {
+      status: ExecutionStatus.Failed,
+      error_message: 'not_started',
+      output_data: {
+        gtm: {
+          outcome: 'failed',
+          reason: 'not_started',
+          params: { message: expect.any(String) },
+          campaign_run_id: null,
+          queued: null,
+          run_id: null,
+          review_item_id: null,
+        },
+      },
+    });
+    expect(toasts.error).toHaveBeenCalledTimes(1);
+    expect(toasts.error.mock.calls[0][0]).toContain('Weekly outreach');
+
+    // Reported once; the poll then stops.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    expect(http.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps checking executions at start-up after one Brain read fails', async () => {
+    vi.useFakeTimers();
+    const execution = (id: string): TriggerExecution => ({
+      id: 1,
+      trigger_id: 7,
+      execution_id: id,
+      execution_type: ExecutionType.Scheduled,
+      status: ExecutionStatus.Running,
+      attempts: 0,
+      max_retries: 0,
+      created_at: '2026-01-05T09:00:00',
+    });
+    server.executions.mockResolvedValue([execution('busy'), execution('lost')]);
+    brain.get.mockImplementation(async (id: string) => {
+      if (id === 'busy')
+        throw new GtmApiError('request', 'Busy', { status: 503 });
+      throw notFound();
+    });
+
+    mount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // The second execution is still checked and reported.
+    expect(http.put).toHaveBeenCalledTimes(1);
+    expect(http.put.mock.calls[0][0]).toBe('/api/v1/execution/lost');
+
+    // The first is read again, and found running.
+    brain.get.mockResolvedValue(firing({ execution_id: 'busy' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(brain.get).toHaveBeenLastCalledWith('busy');
+    expect(http.put).toHaveBeenCalledTimes(1);
   });
 
   it('reads firings every 5 seconds while one is running', async () => {

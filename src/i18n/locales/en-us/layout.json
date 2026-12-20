@@ -2664,6 +2664,7 @@
   "gtm-schedule-skip-load-running": "A HubSpot deals load was in progress.",
   "gtm-schedule-reason-campaign-empty": "The campaign has no accounts.",
   "gtm-schedule-reason-digest-failed": "The digest failed: {{reason}}",
+  "gtm-schedule-reason-not-started": "The run couldn't start: {{message}}",
   "gtm-schedule-history": "History",
   "gtm-schedule-history-title": "History of {{name}}",
   "gtm-schedule-history-empty": "Not run yet.",

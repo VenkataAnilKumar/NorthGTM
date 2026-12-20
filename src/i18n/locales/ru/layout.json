@@ -2822,6 +2822,7 @@
   "gtm-schedule-skip-load-running": "Шла загрузка сделок из HubSpot.",
   "gtm-schedule-reason-campaign-empty": "В кампании нет аккаунтов.",
   "gtm-schedule-reason-digest-failed": "Сводка не удалась: {{reason}}",
+  "gtm-schedule-reason-not-started": "Запуск не удался: {{message}}",
   "gtm-schedule-history": "История",
   "gtm-schedule-history-title": "История: {{name}}",
   "gtm-schedule-history-empty": "Ещё не запускалось.",

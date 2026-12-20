@@ -43,7 +43,7 @@ import {
 } from '@/service/triggerApi';
 import { useAuthStore } from '@/store/authStore';
 import { useInstallationStore } from '@/store/installationStore';
-import { useTriggerStore } from '@/store/triggerStore';
+import { GTM_ACK_WAIT_MS, useTriggerStore } from '@/store/triggerStore';
 import {
   ExecutionStatus,
   ExecutionType,
@@ -204,6 +204,7 @@ describe('GTM schedule firings on the execution websocket', () => {
         triggerName: 'Weekly outreach',
         gtm: GTM,
         confirmed: false,
+        receivedAt: expect.any(Number),
       },
     ]);
     // Nothing is released before the server confirms the acknowledgement.
@@ -242,6 +243,29 @@ describe('GTM schedule firings on the execution websocket', () => {
       useTriggerStore.getState().gtmEvents.map((event) => event.executionId)
     ).toEqual(['gtm-1']);
     view.unmount();
+  });
+
+  it('drops a GTM firing never confirmed once the server would have marked it missed', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const store = useTriggerStore.getState();
+    store.emitGtmEvent({
+      executionId: 'late',
+      triggerId: 7,
+      triggerName: 'Weekly outreach',
+      gtm: GTM,
+    });
+    now.mockReturnValue(1_000_000 + GTM_ACK_WAIT_MS);
+    useTriggerStore.getState().emitGtmEvent({
+      executionId: 'next',
+      triggerId: 7,
+      triggerName: 'Weekly outreach',
+      gtm: GTM,
+    });
+
+    expect(
+      useTriggerStore.getState().gtmEvents.map((event) => event.executionId)
+    ).toEqual(['next']);
+    now.mockRestore();
   });
 
   it('shows no Session notice when a GTM execution ends', async () => {

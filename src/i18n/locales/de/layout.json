@@ -2664,6 +2664,7 @@
   "gtm-schedule-skip-load-running": "Ein Laden von Deals aus HubSpot lief bereits.",
   "gtm-schedule-reason-campaign-empty": "Die Kampagne hat keine Accounts.",
   "gtm-schedule-reason-digest-failed": "Der Digest ist fehlgeschlagen: {{reason}}",
+  "gtm-schedule-reason-not-started": "Der Lauf konnte nicht starten: {{message}}",
   "gtm-schedule-history": "Verlauf",
   "gtm-schedule-history-title": "Verlauf von {{name}}",
   "gtm-schedule-history-empty": "Noch nicht ausgeführt.",

@@ -2585,6 +2585,7 @@
   "gtm-schedule-skip-load-running": "當時正在從 HubSpot 載入交易。",
   "gtm-schedule-reason-campaign-empty": "該行銷活動沒有帳戶。",
   "gtm-schedule-reason-digest-failed": "摘要失敗：{{reason}}",
+  "gtm-schedule-reason-not-started": "執行無法啟動：{{message}}",
   "gtm-schedule-history": "歷史記錄",
   "gtm-schedule-history-title": "{{name}} 的歷史記錄",
   "gtm-schedule-history-empty": "尚未執行。",

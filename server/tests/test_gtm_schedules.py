@@ -161,6 +161,8 @@ def test_gtm_schedule_is_created_without_a_session(engine, gtm):
         {**CAMPAIGN, "run": {**RUN, "persona": "x" * 2001}},
         {**CAMPAIGN, "run": {**RUN, "angle": "x" * 2001}},
         {**CAMPAIGN, "run": {**RUN, "title_words": ""}},
+        {**CAMPAIGN, "run": {**RUN, "title_words": " , ,"}},
+        {**CAMPAIGN, "run": {**RUN, "seniority": "vp-ish"}},
         {**CAMPAIGN, "run": {**RUN, "scope": "some"}},
         {**CAMPAIGN, "run": {k: v for k, v in RUN.items() if k != "seniority"}},
         {**CAMPAIGN, "extra": True},
@@ -223,8 +225,14 @@ def test_update_keeps_failure_count_and_kind(engine):
         )["status_code"] == 400
         assert TriggerCrudService.update(gtm_id, TriggerUpdate(space_id="legacy_7"), USER, db)["status_code"] == 403
         assert TriggerCrudService.update(gtm_id, TriggerUpdate(space_id=None), USER, db)["status_code"] == 400
+        # On and off only through activate and deactivate.
+        assert (
+            TriggerCrudService.update(gtm_id, TriggerUpdate(status=TriggerStatus.inactive), USER, db)["status_code"]
+            == 400
+        )
     assert _trigger(engine, session_id).config == {"timezone": "UTC"}
     assert _trigger(engine, gtm_id).space_id == "space-gtm"
+    assert _trigger(engine, gtm_id).status == TriggerStatus.active
 
 
 def test_read_only_space_refuses_every_change(engine):
@@ -342,7 +350,10 @@ def test_missed_one_time_gtm_schedule_is_done(engine, redis, frozen_now):
         TriggerScheduleService(db).poll_and_execute_due_triggers()
 
     assert [e.input_data["scheduled_at"] for e in _executions(engine, trigger_id)] == ["2026-12-13T08:00:00+00:00"]
-    assert _trigger(engine, trigger_id).status == TriggerStatus.inactive
+    trigger = _trigger(engine, trigger_id)
+    assert trigger.status == TriggerStatus.inactive
+    # Read by the app as ended, not paused.
+    assert _utc(trigger.last_executed_at) == NOW
     redis.publish_execution_event.assert_not_called()
 
 

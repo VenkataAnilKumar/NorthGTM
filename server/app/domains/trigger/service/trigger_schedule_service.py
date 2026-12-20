@@ -380,6 +380,8 @@ class TriggerScheduleService:
             )
         if missed:
             trigger.last_execution_status = ExecutionStatus.missed.value
+            # As a dispatched firing does, so the app shows a one-time schedule as ended.
+            trigger.last_executed_at = now
 
         # Done as a schedule that fired or expired is.
         if trigger.is_single_execution:

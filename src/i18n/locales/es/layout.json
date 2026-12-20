@@ -2743,6 +2743,7 @@
   "gtm-schedule-skip-load-running": "Había una carga de oportunidades de HubSpot en curso.",
   "gtm-schedule-reason-campaign-empty": "La campaña no tiene cuentas.",
   "gtm-schedule-reason-digest-failed": "El resumen falló: {{reason}}",
+  "gtm-schedule-reason-not-started": "La ejecución no pudo iniciarse: {{message}}",
   "gtm-schedule-history": "Historial",
   "gtm-schedule-history-title": "Historial de {{name}}",
   "gtm-schedule-history-empty": "Aún no se ha ejecutado.",

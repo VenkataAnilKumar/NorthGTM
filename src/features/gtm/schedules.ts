@@ -201,6 +201,10 @@ export function reasonText(
       return t('layout.gtm-schedule-skip-no-new-accounts');
     case 'load_running':
       return t('layout.gtm-schedule-skip-load-running');
+    case 'not_started':
+      return t('layout.gtm-schedule-reason-not-started', {
+        message: text(params.message),
+      });
     default:
       return reason ?? '';
   }

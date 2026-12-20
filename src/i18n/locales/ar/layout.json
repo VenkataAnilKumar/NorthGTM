@@ -2980,6 +2980,7 @@
   "gtm-schedule-skip-load-running": "كان تحميل صفقات HubSpot قيد التنفيذ.",
   "gtm-schedule-reason-campaign-empty": "لا تحتوي الحملة على حسابات.",
   "gtm-schedule-reason-digest-failed": "فشل الملخص: {{reason}}",
+  "gtm-schedule-reason-not-started": "تعذّر بدء التشغيل: {{message}}",
   "gtm-schedule-history": "السجل",
   "gtm-schedule-history-title": "سجل {{name}}",
   "gtm-schedule-history-empty": "لم يُشغَّل بعد.",

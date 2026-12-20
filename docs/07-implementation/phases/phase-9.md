@@ -1,6 +1,6 @@
 # Phase 9 plan: scheduled runs
 
-Status: Requirements, design and architecture approved 2026-12-18; implemented and tested, review stage next · Updated: 2026-12-18
+Status: Requirements, design and architecture approved 2026-12-18; implemented, tested and reviewed; waiting for owner acceptance · Updated: 2026-12-20
 
 Phase 9 lets a person schedule two GTM runs: a pipeline digest from HubSpot
 and a campaign run. A scheduled run puts its results in **Review**, the same
@@ -572,3 +572,36 @@ the failure reasons other than no matching contact (Brain tests cover them);
 started by a schedule reaching a draft (the fake's domains have no pages, and
 its one research run was interrupted on purpose); the automations list's GTM
 rows (issue 6; `TriggerListItem.gtm.test.tsx` covers them).
+
+## 6. Review
+
+Code review of the Phase 9 change (1702194..69c81b2), 2026-12-20. Fixed, each
+with a test that fails without the fix:
+
+1. A one-time schedule found late was recorded as missed but listed as
+   **Paused**, and **Resume** failed: the server turned it off without
+   setting its last run time, which the app needs to show it ended. The late
+   path now sets it.
+2. **Edit** on a GTM schedule in a Space's **Automations** list opened the
+   Sessions workspace, not the campaign page or **Deals**, as the design
+   says. It now opens the schedule's dialog there.
+3. A firing the Brain refused, or that didn't reach it, stayed **Running**
+   until NorthGTM restarted. It is now read again after 5 seconds and, with
+   no firing in the Brain, reported failed with the new reason "The run
+   couldn't start: {{message}}" and a notice. The server also refused fewer
+   specs than the Brain: it now takes only the Brain's seniority values and
+   needs a title word.
+4. At start-up, one failed read of a firing stopped the check of every later
+   running execution. Each is now checked on its own, and one not read is
+   read again every 5 seconds.
+5. `PUT /trigger/{id}` with `status` turned a GTM schedule on without the
+   25-schedule limit or clearing its failures. The server now refuses it;
+   the app uses activate and deactivate.
+6. Firings the server never confirmed stayed in the app's memory. They are
+   dropped after 2 minutes; the server marks them missed after 60 seconds.
+
+Checked after the fixes: server 269 passed, Ruff counts unchanged on the
+changed files; app tests for GTM, automations, search, hooks and Home 1,141
+passed; type check, import boundaries, locale parity, design tokens, ESLint
+and Prettier on the changed files. The Brain is unchanged. Not checked: the
+fixes in the running app.

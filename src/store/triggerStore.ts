@@ -37,6 +37,12 @@ export interface GtmScheduleEvent {
   gtm: GtmScheduleSpec;
 }
 
+/**
+ * How long a GTM firing waits for `ack_confirmed`. The server marks an
+ * unacknowledged firing missed after 60 seconds, so it never comes later.
+ */
+export const GTM_ACK_WAIT_MS = 120_000;
+
 export type WebSocketConnectionStatus =
   'disconnected' | 'connecting' | 'connected' | 'unhealthy';
 
@@ -67,7 +73,7 @@ interface TriggerStore {
    * `ack_confirmed` for it arrives, so one the server already marked missed
    * never runs, and until GtmScheduleRunner takes it.
    */
-  gtmEvents: (GtmScheduleEvent & { confirmed: boolean })[];
+  gtmEvents: (GtmScheduleEvent & { confirmed: boolean; receivedAt: number })[];
   /** Increments each time the execution websocket subscribes. */
   wsConnectionEpoch: number;
   /** True while this window runs useTriggerTaskExecutor. */
@@ -192,8 +198,16 @@ export const useTriggerStore = create<TriggerStore>((set, get) => ({
   },
 
   emitGtmEvent: (event: GtmScheduleEvent) => {
+    const now = Date.now();
     set((state) => ({
-      gtmEvents: [...state.gtmEvents, { ...event, confirmed: false }],
+      gtmEvents: [
+        // Firings never confirmed by now never will be.
+        ...state.gtmEvents.filter(
+          (waiting) =>
+            waiting.confirmed || now - waiting.receivedAt < GTM_ACK_WAIT_MS
+        ),
+        { ...event, confirmed: false, receivedAt: now },
+      ],
     }));
   },
 
@@ -212,7 +226,9 @@ export const useTriggerStore = create<TriggerStore>((set, get) => ({
     const taken = gtmEvents.filter((event) => event.confirmed);
     if (!taken.length) return [];
     set({ gtmEvents: gtmEvents.filter((event) => !event.confirmed) });
-    return taken.map(({ confirmed: _confirmed, ...event }) => event);
+    return taken.map(
+      ({ confirmed: _confirmed, receivedAt: _receivedAt, ...event }) => event
+    );
   },
 
   addRemoteControlSession: (session: RemoteControlSession) => {

@@ -2585,6 +2585,7 @@
   "gtm-schedule-skip-load-running": "HubSpot の商談の読み込みが進行中でした。",
   "gtm-schedule-reason-campaign-empty": "キャンペーンにアカウントがありません。",
   "gtm-schedule-reason-digest-failed": "ダイジェストに失敗しました: {{reason}}",
+  "gtm-schedule-reason-not-started": "実行を開始できませんでした: {{message}}",
   "gtm-schedule-history": "履歴",
   "gtm-schedule-history-title": "{{name}} の履歴",
   "gtm-schedule-history-empty": "未実行。",

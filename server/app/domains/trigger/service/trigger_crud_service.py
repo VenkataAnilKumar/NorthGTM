@@ -332,6 +332,13 @@ class TriggerCrudService:
         update_data = data.model_dump(exclude_unset=True)
 
         is_gtm = gtm_spec(trigger.config) is not None
+        if is_gtm and "status" in update_data:
+            # Activate checks the limit and clears the failure count; deactivate pauses.
+            return {
+                "success": False,
+                "error": "Turn a GTM schedule on or off with activate or deactivate",
+                "status_code": 400,
+            }
         if "config" in update_data:
             if (gtm_spec(update_data["config"]) is not None) != is_gtm:
                 return {

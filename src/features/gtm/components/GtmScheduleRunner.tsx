@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import {
   getScheduleFiring,
   GtmApiError,
+  gtmErrorMessage,
   listUnreportedScheduleFirings,
   markScheduleFiringReported,
   startScheduleFiring,
@@ -36,6 +37,19 @@ const isNotFound = (error: unknown): boolean =>
   error instanceof GtmApiError
     ? error.status === 404
     : (error as { status?: unknown } | null)?.status === 404;
+
+/** A firing the Brain has no record of: never started, or lost. */
+type LostFiring = Pick<
+  ScheduleFiring,
+  'execution_id' | 'trigger_id' | 'schedule_name' | 'kind'
+> & { space_id: string | null };
+
+const NO_IDS = {
+  campaign_run_id: null,
+  queued: null,
+  run_id: null,
+  review_item_id: null,
+};
 
 const ended = (
   firing: ScheduleFiring
@@ -63,6 +77,11 @@ function Runner() {
   const admitted = useRef(new Set<string>());
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
   const reporting = useRef(false);
+  // Firings this window couldn't post, with why; reported failed unless the
+  // Brain turns out to have them.
+  const notStarted = useRef(
+    new Map<string, LostFiring & { message: string }>()
+  );
 
   const track = useCallback((executionId: string, on: boolean) => {
     setRunning((current) => {
@@ -75,7 +94,7 @@ function Runner() {
   }, []);
 
   const notifyFailure = useCallback(
-    async (firing: ScheduleFiring) => {
+    async (firing: LostFiring & Pick<ScheduleFiring, 'reason' | 'params'>) => {
       const trigger: Trigger | null = await proxyFetchTrigger(
         firing.trigger_id
       ).catch(() => null);
@@ -108,7 +127,8 @@ function Runner() {
           closeButton: true,
           action: {
             label: t('layout.gtm-schedule-open'),
-            onClick: () => openInSpace(firing.space_id, target),
+            onClick: () =>
+              openInSpace(trigger?.space_id ?? firing.space_id, target),
           },
         }
       );
@@ -139,6 +159,47 @@ function Runner() {
     [notifyFailure]
   );
 
+  /**
+   * Report an execution the Brain has no firing for: failed when this window
+   * couldn't post it, interrupted otherwise. False when the server refused.
+   */
+  const reportLost = useCallback(
+    async (executionId: string): Promise<boolean> => {
+      const lost = notStarted.current.get(executionId);
+      const update = lost
+        ? firingUpdate({
+            state: 'failed',
+            reason: 'not_started',
+            params: { message: lost.message },
+            ...NO_IDS,
+          })
+        : firingUpdate({
+            state: 'interrupted',
+            reason: null,
+            params: {},
+            ...NO_IDS,
+          });
+      let accepted = true;
+      try {
+        await proxyFetchPut(`/api/v1/execution/${executionId}`, update);
+      } catch (error) {
+        // A 404: the schedule was deleted, so there is nothing to report to.
+        if (!isNotFound(error)) return false;
+        accepted = false;
+      }
+      notStarted.current.delete(executionId);
+      if (accepted && lost) {
+        await notifyFailure({
+          ...lost,
+          reason: 'not_started',
+          params: { message: lost.message },
+        });
+      }
+      return true;
+    },
+    [notifyFailure]
+  );
+
   const reportEnded = useCallback(async () => {
     if (reporting.current) return;
     reporting.current = true;
@@ -146,9 +207,10 @@ function Runner() {
       for (const id of running) {
         try {
           const firing = await getScheduleFiring(id);
+          notStarted.current.delete(id);
           if (ended(firing)) track(id, false);
         } catch (error) {
-          if (isNotFound(error)) track(id, false);
+          if (isNotFound(error) && (await reportLost(id))) track(id, false);
         }
       }
       const firings = await listUnreportedScheduleFirings();
@@ -164,17 +226,21 @@ function Runner() {
     } finally {
       reporting.current = false;
     }
-  }, [report, running, track]);
+  }, [report, reportLost, running, track]);
 
   const reportEndedRef = useRef(reportEnded);
+  const reportLostRef = useRef(reportLost);
   useEffect(() => {
     reportEndedRef.current = reportEnded;
-  }, [reportEnded]);
+    reportLostRef.current = reportLost;
+  }, [reportEnded, reportLost]);
 
   const start = useCallback(
     async (event: GtmScheduleEvent) => {
+      let spaceId: string | null = null;
       try {
         const trigger = await proxyFetchTrigger(event.triggerId);
+        spaceId = trigger.space_id ?? null;
         if (!trigger.space_id) throw new Error('A GTM schedule has no Space');
         const [model, search] = await Promise.all([
           resolveModelSettings().catch(() => null),
@@ -191,9 +257,17 @@ function Runner() {
         if (ended(firing)) void reportEndedRef.current();
         else track(event.executionId, true);
       } catch (error) {
-        // The execution stays running; the next start-up reports it
-        // interrupted.
         console.error('[GtmScheduleRunner] Firing not started:', error);
+        // Read again shortly: if the Brain has no firing, it's reported failed.
+        notStarted.current.set(event.executionId, {
+          execution_id: event.executionId,
+          trigger_id: event.triggerId,
+          schedule_name: event.triggerName,
+          space_id: spaceId,
+          kind: event.gtm.kind,
+          message: gtmErrorMessage(error),
+        });
+        track(event.executionId, true);
       }
     },
     [track]
@@ -250,19 +324,9 @@ function Runner() {
           const firing = await getScheduleFiring(id);
           if (!ended(firing)) track(id, true);
         } catch (error) {
-          if (!isNotFound(error)) throw error;
-          await proxyFetchPut(
-            `/api/v1/execution/${id}`,
-            firingUpdate({
-              state: 'interrupted',
-              reason: null,
-              params: {},
-              campaign_run_id: null,
-              queued: null,
-              run_id: null,
-              review_item_id: null,
-            })
-          );
+          // Not read, or not reported: the 5-second read tries again.
+          if (!isNotFound(error) || !(await reportLostRef.current(id)))
+            track(id, true);
         }
       }
     };

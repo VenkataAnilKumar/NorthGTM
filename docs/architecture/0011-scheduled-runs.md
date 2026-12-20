@@ -168,7 +168,11 @@ A new table `gtm_schedule_firings`: `execution_id` (key), `trigger_id`,
   arrives on a page outside the main shell isn't lost.
 - **At start-up** it also finds GTM executions the server still has as
   `running` with no firing in the Brain (NorthGTM closed between the
-  acknowledgement and the Brain's answer) and reports them interrupted.
+  acknowledgement and the Brain's answer) and reports them interrupted. An
+  execution it can't read yet is read again every 5 seconds.
+- **A firing it can't post** (the Brain refused it or didn't answer) is read
+  again 5 seconds later: if the Brain has no firing, it is reported
+  `failed`, `not_started`, with the error, and gives the failure notice.
 - **Schedules** are made, edited, paused, resumed and deleted through the
   existing trigger API (`triggerApi.ts`). History reads
   `GET /executions?trigger_id=…&size=20`.

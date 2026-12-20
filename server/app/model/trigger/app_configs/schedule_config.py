@@ -30,8 +30,17 @@ class GtmCampaignRunSettings(BaseModel):
     persona: str = Field(min_length=1, max_length=2000)
     angle: str = Field(max_length=2000)
     title_words: str = Field(min_length=1, max_length=2000)
-    seniority: str
+    # The Brain's seniority values; it refuses a firing with any other.
+    seniority: Literal["individual", "manager", "director", "vp", "c_level"]
     scope: Literal["all", "without_draft"]
+
+    @field_validator("title_words")
+    @classmethod
+    def some_word(cls, value: str) -> str:
+        # As the Brain reads them: comma-separated, blanks ignored.
+        if not any(part.strip() for part in value.split(",")):
+            raise ValueError("At least one title word is needed")
+        return value
 
 
 class GtmScheduleSpec(BaseModel):

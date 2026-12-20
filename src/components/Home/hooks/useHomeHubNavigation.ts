@@ -2,11 +2,18 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import {
+  gtmSchedulePath,
+  gtmScheduleSpec,
+} from '@/components/Trigger/gtmSchedulePath';
+import {
   buildTaskQuestionsById,
   computeProjectFreshnessAnchor,
   loadProjectFromHistory,
 } from '@/service/orchestration/replay';
-import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
+import {
+  shellBackState,
+  shellDetailBackState,
+} from '@/service/orchestration/shellRoutes';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore } from '@/store/spaceStore';
@@ -178,6 +185,15 @@ export function useHomeHubNavigation() {
         setActiveSpace(trigger.space_id);
       }
 
+      // A GTM schedule is edited on its campaign's page or on Deals.
+      const gtm = gtmScheduleSpec(trigger);
+      if (gtm) {
+        navigate(gtmSchedulePath(trigger, gtm, true), {
+          state: shellBackState(`${location.pathname}${location.search}`),
+        });
+        return;
+      }
+
       if (trigger.project_id) {
         const existingProject = projectStore.getProjectById(trigger.project_id);
         if (existingProject) {
@@ -198,6 +214,8 @@ export function useHomeHubNavigation() {
       navigate('/');
     },
     [
+      location.pathname,
+      location.search,
       navigate,
       projectStore,
       requestSelectTrigger,
