@@ -23,6 +23,7 @@ No dates are set. Nothing has been released.
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
 | 9     | Scheduled runs                | Accepted 2026-12-20                  |
+| 10    | Long lists                    | Requirements written                 |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -282,6 +283,18 @@ with a real HubSpot account.
 - A time missed while NorthGTM was closed is recorded, not run late.
 - Three failures in a row turn a schedule off and say why.
 
+## Phase 10: Long lists
+
+**Goal:** every GTM list, count and search covers every record in a Space,
+not the newest 200. **Status:** Requirements written 2026-12-20:
+[phase 10 plan](./phases/phase-10.md).
+
+**Exit criteria**
+
+- **Accounts**, the account page, **Review**, **Playbooks** and global
+  search show records older than the newest 200.
+- **Accounts** has a search box; counts past 200 are exact.
+
 ## Not yet in a phase
 
 | Item                                                  | Constraint     | Status                                                         |
@@ -290,7 +303,7 @@ with a real HubSpot account.
 | Reviewer from the signed-in user                      | —              | Planned                                                        |
 | GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                          |
 | Data retention and deletion for GTM records           | —              | Planned                                                        |
-| Server-side query for Accounts and Review (200 items) | —              | Planned                                                        |
+| Server-side query for Accounts and Review (200 items) | —              | Phase 10 ([plan](./phases/phase-10.md))                        |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
 | Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
 | MCP server                                            | After Phase 6  | Planned                                                        |
