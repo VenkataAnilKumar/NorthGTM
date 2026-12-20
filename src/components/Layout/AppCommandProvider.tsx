@@ -5,7 +5,7 @@ import { isDesktop } from '@/client/platform';
 import KeyboardShortcutsDialog from '@/components/Dialog/KeyboardShortcutsDialog';
 import ReportBugDialog from '@/components/Dialog/ReportBugDialog';
 import { useDesktopShortcutPlatform } from '@/hooks/useDesktopShortcutPlatform';
-import { useSpaceSwitch } from '@/hooks/useSpaceSwitch';
+import { useOpenSpaceHomeTab, useSpaceSwitch } from '@/hooks/useSpaceSwitch';
 import { useHost, type AppShellElectronAPI } from '@/host';
 import { getSessionWindowRole } from '@/lib/sessionWindows';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
@@ -73,6 +73,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
   const appShellElectronAPI = host?.electronAPI as
     AppShellElectronAPI | undefined;
   const navigate = useNavigate();
+  const openSpaceHomeTab = useOpenSpaceHomeTab();
   const location = useLocation();
   const { i18n, t } = useTranslation();
   const setActiveProject = useProjectRuntimeStore(
@@ -168,18 +169,20 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
     return true;
   }, [activeSpaceId, setActiveWorkspaceTab, t]);
 
-  // Automations are listed per Session, like Files. When the Space has no
-  // Session, say so instead of opening a tab that cannot show anything.
-  const canOpenAutomations = useCallback(() => {
+  // Automations are listed per Session, like Files. Without a Session, the
+  // Space page's Automations tab lists the Space's automations, GTM schedules
+  // included.
+  const openAutomations = useCallback(() => {
     if (
       useProjectRuntimeStore.getState().activeProjectId ||
       (activeSpaceId &&
         useSpaceStore.getState().getProjectsForSpace(activeSpaceId).length > 0)
     )
       return true;
-    toast.error(t('layout.workspace-select-project'));
+    if (activeSpaceId) openSpaceHomeTab(activeSpaceId, 'triggers');
+    else toast.error(t('layout.workspace-select-project'));
     return false;
-  }, [activeSpaceId, t]);
+  }, [activeSpaceId, openSpaceHomeTab, t]);
 
   // The Session surface: the Agents sidebar beside an open Session or New
   // session; any Space view tab gives way to New session.
@@ -310,7 +313,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
           return;
         case APP_COMMAND.navigateScheduled:
           void runAfterWorkspaceConfigurationSave(() => {
-            if (!canOpenAutomations()) return;
+            if (!openAutomations()) return;
             closeSettings();
             setActiveWorkspaceTab(WorkspaceTab.Triggers);
             navigate('/');
@@ -346,7 +349,7 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
     },
     [
       activeSpaceId,
-      canOpenAutomations,
+      openAutomations,
       chatTimelineDetailLevel,
       closeSettings,
       isProjectTab,

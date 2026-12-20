@@ -164,9 +164,9 @@ export function useSpaceSwitch() {
   return { switchingSpaceId, switchToSpace, openSpaceView };
 }
 
-export type SpaceHomeTab = 'memory' | 'workspace-profile';
+export type SpaceHomeTab = 'memory' | 'workspace-profile' | 'triggers';
 
-/** Open a Space's Memory or Space settings page in Home. */
+/** Open a Space's Memory, Space settings or Automations page in Home. */
 export function useOpenSpaceHomeTab() {
   const navigate = useNavigate();
   const location = useLocation();

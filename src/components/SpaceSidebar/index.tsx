@@ -21,6 +21,7 @@ import {
   getSplitViewUnavailableReason,
   useVisibleSessionPanes,
 } from '@/hooks/useSessionSplitView';
+import { useOpenSpaceHomeTab } from '@/hooks/useSpaceSwitch';
 import { resolveSessionNavLeadPresentation } from '@/lib/sessionNavLead';
 import { openSessionWindow } from '@/lib/sessionWindows';
 import { AUTOMATION_ICON, AUTOMATION_OFF_ICON } from '@/lib/triggerIcon';
@@ -109,6 +110,7 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
   const filesTabHasUnviewedFiles =
     !!activeProjectId && filesUnviewedForProjects.has(activeProjectId);
   const { t } = useTranslation();
+  const openSpaceHomeTab = useOpenSpaceHomeTab();
   const pinnedProjectIds = useSessionControlsStore((s) => s.pinnedProjectIds);
   const togglePinned = useSessionControlsStore((s) => s.togglePinned);
   const refreshPinned = useSessionControlsStore((s) => s.refreshPinned);
@@ -436,18 +438,31 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
     t,
   ]);
 
-  // Automations are listed per Session, like Files. When the Space has no
-  // Session, say so instead of opening a tab that cannot show anything.
+  // Automations are listed per Session, like Files.
+  const hasSession = useCallback(
+    () =>
+      Boolean(
+        activeProjectId ||
+        (activeSpaceId &&
+          useSpaceStore.getState().getProjectsForSpace(activeSpaceId).length >
+            0)
+      ),
+    [activeProjectId, activeSpaceId]
+  );
+  // Adding needs a Session; say so when the Space has none.
   const canOpenAutomations = useCallback(() => {
-    if (
-      activeProjectId ||
-      (activeSpaceId &&
-        useSpaceStore.getState().getProjectsForSpace(activeSpaceId).length > 0)
-    )
-      return true;
+    if (hasSession()) return true;
     toast.error(t('layout.workspace-select-project'));
     return false;
-  }, [activeProjectId, activeSpaceId, t]);
+  }, [hasSession, t]);
+  // Without a Session, the Space page's Automations tab lists the Space's
+  // automations, GTM schedules included.
+  const openAutomations = useCallback(() => {
+    if (hasSession()) return true;
+    if (activeSpaceId) openSpaceHomeTab(activeSpaceId, 'triggers');
+    else toast.error(t('layout.workspace-select-project'));
+    return false;
+  }, [activeSpaceId, hasSession, openSpaceHomeTab, t]);
 
   const handlePinSession = useCallback(
     (projectId: string) => togglePinned(projectId),
@@ -594,7 +609,7 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
                 layout="split"
                 active={activeWorkspaceTab === 'triggers'}
                 onClick={() => {
-                  if (canOpenAutomations()) setActiveWorkspaceTab('triggers');
+                  if (openAutomations()) setActiveWorkspaceTab('triggers');
                 }}
                 leading={(() => {
                   const ListenerIcon = triggersListenerConnected

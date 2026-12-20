@@ -103,3 +103,7 @@ GTM schedules are also listed with the Space's other automations, labelled
 **Campaign run** or **Pipeline digest from HubSpot**. **Edit** opens the
 schedule on its campaign page or on **Deals**. **Run now** isn't offered:
 **Run playbook** and **Run digest** start the same runs by hand.
+
+In a Space with no Session, the sidebar's **Automations** opens this list on
+the Space page. In an archived Space, a GTM schedule there has no actions;
+select it to open its page.

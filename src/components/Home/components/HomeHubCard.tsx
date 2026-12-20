@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { DeleteSpaceDialog } from '@/components/SpaceSidebar/DeleteSpaceDialog';
+import { gtmScheduleSpec } from '@/components/Trigger/gtmSchedulePath';
 import AlertDialog from '@/components/ui/alertDialog';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { iconForTriggerType } from '@/lib/triggerIcon';
 import {
   getSessionDisplayName,
+  isLegacySpace,
   isPlaceholderProjectName,
 } from '@/service/orchestration/spaceLabel';
 import { useSpaceStore } from '@/store/spaceStore';
@@ -540,28 +542,39 @@ function TriggerItemContent({
   const statusLabel = isActive
     ? t('triggers.status.active')
     : t('triggers.status.inactive');
-  const menuItems = [
-    {
-      label: t('triggers.edit'),
-      icon: <DsIcon icon={Pencil} aria-hidden />,
-      onSelect: () => onEdit(trigger),
-    },
-    {
-      label: isActive
-        ? t('triggers.deactivate', { defaultValue: 'Deactivate' })
-        : t('triggers.activate', { defaultValue: 'Activate' }),
-      icon: <DsIcon icon={Power} aria-hidden />,
-      onSelect: () => onToggleActive(trigger),
-    },
-    {
-      label: t('triggers.delete'),
-      icon: (
-        <DsIcon icon={Trash2} className="text-ds-icon-error-default-default" />
-      ),
-      onSelect: () => onDelete(trigger),
-      destructive: true,
-    },
-  ];
+  // A GTM schedule in a read-only Space can't be changed; it still opens.
+  const readOnlyGtm = useSpaceStore((state) => {
+    if (!gtmScheduleSpec(trigger)) return false;
+    const space = trigger.space_id ? state.spaces[trigger.space_id] : undefined;
+    return !space || isLegacySpace(space) || space.status === 'archived';
+  });
+  const menuItems = readOnlyGtm
+    ? []
+    : [
+        {
+          label: t('triggers.edit'),
+          icon: <DsIcon icon={Pencil} aria-hidden />,
+          onSelect: () => onEdit(trigger),
+        },
+        {
+          label: isActive
+            ? t('triggers.deactivate', { defaultValue: 'Deactivate' })
+            : t('triggers.activate', { defaultValue: 'Activate' }),
+          icon: <DsIcon icon={Power} aria-hidden />,
+          onSelect: () => onToggleActive(trigger),
+        },
+        {
+          label: t('triggers.delete'),
+          icon: (
+            <DsIcon
+              icon={Trash2}
+              className="text-ds-icon-error-default-default"
+            />
+          ),
+          onSelect: () => onDelete(trigger),
+          destructive: true,
+        },
+      ];
 
   const TriggerIcon = iconForTriggerType(trigger.trigger_type);
 

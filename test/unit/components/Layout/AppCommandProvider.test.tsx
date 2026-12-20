@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => {
     setActiveProject,
   };
   const spaceState = {
-    activeSpaceId: 'space-1',
+    activeSpaceId: 'space-1' as string | null,
     getProjectsForSpace: vi.fn(() => [{ id: 'project-1' }]),
     lastVisitedProjectBySpace: {} as Record<string, string>,
   };
@@ -46,6 +46,7 @@ const mocks = vi.hoisted(() => {
     ensureProjectRuntimeLoaded: vi.fn(),
     getCurrentPinnedSpaceIds: vi.fn(() => ['space-a', 'space-b']),
     openSpaceView: vi.fn(),
+    openSpaceHomeTab: vi.fn(),
     openSettings: vi.fn(),
     openPreviewTab: vi.fn(),
     projectRuntimeState,
@@ -155,6 +156,7 @@ vi.mock('@/store/spaceStore', () => {
 
 vi.mock('@/hooks/useSpaceSwitch', () => ({
   useSpaceSwitch: () => ({ openSpaceView: mocks.openSpaceView }),
+  useOpenSpaceHomeTab: () => mocks.openSpaceHomeTab,
 }));
 
 vi.mock('@/store/settingsStore', () => ({
@@ -234,6 +236,7 @@ describe('AppCommandProvider', () => {
     });
     mocks.spaceState.getProjectsForSpace.mockReturnValue([{ id: 'project-1' }]);
     mocks.spaceState.lastVisitedProjectBySpace = {};
+    mocks.spaceState.activeSpaceId = 'space-1';
     mocks.ensureProjectRuntimeLoaded.mockResolvedValue(undefined);
     mocks.runAfterWorkspaceConfigurationSave.mockImplementation(
       async (action: () => void | Promise<void>) => {
@@ -633,7 +636,7 @@ describe('AppCommandProvider', () => {
     expect(mocks.openSpaceView.mock.calls).toEqual([['space-b'], ['space-a']]);
   });
 
-  it('asks for a Session instead of opening Automations in a Space without one', () => {
+  it("opens the Space page's Automations in a Space without a Session", () => {
     mocks.projectRuntimeState.activeProjectId = null;
     mocks.spaceState.getProjectsForSpace.mockReturnValue([]);
     let nativeCommand: ((command: AppCommandId) => void) | undefined;
@@ -646,9 +649,28 @@ describe('AppCommandProvider', () => {
 
     act(() => nativeCommand?.(APP_COMMAND.navigateScheduled));
 
-    expect(mocks.toastError).toHaveBeenCalledOnce();
+    expect(mocks.openSpaceHomeTab).toHaveBeenCalledWith('space-1', 'triggers');
+    expect(mocks.toastError).not.toHaveBeenCalled();
     expect(mocks.setActiveWorkspaceTab).not.toHaveBeenCalled();
-    expect(mocks.closeSettings).not.toHaveBeenCalled();
+  });
+
+  it('asks for a Space when Automations has neither a Space nor a Session', () => {
+    mocks.projectRuntimeState.activeProjectId = null;
+    mocks.spaceState.activeSpaceId = null;
+    mocks.spaceState.getProjectsForSpace.mockReturnValue([]);
+    let nativeCommand: ((command: AppCommandId) => void) | undefined;
+    renderProvider({
+      onAppCommand: (callback) => {
+        nativeCommand = callback;
+        return vi.fn();
+      },
+    });
+
+    act(() => nativeCommand?.(APP_COMMAND.navigateScheduled));
+
+    expect(mocks.toastError).toHaveBeenCalledOnce();
+    expect(mocks.openSpaceHomeTab).not.toHaveBeenCalled();
+    expect(mocks.setActiveWorkspaceTab).not.toHaveBeenCalled();
   });
 
   it('opens Automations when the Space has a Session but none is selected', () => {

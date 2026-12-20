@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { gtmScheduleSpec } from '@/components/Trigger/gtmSchedulePath';
 import { AUTOMATION_ICON } from '@/lib/triggerIcon';
 import {
   proxyActivateTrigger,
@@ -32,6 +33,14 @@ function getTriggerTypeLabel(
   trigger: Trigger,
   t: (key: string, options?: Record<string, unknown>) => string
 ) {
+  const gtm = gtmScheduleSpec(trigger);
+  if (gtm) {
+    return t(
+      gtm.kind === 'campaign_run'
+        ? 'triggers.gtm-campaign-run'
+        : 'triggers.gtm-hubspot-digest'
+    );
+  }
   if (trigger.trigger_type === TriggerType.Schedule) {
     return t('triggers.schedule-trigger');
   }

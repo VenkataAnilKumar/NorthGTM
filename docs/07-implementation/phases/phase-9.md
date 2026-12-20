@@ -23,7 +23,7 @@ schedules for GTM runs.
 | S-1  | A person can schedule two kinds of GTM run in a Space: a **HubSpot pipeline digest** and a **campaign run**. Nothing else is schedulable in this phase. A schedule starts the run; every draft and digest it makes goes to **Review** and waits for a person's typed name. Nothing is sent.                                                                                                                                                                                                                                     | Owner                   |
 | S-2  | A HubSpot pipeline digest schedule loads deals from HubSpot with the Space's saved key (Phase 8, A-5), then runs **Pipeline digest** on that export against the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM can't fetch a new file by itself, and the schedule dialog says so.                                                                                                                                                                                                                           | Owner                   |
 | S-3  | A campaign run schedule stores what **Run playbook** asks for: the playbook (**Account research and outreach draft** or **Outbound sequence**), **Who to write to**, the **Offer**, the title words, the seniority and the accounts. **Accounts** defaults to **Only accounts without a draft from this campaign**; **All accounts** is the other choice. Each firing starts one campaign run with those choices (Phase 7).                                                                                                     | Owner, Phase 7          |
-| S-4  | Schedule choices are the ones Session schedules have: once on a date, daily, weekly on chosen weekdays, or monthly on a day of the month; a time of day; a time zone (the computer's by default); and an optional end date. A schedule can be edited, turned off and on, and deleted. Deleting a schedule keeps the runs it started. Deleting a campaign deletes its schedules.                                                                                                                                                 | Platform                |
+| S-4  | Schedule choices are the ones Session schedules have: once on a date, daily, weekly on chosen weekdays, or monthly on a day of the month; a time of day, in this computer's time zone, as for Session schedules; and an optional end date. A schedule can be edited, turned off and on, and deleted. Deleting a schedule keeps the runs it started. Deleting a campaign deletes its schedules.                                                                                                                                  | Platform                |
 | S-5  | A schedule fires only while NorthGTM and its local server are running. A time that passes while either is closed is recorded as **Missed** with its time, and nothing starts late: a firing the server reaches more than 5 minutes after its time is recorded as missed instead of starting, including when the server itself was stopped. The next run is at the next scheduled time.                                                                                                                                          | Owner                   |
 | S-6  | A firing runs with the model selected in the app at that moment, as a run started by hand does, whichever Space the app is showing. The model's key stays where it is today; neither the schedule nor the Brain stores it.                                                                                                                                                                                                                                                                                                      | Standing, A-14          |
 | S-7  | Each firing has one outcome, kept with the schedule: **Started**, **Failed** (with the reason), **Missed**, **Skipped** (with the reason) or **Interrupted**. A campaign firing's outcome is **Started**, with a link to the campaign run, once the run starts. A digest firing's outcome is set when the digest ends: **Started**, with a link to the digest in **Review**, or **Failed**. The schedule shows its next time and its last 20 outcomes.                                                                          | Owner                   |
@@ -260,7 +260,8 @@ schedule" (both). Fields, in order:
    the previous HubSpot export. A CSV digest can't be scheduled: NorthGTM
    can't fetch a new file by itself."
 4. **When**: the schedule picker (reused): once on a date, daily, weekly on
-   chosen weekdays, or monthly on a day; time; time zone; optional end date.
+   chosen weekdays, or monthly on a day; time, in this computer's time zone;
+   optional end date.
    Its failure-count field isn't shown; the count is fixed at 3 (S-11).
 5. An information `Alert` (`role="note"`) with, one per line:
    - "Runs with the model selected in NorthGTM when it runs; now that's
@@ -303,6 +304,10 @@ dialog there. **Pause**, **Resume** and **Delete** work in the list as for
 other automations, except in a read-only Space, where a GTM schedule's menu
 has no actions and selecting it still opens its page (S-15). **Run now** isn't offered for a GTM schedule: **Run
 playbook** and **Run digest** start the same runs by hand.
+
+In a Space with no Session, the sidebar's **Automations** and its shortcut
+open this list on the Space page; **Add** there still asks for a Session,
+since a Session automation needs one (S-13).
 
 ### Notices
 
@@ -556,10 +561,10 @@ For the owner:
    Session.** The sidebar's **Automations** says "Select a session", and the
    list renders only inside a Session. In a GTM-only Space, schedules show
    only on the campaign page and **Deals**. Allowing the list without a
-   Session needs its **Add** to handle having none.
+   Session needs its **Add** to handle having none. Fixed 2026-12-20 (§7).
 7. **S-4 promises a time-zone choice; the reused picker has none.** It always
    uses the computer's time zone. Either S-4 says so, or the picker gains a
-   time-zone field.
+   time-zone field. The owner chose the first, 2026-12-20 (§7).
 8. Nits in the reused picker and table: **When** uses 24-hour times and
    **Next** 12-hour ones ("Daily at 16:29", "4:29 PM"); "Expiration Date",
    "Preview Scheduled Times" and "One Time" are in title case; the picker's
@@ -605,3 +610,24 @@ changed files; app tests for GTM, automations, search, hooks and Home 1,141
 passed; type check, import boundaries, locale parity, design tokens, ESLint
 and Prettier on the changed files. The Brain is unchanged. Not checked: the
 fixes in the running app.
+
+## 7. Follow-up: S-13 and S-4 (2026-12-20)
+
+Owner answers 2026-12-20: open the Space page's list for S-13; reword S-4.
+
+- **S-13.** In a Space with no Session, the sidebar's **Automations** and the
+  Automations shortcut open the Space page's **Automations** tab instead of
+  "Select a session". With no Space, the message stays. **Add automation**
+  in the sidebar still asks for a Session. That list now labels GTM
+  schedules **Campaign run** or **Pipeline digest from HubSpot**; it showed
+  **Schedule**. In an archived or legacy Space, a GTM schedule's row has no
+  actions and still opens its page, as the design says; before, it offered
+  **Activate** and **Delete**, which the server refuses.
+- **S-4.** Reworded: times are in this computer's time zone, as for Session
+  schedules. No code change.
+
+Checked: the 2 changed test files and the new
+`test/unit/components/Home/HomeTriggersGtm.test.tsx`, 41 tests, pass; 5 of
+them fail without the change. Type check, import boundaries, locale parity,
+design tokens, ESLint and Prettier on the changed files. Not checked: the
+change in the running app.

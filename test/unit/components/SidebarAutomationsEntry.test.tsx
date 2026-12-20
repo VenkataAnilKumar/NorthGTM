@@ -58,6 +58,7 @@ const mocks = vi.hoisted(() => {
     overlays: vi.fn(),
     error: vi.fn(),
     success: vi.fn(),
+    openSpaceHomeTab: vi.fn(),
   };
 });
 vi.mock('@/components/Home/SpaceHeaderMenu', () => ({
@@ -198,6 +199,9 @@ vi.mock('@/components/SpaceSidebar/SessionNavList', () => ({
     </button>
   ),
 }));
+vi.mock('@/hooks/useSpaceSwitch', () => ({
+  useOpenSpaceHomeTab: () => mocks.openSpaceHomeTab,
+}));
 vi.mock('sonner', () => ({
   toast: { error: mocks.error, success: mocks.success },
 }));
@@ -217,18 +221,26 @@ beforeEach(() => {
 });
 
 describe('Sidebar Automations entry', () => {
-  it('asks for a Session instead of opening Automations in a Space without one', () => {
+  it("opens the Space page's Automations in a Space without a Session", () => {
     renderSidebar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Automations' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add automation' }));
 
-    expect(mocks.error).toHaveBeenCalledTimes(2);
-    expect(mocks.error).toHaveBeenCalledWith('Select a session');
+    expect(mocks.openSpaceHomeTab).toHaveBeenCalledWith('space-a', 'triggers');
+    expect(mocks.error).not.toHaveBeenCalled();
     expect(mocks.page.setActiveWorkspaceTab).not.toHaveBeenCalledWith(
       'triggers'
     );
+  });
+
+  it('asks for a Session before adding an automation in a Space without one', () => {
+    renderSidebar();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add automation' }));
+
+    expect(mocks.error).toHaveBeenCalledWith('Select a session');
     expect(mocks.page.requestOpenTriggerAddDialog).not.toHaveBeenCalled();
+    expect(mocks.openSpaceHomeTab).not.toHaveBeenCalled();
   });
 
   it('opens Automations when the Space has a Session but none is selected', () => {
