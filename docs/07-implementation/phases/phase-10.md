@@ -41,7 +41,7 @@ pages and **Review**'s campaign filter already read the Brain 100 at a time
 | L-10 | Lists stay current without losing a person's place: a researching run's row still updates every 3 seconds; a run or item made elsewhere appears at the top within 15 seconds (10 for **Review**); rows already loaded with **Show more** stay loaded; a decided draft leaves **Review** as today.                                                                                         | Phases 2, 4        |
 | L-11 | With 10,000 accounts, 20,000 runs and 20,000 review items in one Space, the first 100 rows of **Accounts** and **Review** and a search on **Accounts** each come back from the Brain in under 500 ms. A timing script in the test stage measures them on the session's container and records the times in §5.                                                                             | L-1, L-2, L-6      |
 | L-12 | Nothing else changes: draft checks, review decisions, campaigns, schedules and the API's existing answers keep their behaviour. Run notices keep reading the newest runs, since they only need runs that just changed. New endpoints and parameters are added; none is removed.                                                                                                           | Turn, don't remove |
-| L-13 | A HubSpot import stores each company's name with its account. An import also fills in, or updates, the name of an account already in the Space, whichever import added it. A CSV import stores no name. The name is used by search (L-2, L-9); no view shows it in this phase.                                                                                                            | Owner 2026-12-20   |
+| L-13 | A HubSpot import stores each company's name with its account. An import also fills in, or updates, the name of an account already in the Space, whichever import added it. A CSV import stores no name. The name is used by search (L-2, L-9) and shown after the website on **Accounts** rows and global search rows (owner, design stage, 2026-12-20).                                  | Owner 2026-12-20   |
 
 ### Not in Phase 10
 
@@ -49,7 +49,7 @@ pages and **Review**'s campaign filter already read the Brain 100 at a time
   search text.
 - Company names for CSV accounts, or for HubSpot accounts imported before
   this phase until a later HubSpot import fills them in.
-- Showing company names in lists.
+- Showing company names anywhere but **Accounts** rows and global search.
 - Deleting old runs or setting how long records are kept.
 - GTM in the web build.
 
@@ -167,6 +167,11 @@ the existing timer (3 seconds while a run researches, 15 otherwise). A run
 or import made elsewhere adds its account at the top; rows below move down
 and none is shown twice.
 
+An account row with a stored company name shows it after the website in
+the **Account** cell, as `DsText role="meta"`, muted: "acme.io Acme Corp",
+with the name truncated first when the column is narrow and the full text
+in the row's accessible name.
+
 ### No Space
 
 The group shows its first 100 accounts and **Show {{count}} more
@@ -214,8 +219,8 @@ already shows 8 per type in **All** and 50 in a type's tab for Sessions and
 files; GTM rows follow the same limits, so the Brain returns up to 50 of
 each.
 
-Rows look as today. An account row's title is its website; a match on the
-company name only shows the website (see question 1 below).
+Rows look as today, except that an account with a stored company name shows
+it after the website in the row's title: "acme.io · Acme Corp".
 
 ### New copy
 
@@ -241,13 +246,10 @@ kept). The search: typing, no match, clearing, a Space switch, a failed
 search (the same alert). In light and dark themes, at 200% zoom, by
 keyboard and in German.
 
-### Questions for the owner
+### Owner answer (2026-12-20)
 
-1. **Company name in results.** L-13 says no view shows the stored name. An
-   account found in global search, or on **Accounts**, by its company name
-   then shows only its website, which may not contain the text typed. Show
-   the name after the website (for example "acme.io · Acme Corp") on
-   **Accounts** rows and global search rows when there is one?
+- Company names are shown after the website on **Accounts** rows and in
+  global search account rows; L-13 is updated.
 
 ### Review of the design (2026-12-20)
 
