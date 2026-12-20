@@ -13,3 +13,7 @@ request, so the architecture needs it stored on its own.
 - Found: HubSpot import read company names but stored only the website.
   Owner answer 2026-12-20: store HubSpot company names (L-13); search matches
   website or name.
+- Requirements approved by the owner 2026-12-20. Design written and
+  reviewed 2026-12-20: search field on Accounts, Show more on every long
+  list, Brain counts, global search through the Brain (dialog limits 8/50
+  kept, correcting L-9's 20).

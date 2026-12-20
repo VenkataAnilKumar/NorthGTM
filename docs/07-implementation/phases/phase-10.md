@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements written and reviewed 2026-12-20, waiting for owner approval · Updated: 2026-12-20
+Status: Requirements approved 2026-12-20; design written and reviewed, waiting for owner approval · Updated: 2026-12-20
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.
@@ -109,3 +109,162 @@ Checked against the code:
   **Researching** list holds running runs, which are at most the run limit
   (2 by default) and always among the newest; GTM setup only asks whether
   any run exists.
+
+## 2. Design
+
+Read first: [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). Phase 10 adds one
+control, the search field on **Accounts**, and puts **Show more** on the
+lists that don't have it. Everything reuses existing primitives and copy
+patterns.
+
+### Accounts
+
+The view keeps its description, actions, selection bar and table. Between
+the actions row and the table, a toolbar row (`flex items-center
+gap-ds-control-gap`) holds:
+
+1. A search field: `Input type="search" size="sm"` with
+   `leadingIcon={<DsIcon icon={Search} />}`, as in **Settings** >
+   **Connectors**. Placeholder and accessible name: "Search by website or
+   company name". It is shown whenever the Space has at least one account;
+   the empty state has none.
+2. A count, `DsText role="meta"`, muted: "{{count}} accounts" with no
+   search, "{{count}} found" with one. Both are the Brain's numbers.
+
+Searching:
+
+- The Brain is asked 250 ms after the last key. Until it answers, the
+  previous rows stay and the table has `aria-busy="true"`.
+- A polite live region says "{{count}} found" when the answer arrives, or
+  "No accounts found" for none.
+- With no match, the table gives way to `HomeHubEmptyState` (headingLevel
+  h2, icon `Search`): title "No accounts match “{{query}}”", action **Clear
+  search**, which empties the field and focuses it.
+- **Escape** in a non-empty field clears it (the browser's `type="search"`
+  behaviour); the field keeps focus.
+- The search is kept while the person opens an account and comes back, and
+  cleared when the Space changes.
+
+**Show more** stays where it is, under the table: "Show {{count}} more
+accounts", where count is the smaller of 100 and the rows the Brain has left.
+Pressing it moves focus to the first new row's account button, as today.
+As on a campaign page, a failed load shows the list's error alert with
+**Retry**, and the rows already shown stay.
+
+Selection:
+
+- The header checkbox ticks the rows shown, as today.
+- With a search, the selection bar's **Select all** reads "Select all
+  {{count}} found" and ticks every match; without one it stays "Select all
+  {{count}} accounts" (C-2).
+- Changing or clearing the search clears the selection, since the ticked
+  set no longer matches what is listed. The live region says "Selection
+  cleared".
+
+Refreshing: every row already loaded keeps its place and is refreshed on
+the existing timer (3 seconds while a run researches, 15 otherwise). A run
+or import made elsewhere adds its account at the top; rows below move down
+and none is shown twice.
+
+### No Space
+
+The group shows its first 100 accounts and **Show {{count}} more
+accounts** under them. **Move to** on a row and **Move all to {{space}}**
+keep their labels; the Brain moves every No Space run of the account, or
+every No Space run, and the group refreshes. The announcement is
+unchanged.
+
+### Account page
+
+**Activity** lists the newest 100 runs with their sessions and decisions,
+then "Show {{count}} more runs" (`Button variant="secondary" size="sm"`,
+the same recipe as **Accounts**). Decisions load for the runs shown. The
+summary at the top (latest brief, status) is unchanged.
+
+### Review
+
+Each status lists its newest 100 items, then "Show {{count}} more drafts"
+(`layout.gtm-review-show-more`, existing, used today only with a campaign
+filter). The line "Showing the newest 200. Choose a campaign to see all of
+its drafts." is removed. Approving or rejecting a card removes it, as
+today, and the count left drops by one. The 10-second refresh reads again
+up to as many items as are loaded, so items loaded with **Show more** stay
+and new ones appear at the top.
+
+The pending number in the GTM sidebar ("{{count}} drafts waiting for
+review"), on **Review**'s **Pending** tab and in **Home**'s **Needs
+review** heading is the Brain's count. **Home** still lists the newest 5.
+
+### Playbooks
+
+A playbook's **Runs** table shows its newest 100 runs, then "Show
+{{count}} more runs". No other change.
+
+### Global search
+
+The GTM source now gets the typed text and asks the Brain 250 ms after the
+last key. Its rows are the Brain's matches and the dialog doesn't filter
+them again. The dialog's limits stay: 8 per type in **All**, 50 in one
+type's tab. While a request is open, the previous GTM rows stay. A failed
+request leaves GTM rows out, as today.
+
+**Design correction to L-9:** L-9 says up to 20 of each type. The dialog
+already shows 8 per type in **All** and 50 in a type's tab for Sessions and
+files; GTM rows follow the same limits, so the Brain returns up to 50 of
+each.
+
+Rows look as today. An account row's title is its website; a match on the
+company name only shows the website (see question 1 below).
+
+### New copy
+
+| Key                                    | English                                |
+| -------------------------------------- | -------------------------------------- |
+| `gtm-accounts-search`                  | Search by website or company name      |
+| `gtm-accounts-total_one/_other`        | {{count}} account / {{count}} accounts |
+| `gtm-accounts-found_one/_other`        | {{count}} found                        |
+| `gtm-accounts-none-found`              | No accounts found                      |
+| `gtm-accounts-no-match`                | No accounts match “{{query}}”          |
+| `gtm-accounts-clear-search`            | Clear search                           |
+| `gtm-campaign-select-found_one/_other` | Select all {{count}} found             |
+| `gtm-campaign-selection-cleared`       | Selection cleared                      |
+| `gtm-runs-show-more_one/_other`        | Show {{count}} more run / runs         |
+
+Removed: `gtm-review-capped`. Every key in all 11 locales.
+
+### States to check
+
+Each list: loading the first page, an error with **Retry**, empty, one
+page, several pages, **Show more** failing (the list's error alert, rows
+kept). The search: typing, no match, clearing, a Space switch, a failed
+search (the same alert). In light and dark themes, at 200% zoom, by
+keyboard and in German.
+
+### Questions for the owner
+
+1. **Company name in results.** L-13 says no view shows the stored name. An
+   account found in global search, or on **Accounts**, by its company name
+   then shows only its website, which may not contain the text typed. Show
+   the name after the website (for example "acme.io · Acme Corp") on
+   **Accounts** rows and global search rows when there is one?
+
+### Review of the design (2026-12-20)
+
+Checked against the requirements and the code:
+
+- **L-9's 20 rows** disagreed with the dialog's own limits (8 and 50);
+  corrected above.
+- **Review refresh (L-10)** didn't say what happens to items loaded with
+  **Show more**; it now reads again up to as many as are loaded, as the
+  campaign filter does (C-12).
+- **Loading state for Show more:** the first draft gave the button a
+  "Loading…" label with a key that doesn't exist. Campaign pages, the
+  nearest surface, show no busy state and use the list's error alert on
+  failure; this design now does the same.
+- **Quotes:** the no-match title uses “ ” as the existing
+  `gtm-session-continue` does.
+- Reused primitives: `Input` (search, `sm`), `DsIcon` (`Search`, `main`),
+  `DsText` (`meta`), `Button` (`secondary`, `sm`; `text`, `sm`),
+  `HomeHubEmptyState`, `Alert` (`error`), `Table`. No new token, primitive
+  or exception.
