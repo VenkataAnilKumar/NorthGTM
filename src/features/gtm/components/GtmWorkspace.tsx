@@ -279,9 +279,12 @@ export default function GtmWorkspace({
           ) : undefined
         }
       />
-      {view === 'review' || (view === 'accounts' && !account)
-        ? noSpaceGroup
-        : null}
+      {view === 'review' || (view === 'accounts' && !account) ? (
+        // Scrolls on its own, so a long group leaves the view below room.
+        <div className="scrollbar-always-visible max-h-[50%] shrink-0 overflow-y-auto">
+          {noSpaceGroup}
+        </div>
+      ) : null}
       {view === 'home' ? (
         <>
           {showOnboarding ? (
@@ -407,7 +410,7 @@ export default function GtmWorkspace({
           campaign={reviewCampaign}
           onCampaignChange={onOpenReviewOf}
           moreCount={review.moreCount}
-          onShowMore={() => void review.showMore()}
+          onShowMore={review.showMore}
           items={review.items}
           loading={review.loading}
           error={review.error}

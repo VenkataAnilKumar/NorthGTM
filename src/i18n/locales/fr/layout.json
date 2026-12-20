@@ -1945,6 +1945,7 @@
   "gtm-no-space-move-all": "Tout déplacer vers {{space}}",
   "gtm-no-space-moving": "Déplacement…",
   "gtm-no-space-moved": "{{domain}} déplacé vers {{space}}",
+  "gtm-no-space-moved-all": "Tous les comptes sans Space déplacés vers {{space}}",
   "gtm-no-space-move-failed": "Impossible de déplacer : {{message}}",
   "gtm-error-run-in-other-space": "Cette recherche appartient déjà à un autre Space.",
   "gtm-onboarding-title": "Configurer le GTM",

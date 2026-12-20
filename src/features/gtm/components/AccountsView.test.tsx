@@ -474,6 +474,33 @@ describe('AccountsView search and paging', () => {
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 
+  it('keeps the search field while a cleared search loads', () => {
+    const { rerender } = render(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        query="zzz"
+        rowsState={{ items: [], total: 0 }}
+      />
+    );
+    screen.getByRole('searchbox').focus();
+    // The no-match rows are held while the full list loads.
+    rerender(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        rowsState={{
+          items: [],
+          total: 0,
+          loading: true,
+          held: true,
+          searching: true,
+        }}
+      />
+    );
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
   it('clears the search with Escape', async () => {
     const onQueryChange = vi.fn();
     render(

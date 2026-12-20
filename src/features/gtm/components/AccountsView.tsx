@@ -146,7 +146,8 @@ export default function AccountsView({
   const searched = rows.query !== '';
   const researchLabel = t('layout.gtm-research-account');
   const importLabel = t('layout.gtm-import-csv');
-  const firstLoad = rows.loading && accounts.length === 0;
+  // Held rows (a search's answer while the next loads) aren't a first load.
+  const firstLoad = rows.loading && !rows.held && accounts.length === 0;
   const settled = !firstLoad && !rows.searching && !error;
   const empty = settled && !searched && accounts.length === 0;
   const noMatch = settled && searched && accounts.length === 0;

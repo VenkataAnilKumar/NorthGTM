@@ -898,26 +898,40 @@ describe('ReviewView campaigns', () => {
     expect(screen.getByText('Campaign deleted')).toBeInTheDocument();
   });
 
-  it('offers more drafts without a campaign filter too', async () => {
-    const onShowMore = vi.fn();
-    render(
+  it('offers more drafts without a campaign filter too, and focuses the first new one', async () => {
+    const first = sampleReviewView();
+    const second = {
+      ...sampleReviewView(),
+      item: { ...sampleReviewView().item, id: 'item-2' },
+    };
+    // The Brain's answer arrives before Show more finishes.
+    const onShowMore = vi.fn(async () => {
+      view.rerender(
+        <ReviewView {...handlers} status="approved" items={[first, second]} />
+      );
+    });
+    const view = render(
       <ReviewView
         {...handlers}
         status="approved"
-        items={[sampleReviewView()]}
-        moreCount={100}
+        items={[first]}
+        moreCount={1}
         onShowMore={onShowMore}
       />
     );
     expect(screen.queryByText(/Showing the newest/)).toBeNull();
     await userEvent.click(
-      screen.getByRole('button', { name: 'Show 100 more drafts' })
+      screen.getByRole('button', { name: 'Show 1 more draft' })
     );
     expect(onShowMore).toHaveBeenCalled();
+    const cards = screen
+      .getByRole('list', { name: 'Review' })
+      .querySelectorAll(':scope > li');
+    await waitFor(() => expect(cards[1].querySelector('h3')).toHaveFocus());
   });
 
   it('offers more drafts of the filtered campaign', async () => {
-    const onShowMore = vi.fn();
+    const onShowMore = vi.fn(async () => undefined);
     render(
       <ReviewView
         {...handlers}

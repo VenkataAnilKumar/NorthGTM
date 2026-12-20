@@ -215,6 +215,8 @@ export function usePagedList<T>({
     items: current.items,
     total: current.total,
     loading: current.loading,
+    /** The rows are the previous list's, shown until this one answers. */
+    held: current.held,
     error: current.error,
     /** Rows the next Show more adds: at most 100, 0 at the end. */
     moreCount:

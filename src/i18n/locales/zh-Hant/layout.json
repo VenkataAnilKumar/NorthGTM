@@ -1895,6 +1895,7 @@
   "gtm-no-space-move-all": "全部移到 {{space}}",
   "gtm-no-space-moving": "正在移動…",
   "gtm-no-space-moved": "已將 {{domain}} 移到 {{space}}",
+  "gtm-no-space-moved-all": "已將所有無 Space 的帳戶移到 {{space}}",
   "gtm-no-space-move-failed": "無法移動：{{message}}",
   "gtm-error-run-in-other-space": "此研究已屬於另一個 Space。",
   "gtm-onboarding-title": "設定 GTM",

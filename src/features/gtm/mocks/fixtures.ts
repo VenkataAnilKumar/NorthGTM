@@ -398,6 +398,7 @@ export function sampleAccountRowsState(
     items: rows,
     total: rows.length,
     loading: false,
+    held: false,
     error: null,
     moreCount: 0,
     refresh: async () => undefined,

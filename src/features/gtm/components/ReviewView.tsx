@@ -94,7 +94,8 @@ interface ReviewViewProps {
   onCampaignChange?: (campaign: string | null) => void;
   /** Items not loaded yet; 0 when all are. */
   moreCount?: number;
-  onShowMore?: () => void;
+  /** Loads the next items; focus then moves to the first new one. */
+  onShowMore?: () => Promise<void>;
 }
 
 /** The human review queue. Decisions are final and nothing is ever sent. */
@@ -163,6 +164,21 @@ export default function ReviewView({
   }, [decided, items]);
   // A new filter starts a new list; an earlier decision no longer applies.
   useEffect(() => setDecided(null), [status, campaign]);
+
+  // Show more moves focus to the first item it added, as its button may go.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusIndex === null) return;
+    const view = items[focusIndex];
+    if (view) cardHeadings.current.get(view.item.id)?.focus();
+    setFocusIndex(null);
+  }, [focusIndex, items]);
+  const showMore = async () => {
+    if (!onShowMore) return;
+    const before = items.length;
+    await onShowMore();
+    setFocusIndex(before);
+  };
 
   return (
     <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
@@ -329,7 +345,7 @@ export default function ReviewView({
           variant="secondary"
           size="sm"
           className="self-start"
-          onClick={onShowMore}
+          onClick={() => void showMore()}
         >
           {t('layout.gtm-review-show-more', {
             count: Math.min(100, moreCount),

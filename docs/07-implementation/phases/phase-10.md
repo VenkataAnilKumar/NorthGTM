@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements, design and architecture approved 2026-12-20; implementation in progress · Updated: 2026-12-20
+Status: Requirements, design and architecture approved 2026-12-20; built and tested 2026-12-20; review stage next · Updated: 2026-12-20
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.
@@ -307,3 +307,120 @@ Checked against the requirements, the design and the code:
   instead and the hook is removed.
 - **Not changed:** campaign pages and their review filter already page
   (Phase 7); the Spaces table's counts come from `SpaceUsage`.
+
+## 4. Implementation
+
+Built 2026-12-20 on `claude/happy-hawking-in70cq`: Brain, then app.
+
+- **Brain** (3b70b36): `playbook_runs.account_domain` with its backfill,
+  `gtm_account_names`, `gtm_search_rows`, the paged account-row, run and
+  review endpoints, `GET /gtm/search`, `all_in_space` with `q`, and `all`
+  for **Move all**. `test_lists.py` 15 tests, `test_hubspot.py` 2 more.
+  Timing script `backend/scripts/time_long_lists.py`.
+- **App** (455776a): `usePagedList`, `useAccountRows`, `useReviewPage`,
+  `useAccountRuns`, `usePlaybookRunPages`, `useImportedAccount`; the search
+  box, the no-match state and names on **Accounts**; **Show more** on
+  **Accounts**, **No Space**, **Review**, the account page and
+  **Playbooks**; global search through the Brain; strings in 11 languages.
+- `GET /gtm/accounts` gained `domain` for the account page; ADR 0012 lists
+  it.
+
+## 5. Test
+
+Run 2026-12-20 in this container: the local server with Postgres 16 and
+Redis; the desktop app on a copy of the demo file seeded with 3,000 runs
+for 2,500 accounts, one account whose only run is 30 days older than all of
+them, 250 pending, 120 approved and 60 rejected drafts, and 150 No Space
+accounts. HubSpot was the local fake of its API. No model was needed.
+
+| Criterion                                                                                      | Result                     | Evidence                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brain: every list and count over 10,000 accounts, 20,000 runs and 20,000 items, across pages   | Passed                     | `test_every_record_comes_back_across_pages_at_scale` and 14 more in `test_lists.py`; Brain GTM and scripted end-to-end 421 passed, 2 skipped |
+| L-11: under 500 ms                                                                             | Passed                     | Timing script, below                                                                                                                         |
+| App tests: **Show more**, search, **Select all** with a search, counts past 200, Brain mocked  | Passed                     | App GTM, pages and GlobalSearch tests 564 passed, after the fixes below                                                                      |
+| In the app: the old account on **Accounts**, its page and global search; 250 pending shows 250 | Passed                     | Below                                                                                                                                        |
+| Themes, 200% zoom, keyboard, German                                                            | Passed, after fixes 2 to 6 | Below                                                                                                                                        |
+| Earlier phases' tests pass unchanged                                                           | Passed                     | As above; the local server is unchanged and its tests weren't run                                                                            |
+| L-10: a run or item made elsewhere appears within 15 seconds (10 for **Review**)               | **Not checked**            | No test or app check covers it                                                                                                               |
+
+**Timing script** (`uv run python scripts/time_long_lists.py`; 12,000
+accounts, 20,000 runs, 20,000 items; 5 runs each):
+
+| Measure                        | Median     | Max     |
+| ------------------------------ | ---------- | ------- |
+| Backfill at first open         | 2,665.5 ms | n/a     |
+| **Accounts**, first 100        | 38.9 ms    | 44.7 ms |
+| **Accounts**, next 100         | 41.1 ms    | 57.1 ms |
+| **Accounts**, refresh of 1,000 | 62.9 ms    | 83.4 ms |
+| **Accounts** search            | 63.9 ms    | 78.5 ms |
+| **Review** pending, first 100  | 22.7 ms    | 23.1 ms |
+| Global search, a claim word    | 16.3 ms    | 16.8 ms |
+| Global search, a website       | 43.9 ms    | 44.2 ms |
+| API: account rows              | 42.8 ms    | 63.8 ms |
+| API: account rows with `q`     | 77.4 ms    | 88.1 ms |
+| API: review page               | 25.6 ms    | 31.5 ms |
+| API: search                    | 18.3 ms    | 20.4 ms |
+
+**In the desktop app:**
+
+- The Brain filled `account_domain` for 3,153 of 3,157 runs at its first
+  start (the other 4 name no account) and wrote 2,781 account, 7,961 claim
+  and 427 draft search rows.
+- The sidebar and **Home** read **Review** 250. **Pending** showed 100
+  cards, then **Show 100 more** (200) and **Show 50 more** (250, no button
+  left); **Approved** 100 with **Show 20 more drafts**; **Rejected** 60.
+  Rejecting one draft left 249 cards, moved focus to the next card's
+  heading and updated **Home** to 249.
+- **Accounts** read "2631 accounts" with 100 rows; **Show 100 more** added
+  100 and focused the first new one. Typing "oldest" found
+  `oldest-only.example` alone ("1 found", announced); its page showed its
+  run of Oct 2 and its claims. Back on **Accounts** the search and its row
+  were kept. "zzzz-none" showed "No accounts match “zzzz-none”";
+  **Clear search** and Escape cleared it.
+- Global search (Ctrl+K) found `oldest-only.example`, its claims, and
+  drafts by subject; opening the account opened its page.
+- **Playbooks**: account research and outreach draft listed 100 runs;
+  **Show 100 more runs** added 100 and focused the first new one.
+- **No Space** listed 100 of 150; **Show 50 more** listed 150. **Move to**
+  on one account moved it ("stray0149.example moved to Northwind outbound";
+  **Accounts** 2,632); **Move all** moved the other 149, loaded or not
+  (2,781).
+- A HubSpot import read 250 companies, added none (all were in the Space)
+  and stored 129 names. Searching "big two", "Company 5 Ltd" and "over co"
+  found each by name; rows read "over.example Over Co", with the name in the
+  row's accessible name; global search listed "big.example · Big Two".
+- Light and dark, at 1440×900 and at 720×450 (200% zoom): **Accounts**
+  with a search, no match and the full list; **Review**; an account page;
+  **Playbooks**; global search. No horizontal overflow and no page errors.
+  German: the search label, "126 gefunden", "Keine Accounts passen zu
+  „zzzz“" and **Suche leeren**.
+
+**Fixed during the test:**
+
+1. **Review**'s **Show more** left focus on the page when the last page
+   removed the button. It now moves focus to the first new card's heading,
+   with the campaign filter too.
+2. The **No Space** group didn't scroll. With about 20 No Space accounts it
+   took the whole height and left **Accounts**' list (and **Review**'s
+   cards) 0 pixels tall, so rows couldn't be reached. This predates Phase
+   10; paging made the group 100 rows. The group now scrolls on its own, at
+   most half the height.
+3. **Clear search**, or emptying the box, showed the first-load skeleton
+   and dropped focus while the full list loaded, as the no-match result
+   held on screen counted as a first load. Held rows no longer do.
+4. **No Space**'s **Show more** left focus on the page; it now moves focus
+   to the first new row's **Move to**.
+5. **Move all** announced every loaded website, joined. It moves accounts
+   that aren't loaded too, so it now announces "All No Space accounts
+   moved to {{space}}" (`gtm-no-space-moved-all`, 11 languages). The design
+   said the announcement was unchanged; this changes it.
+6. **Move all** left focus on the page when the group emptied before the
+   move returned. Focus now goes to the announcement.
+
+Each fix has a test that fails without it, except fix 2 (layout; checked
+in the app at 798×761 and 720×450).
+
+**Not checked:** **Select all** with a search and **Add to campaign** in
+the app (`Campaigns.test.tsx` covers it); the account page's **Show more
+runs** in the app, as no seeded account has more than 2 runs
+(`AccountDetail.test.tsx` and `runPages.test.ts` cover it); L-10, as in the table.

@@ -1920,6 +1920,7 @@
   "gtm-no-space-move-all": "Move all to {{space}}",
   "gtm-no-space-moving": "Moving…",
   "gtm-no-space-moved": "{{domain}} moved to {{space}}",
+  "gtm-no-space-moved-all": "All No Space accounts moved to {{space}}",
   "gtm-no-space-move-failed": "Couldn’t move: {{message}}",
   "gtm-error-run-in-other-space": "This research already belongs to another Space.",
   "gtm-onboarding-title": "Set up GTM",

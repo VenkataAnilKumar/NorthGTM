@@ -43,6 +43,15 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
     movedAll.current = false;
   }, [accounts.length]);
 
+  // Show more moves focus to the first row it added, as its button may go.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const moveButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  useEffect(() => {
+    if (focusIndex === null) return;
+    moveButtons.current[focusIndex]?.focus();
+    setFocusIndex(null);
+  }, [focusIndex, accounts.length]);
+
   const liveRegion = (
     <div ref={live} tabIndex={-1} aria-live="polite" className="sr-only">
       {announcement}
@@ -58,11 +67,14 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
     try {
       await onMove(all ? { all: true } : { domains });
       setAnnouncement(
-        t('layout.gtm-no-space-moved', { domain: label, space: spaceName })
+        all
+          ? t('layout.gtm-no-space-moved-all', { space: spaceName })
+          : t('layout.gtm-no-space-moved', { domain: label, space: spaceName })
       );
       movedAll.current = all || domains.length >= rows.total;
-      // The row is gone; the group's heading keeps focus in place.
-      heading.current?.focus();
+      // The row is gone; the group's heading keeps focus in place. If the
+      // group already emptied, the announcement takes it.
+      (heading.current ?? live.current)?.focus();
     } catch (caught) {
       setError(
         t('layout.gtm-no-space-move-failed', {
@@ -104,13 +116,7 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
               variant="secondary"
               size="sm"
               disabled={moving !== null}
-              onClick={() =>
-                void move(
-                  '*',
-                  accounts.map((account) => account.domain),
-                  accounts.map((account) => account.domain).join(', ')
-                )
-              }
+              onClick={() => void move('*', [], '')}
             >
               {moving === '*'
                 ? t('layout.gtm-no-space-moving')
@@ -143,7 +149,7 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
           </Alert>
         ) : null}
         <ul className="m-0 flex list-none flex-col p-0">
-          {accounts.map((account) => (
+          {accounts.map((account, index) => (
             <li
               key={account.domain}
               className="flex min-h-ds-control-lg flex-wrap items-center justify-between gap-ds-12"
@@ -159,6 +165,9 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
                 type="button"
                 variant="outline"
                 size="sm"
+                ref={(button) => {
+                  moveButtons.current[index] = button;
+                }}
                 disabled={moving !== null}
                 aria-label={t('layout.gtm-no-space-move-for', {
                   domain: account.domain,
@@ -181,7 +190,10 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
             variant="secondary"
             size="sm"
             className="self-start"
-            onClick={() => void rows.showMore()}
+            onClick={() => {
+              const before = accounts.length;
+              void rows.showMore().then(() => setFocusIndex(before));
+            }}
           >
             {t('layout.gtm-accounts-show-more', { count: rows.moreCount })}
           </Button>

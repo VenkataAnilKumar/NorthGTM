@@ -1920,6 +1920,7 @@
   "gtm-no-space-move-all": "Alle nach {{space}} verschieben",
   "gtm-no-space-moving": "Wird verschoben…",
   "gtm-no-space-moved": "{{domain}} nach {{space}} verschoben",
+  "gtm-no-space-moved-all": "Alle Konten ohne Space nach {{space}} verschoben",
   "gtm-no-space-move-failed": "Verschieben fehlgeschlagen: {{message}}",
   "gtm-error-run-in-other-space": "Diese Recherche gehört bereits zu einem anderen Space.",
   "gtm-onboarding-title": "GTM einrichten",

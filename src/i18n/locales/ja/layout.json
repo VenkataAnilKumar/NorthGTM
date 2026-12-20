@@ -1895,6 +1895,7 @@
   "gtm-no-space-move-all": "すべて {{space}} に移動",
   "gtm-no-space-moving": "移動中…",
   "gtm-no-space-moved": "{{domain}} を {{space}} に移動しました",
+  "gtm-no-space-moved-all": "Space なしのすべてのアカウントを {{space}} に移動しました",
   "gtm-no-space-move-failed": "移動できませんでした: {{message}}",
   "gtm-error-run-in-other-space": "この調査はすでに別の Space に属しています。",
   "gtm-onboarding-title": "GTM をセットアップ",

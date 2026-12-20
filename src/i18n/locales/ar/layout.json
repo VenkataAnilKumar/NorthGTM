@@ -2020,6 +2020,7 @@
   "gtm-no-space-move-all": "نقل الكل إلى {{space}}",
   "gtm-no-space-moving": "جارٍ النقل…",
   "gtm-no-space-moved": "تم نقل {{domain}} إلى {{space}}",
+  "gtm-no-space-moved-all": "تم نقل كل الحسابات بلا Space إلى {{space}}",
   "gtm-no-space-move-failed": "تعذّر النقل: {{message}}",
   "gtm-error-run-in-other-space": "هذا البحث ينتمي بالفعل إلى Space آخر.",
   "gtm-onboarding-title": "إعداد GTM",

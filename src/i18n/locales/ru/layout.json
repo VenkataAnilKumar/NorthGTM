@@ -1970,6 +1970,7 @@
   "gtm-no-space-move-all": "Переместить все в {{space}}",
   "gtm-no-space-moving": "Перемещение…",
   "gtm-no-space-moved": "{{domain}} перемещён в {{space}}",
+  "gtm-no-space-moved-all": "Все аккаунты без Space перемещены в {{space}}",
   "gtm-no-space-move-failed": "Не удалось переместить: {{message}}",
   "gtm-error-run-in-other-space": "Это исследование уже относится к другому Space.",
   "gtm-onboarding-title": "Настройка GTM",

@@ -24,5 +24,11 @@ request, so the architecture needs it stored on its own.
   Brain (columns, names, search rows, page and search endpoints, backfill
   2.2 s on 12,000 accounts and 20,000 runs) and app (paged Accounts with
   search, No Space, account page, Review, Playbooks, Brain counts, global
-  search). Brain 421 passed, 2 skipped; app GTM tests 581 passed. Not yet
-  checked in the real app; that is the test stage.
+  search). Brain 421 passed, 2 skipped; app GTM tests 581 passed.
+- Test stage 2026-12-20 in the desktop app on a seeded Space (2,631
+  accounts, 250 pending, 150 No Space): passed after 6 fixes (Review and No
+  Space Show-more focus, No Space group scrolls on its own, held search rows
+  no longer count as a first load, **Move all** announcement
+  `gtm-no-space-moved-all` and its focus). Fix 5 changes the design's
+  "announcement unchanged"; flag it at review. L-10 (new records appear
+  within 15 s) not checked. Review stage next.

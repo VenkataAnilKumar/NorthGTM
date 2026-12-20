@@ -1945,6 +1945,7 @@
   "gtm-no-space-move-all": "Mover todo a {{space}}",
   "gtm-no-space-moving": "Moviendo…",
   "gtm-no-space-moved": "{{domain}} se movió a {{space}}",
+  "gtm-no-space-moved-all": "Todas las cuentas sin Space se movieron a {{space}}",
   "gtm-no-space-move-failed": "No se pudo mover: {{message}}",
   "gtm-error-run-in-other-space": "Esta investigación ya pertenece a otro Space.",
   "gtm-onboarding-title": "Configurar GTM",

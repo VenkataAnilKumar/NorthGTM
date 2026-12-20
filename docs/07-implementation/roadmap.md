@@ -286,7 +286,8 @@ with a real HubSpot account.
 ## Phase 10: Long lists
 
 **Goal:** every GTM list, count and search covers every record in a Space,
-not the newest 200. **Status:** Requirements written 2026-12-20:
+not the newest 200. **Status:** Requirements, design and architecture approved
+2026-12-20; built and tested 2026-12-20, review stage next:
 [phase 10 plan](./phases/phase-10.md).
 
 **Exit criteria**
