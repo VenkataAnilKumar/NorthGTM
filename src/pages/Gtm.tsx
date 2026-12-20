@@ -11,7 +11,7 @@ import GtmSidebar, {
 } from '@/features/gtm/components/GtmSidebar';
 import { useGtmSpace } from '@/features/gtm/components/GtmSpaceSwitcher';
 import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
-import { useGtmRuns, useReviewItems } from '@/features/gtm/hooks';
+import { useGtmRuns, useReviewPage } from '@/features/gtm/hooks';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useCallback, useEffect, useRef } from 'react';
@@ -58,7 +58,7 @@ function GtmPage() {
   const space = useGtmSpace();
   const spaceId = space?.id ?? null;
   const runs = useGtmRuns(spaceId);
-  const pendingReview = useReviewItems('pending', true, spaceId);
+  const pendingReview = useReviewPage('pending', spaceId);
   // The queue loads on mount and then polls; opening Home or Review fetches
   // it again so a draft decided elsewhere is not still offered.
   const { refresh: refreshPendingReview } = pendingReview;
@@ -129,10 +129,11 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
+  // The Brain's count of every pending draft, not only those loaded.
   const pendingReviewCount =
-    pendingReview.loading && pendingReview.data.length === 0
+    pendingReview.loading && pendingReview.items.length === 0
       ? null
-      : pendingReview.data.length;
+      : pendingReview.total;
 
   return (
     <AppShellLayout

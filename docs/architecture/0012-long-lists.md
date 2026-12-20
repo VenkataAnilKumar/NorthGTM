@@ -77,6 +77,7 @@
 | `GET /gtm/review-items/page`                     | `ReviewPage` (`{items, total, next_after}`, as campaigns). Scope; `status`; `after`; `limit` 1 to 1,000.                                    |
 | `GET /gtm/review-items` (existing)               | Gains repeated `run_id` (at most 100): only those runs' items. Unchanged without it.                                                        |
 | `GET /gtm/spaces/{id}/accounts/count` (existing) | Gains `q`.                                                                                                                                  |
+| `GET /gtm/accounts` (existing)                   | Gains `domain`: only that account's imports, for the account page.                                                                          |
 | `POST /gtm/campaigns/{id}/accounts` (existing)   | With `all_in_space`, gains `q`: only the matches are added.                                                                                 |
 | `POST /gtm/spaces/{id}/runs/move` (existing)     | Body takes `run_ids` (as now), or `domains`, or `all: true` (every No Space run with an account, as the group lists); the Brain finds them. |
 | `GET /gtm/search`                                | `{accounts, claims, drafts}`, each at most `limit` (1 to 50). Scope `space_id`, or none for every Space; `q` 1 to 200 characters.           |

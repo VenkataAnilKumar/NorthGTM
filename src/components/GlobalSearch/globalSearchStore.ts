@@ -6,6 +6,8 @@ import { create } from 'zustand';
 import type { GlobalSearchItem, GlobalSearchItemType } from './searchModel';
 
 export interface GlobalSearchSourceProps {
+  /** The text typed in the search box. */
+  query: string;
   /** Replace this source's rows; called again whenever they change. */
   onItems: (items: GlobalSearchItem[]) => void;
 }
@@ -21,6 +23,8 @@ export interface GlobalSearchSource {
   types: readonly GlobalSearchItemType[];
   /** False where the source has nothing to offer, such as the web build. */
   available: () => boolean;
+  /** Its rows already match `query`; search shows them without filtering. */
+  searchesItself?: boolean;
   Loader: ComponentType<GlobalSearchSourceProps>;
 }
 

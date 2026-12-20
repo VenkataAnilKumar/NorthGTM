@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   cancelRun: vi.fn(),
   moveRunsToSpace: vi.fn(),
   listAccounts: vi.fn(),
+  listAccountRows: vi.fn(),
+  pageReviewItems: vi.fn(),
   importAccounts: vi.fn(),
   undoImport: vi.fn(),
   removeAccount: vi.fn(),
@@ -30,11 +32,13 @@ import {
   IDLE_POLL_INTERVAL_MS,
   REVIEW_POLL_INTERVAL_MS,
   RUN_POLL_INTERVAL_MS,
+  SEARCH_DEBOUNCE_MS,
+  useAccountRows,
   useGtmRuns,
-  usePlaybookRuns,
-  useReviewItems,
+  useReviewPage,
 } from './hooks';
 import {
+  sampleAccountRows,
   sampleImportedAccount,
   sampleReviewView,
   sampleRun,
@@ -391,8 +395,10 @@ describe('useGtmRuns', () => {
     });
     const { result } = renderHook(() => useGtmRuns('space_a'));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    await act(() => result.current.moveToSpace(['run-1']));
-    expect(api.moveRunsToSpace).toHaveBeenCalledWith('space_a', ['run-1']);
+    await act(() => result.current.moveToSpace({ domains: ['a.example'] }));
+    expect(api.moveRunsToSpace).toHaveBeenCalledWith('space_a', {
+      domains: ['a.example'],
+    });
     expect(api.listRuns).toHaveBeenCalledTimes(4); // Space and No Space, twice
   });
 
@@ -486,45 +492,37 @@ describe('useGtmRuns', () => {
   });
 });
 
-describe('useGtmRuns imported accounts', () => {
-  it("lists the Space's imported accounts with its runs, and every Space's without one", async () => {
-    vi.useFakeTimers();
+describe('useGtmRuns imports', () => {
+  it('imports into the Space and reads the account rows again', async () => {
     api.listRuns.mockResolvedValue([]);
-    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
-    const space = renderHook(() => useGtmRuns('space_a'));
-    await flush();
-    expect(space.result.current.accounts).toHaveLength(1);
-    expect(api.listAccounts).toHaveBeenCalledWith('space_a');
-    space.unmount();
-
-    renderHook(() => useGtmRuns(null));
-    await flush();
-    expect(api.listAccounts).toHaveBeenLastCalledWith(null);
-
-    // Polled with the runs, at the same rate.
-    const calls = api.listAccounts.mock.calls.length;
-    await flush(IDLE_POLL_INTERVAL_MS);
-    expect(api.listAccounts).toHaveBeenCalledTimes(calls + 1);
-  });
-
-  it('imports into the Space and refreshes', async () => {
-    api.listRuns.mockResolvedValue([]);
+    api.listAccountRows.mockResolvedValue({
+      rows: [],
+      total: 0,
+      next_after: null,
+    });
     const result = { import_id: 'i1', added: 1, existing: 0, skipped: [] };
     api.importAccounts.mockResolvedValue(result);
-    const { result: hook } = renderHook(() => useGtmRuns('space_a'));
-    await waitFor(() => expect(hook.current.loading).toBe(false));
-    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
+    const runs = renderHook(() => useGtmRuns('space_a'));
+    const rows = renderHook(() => useAccountRows('space_a'));
+    await waitFor(() => expect(rows.result.current.loading).toBe(false));
+    api.listAccountRows.mockResolvedValue({
+      rows: sampleAccountRows([], [sampleImportedAccount()]),
+      total: 1,
+      next_after: null,
+    });
 
     let imported: unknown;
     await act(async () => {
-      imported = await hook.current.importAccounts('domain\ngamma.example');
+      imported = await runs.result.current.importAccounts(
+        'domain\ngamma.example'
+      );
     });
     expect(imported).toEqual(result);
     expect(api.importAccounts).toHaveBeenCalledWith(
       'space_a',
       'domain\ngamma.example'
     );
-    expect(hook.current.accounts).toHaveLength(1);
+    expect(rows.result.current.items).toHaveLength(1);
   });
 
   it('refuses to import without a Space', async () => {
@@ -535,34 +533,127 @@ describe('useGtmRuns imported accounts', () => {
     expect(api.importAccounts).not.toHaveBeenCalled();
   });
 
-  it('undoes an import and refreshes', async () => {
+  it('undoes an import and removes an account', async () => {
     api.listRuns.mockResolvedValue([]);
-    api.listAccounts.mockResolvedValue([sampleImportedAccount()]);
     api.undoImport.mockResolvedValue({ removed: 1, kept: 0 });
-    const { result } = renderHook(() => useGtmRuns('space_a'));
-    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
-    api.listAccounts.mockResolvedValue([]);
-    await act(() => result.current.undoImport('import-1'));
-    expect(api.undoImport).toHaveBeenCalledWith('import-1');
-    expect(result.current.accounts).toHaveLength(0);
-  });
-
-  it('drops a removed account at once, before the next poll answers', async () => {
-    api.listRuns.mockResolvedValue([]);
-    const account = sampleImportedAccount();
-    api.listAccounts.mockResolvedValue([account]);
     api.removeAccount.mockResolvedValue(undefined);
     const { result } = renderHook(() => useGtmRuns('space_a'));
-    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
-    // The refresh after removing hasn't answered yet.
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() => result.current.undoImport('import-1'));
+    expect(api.undoImport).toHaveBeenCalledWith('import-1');
+    await act(() => result.current.removeAccount('acc-1'));
+    expect(api.removeAccount).toHaveBeenCalledWith('acc-1');
+  });
+});
+
+describe('useAccountRows', () => {
+  const page = (domains: string[], total: number, next: string | null) => ({
+    rows: sampleAccountRows(
+      domains.map((domain) => sampleRun({ domain, space_id: 'space_a' }))
+    ),
+    total,
+    next_after: next,
+  });
+
+  it('reads 100 at a time, keeps rows loaded with Show more on refresh, and polls', async () => {
+    vi.useFakeTimers();
+    const first = Array.from({ length: 100 }, (_, i) => `a${i}.example`);
+    const second = ['b0.example', 'b1.example'];
+    api.listAccountRows.mockResolvedValueOnce(page(first, 102, 'c1'));
+    const { result } = renderHook(() => useAccountRows('space_a'));
+    await flush();
+    expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      q: undefined,
+      after: null,
+      limit: 100,
+    });
+    expect(result.current.items).toHaveLength(100);
+    expect(result.current.moreCount).toBe(2);
+
+    api.listAccountRows.mockResolvedValueOnce(page(second, 102, null));
+    await act(() => result.current.showMore());
+    expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      q: undefined,
+      after: 'c1',
+      limit: 100,
+    });
+    expect(result.current.items).toHaveLength(102);
+    expect(result.current.moreCount).toBe(0);
+
+    // The idle poll reads again from the newest, as many rows as are shown.
+    api.listAccountRows.mockResolvedValueOnce(
+      page(['new.example', ...first, ...second], 103, null)
+    );
+    await flush(IDLE_POLL_INTERVAL_MS);
+    expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      q: undefined,
+      after: null,
+      limit: 102,
+    });
+    expect(result.current.items).toHaveLength(103);
+    expect(result.current.items[0].domain).toBe('new.example');
+  });
+
+  it('searches 250 ms after the last change and keeps the rows until the answer', async () => {
+    vi.useFakeTimers();
+    api.listAccountRows.mockResolvedValue(page(['acme.example'], 1, null));
+    const { result, rerender } = renderHook(
+      ({ query }) => useAccountRows('space_a', query),
+      { initialProps: { query: '' } }
+    );
+    await flush();
     let answer: (value: unknown) => void = () => undefined;
-    api.listAccounts.mockReturnValue(
+    api.listAccountRows.mockReturnValueOnce(
       new Promise((resolve) => (answer = resolve))
     );
-    await act(() => result.current.removeAccount(account.id));
-    expect(api.removeAccount).toHaveBeenCalledWith(account.id);
-    expect(result.current.accounts).toHaveLength(0);
-    await act(async () => answer([]));
+    rerender({ query: ' bet' });
+    expect(result.current.searching).toBe(true);
+    await flush(SEARCH_DEBOUNCE_MS - 1);
+    expect(api.listAccountRows).toHaveBeenCalledTimes(1);
+    await flush(1);
+    expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      q: 'bet',
+      after: null,
+      limit: 100,
+    });
+    // Until the Brain answers, the earlier rows stay.
+    expect(result.current.items[0].domain).toBe('acme.example');
+    expect(result.current.searching).toBe(true);
+    await act(async () => answer(page(['beta.example'], 1, null)));
+    expect(result.current.items.map((row) => row.domain)).toEqual([
+      'beta.example',
+    ]);
+    expect(result.current.query).toBe('bet');
+    expect(result.current.searching).toBe(false);
+  });
+
+  it("never shows another Space's rows, and reads nothing while disabled", async () => {
+    api.listAccountRows.mockResolvedValueOnce(page(['a.example'], 1, null));
+    const { result, rerender } = renderHook(
+      ({ spaceId, enabled }) => useAccountRows(spaceId, '', enabled),
+      { initialProps: { spaceId: 'space_a', enabled: true } }
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    api.listAccountRows.mockReturnValueOnce(new Promise(() => {}));
+    rerender({ spaceId: 'space_b', enabled: true });
+    expect(result.current.items).toHaveLength(0);
+    expect(result.current.loading).toBe(true);
+
+    const calls = api.listAccountRows.mock.calls.length;
+    rerender({ spaceId: 'space_b', enabled: false });
+    expect(result.current.items).toHaveLength(0);
+    expect(api.listAccountRows).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps the rows shown when Show more fails, with the error', async () => {
+    const full = Array.from({ length: 100 }, (_, i) => `a${i}.example`);
+    api.listAccountRows.mockResolvedValueOnce(page(full, 150, 'c1'));
+    const { result } = renderHook(() => useAccountRows('space_a'));
+    await waitFor(() => expect(result.current.items).toHaveLength(100));
+    api.listAccountRows.mockRejectedValueOnce(new Error('down'));
+    await act(() => result.current.showMore());
+    expect(result.current.items).toHaveLength(100);
+    expect(result.current.error?.message).toBe('down');
   });
 });
 
@@ -673,171 +764,83 @@ describe('useGtmRuns shared poll', () => {
   });
 });
 
-describe('useReviewItems', () => {
-  it('reloads after a decision', async () => {
-    api.listReviewItems.mockResolvedValue([sampleReviewView()]);
+describe('useReviewPage', () => {
+  const page = (
+    views: ReturnType<typeof sampleReviewView>[],
+    total = views.length
+  ) => ({
+    items: views,
+    total,
+    next_after: null,
+  });
+
+  it('reads a status of the Space, counts every item, and reloads after a decision', async () => {
+    api.pageReviewItems.mockResolvedValue(page([sampleReviewView()], 250));
     api.approveReviewItem.mockResolvedValue({});
-    const { result } = renderHook(() => useReviewItems('pending'));
-    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    const { result } = renderHook(() => useReviewPage('pending', 'space_a'));
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(api.pageReviewItems).toHaveBeenCalledWith('space_a', 'pending', {
+      after: null,
+      limit: 100,
+    });
+    expect(result.current.total).toBe(250);
 
-    api.listReviewItems.mockResolvedValue([]);
+    api.pageReviewItems.mockResolvedValue(page([], 249));
     await act(() => result.current.approve('item-1', 'Sam', 0));
-
     expect(api.approveReviewItem).toHaveBeenCalledWith('item-1', 'Sam', 0);
-    expect(result.current.data).toHaveLength(0);
-  });
-
-  it('lists only the Space review items', async () => {
-    api.listReviewItems.mockResolvedValue([]);
-    renderHook(() => useReviewItems('pending', true, 'space_a'));
-    await waitFor(() =>
-      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
-        spaceId: 'space_a',
-        includeNoSpace: false,
-      })
-    );
-  });
-
-  it('refetches for the selected status', async () => {
-    api.listReviewItems.mockResolvedValue([]);
-    const { rerender } = renderHook(({ status }) => useReviewItems(status), {
-      initialProps: { status: 'pending' as const } as {
-        status: 'pending' | 'approved';
-      },
-    });
-    const scope = { spaceId: null, includeNoSpace: false };
-    await waitFor(() =>
-      expect(api.listReviewItems).toHaveBeenCalledWith('pending', scope)
-    );
-    rerender({ status: 'approved' });
-    await waitFor(() =>
-      expect(api.listReviewItems).toHaveBeenCalledWith('approved', scope)
-    );
-  });
-
-  it('ignores a slow response for the previous status after a switch', async () => {
-    let releasePending: (value: unknown) => void = () => undefined;
-    api.listReviewItems.mockImplementation((status: string) =>
-      status === 'pending'
-        ? new Promise((resolve) => (releasePending = resolve))
-        : Promise.resolve([sampleReviewView(undefined, { status: 'approved' })])
-    );
-    const { result, rerender } = renderHook(
-      ({ status }) => useReviewItems(status),
-      {
-        initialProps: { status: 'pending' } as {
-          status: 'pending' | 'approved';
-        },
-      }
-    );
-    rerender({ status: 'approved' });
-    await waitFor(() => expect(result.current.data).toHaveLength(1));
-    expect(result.current.data[0].item.status).toBe('approved');
-
-    await act(async () => {
-      releasePending([sampleReviewView()]);
-    });
-    expect(result.current.data[0].item.status).toBe('approved');
+    expect(result.current.items).toHaveLength(0);
+    expect(result.current.total).toBe(249);
   });
 
   it('clears the previous status items while the new status loads', async () => {
-    api.listReviewItems.mockResolvedValueOnce([sampleReviewView()]);
+    api.pageReviewItems.mockResolvedValueOnce(page([sampleReviewView()]));
     const { result, rerender } = renderHook(
-      ({ status }) => useReviewItems(status),
+      ({ status }) => useReviewPage(status, null),
       {
         initialProps: { status: 'pending' } as {
           status: 'pending' | 'approved';
         },
       }
     );
-    await waitFor(() => expect(result.current.data).toHaveLength(1));
-
-    api.listReviewItems.mockImplementationOnce(() => new Promise(() => {}));
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    api.pageReviewItems.mockReturnValueOnce(new Promise(() => {}));
     rerender({ status: 'approved' });
-    await waitFor(() => expect(result.current.loading).toBe(true));
-    expect(result.current.data).toHaveLength(0);
+    expect(result.current.loading).toBe(true);
+    expect(result.current.items).toHaveLength(0);
   });
 
   it('does not fetch while disabled, then loads and polls once enabled', async () => {
     vi.useFakeTimers();
-    api.listReviewItems.mockResolvedValue([]);
+    api.pageReviewItems.mockResolvedValue(page([]));
     const { rerender } = renderHook(
-      ({ enabled }) => useReviewItems('pending', enabled),
+      ({ enabled }) => useReviewPage('approved', null, enabled),
       { initialProps: { enabled: false } }
     );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REVIEW_POLL_INTERVAL_MS * 2);
-    });
-    expect(api.listReviewItems).not.toHaveBeenCalled();
+    await flush(REVIEW_POLL_INTERVAL_MS * 2);
+    expect(api.pageReviewItems).not.toHaveBeenCalled();
 
     rerender({ enabled: true });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REVIEW_POLL_INTERVAL_MS);
-    });
-    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
+    await flush();
+    expect(api.pageReviewItems).toHaveBeenCalledTimes(1);
+    await flush(REVIEW_POLL_INTERVAL_MS);
+    expect(api.pageReviewItems).toHaveBeenCalledTimes(2);
   });
 
   it('skips polls while the window is hidden and catches up when shown', async () => {
     vi.useFakeTimers();
-    api.listReviewItems.mockResolvedValue([]);
-    renderHook(() => useReviewItems('pending'));
+    api.pageReviewItems.mockResolvedValue(page([]));
+    renderHook(() => useReviewPage('pending', null));
     await flush();
-    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+    expect(api.pageReviewItems).toHaveBeenCalledTimes(1);
 
     setVisibility('hidden');
     await flush(REVIEW_POLL_INTERVAL_MS * 3);
-    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
+    expect(api.pageReviewItems).toHaveBeenCalledTimes(1);
 
     setVisibility('visible');
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not start a poll while a request is still open, and polls on focus', async () => {
-    vi.useFakeTimers();
-    let release: (value: unknown) => void = () => undefined;
-    api.listReviewItems
-      .mockImplementationOnce(
-        () => new Promise((resolve) => (release = resolve))
-      )
-      .mockResolvedValue([]);
-    renderHook(() => useReviewItems('pending'));
-    await flush(REVIEW_POLL_INTERVAL_MS * 2);
-    expect(api.listReviewItems).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      release([]);
-    });
-    await act(async () => {
-      window.dispatchEvent(new Event('focus'));
-    });
-    expect(api.listReviewItems).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('usePlaybookRuns', () => {
-  it("never shows the previous Space's runs while the new ones load", async () => {
-    const spaceA = [sampleRun({ domain: 'a.example' })];
-    let resolveB: (runs: ReturnType<typeof sampleRun>[]) => void = () => {};
-    api.listRuns
-      .mockResolvedValueOnce(spaceA)
-      .mockReturnValueOnce(new Promise((resolve) => (resolveB = resolve)));
-    const { result, rerender } = renderHook(
-      ({ spaceId }) => usePlaybookRuns('competitive-battlecard', spaceId, 0),
-      { initialProps: { spaceId: 'space-a' } }
-    );
-    await waitFor(() => expect(result.current.data).toEqual(spaceA));
-    rerender({ spaceId: 'space-b' });
-    expect(result.current.data).toEqual([]);
-    expect(result.current.loading).toBe(true);
-    const spaceB = [sampleRun({ domain: 'b.example' })];
-    await act(async () => resolveB(spaceB));
-    expect(result.current.data).toEqual(spaceB);
+    expect(api.pageReviewItems).toHaveBeenCalledTimes(2);
   });
 });

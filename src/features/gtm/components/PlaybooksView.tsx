@@ -18,18 +18,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ArrowLeft, BookOpen } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
 import { runTarget } from '../accounts';
 import { digestExportName, useDealExports } from '../deals';
 import {
   isAccountPlaybook,
-  usePlaybookRuns,
   usePlaybooks,
   type GtmRunsState,
   type ResearchAccountForm,
 } from '../hooks';
+import { usePlaybookRunPages, type RunPagesState } from '../runPages';
 import { useSearchConfigured } from '../searchSettings';
 import {
   PIPELINE_DIGEST_PLAYBOOK_ID,
@@ -133,6 +133,8 @@ export default function PlaybooksView({
   const playbook = playbookId
     ? (playbooks.data.find((item) => item.id === playbookId) ?? null)
     : null;
+  // Kept here, so runs added with Show more stay when a run's page opens.
+  const list = usePlaybookRunPages(playbookId, spaceId);
 
   let body;
   if (playbooks.loading && playbooks.data.length === 0) {
@@ -174,6 +176,7 @@ export default function PlaybooksView({
         runId={runId}
         spaceId={spaceId}
         runs={runs}
+        list={list}
         onBack={() => onOpenPlaybook(playbook.id)}
         onOpenReview={onOpenReview}
       />
@@ -183,7 +186,7 @@ export default function PlaybooksView({
       <PlaybookPage
         playbook={playbook}
         spaceId={spaceId}
-        runs={runs}
+        list={list}
         unavailableReason={unavailable(playbook)}
         onStart={() => start(playbook)}
         onBack={() => onOpenPlaybook(null)}
@@ -352,7 +355,7 @@ function useCurrentReviewStatus(runs: RunRecord[]) {
 function PlaybookPage({
   playbook,
   spaceId,
-  runs,
+  list,
   unavailableReason,
   onStart,
   onBack,
@@ -360,7 +363,7 @@ function PlaybookPage({
 }: {
   playbook: Playbook;
   spaceId: string | null;
-  runs: GtmRunsState;
+  list: RunPagesState;
   unavailableReason: string | null;
   onStart: () => void;
   onBack: () => void;
@@ -368,8 +371,22 @@ function PlaybookPage({
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
-  const list = usePlaybookRuns(playbook.id, spaceId, runs.data);
-  const reviewStatus = useCurrentReviewStatus(list.data);
+  const reviewStatus = useCurrentReviewStatus(list.runs);
+  // After Show more, focus moves to the first run it added.
+  const runButtons = useRef(new Map<string, HTMLButtonElement>());
+  const lastBefore = useRef<string | null>(null);
+  useEffect(() => {
+    const last = lastBefore.current;
+    if (last === null) return;
+    const at = list.runs.findIndex((run) => run.id === last);
+    if (at < 0 || at === list.runs.length - 1) return;
+    lastBefore.current = null;
+    runButtons.current.get(list.runs[at + 1].id)?.focus();
+  }, [list.runs]);
+  const showMore = () => {
+    lastBefore.current = list.runs[list.runs.length - 1]?.id ?? null;
+    void list.showMore();
+  };
   // A digest run names its export; a deleted one is named by its digest.
   const exports = useDealExports(
     playbook.id === PIPELINE_DIGEST_PLAYBOOK_ID ? spaceId : null
@@ -404,13 +421,14 @@ function PlaybookPage({
               type="button"
               variant="outline"
               size="sm"
-              onClick={list.retry}
+              onClick={() => void list.refresh()}
             >
               {t('layout.gtm-retry')}
             </Button>
           </AlertDescription>
         </Alert>
-      ) : list.loading && list.data.length === 0 ? (
+      ) : null}
+      {list.loading && list.runs.length === 0 ? (
         <div
           role="status"
           aria-label={t('layout.gtm-playbooks-loading')}
@@ -419,16 +437,18 @@ function PlaybookPage({
           <Skeleton className="h-ds-control-md w-full" />
           <Skeleton className="h-ds-control-md w-full" />
         </div>
-      ) : list.data.length === 0 ? (
-        <HomeHubEmptyState
-          icon={BookOpen}
-          headingLevel="h3"
-          title={t('layout.gtm-playbook-no-runs')}
-          actionLabel={unavailableReason ? undefined : t('layout.gtm-start')}
-          actionVariant="primary"
-          onAction={unavailableReason ? undefined : onStart}
-          announce={false}
-        />
+      ) : list.runs.length === 0 ? (
+        list.error ? null : (
+          <HomeHubEmptyState
+            icon={BookOpen}
+            headingLevel="h3"
+            title={t('layout.gtm-playbook-no-runs')}
+            actionLabel={unavailableReason ? undefined : t('layout.gtm-start')}
+            actionVariant="primary"
+            onAction={unavailableReason ? undefined : onStart}
+            announce={false}
+          />
+        )
       ) : (
         <Table aria-label={playbook.name}>
           <TableHeader>
@@ -440,13 +460,17 @@ function PlaybookPage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {list.data.map((run) => {
+            {list.runs.map((run) => {
               const status = reviewStatus(run);
               return (
                 <TableRow key={run.id}>
                   <TableCell>{formatTime(run.created_at)}</TableCell>
                   <TableCell>
                     <Button
+                      ref={(node) => {
+                        if (node) runButtons.current.set(run.id, node);
+                        else runButtons.current.delete(run.id);
+                      }}
                       type="button"
                       variant="text"
                       size="sm"
@@ -476,6 +500,17 @@ function PlaybookPage({
           </TableBody>
         </Table>
       )}
+      {list.moreCount > 0 ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onClick={showMore}
+        >
+          {t('layout.gtm-runs-show-more', { count: list.moreCount })}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -485,6 +520,7 @@ function RunPage({
   runId,
   spaceId,
   runs,
+  list,
   onBack,
   onOpenReview,
 }: {
@@ -492,14 +528,14 @@ function RunPage({
   runId: string;
   spaceId: string | null;
   runs: GtmRunsState;
+  list: RunPagesState;
   onBack: () => void;
   onOpenReview: () => void;
 }) {
   const { t } = useTranslation();
-  const list = usePlaybookRuns(playbook.id, spaceId, runs.data);
   const run =
     runs.data.find((item) => item.id === runId) ??
-    list.data.find((item) => item.id === runId) ??
+    list.runs.find((item) => item.id === runId) ??
     null;
   const shown = useMemo(() => (run ? [run] : []), [run]);
   const reviewStatus = useCurrentReviewStatus(shown);

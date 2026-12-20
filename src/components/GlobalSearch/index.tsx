@@ -282,9 +282,11 @@ function useSearchItems(): GlobalSearchItem[] {
  * The sources that can answer here, with the rows each has loaded. Each
  * source's loader is mounted while the dialog is open.
  */
-function useSourceItems(): {
+function useSourceItems(query: string): {
   sources: GlobalSearchSource[];
   items: GlobalSearchItem[];
+  /** Rows from sources that search themselves. */
+  searched: GlobalSearchItem[];
   loaders: ReactNode;
 } {
   const registered = useGlobalSearchStore((state) => state.sources);
@@ -306,19 +308,23 @@ function useSourceItems(): {
       ),
     [sources]
   );
-  const items = useMemo(
-    () =>
-      sources.flatMap((source) =>
-        (bySource[source.id] ?? []).filter((item) =>
-          source.types.includes(item.type)
-        )
-      ),
+  const rowsOf = useCallback(
+    (searchesItself: boolean) =>
+      sources
+        .filter((source) => Boolean(source.searchesItself) === searchesItself)
+        .flatMap((source) =>
+          (bySource[source.id] ?? []).filter((item) =>
+            source.types.includes(item.type)
+          )
+        ),
     [bySource, sources]
   );
+  const items = useMemo(() => rowsOf(false), [rowsOf]);
+  const searched = useMemo(() => rowsOf(true), [rowsOf]);
   const loaders = sources.map(({ id, Loader }) => (
-    <Loader key={id} onItems={setters[id]} />
+    <Loader key={id} query={query} onItems={setters[id]} />
   ));
-  return { sources, items, loaders };
+  return { sources, items, searched, loaders };
 }
 
 /** Opens what a result points at, staying in Home or the Space view. */
@@ -457,9 +463,9 @@ function GlobalSearchDialog() {
   const setOpen = useGlobalSearchStore((state) => state.setOpen);
   const executeAppCommand = useAppCommand();
   const ownItems = useSearchItems();
-  const source = useSourceItems();
-  const openItem = useOpenSearchItem();
   const [query, setQuery] = useState('');
+  const source = useSourceItems(query);
+  const openItem = useOpenSearchItem();
   const [type, setType] = useState<GlobalSearchType>('all');
   const types = useMemo(
     () =>
@@ -478,8 +484,8 @@ function GlobalSearchDialog() {
   // A type whose source has gone shows All instead of an empty list.
   const shownType = types.includes(type) ? type : 'all';
   const results = useMemo(
-    () => searchGlobalItems(items, shownType, query),
-    [items, query, shownType]
+    () => searchGlobalItems(items, shownType, query, source.searched),
+    [items, query, shownType, source.searched]
   );
   const searching = query.trim().length > 0;
   const showRecents = shownType === 'all' && !searching;

@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
@@ -15,23 +9,25 @@ import {
   discardReviewEdit,
   GtmApiError,
   importAccounts as importAccountsApi,
+  listAccountRows,
   listPlaybooks,
-  listReviewItems,
-  listRuns,
   moveRunsToSpace,
+  pageReviewItems,
   rejectReviewItem,
   removeAccount as removeAccountApi,
   saveReviewEdit,
   startRun,
   undoImport as undoImportApi,
+  type MoveRunsChoice,
 } from './api';
 import { resolveModelSettings } from './modelSettings';
+import { REFRESH_LIMIT, refreshLists, usePagedList } from './pagedList';
 import {
   asApiError,
-  dropAccount,
-  pageVisible,
+  IDLE_POLL_INTERVAL_MS,
   refreshAllRuns,
   replaceRun,
+  RUN_POLL_INTERVAL_MS,
   runsSnapshot,
   subscribeRuns,
 } from './runsPoll';
@@ -40,6 +36,7 @@ import {
   ACCOUNT_OUTREACH_PLAYBOOK_ID,
   ACCOUNT_PLAYBOOK_IDS,
   type AccountPlaybookId,
+  type AccountRowRecord,
   type EditOutput,
   type ImportResult,
   type Playbook,
@@ -50,7 +47,7 @@ import {
   type UndoImportResult,
 } from './types';
 
-export { IDLE_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS } from './runsPoll';
+export { IDLE_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS };
 export const REVIEW_POLL_INTERVAL_MS = 10000;
 
 interface Loadable<T> {
@@ -84,8 +81,11 @@ export function useGtmRuns(spaceId: string | null = null) {
   // has its own list, loading until its first answer.
   const state = useSyncExternalStore(subscribe, () => runsSnapshot(spaceId));
 
-  /** Fetch again now, for every reader of runs. */
-  const refresh = useCallback(() => refreshAllRuns(), []);
+  /** Fetch again now, for every reader of runs and every long list. */
+  const refresh = useCallback(
+    () => Promise.all([refreshAllRuns(), refreshLists()]).then(() => undefined),
+    []
+  );
 
   const research = useCallback(
     async (form: ResearchAccountForm) => {
@@ -146,11 +146,14 @@ export function useGtmRuns(spaceId: string | null = null) {
     [refresh, spaceId]
   );
 
-  /** Move runs in No Space, with their review items, into this Space. */
+  /**
+   * Move runs in No Space, with their review items, into this Space: by id,
+   * every run of some accounts, or every run.
+   */
   const moveToSpace = useCallback(
-    async (runIds: string[]) => {
+    async (runs: MoveRunsChoice) => {
       if (!spaceId) throw new Error('No Space to move into');
-      const result = await moveRunsToSpace(spaceId, runIds);
+      const result = await moveRunsToSpace(spaceId, runs);
       await refresh();
       return result;
     },
@@ -193,12 +196,11 @@ export function useGtmRuns(spaceId: string | null = null) {
     [refresh]
   );
 
-  /** Remove an imported account that has no runs; its row goes at once. */
+  /** Remove an imported account that has no runs. */
   const removeAccount = useCallback(
     async (id: string): Promise<void> => {
       await removeAccountApi(id);
-      dropAccount(id);
-      void refresh();
+      await refresh();
     },
     [refresh]
   );
@@ -245,79 +247,31 @@ export function researchFormFromRun(run: RunRecord): ResearchAccountForm {
 }
 
 /**
- * Review items for one status, with final approve / reject decisions.
- *
- * Nothing is fetched while `enabled` is false. While enabled the queue is
- * refreshed on activation and then polled while the window is visible, so
- * drafts from runs that finished on another view show up. With a `spaceId`,
- * only that Space's items are listed; items in No Space are moved in from
- * the No Space group first.
+ * A scope's review items of one status, newest first, 100 at a time, and
+ * how many there are in all (L-6, L-10). Nothing is read while `enabled` is
+ * false. The 10-second refresh reads again up to as many items as are
+ * shown, so items loaded with Show more stay and new ones appear at the
+ * top. With a `spaceId`, only that Space's items are listed; without one,
+ * every Space's.
  */
-export function useReviewItems(
+export function useReviewPage(
   status: ReviewStatus,
-  enabled = true,
-  spaceId: string | null = null
+  spaceId: string | null,
+  enabled = true
 ) {
-  const [state, setState] = useState<Loadable<ReviewItemView[]>>({
-    data: [],
-    loading: true,
-    error: null,
+  const fetchPage = useCallback(
+    (after: string | null, limit: number) =>
+      pageReviewItems(spaceId, status, { after, limit }),
+    [spaceId, status]
+  );
+  const page = usePagedList<ReviewItemView>({
+    key: enabled ? `${status}\u0000${spaceId ?? ''}` : null,
+    fetchPage,
+    maxLimit: REFRESH_LIMIT,
+    keyOf: reviewItemKey,
+    pollMs: reviewPollMs,
   });
-  const alive = useRef(true);
-  const latest = useRef(0);
-  // Requests still open; polls wait for them instead of piling up.
-  const inFlight = useRef(0);
-
-  const refresh = useCallback(async () => {
-    const request = ++latest.current;
-    const current = () => alive.current && request === latest.current;
-    inFlight.current += 1;
-    try {
-      const data = await listReviewItems(status, {
-        spaceId,
-        includeNoSpace: false,
-      });
-      if (current()) setState({ data, loading: false, error: null });
-    } catch (error) {
-      if (current()) {
-        setState((prev) => ({
-          ...prev,
-          loading: false,
-          error: asApiError(error),
-        }));
-      }
-    } finally {
-      inFlight.current -= 1;
-    }
-  }, [status, spaceId]);
-
-  useEffect(() => {
-    alive.current = true;
-    if (!enabled) {
-      return () => {
-        alive.current = false;
-      };
-    }
-    // A new filter must never show the previous filter's cards.
-    setState({ data: [], loading: true, error: null });
-    void refresh();
-    // Like runs, the queue is not polled while the window is hidden or a
-    // request is still open, and catches up when the window is shown or
-    // focused again.
-    const poll = () => {
-      if (inFlight.current > 0 || !pageVisible()) return;
-      void refresh();
-    };
-    const timer = setInterval(poll, REVIEW_POLL_INTERVAL_MS);
-    window.addEventListener('focus', poll);
-    document.addEventListener('visibilitychange', poll);
-    return () => {
-      alive.current = false;
-      clearInterval(timer);
-      window.removeEventListener('focus', poll);
-      document.removeEventListener('visibilitychange', poll);
-    };
-  }, [refresh, enabled]);
+  const { refresh } = page;
 
   const approve = useCallback(
     async (
@@ -364,11 +318,74 @@ export function useReviewItems(
     [refresh]
   );
 
-  return { ...state, refresh, approve, reject, saveEdit, discardEdit };
+  return { ...page, approve, reject, saveEdit, discardEdit };
 }
 
+const reviewItemKey = (view: ReviewItemView) => view.item.id;
+const reviewPollMs = () => REVIEW_POLL_INTERVAL_MS;
+
+/** How long the Accounts search waits after the last key (L-2). */
+export const SEARCH_DEBOUNCE_MS = 250;
+
+/** `value`, once it has stopped changing for `ms`. */
+export function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+/**
+ * The accounts of a Space, or of No Space (`null`), newest event first,
+ * 100 at a time (L-1, L-2): with `query`, those whose website or HubSpot
+ * company name contains it, asked 250 ms after the last change. Rows shown
+ * are read again every 3 seconds while one researches, 15 otherwise.
+ * `searching` is true while the typed text hasn't been answered yet.
+ * Nothing is read while `enabled` is false.
+ */
+export function useAccountRows(
+  spaceId: string | null,
+  query = '',
+  enabled = true
+) {
+  const typed = query.trim();
+  const q = useDebounced(typed, SEARCH_DEBOUNCE_MS);
+  const fetchPage = useCallback(
+    (after: string | null, limit: number) =>
+      listAccountRows(spaceId, { q: q || undefined, after, limit }).then(
+        (page) => ({ ...page, items: page.rows })
+      ),
+    [spaceId, q]
+  );
+  const key = enabled ? `${spaceId ?? ''}\u0000${q}` : null;
+  const page = usePagedList<AccountRowRecord>({
+    key,
+    // A new search keeps the rows shown until the Brain answers it.
+    hold: spaceId ?? '',
+    fetchPage,
+    maxLimit: REFRESH_LIMIT,
+    keyOf: accountRowKey,
+    pollMs: accountRowsPollMs,
+  });
+  return {
+    ...page,
+    /** The search the rows answer. */
+    query: q,
+    searching: enabled && (typed !== q || page.loading),
+  };
+}
+
+const accountRowKey = (row: AccountRowRecord) => row.domain;
+const accountRowsPollMs = (rows: AccountRowRecord[]) =>
+  rows.some((row) => row.latest?.state === 'running')
+    ? RUN_POLL_INTERVAL_MS
+    : IDLE_POLL_INTERVAL_MS;
+
 export type GtmRunsState = ReturnType<typeof useGtmRuns>;
-export type ReviewItemsState = ReturnType<typeof useReviewItems>;
+export type ReviewPageState = ReturnType<typeof useReviewPage>;
+export type AccountRowsState = ReturnType<typeof useAccountRows>;
 
 export function isAccountPlaybook(id: string): id is AccountPlaybookId {
   return (ACCOUNT_PLAYBOOK_IDS as readonly string[]).includes(id);
@@ -394,56 +411,4 @@ export function usePlaybooks() {
     void refresh();
   }, [refresh]);
   return { ...state, refresh };
-}
-
-/**
- * One playbook's runs in the Space (or every Space without one), newest
- * first. Fetched again whenever `version` changes, which the caller ties to
- * the shared runs poll so states stay current without a second poll.
- */
-export function usePlaybookRuns(
-  playbookId: string | null,
-  spaceId: string | null,
-  version: unknown
-) {
-  // Results are kept with the playbook and Space they were loaded for, so a
-  // switch never shows the previous scope's runs while the new ones load.
-  const scope = `${playbookId ?? ''}\u0000${spaceId ?? ''}`;
-  const [state, setState] = useState<Loadable<RunRecord[]> & { scope: string }>(
-    { data: [], loading: true, error: null, scope }
-  );
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!playbookId) return;
-    let alive = true;
-    listRuns(
-      200,
-      spaceId ? { spaceId, includeNoSpace: false } : undefined,
-      playbookId
-    )
-      .then((data) => {
-        if (alive) setState({ data, loading: false, error: null, scope });
-      })
-      .catch((caught: unknown) => {
-        if (alive)
-          setState((prev) => ({
-            data: prev.scope === scope ? prev.data : [],
-            loading: false,
-            error: asApiError(caught),
-            scope,
-          }));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [playbookId, spaceId, scope, version, attempt]);
-  const retry = useCallback(() => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
-    setAttempt((n) => n + 1);
-  }, []);
-  const { data, loading, error } =
-    state.scope === scope
-      ? state
-      : { data: [] as RunRecord[], loading: true, error: null };
-  return { data, loading, error, retry };
 }

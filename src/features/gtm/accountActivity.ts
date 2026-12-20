@@ -5,7 +5,7 @@ import { isDesktop } from '@/client/platform';
 import { parseServerTimestamp } from '@/lib/serverTimestamp';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AccountSession } from './accountSessions';
-import { gtmErrorMessage, listReviewItems, type GtmScope } from './api';
+import { gtmErrorMessage, listReviewItems } from './api';
 import type { ReviewItem, ReviewItemView, RunRecord } from './types';
 
 export type AccountActivityEntry =
@@ -68,14 +68,21 @@ export function buildAccountActivity(
   );
 }
 
-/** The scope that holds these runs' review items. */
-function scopeOf(runs: readonly RunRecord[]): GtmScope | undefined {
-  const spaceIds = [...new Set(runs.map((run) => run.space_id))];
-  if (spaceIds.length !== 1) return undefined;
-  const [spaceId] = spaceIds;
-  return spaceId
-    ? { spaceId, includeNoSpace: false }
-    : { spaceId: null, noSpaceOnly: true };
+/** The most run ids one review items request may name. */
+export const DECISION_BATCH = 100;
+
+/** Every decided review item of these runs, 100 runs per request. */
+async function loadDecisions(
+  runIds: readonly string[]
+): Promise<ReviewItemView[]> {
+  const batches: string[][] = [];
+  for (let at = 0; at < runIds.length; at += DECISION_BATCH) {
+    batches.push(runIds.slice(at, at + DECISION_BATCH));
+  }
+  const lists = await Promise.all(
+    batches.map((batch) => listReviewItems(undefined, undefined, batch))
+  );
+  return lists.flat().filter((view) => view.item.status !== 'pending');
 }
 
 export interface ReviewDecisionsState {
@@ -87,8 +94,9 @@ export interface ReviewDecisionsState {
 }
 
 /**
- * The approved and rejected review items of these runs, from the Brain.
- * Loads when the runs change and when the window is focused again, so a
+ * The approved and rejected review items of these runs, from the Brain,
+ * asked for by run id so every shown run's decisions load. Loads when the
+ * runs change and when the window is focused again, so a
  * decision made in Review shows up. Nothing loads while `enabled` is false
  * or outside the desktop app.
  */
@@ -110,15 +118,12 @@ export function useAccountReviewDecisions(
   const refresh = useCallback(async () => {
     if (!active) return;
     const request = ++latest.current;
-    const scope = scopeOf(runsRef.current);
+    const runIds = runsRef.current.map((run) => run.id);
     setState((prev) => ({ ...prev, loading: true }));
     try {
-      const lists = await Promise.all([
-        listReviewItems('approved', scope),
-        listReviewItems('rejected', scope),
-      ]);
+      const data = await loadDecisions(runIds);
       if (request === latest.current) {
-        setState({ data: lists.flat(), loading: false, error: null });
+        setState({ data, loading: false, error: null });
       }
     } catch (error) {
       if (request === latest.current) {

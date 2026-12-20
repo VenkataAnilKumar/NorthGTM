@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { deriveAccounts } from '../accounts';
+import type { AccountRowsState } from '../hooks';
 import type {
+  AccountRowRecord,
   CheckResult,
   DealExport,
   ImportedAccount,
@@ -331,5 +334,76 @@ export function sampleDigestReviewView(
     draft: null,
     brief: null,
     digest: result.digest,
+  };
+}
+
+/**
+ * Account rows as the Brain lists them, from runs and imported accounts:
+ * one per domain, by its latest run or import, newest first.
+ */
+export function sampleAccountRows(
+  runs: RunRecord[],
+  imported: ImportedAccount[] = [],
+  names: Record<string, string> = {}
+): AccountRowRecord[] {
+  const rows = new Map<string, AccountRowRecord>();
+  for (const research of deriveAccounts(runs)) {
+    const brief = research.latest.result?.brief ?? null;
+    rows.set(research.domain, {
+      domain: research.domain,
+      name: names[research.domain] ?? null,
+      at: research.lastRunAt,
+      run_count: research.runCount,
+      latest: {
+        id: research.latest.id,
+        state: research.latest.state,
+        playbook_id: research.latest.playbook_id,
+        campaign_id: research.latest.campaign_id,
+        created_at: research.latest.created_at,
+        error: research.latest.error,
+        signals: brief?.signals?.length ?? 0,
+        sources: brief?.sources.length ?? 0,
+        claims: brief?.claims.length ?? 0,
+        unknowns: brief?.unknowns.length ?? 0,
+      },
+      imported: null,
+    });
+  }
+  for (const account of imported) {
+    const current = rows.get(account.domain);
+    if (current) {
+      current.imported = account;
+      continue;
+    }
+    rows.set(account.domain, {
+      domain: account.domain,
+      name: names[account.domain] ?? null,
+      at: account.created_at,
+      run_count: 0,
+      latest: null,
+      imported: account,
+    });
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.at.localeCompare(a.at) || b.domain.localeCompare(a.domain)
+  );
+}
+
+/** What `useAccountRows` returns, for the rows given, all loaded. */
+export function sampleAccountRowsState(
+  rows: AccountRowRecord[],
+  overrides: Partial<AccountRowsState> = {}
+): AccountRowsState {
+  return {
+    items: rows,
+    total: rows.length,
+    loading: false,
+    error: null,
+    moreCount: 0,
+    refresh: async () => undefined,
+    showMore: async () => undefined,
+    query: '',
+    searching: false,
+    ...overrides,
   };
 }

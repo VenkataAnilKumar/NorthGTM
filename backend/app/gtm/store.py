@@ -1162,10 +1162,10 @@ class GtmStore:
         )
 
     def list_accounts(
-        self, space_id: str | None = None
+        self, space_id: str | None = None, domain: str | None = None
     ) -> list[AccountRecord]:
         """Imported accounts, newest first; every Space's without
-        ``space_id``."""
+        ``space_id``; with ``domain``, only that account's rows."""
         query = (
             "SELECT a.*, (SELECT COUNT(*) FROM gtm_campaign_accounts ca"
             " JOIN gtm_campaigns c ON c.id = ca.campaign_id"
@@ -1176,6 +1176,9 @@ class GtmStore:
         if space_id is not None:
             query += " WHERE a.space_id=?"
             args.append(space_id)
+        if domain is not None:
+            query += " AND a.domain=?" if args else " WHERE a.domain=?"
+            args.append(domain)
         with self._connect() as db:
             rows = db.execute(
                 query + " ORDER BY created_at DESC, domain", args

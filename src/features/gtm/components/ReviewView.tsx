@@ -92,7 +92,7 @@ interface ReviewViewProps {
   /** The campaign filter; null shows every item (C-12). */
   campaign?: string | null;
   onCampaignChange?: (campaign: string | null) => void;
-  /** Items of the filtered campaign not loaded yet; 0 when all are. */
+  /** Items not loaded yet; 0 when all are. */
   moreCount?: number;
   onShowMore?: () => void;
 }
@@ -323,7 +323,7 @@ export default function ReviewView({
           ))}
         </ul>
       )}
-      {campaign && moreCount > 0 && onShowMore ? (
+      {moreCount > 0 && onShowMore ? (
         <Button
           type="button"
           variant="secondary"
@@ -335,11 +335,6 @@ export default function ReviewView({
             count: Math.min(100, moreCount),
           })}
         </Button>
-      ) : null}
-      {!campaign && items.length >= REVIEW_LIST_LIMIT ? (
-        <DsText as="p" role="meta" className="m-0 text-ds-ink-muted-default">
-          {t('layout.gtm-review-capped', { count: REVIEW_LIST_LIMIT })}
-        </DsText>
       ) : null}
     </div>
   );

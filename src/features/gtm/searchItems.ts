@@ -3,8 +3,7 @@
 
 import type { GlobalSearchItem } from '@/components/GlobalSearch/searchModel';
 import { parseServerTimestamp } from '@/lib/serverTimestamp';
-import { accountDomain, deriveAccounts, normalizeDomain } from './accounts';
-import type { ReviewItemView, RunRecord } from './types';
+import type { GtmSearchResults } from './types';
 
 /** The account page for a domain. */
 export function gtmAccountPath(domain: string): string {
@@ -13,88 +12,49 @@ export function gtmAccountPath(domain: string): string {
 
 export const GTM_REVIEW_PATH = '/gtm?view=review';
 
-const timeOf = (value: string | null | undefined) => {
+const timeOf = (value: string) => {
   const time = parseServerTimestamp(value);
   return Number.isFinite(time) ? time : 0;
 };
 
-/** A draft's search title: its subject, else its first line. */
-function draftTitle(subject: string | null, body: string): string {
-  const fromSubject = subject?.trim();
-  if (fromSubject) return fromSubject;
-  return body.trim().split('\n')[0]?.trim() ?? '';
-}
-
 /**
- * Search rows for one Space's GTM work: each account by its domain, the
- * claims of each account's newest brief, and every draft in Review. An
- * account or a claim opens the account page; a pending draft opens Review,
- * and a decided one its account page, where its decision is listed.
+ * Search rows for the Brain's matches, in its order. An account shows its
+ * company name after its website when one is stored. An account or a claim
+ * opens the account page; a pending draft opens Review, and a decided one
+ * its account page, where its decision is listed.
  */
 export function gtmSearchItems(
-  runs: readonly RunRecord[],
-  reviewItems: readonly ReviewItemView[],
+  results: GtmSearchResults,
   spaceName?: string
 ): GlobalSearchItem[] {
-  const items: GlobalSearchItem[] = [];
-
-  for (const account of deriveAccounts([...runs])) {
-    items.push({
-      id: `gtm-account:${account.domain}`,
-      type: 'accounts',
-      title: account.domain,
-      detail: spaceName,
-      time: timeOf(account.lastRunAt),
-      path: gtmAccountPath(account.domain),
-    });
-  }
-
-  // Runs are newest first, so the first brief seen is the account's newest.
-  const briefed = new Set<string>();
-  const newestFirst = [...runs].sort((a, b) =>
-    b.created_at.localeCompare(a.created_at)
-  );
-  for (const run of newestFirst) {
-    const domain = accountDomain(run);
-    const brief = run.result?.brief;
-    if (!domain || !brief || briefed.has(domain)) continue;
-    briefed.add(domain);
-    for (const claim of brief.claims) {
-      const text = claim.text.trim();
-      if (!text) continue;
-      items.push({
-        id: `gtm-claim:${run.id}:${claim.id}`,
-        type: 'claims',
-        title: text,
-        detail: domain,
-        time: timeOf(run.created_at),
-        path: gtmAccountPath(domain),
-      });
-    }
-  }
-
-  const domainByRun = new Map(runs.map((run) => [run.id, accountDomain(run)]));
-  for (const view of reviewItems) {
-    const { draft } = view;
-    if (!draft) continue;
-    const domain =
-      domainByRun.get(view.run_id) ||
-      normalizeDomain(view.brief?.account_id ?? draft.account_id);
-    const title = draftTitle(draft.subject, draft.body);
-    if (!title) continue;
-    items.push({
-      id: `gtm-draft:${view.item.id}`,
-      type: 'drafts',
-      title,
-      detail: domain || undefined,
-      keywords: draft.body,
-      time: timeOf(view.created_at),
-      path:
-        view.item.status === 'pending' || !domain
-          ? GTM_REVIEW_PATH
-          : gtmAccountPath(domain),
-    });
-  }
-
-  return items;
+  const accounts = results.accounts.map((account): GlobalSearchItem => ({
+    id: `gtm-account:${account.domain}`,
+    type: 'accounts',
+    title: account.name
+      ? `${account.domain} · ${account.name}`
+      : account.domain,
+    detail: spaceName,
+    time: timeOf(account.at),
+    path: gtmAccountPath(account.domain),
+  }));
+  const claims = results.claims.map((claim): GlobalSearchItem => ({
+    id: `gtm-claim:${claim.run_id}:${claim.claim_id}`,
+    type: 'claims',
+    title: claim.text,
+    detail: claim.domain,
+    time: timeOf(claim.at),
+    path: gtmAccountPath(claim.domain),
+  }));
+  const drafts = results.drafts.map((draft): GlobalSearchItem => ({
+    id: `gtm-draft:${draft.item_id}`,
+    type: 'drafts',
+    title: draft.title,
+    detail: draft.domain ?? undefined,
+    time: timeOf(draft.at),
+    path:
+      draft.status === 'pending' || !draft.domain
+        ? GTM_REVIEW_PATH
+        : gtmAccountPath(draft.domain),
+  }));
+  return [...accounts, ...claims, ...drafts];
 }

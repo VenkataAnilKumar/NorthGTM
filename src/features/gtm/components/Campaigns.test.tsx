@@ -7,13 +7,13 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../api';
 import { GtmApiError } from '../api';
+import AccountsView from '../mocks/AccountsViewHarness';
 import { sampleImportedAccount, sampleReviewView } from '../mocks/fixtures';
 import type { Campaign, CampaignAccount, CampaignRun } from '../types';
-import AccountsView from './AccountsView';
 import CampaignPage from './CampaignPage';
 import CampaignRunDialog, { PREVIEW_DELAY_MS } from './CampaignRunDialog';
 import CampaignsView from './CampaignsView';
-import ReviewView, { REVIEW_LIST_LIMIT } from './ReviewView';
+import ReviewView from './ReviewView';
 
 const toasts = vi.hoisted(() => ({
   success: vi.fn(),
@@ -271,8 +271,8 @@ describe('CampaignsView', () => {
 });
 
 describe('AccountsView campaign ticks', () => {
-  function accounts(overrides = {}) {
-    return render(
+  function accountsElement(overrides = {}) {
+    return (
       <AccountsView
         runs={[]}
         importedAccounts={[
@@ -295,6 +295,9 @@ describe('AccountsView campaign ticks', () => {
         {...overrides}
       />
     );
+  }
+  function accounts(overrides = {}) {
+    return render(accountsElement(overrides));
   }
 
   it('has no ticks without campaign rights', () => {
@@ -338,6 +341,46 @@ describe('AccountsView campaign ticks', () => {
       expect.objectContaining({ description: '1 was already in it.' })
     );
     expect(screen.queryByText('3 selected')).toBeNull();
+  });
+
+  it('selects every account the search found, and clears ticks when the search changes', async () => {
+    vi.mocked(api.countSpaceAccounts).mockResolvedValue(2);
+    vi.mocked(api.createCampaign).mockResolvedValue({
+      campaign: campaign({ name: 'Q1' }),
+      added: 2,
+      already: 0,
+    });
+    const view = accounts({ query: 'example' });
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Select all 2 found' })
+    );
+    expect(api.countSpaceAccounts).toHaveBeenLastCalledWith(
+      'space_a',
+      'example'
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add to campaign' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Q1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(api.createCampaign).toHaveBeenCalledWith('space_a', 'Q1', {
+        all_in_space: true,
+        q: 'example',
+      })
+    );
+
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select b.example' })
+    );
+    expect(screen.getAllByText('1 selected').length).toBeGreaterThan(0);
+    view.rerender(accountsElement({ query: 'b.ex' }));
+    expect(screen.queryByText('1 selected')).toBeNull();
+    expect(screen.getByText('Selection cleared')).toBeInTheDocument();
   });
 
   it('keeps Add off when the campaign would pass 1,000 accounts', async () => {
@@ -855,17 +898,22 @@ describe('ReviewView campaigns', () => {
     expect(screen.getByText('Campaign deleted')).toBeInTheDocument();
   });
 
-  it('says an unfiltered list stops at the newest 200', () => {
-    const items = Array.from({ length: REVIEW_LIST_LIMIT }, (_, index) => ({
-      ...sampleReviewView(),
-      item: { ...sampleReviewView().item, id: `item-${index}` },
-    }));
-    render(<ReviewView {...handlers} status="approved" items={items} />);
-    expect(
-      screen.getByText(
-        'Showing the newest 200. Choose a campaign to see all of its drafts.'
-      )
-    ).toBeInTheDocument();
+  it('offers more drafts without a campaign filter too', async () => {
+    const onShowMore = vi.fn();
+    render(
+      <ReviewView
+        {...handlers}
+        status="approved"
+        items={[sampleReviewView()]}
+        moreCount={100}
+        onShowMore={onShowMore}
+      />
+    );
+    expect(screen.queryByText(/Showing the newest/)).toBeNull();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show 100 more drafts' })
+    );
+    expect(onShowMore).toHaveBeenCalled();
   });
 
   it('offers more drafts of the filtered campaign', async () => {

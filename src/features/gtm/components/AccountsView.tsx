@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -17,18 +18,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Building2, Plus, Trash2, Upload } from 'lucide-react';
+import { Building2, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { listAccountRows } from '../accounts';
 import {
   countSpaceAccounts,
   gtmErrorMessage,
   type CampaignAccountsChoice,
-  type GtmApiError,
 } from '../api';
-import type { ResearchAccountForm } from '../hooks';
+import type { AccountRowsState, ResearchAccountForm } from '../hooks';
 import { useContacts, useFollowImport } from '../hubspot';
 import type {
   HubSpotImport,
@@ -59,18 +58,21 @@ function NoCount() {
 }
 
 interface AccountsViewProps {
+  /** The runs poll's runs, for announcing a run's state as it changes. */
   runs: RunRecord[];
-  /** Imported accounts; those with no runs are listed as not researched. */
-  importedAccounts: ImportedAccount[];
+  /** Whether the runs poll has answered, so a first answer isn't announced. */
+  runsLoaded: boolean;
+  /** The accounts listed, read from the Brain a page at a time. */
+  rows: AccountRowsState;
+  /** The search typed on Accounts, kept while an account is open. */
+  query: string;
+  onQueryChange: (query: string) => void;
   /** False without an active Space, where nothing can be imported. */
   hasSpace: boolean;
   /** The active Space, for HubSpot imports and stored contacts. */
   spaceId?: string | null;
   /** Read the accounts again, as after a HubSpot import ends. */
   onAccountsChanged?: () => void;
-  loading: boolean;
-  error: GtmApiError | null;
-  onRetry: () => void;
   onResearch: (form: ResearchAccountForm) => Promise<unknown>;
   /** Stop a running run; rejects with the reason when it cannot. */
   onCancel: (runId: string) => Promise<unknown>;
@@ -93,20 +95,18 @@ interface AccountsViewProps {
 }
 
 /**
- * One row per company: researched accounts from the runs the Brain has
- * stored, and imported accounts that have no runs yet.
+ * One row per company in the Space (or No Space without one), researched or
+ * imported, read from the Brain 100 at a time and searched there (L-1, L-2).
  */
-const ROW_PAGE_SIZE = 100;
-
 export default function AccountsView({
   runs,
-  importedAccounts,
+  runsLoaded,
+  rows,
+  query,
+  onQueryChange,
   hasSpace,
   spaceId = null,
   onAccountsChanged,
-  loading,
-  error,
-  onRetry,
   onResearch,
   onCancel,
   onOpenAccount,
@@ -141,42 +141,46 @@ export default function AccountsView({
   const hubspotImport = useFollowImport(onImportEnded);
   const showHubSpot = isDesktop();
   const hubspotLabel = t('layout.gtm-hubspot-import');
-  const accounts = useMemo(
-    () => listAccountRows(runs, importedAccounts),
-    [runs, importedAccounts]
-  );
+  const accounts = rows.items;
+  const { error } = rows;
+  const searched = rows.query !== '';
   const researchLabel = t('layout.gtm-research-account');
   const importLabel = t('layout.gtm-import-csv');
-  const firstLoad = loading && accounts.length === 0;
-  const empty = !firstLoad && !error && accounts.length === 0;
+  const firstLoad = rows.loading && accounts.length === 0;
+  const settled = !firstLoad && !rows.searching && !error;
+  const empty = settled && !searched && accounts.length === 0;
+  const noMatch = settled && searched && accounts.length === 0;
+  const searchField = useRef<HTMLInputElement>(null);
+  const searchAnnouncement =
+    searched && settled
+      ? accounts.length > 0
+        ? t('layout.gtm-accounts-found', { count: rows.total })
+        : t('layout.gtm-accounts-none-found')
+      : '';
   // Each row's account button, so focus has somewhere to go when the
   // row's Cancel or Remove button disappears.
   const accountButtons = useRef(new Map<string, HTMLButtonElement>());
   const focusAccountOfRun = useCallback(
     (runId: string) => {
-      const row = accounts.find(
-        (account) => account.research?.latest.id === runId
-      );
+      const row = accounts.find((account) => account.latest?.id === runId);
       if (row) accountButtons.current.get(row.domain)?.focus();
     },
     [accounts]
   );
   const cancellation = useRunCancel(onCancel, focusAccountOfRun);
 
-  // A HubSpot import can add 10,000 accounts; rendering every row at once
-  // crashed the window, so rows show 100 at a time.
-  const [visibleRows, setVisibleRows] = useState(ROW_PAGE_SIZE);
-  const shownAccounts = accounts.slice(0, visibleRows);
-  const remaining = accounts.length - shownAccounts.length;
-  const [focusRow, setFocusRow] = useState<string | null>(null);
+  // Show more moves focus to the first row it added.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
   useEffect(() => {
-    if (!focusRow) return;
-    accountButtons.current.get(focusRow)?.focus();
-    setFocusRow(null);
-  }, [focusRow]);
-  const showMore = () => {
-    setFocusRow(accounts[visibleRows]?.domain ?? null);
-    setVisibleRows((count) => count + ROW_PAGE_SIZE);
+    if (focusIndex === null) return;
+    const row = accounts[focusIndex];
+    if (row) accountButtons.current.get(row.domain)?.focus();
+    setFocusIndex(null);
+  }, [focusIndex, accounts]);
+  const showMore = async () => {
+    const before = accounts.length;
+    await rows.showMore();
+    setFocusIndex(before);
   };
   const personRuns = useMemo(
     () => runs.filter((run) => !run.campaign_id),
@@ -193,10 +197,22 @@ export default function AccountsView({
   const headerCheckbox = useRef<HTMLButtonElement>(null);
   const selectionCount = allInSpace ? (spaceTotal ?? 0) : selected.size;
   const anySelected = allInSpace || selected.size > 0;
+  // The ticked set no longer matches what is listed once the search changes.
+  const [searchedFor, setSearchedFor] = useState(query);
+  if (searchedFor !== query) {
+    setSearchedFor(query);
+    if (anySelected) {
+      setSelected(new Set());
+      setAllInSpace(false);
+      setAnnouncement(t('layout.gtm-campaign-selection-cleared'));
+    }
+  }
+  const searchQuery = rows.query;
   useEffect(() => {
     if (!selectable || !spaceId || !anySelected) return;
     let alive = true;
-    countSpaceAccounts(spaceId)
+    setSpaceTotal(null);
+    countSpaceAccounts(spaceId, searchQuery || undefined)
       .then((total) => {
         if (alive) setSpaceTotal(total);
       })
@@ -205,11 +221,10 @@ export default function AccountsView({
     return () => {
       alive = false;
     };
-  }, [selectable, spaceId, anySelected, accounts.length]);
+  }, [selectable, spaceId, anySelected, searchQuery, rows.total]);
   const isTicked = (domain: string) => allInSpace || selected.has(domain);
   const allShownTicked =
-    shownAccounts.length > 0 &&
-    shownAccounts.every((row) => isTicked(row.domain));
+    accounts.length > 0 && accounts.every((row) => isTicked(row.domain));
   const tickRow = (domain: string, checked: boolean) => {
     const next = new Set(
       allInSpace ? accounts.map((row) => row.domain) : selected
@@ -223,7 +238,7 @@ export default function AccountsView({
     const next = new Set(
       allInSpace ? accounts.map((row) => row.domain) : selected
     );
-    for (const row of shownAccounts) {
+    for (const row of accounts) {
       if (checked) next.add(row.domain);
       else next.delete(row.domain);
     }
@@ -235,7 +250,7 @@ export default function AccountsView({
     setAllInSpace(false);
   };
   const campaignChoice: CampaignAccountsChoice = allInSpace
-    ? { all_in_space: true }
+    ? { all_in_space: true, ...(searchQuery ? { q: searchQuery } : {}) }
     : { domains: [...selected] };
   // Set once accounts are added: the dialog then gives focus to the header
   // checkbox, since the selection bar is gone.
@@ -298,7 +313,7 @@ export default function AccountsView({
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const remove = async (account: ImportedAccount) => {
-    const domains = shownAccounts.map((row) => row.domain);
+    const domains = accounts.map((row) => row.domain);
     const index = domains.indexOf(account.domain);
     const next = domains[index + 1] ?? domains[index - 1] ?? null;
     setRemoving(account.id);
@@ -321,14 +336,11 @@ export default function AccountsView({
   useEffect(() => {
     if (!focusAfterRemove) return;
     const { removed, next } = focusAfterRemove;
-    if (importedAccounts.some((account) => account.id === removed.id)) return;
-    // The domain keeps its row when another Space imported it too.
-    const target =
-      accountButtons.current.get(removed.domain) ??
-      (next ? accountButtons.current.get(next) : undefined);
+    if (accounts.some((row) => row.imported?.id === removed.id)) return;
+    const target = next ? accountButtons.current.get(next) : undefined;
     (target ?? importButton())?.focus();
     setFocusAfterRemove(null);
-  }, [importedAccounts, focusAfterRemove, importButton]);
+  }, [accounts, focusAfterRemove, importButton]);
 
   const actions = (
     <div className="flex flex-wrap items-center gap-ds-control-gap">
@@ -367,7 +379,7 @@ export default function AccountsView({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-ds-16 p-ds-16">
       {/* A campaign's runs aren't announced one by one. */}
-      <RunStateAnnouncer runs={personRuns} ready={!loading} />
+      <RunStateAnnouncer runs={personRuns} ready={runsLoaded} />
       <div role="status" aria-live="polite" className="sr-only">
         {selectionCount > 0
           ? t('layout.gtm-campaign-selected', { count: selectionCount })
@@ -375,6 +387,9 @@ export default function AccountsView({
       </div>
       <div aria-live="polite" className="sr-only">
         {announcement}
+      </div>
+      <div aria-live="polite" className="sr-only">
+        {searchAnnouncement}
       </div>
       <div className="flex items-start justify-between gap-ds-16">
         <DsText role="base" className="m-0 text-ds-ink-muted-default">
@@ -390,7 +405,12 @@ export default function AccountsView({
             <span>
               {t('layout.gtm-accounts-error', { message: error.message })}
             </span>
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void rows.refresh()}
+            >
               {t('layout.gtm-retry')}
             </Button>
           </AlertDescription>
@@ -421,7 +441,12 @@ export default function AccountsView({
               size="sm"
               onClick={() => setAllInSpace(true)}
             >
-              {t('layout.gtm-campaign-select-all', { count: spaceTotal })}
+              {t(
+                searchQuery
+                  ? 'layout.gtm-campaign-select-found'
+                  : 'layout.gtm-campaign-select-all',
+                { count: spaceTotal }
+              )}
             </Button>
           ) : null}
           <Button
@@ -443,6 +468,38 @@ export default function AccountsView({
           >
             {t('layout.gtm-campaign-add-to')}
           </Button>
+        </div>
+      ) : null}
+
+      {!firstLoad && !empty ? (
+        <div className="flex flex-wrap items-center gap-ds-control-gap">
+          <Input
+            ref={searchField}
+            type="search"
+            size="sm"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && query) {
+                event.preventDefault();
+                event.stopPropagation();
+                onQueryChange('');
+              }
+            }}
+            leadingIcon={<DsIcon icon={Search} />}
+            aria-label={t('layout.gtm-accounts-search')}
+            placeholder={t('layout.gtm-accounts-search')}
+          />
+          {settled ? (
+            <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+              {t(
+                searched
+                  ? 'layout.gtm-accounts-found'
+                  : 'layout.gtm-accounts-total',
+                { count: rows.total }
+              )}
+            </DsText>
+          ) : null}
         </div>
       ) : null}
 
@@ -475,9 +532,24 @@ export default function AccountsView({
             announce={false}
           />
         </div>
+      ) : noMatch ? (
+        <HomeHubEmptyState
+          icon={Search}
+          headingLevel="h2"
+          title={t('layout.gtm-accounts-no-match', { query: searchQuery })}
+          actionLabel={t('layout.gtm-accounts-clear-search')}
+          onAction={() => {
+            onQueryChange('');
+            searchField.current?.focus();
+          }}
+          announce={false}
+        />
       ) : accounts.length > 0 ? (
         <div className="scrollbar-always-visible min-h-0 flex-1 overflow-y-auto">
-          <Table aria-label={t('layout.gtm-accounts')}>
+          <Table
+            aria-label={t('layout.gtm-accounts')}
+            aria-busy={rows.searching || undefined}
+          >
             <TableHeader>
               <TableRow>
                 {selectable ? (
@@ -487,7 +559,7 @@ export default function AccountsView({
                       checked={allShownTicked}
                       onCheckedChange={(checked) => tickShown(checked === true)}
                       aria-label={t('layout.gtm-campaign-select-shown', {
-                        count: shownAccounts.length,
+                        count: accounts.length,
                       })}
                     />
                   </TableHead>
@@ -511,7 +583,7 @@ export default function AccountsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownAccounts.map(({ domain, research, imported }) => (
+              {accounts.map(({ domain, name, latest, imported }) => (
                 <TableRow key={domain}>
                   {selectable ? (
                     <TableCell className="w-0">
@@ -527,50 +599,61 @@ export default function AccountsView({
                     </TableCell>
                   ) : null}
                   <TableCell>
-                    <Button
-                      ref={(node) => {
-                        if (node) {
-                          accountButtons.current.set(domain, node);
-                        } else {
-                          accountButtons.current.delete(domain);
-                        }
-                      }}
-                      type="button"
-                      variant="text"
-                      size="sm"
-                      onClick={() => onOpenAccount(domain)}
-                      aria-label={t('layout.gtm-open-account', { domain })}
-                    >
-                      {domain}
-                    </Button>
+                    <div className="flex min-w-0 items-center gap-ds-8">
+                      <Button
+                        ref={(node) => {
+                          if (node) {
+                            accountButtons.current.set(domain, node);
+                          } else {
+                            accountButtons.current.delete(domain);
+                          }
+                        }}
+                        type="button"
+                        variant="text"
+                        size="sm"
+                        onClick={() => onOpenAccount(domain)}
+                        aria-label={t('layout.gtm-open-account', {
+                          domain: name ? `${domain} ${name}` : domain,
+                        })}
+                      >
+                        {domain}
+                      </Button>
+                      {name ? (
+                        <DsText
+                          role="meta"
+                          aria-hidden
+                          className="m-0 min-w-0 truncate text-ds-ink-muted-default"
+                        >
+                          {name}
+                        </DsText>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-ds-8">
-                      {research ? (
+                      {latest ? (
                         <>
-                          <RunStatusTag state={research.status} />
-                          {research.status === 'running' ? (
+                          <RunStatusTag state={latest.state} />
+                          {latest.state === 'running' ? (
                             <Button
                               type="button"
                               variant="outline"
                               size="xs"
-                              disabled={cancellation.cancelling(
-                                research.latest.id
-                              )}
+                              disabled={cancellation.cancelling(latest.id)}
                               aria-label={t('layout.gtm-cancel-run-for', {
                                 domain,
                               })}
                               onClick={() =>
-                                void cancellation.cancel(research.latest.id)
+                                void cancellation.cancel(latest.id)
                               }
                             >
-                              {cancellation.cancelling(research.latest.id)
+                              {cancellation.cancelling(latest.id)
                                 ? t('layout.gtm-cancelling')
                                 : t('layout.cancel')}
                             </Button>
                           ) : null}
                         </>
-                      ) : (
+                      ) : imported ? (
                         <>
                           <NotResearchedTag />
                           <Button
@@ -591,22 +674,22 @@ export default function AccountsView({
                             />
                           </Button>
                         </>
-                      )}
+                      ) : null}
                     </div>
                   </TableCell>
-                  {research ? (
+                  {latest ? (
                     <>
                       <TableCell className="text-right tabular-nums">
-                        {research.signals}
+                        {latest.signals}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {research.sources}
+                        {latest.sources}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {research.claims}
+                        {latest.claims}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {research.unknowns}
+                        {latest.unknowns}
                       </TableCell>
                     </>
                   ) : (
@@ -628,8 +711,8 @@ export default function AccountsView({
                   {/* One line: a wrapped date made every row five lines tall
                       at 200% zoom; the table scrolls sideways instead. */}
                   <TableCell className="whitespace-nowrap text-ds-ink-muted-default">
-                    {research
-                      ? formatTime(research.lastRunAt)
+                    {latest || !imported
+                      ? formatTime(latest?.created_at ?? null)
                       : t(
                           imported.source === 'hubspot'
                             ? 'layout.gtm-imported-from-hubspot-at'
@@ -643,17 +726,15 @@ export default function AccountsView({
           </Table>
         </div>
       ) : null}
-      {remaining > 0 ? (
+      {rows.moreCount > 0 && !rows.searching ? (
         <Button
           type="button"
           variant="secondary"
           size="sm"
           className="self-start"
-          onClick={showMore}
+          onClick={() => void showMore()}
         >
-          {t('layout.gtm-accounts-show-more', {
-            count: Math.min(ROW_PAGE_SIZE, remaining),
-          })}
+          {t('layout.gtm-accounts-show-more', { count: rows.moreCount })}
         </Button>
       ) : null}
 

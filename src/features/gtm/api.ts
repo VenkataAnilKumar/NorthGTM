@@ -13,6 +13,7 @@ import type { SessionLink } from '@/store/sessionLinkStore';
 import type { GtmScheduleSpec } from '@/types';
 import i18next from 'i18next';
 import type {
+  AccountRowsPage,
   Campaign,
   CampaignAccountPage,
   CampaignPreview,
@@ -30,6 +31,7 @@ import type {
   DraftSaveRecord,
   EditOutput,
   FigureDealPage,
+  GtmSearchResults,
   HubSpotConnectionSaved,
   HubSpotConnectionView,
   HubSpotImport,
@@ -45,6 +47,7 @@ import type {
   ReviewItemView,
   ReviewStatus,
   RunRecord,
+  RunsPage,
   ScheduleFiring,
   SearchSettings,
   Seniority,
@@ -441,11 +444,20 @@ export async function cancelRun(runId: string): Promise<RunRecord> {
   );
 }
 
+/**
+ * Review items of a status in a scope, the newest 200; with `runIds`, every
+ * item of those runs (at most 100 runs).
+ */
 export async function listReviewItems(
   status?: ReviewStatus,
-  scope?: GtmScope
+  scope?: GtmScope,
+  runIds?: string[]
 ): Promise<ReviewItemView[]> {
-  const params = { ...(status ? { status } : {}), ...scopeParams(scope) };
+  const params = {
+    ...(status ? { status } : {}),
+    ...scopeParams(scope),
+    ...(runIds?.length ? { run_id: runIds } : {}),
+  };
   return call(
     () =>
       fetchGet(
@@ -480,14 +492,108 @@ export async function saveSpaceSettings(
   );
 }
 
+/**
+ * Which No Space runs to move: by id, every run of some accounts, or every
+ * run that names an account. The Brain resolves the last two (L-4).
+ */
+export type MoveRunsChoice =
+  { run_ids: string[] } | { domains: string[] } | { all: true };
+
 /** Move runs in No Space, with their review items, into a Space. */
 export async function moveRunsToSpace(
   spaceId: string,
-  runIds: string[]
+  runs: MoveRunsChoice
 ): Promise<MoveRunsResult> {
   return call(
-    () => fetchPost(`${spacePath(spaceId)}/runs/move`, { run_ids: runIds }),
+    () => fetchPost(`${spacePath(spaceId)}/runs/move`, runs),
     asObject<MoveRunsResult>()
+  );
+}
+
+/** Where a paged list reads: one Space, or No Space (`null`). */
+const pageScope = (spaceId: string | null) =>
+  spaceId ? { space_id: spaceId } : { no_space: true };
+
+/**
+ * A page of a scope's accounts, newest event first; with `q`, those whose
+ * website or HubSpot company name contains it. `limit` 1 to 1,000.
+ */
+export async function listAccountRows(
+  spaceId: string | null,
+  options: { q?: string; after?: string | null; limit?: number } = {}
+): Promise<AccountRowsPage> {
+  return call(
+    () =>
+      fetchGet('/gtm/account-rows', {
+        ...pageScope(spaceId),
+        limit: options.limit ?? 100,
+        ...(options.q ? { q: options.q } : {}),
+        ...(options.after ? { after: options.after } : {}),
+      }),
+    asObject<AccountRowsPage>()
+  );
+}
+
+/** A page of runs in a Space, by playbook or account; `limit` 1 to 100. */
+export async function pageRuns(
+  spaceId: string | null,
+  options: {
+    playbookId?: string;
+    accountDomain?: string;
+    after?: string | null;
+    limit?: number;
+  } = {}
+): Promise<RunsPage> {
+  return call(
+    () =>
+      fetchGet('/gtm/playbook-runs/page', {
+        ...(spaceId ? { space_id: spaceId } : {}),
+        limit: options.limit ?? 100,
+        ...(options.playbookId ? { playbook_id: options.playbookId } : {}),
+        ...(options.accountDomain
+          ? { account_domain: options.accountDomain }
+          : {}),
+        ...(options.after ? { after: options.after } : {}),
+      }),
+    asObject<RunsPage>()
+  );
+}
+
+/** A page of a Space's review items of a status; `limit` 1 to 1,000. */
+export async function pageReviewItems(
+  spaceId: string | null,
+  status: ReviewStatus,
+  options: { after?: string | null; limit?: number } = {}
+): Promise<CampaignReviewPage> {
+  return call(
+    () =>
+      fetchGet('/gtm/review-items/page', {
+        status,
+        ...(spaceId ? { space_id: spaceId } : {}),
+        limit: options.limit ?? 100,
+        ...(options.after ? { after: options.after } : {}),
+      }),
+    asObject<CampaignReviewPage>()
+  );
+}
+
+/**
+ * Accounts, claims and drafts containing `q` in a Space, or in every Space
+ * without one; at most `limit` (up to 50) of each.
+ */
+export async function searchGtm(
+  q: string,
+  spaceId: string | null,
+  limit = 50
+): Promise<GtmSearchResults> {
+  return call(
+    () =>
+      fetchGet('/gtm/search', {
+        q,
+        limit,
+        ...(spaceId ? { space_id: spaceId } : {}),
+      }),
+    asObject<GtmSearchResults>()
   );
 }
 
@@ -614,12 +720,21 @@ export async function undoImport(importId: string): Promise<UndoImportResult> {
 }
 
 /** Imported accounts of one Space, or of every Space without one. */
+/** Imported accounts of a Space (every Space without one); with `domain`, that account's. */
 export async function listAccounts(
-  spaceId: string | null
+  spaceId: string | null,
+  domain?: string
 ): Promise<ImportedAccount[]> {
+  const params = {
+    ...(spaceId ? { space_id: spaceId } : {}),
+    ...(domain ? { domain } : {}),
+  };
   return call(
     () =>
-      fetchGet('/gtm/accounts', spaceId ? { space_id: spaceId } : undefined),
+      fetchGet(
+        '/gtm/accounts',
+        Object.keys(params).length ? params : undefined
+      ),
     asList<ImportedAccount>()
   );
 }
@@ -826,7 +941,7 @@ export async function saveToDrafts(
 
 /** Accounts to add: these domains, or every account in the Space. */
 export type CampaignAccountsChoice =
-  { domains: string[] } | { all_in_space: true };
+  { domains: string[] } | { all_in_space: true; q?: string };
 
 const campaignPath = (id: string) => `/gtm/campaigns/${encodeURIComponent(id)}`;
 const campaignRunPath = (id: string) =>
@@ -854,10 +969,17 @@ export async function createCampaign(
   );
 }
 
-/** Every account in the Space, imported or researched, as the Brain counts them. */
-export async function countSpaceAccounts(spaceId: string): Promise<number> {
+/**
+ * Every account in the Space, imported or researched, as the Brain counts
+ * them; with `q`, those the Accounts search finds.
+ */
+export async function countSpaceAccounts(
+  spaceId: string,
+  q?: string
+): Promise<number> {
   const body = await call(
-    () => fetchGet(`${spacePath(spaceId)}/accounts/count`),
+    () =>
+      fetchGet(`${spacePath(spaceId)}/accounts/count`, q ? { q } : undefined),
     asObject<{ total: number }>()
   );
   return body.total;

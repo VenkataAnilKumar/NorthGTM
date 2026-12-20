@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   listRuns: vi.fn(),
   startRun: vi.fn(),
-  listReviewItems: vi.fn(),
+  pageReviewItems: vi.fn(),
+  listAccountRows: vi.fn(),
   approveReviewItem: vi.fn(),
   rejectReviewItem: vi.fn(),
   cancelRun: vi.fn(),
@@ -48,7 +49,7 @@ import {
   IDLE_POLL_INTERVAL_MS,
   RUN_POLL_INTERVAL_MS,
   useGtmRuns,
-  useReviewItems,
+  useReviewPage,
 } from '../hooks';
 import { FAILING_CHECKS, sampleReviewView, sampleRun } from '../mocks/fixtures';
 import { useGtmOnboardingStore } from '../onboarding';
@@ -60,6 +61,12 @@ beforeEach(() => {
   useGtmOnboardingStore.setState({ status: 'new' });
   Object.values(api).forEach((mock) => mock.mockReset());
   api.listAccounts.mockResolvedValue([]);
+  api.listAccountRows.mockResolvedValue({
+    rows: [],
+    total: 0,
+    next_after: null,
+  });
+  pendingItems([]);
   model.resolveModelSettings.mockReset();
 });
 afterEach(() => {
@@ -67,6 +74,15 @@ afterEach(() => {
 });
 
 type HomeProps = Parameters<typeof GtmHome>[0];
+
+/** The Brain's pending drafts, all on one page. */
+function pendingItems(items: ReviewItemView[]) {
+  api.pageReviewItems.mockResolvedValue({
+    items,
+    total: items.length,
+    next_after: null,
+  });
+}
 
 function home(overrides: Partial<HomeProps> = {}) {
   const props: HomeProps = {
@@ -152,10 +168,10 @@ describe('GtmHome sections', () => {
     const pendingReview = Array.from({ length: 7 }, (_, index) =>
       sampleReviewView(undefined, { id: `item-${index}` })
     );
-    home({ runs, pendingReview });
-    // The heading still counts everything waiting.
+    // Only the first page is loaded; the heading counts every pending draft.
+    home({ runs, pendingReview, pendingReviewTotal: 250 });
     expect(
-      within(section('Needs review (7)')).getAllByRole('listitem')
+      within(section('Needs review (250)')).getAllByRole('listitem')
     ).toHaveLength(HOME_LIST_LIMIT);
     expect(
       within(section('Researching (7)')).getAllByRole('listitem')
@@ -323,12 +339,15 @@ describe('GtmHome run announcements', () => {
 function LiveHome({ space = null }: { space?: Space | null }) {
   const spaceId = space?.id ?? null;
   const runs = useGtmRuns(spaceId);
-  const pendingReview = useReviewItems('pending', true, spaceId);
+  const pendingReview = useReviewPage('pending', spaceId);
   return (
     <GtmWorkspace
       view="home"
       space={space}
       account={null}
+      playbook={null}
+      run={null}
+      onOpenPlaybook={vi.fn()}
       runs={runs}
       pendingReview={pendingReview}
       onOpenAccount={vi.fn()}
@@ -342,7 +361,7 @@ describe('GtmHome with live data', () => {
     const user = userEvent.setup();
     const runs: RunRecord[] = [sampleRun()];
     api.listRuns.mockImplementation(async () => [...runs]);
-    api.listReviewItems.mockResolvedValue([] as ReviewItemView[]);
+    pendingItems([]);
     model.resolveModelSettings.mockResolvedValue({
       model_platform: 'openai',
       model_type: 'gpt-test',
@@ -392,7 +411,7 @@ describe('GtmHome with live data', () => {
       .mockResolvedValue([
         sampleRun({ id: 'run-gamma.example', domain: 'gamma.example' }),
       ]);
-    api.listReviewItems.mockResolvedValue([]);
+    pendingItems([]);
     render(<LiveHome />);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -426,7 +445,7 @@ describe('GtmHome with live data', () => {
         () => new Promise<RunRecord[]>((resolve) => (releaseFirst = resolve))
       )
       .mockResolvedValue([running('beta.example')]);
-    api.listReviewItems.mockResolvedValue([]);
+    pendingItems([]);
     model.resolveModelSettings.mockResolvedValue({
       model_platform: 'openai',
       model_type: 'gpt-test',
@@ -495,9 +514,7 @@ describe('GtmHome in a Space', () => {
           ? [{ ...running('alpha.example'), space_id: SPACE.id }]
           : [running('legacy.example')]
     );
-    api.listReviewItems.mockResolvedValue([
-      { ...sampleReviewView(), space_id: SPACE.id },
-    ]);
+    pendingItems([{ ...sampleReviewView(), space_id: SPACE.id }]);
     api.getSpaceSettings.mockResolvedValue(SPACE_SETTINGS);
     model.resolveModelSettings.mockResolvedValue({
       model_platform: 'openai',
@@ -528,9 +545,9 @@ describe('GtmHome in a Space', () => {
       noSpaceOnly: true,
     });
     // The pending queue holds the Space's own drafts only.
-    expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
-      spaceId: SPACE.id,
-      includeNoSpace: false,
+    expect(api.pageReviewItems).toHaveBeenCalledWith(SPACE.id, 'pending', {
+      after: null,
+      limit: 100,
     });
     expect(
       await screen.findByRole('region', { name: 'Needs review (1)' })
@@ -607,7 +624,7 @@ describe('GtmHome empty state', () => {
 
 describe('GTM setup on Home', () => {
   beforeEach(() => {
-    api.listReviewItems.mockResolvedValue([]);
+    pendingItems([]);
   });
 
   it('shows the setup steps to a new user with no GTM work', async () => {

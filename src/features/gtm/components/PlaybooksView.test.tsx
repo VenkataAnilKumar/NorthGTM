@@ -103,10 +103,20 @@ function battlecardRun(overrides: Partial<RunRecord> = {}): RunRecord {
   };
 }
 
+/** Serves playbooks, and runs a page at a time, the cursor a row index. */
 function serve(playbooks: Playbook[], runs: RunRecord[] = []) {
-  vi.mocked(fetchGet).mockImplementation(async (url: string) => {
+  vi.mocked(fetchGet).mockImplementation(async (url: string, params) => {
     if (url === '/gtm/playbooks') return playbooks;
-    if (url === '/gtm/playbook-runs') return runs;
+    if (url === '/gtm/playbook-runs/page') {
+      const { after, limit } = params as { after?: string; limit: number };
+      const start = after ? Number(after) : 0;
+      const end = Math.min(start + limit, runs.length);
+      return {
+        runs: runs.slice(start, end),
+        total: runs.length,
+        next_after: end < runs.length ? String(end) : null,
+      };
+    }
     return [];
   });
 }
@@ -264,11 +274,41 @@ describe('PlaybooksView', () => {
         .mocked(fetchGet)
         .mock.calls.some(
           ([url, params]) =>
-            url === '/gtm/playbook-runs' &&
+            url === '/gtm/playbook-runs/page' &&
             (params as Record<string, unknown>).playbook_id ===
-              'competitive-battlecard'
+              'competitive-battlecard' &&
+            (params as Record<string, unknown>).space_id === 's1'
         )
     ).toBe(true);
+  });
+
+  it('shows 100 runs, then adds more with Show more and focuses the first', async () => {
+    const many = Array.from({ length: 150 }, (_, i) =>
+      battlecardRun({
+        id: `run-b${i}`,
+        request: {
+          ...battlecardRun().request,
+          inputs: { competitor_domain: `rival${i}.example` },
+        },
+      })
+    );
+    serve([BATTLECARD], many);
+    const user = userEvent.setup();
+    setup({ playbookId: 'competitive-battlecard' });
+    const table = await screen.findByRole('table', {
+      name: 'Competitive battlecard',
+    });
+    // The header row and 100 runs.
+    expect(within(table).getAllByRole('row')).toHaveLength(101);
+
+    await user.click(screen.getByRole('button', { name: 'Show 50 more runs' }));
+    await waitFor(() =>
+      expect(within(table).getAllByRole('row')).toHaveLength(151)
+    );
+    expect(
+      within(table).getByRole('button', { name: 'rival100.example' })
+    ).toHaveFocus();
+    expect(screen.queryByRole('button', { name: /more runs?$/ })).toBeNull();
   });
 
   it('shows a battlecard run’s output, checks and brief', async () => {

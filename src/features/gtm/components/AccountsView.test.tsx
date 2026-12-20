@@ -5,9 +5,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GtmApiError } from '../api';
+import AccountsView from '../mocks/AccountsViewHarness';
 import { sampleImportedAccount, sampleRun } from '../mocks/fixtures';
 import AccountDetail from './AccountDetail';
-import AccountsView from './AccountsView';
 
 // The account page loads its review decisions and linked Sessions; the
 // local Brain is not running in tests.
@@ -29,6 +29,13 @@ const IMPORT_PROPS = {
   })),
   onUndoImport: vi.fn(async () => ({ removed: 0, kept: 0 })),
   onRemoveAccount: vi.fn(async () => undefined),
+};
+
+const BASE = {
+  onResearch: vi.fn(async () => undefined),
+  onCancel: vi.fn(async () => undefined),
+  onOpenAccount: noop,
+  ...IMPORT_PROPS,
 };
 
 function accounts(overrides: Partial<Parameters<typeof AccountsView>[0]> = {}) {
@@ -410,6 +417,117 @@ describe('AccountsView imported accounts', () => {
       expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus()
     );
     expect(onImportFocused).toHaveBeenCalled();
+  });
+});
+
+describe('AccountsView search and paging', () => {
+  it('searches as typed and counts what the Brain found', async () => {
+    const onQueryChange = vi.fn();
+    const { rerender } = render(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        onQueryChange={onQueryChange}
+      />
+    );
+    expect(screen.getByText('1 account')).toBeInTheDocument();
+    const field = screen.getByRole('searchbox', {
+      name: 'Search by website or company name',
+    });
+    await userEvent.type(field, 'a');
+    expect(onQueryChange).toHaveBeenLastCalledWith('a');
+
+    // While the Brain hasn't answered, the rows stay and the table is busy.
+    rerender(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        query="acme"
+        rowsState={{ searching: true, query: '' }}
+      />
+    );
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('1 account')).toBeNull();
+
+    rerender(<AccountsView {...BASE} runs={[sampleRun()]} query="acme" />);
+    expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy');
+    expect(screen.getAllByText('1 found')).toHaveLength(2);
+  });
+
+  it('says when nothing matches and clears the search', async () => {
+    const onQueryChange = vi.fn();
+    render(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        query="zzz"
+        onQueryChange={onQueryChange}
+        rowsState={{ items: [], total: 0 }}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'No accounts match “zzz”' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('No accounts found')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(onQueryChange).toHaveBeenCalledWith('');
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('clears the search with Escape', async () => {
+    const onQueryChange = vi.fn();
+    render(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        query="acme"
+        onQueryChange={onQueryChange}
+      />
+    );
+    screen.getByRole('searchbox').focus();
+    await userEvent.keyboard('{Escape}');
+    expect(onQueryChange).toHaveBeenCalledWith('');
+  });
+
+  it('shows a stored company name after the website', () => {
+    render(
+      <AccountsView
+        {...BASE}
+        runs={[sampleRun()]}
+        names={{ 'acme.example': 'Acme Corp' }}
+      />
+    );
+    expect(screen.getByText('Acme Corp')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open acme.example Acme Corp' })
+    ).toBeInTheDocument();
+  });
+
+  it('loads 100 more from the Brain and focuses the first new row', async () => {
+    const runs = [
+      sampleRun(),
+      sampleRun({ domain: 'beta.example', created_at: '2026-01-01T00:00:00Z' }),
+    ];
+    // The Brain's answer arrives before Show more finishes.
+    const showMore = vi.fn(async () => {
+      view.rerender(<AccountsView {...BASE} runs={runs} />);
+    });
+    const view = render(
+      <AccountsView
+        {...BASE}
+        runs={runs.slice(0, 1)}
+        rowsState={{ total: 2, moreCount: 1, showMore }}
+      />
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show 1 more account' })
+    );
+    expect(showMore).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Open beta.example' })
+      ).toHaveFocus()
+    );
   });
 });
 

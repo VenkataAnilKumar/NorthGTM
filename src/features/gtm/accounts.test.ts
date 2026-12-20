@@ -2,17 +2,8 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { describe, expect, it } from 'vitest';
-import {
-  deriveAccounts,
-  listAccountRows,
-  normalizeDomain,
-  runsForAccount,
-} from './accounts';
-import {
-  sampleBrief,
-  sampleImportedAccount,
-  sampleRun,
-} from './mocks/fixtures';
+import { deriveAccounts, normalizeDomain, runsForAccount } from './accounts';
+import { sampleBrief, sampleRun } from './mocks/fixtures';
 
 describe('accounts', () => {
   it('normalises urls and www prefixes to a host', () => {
@@ -84,53 +75,5 @@ describe('accounts', () => {
     const withSignals = { ...run, result: { ...run.result!, brief } };
     expect(deriveAccounts([withSignals])[0].signals).toBe(1);
     expect(deriveAccounts([sampleRun()])[0].signals).toBe(0);
-  });
-
-  it('merges imported accounts with researched ones, by latest event', () => {
-    const researched = sampleRun({ created_at: '2026-12-02T00:00:00Z' });
-    const rows = listAccountRows(
-      [researched],
-      [
-        // Researched since it was imported: shown as research.
-        sampleImportedAccount({
-          domain: 'acme.example',
-          created_at: '2026-12-09T00:00:00Z',
-        }),
-        sampleImportedAccount({
-          domain: 'gamma.example',
-          created_at: '2026-12-05T00:00:00Z',
-        }),
-        sampleImportedAccount({
-          domain: 'delta.example',
-          created_at: '2026-11-01T00:00:00Z',
-        }),
-      ]
-    );
-    expect(
-      rows.map((row) => [row.domain, row.research ? 'research' : 'imported'])
-    ).toEqual([
-      ['gamma.example', 'imported'],
-      ['acme.example', 'research'],
-      ['delta.example', 'imported'],
-    ]);
-    expect(rows[1].at).toBe('2026-12-02T00:00:00Z');
-  });
-
-  it('shows a domain imported into two Spaces once, as the newer import', () => {
-    const rows = listAccountRows(
-      [],
-      [
-        sampleImportedAccount({
-          id: 'old',
-          created_at: '2026-12-01T00:00:00Z',
-        }),
-        sampleImportedAccount({
-          id: 'new',
-          created_at: '2026-12-03T00:00:00Z',
-        }),
-      ]
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].imported?.id).toBe('new');
   });
 });

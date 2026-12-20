@@ -13,16 +13,18 @@ import type { Space } from '@/store/spaceStore';
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { normalizeDomain, runsForAccount } from '../accounts';
+import { normalizeDomain } from '../accounts';
 import { listRuns } from '../api';
 import { useCampaignReview, useCampaigns } from '../campaigns';
 import {
-  useReviewItems,
+  useAccountRows,
+  useReviewPage,
   type GtmRunsState,
   type ResearchAccountForm,
-  type ReviewItemsState,
+  type ReviewPageState,
 } from '../hooks';
 import { useGtmOnboardingStore } from '../onboarding';
+import { useAccountRuns, useImportedAccount } from '../runPages';
 import { useSpaceGtmSettings } from '../spaceSettings';
 import type { ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
@@ -56,7 +58,7 @@ interface GtmWorkspaceProps {
   /** Runs, shared with the rest of the GTM page. */
   runs: GtmRunsState;
   /** The pending Review queue, shared with the sidebar count. */
-  pendingReview: ReviewItemsState;
+  pendingReview: ReviewPageState;
   onOpenAccount: (domain: string | null) => void;
   onOpenReview: () => void;
   onOpenPlaybook: (playbook: string | null, run?: string) => void;
@@ -114,11 +116,24 @@ export default function GtmWorkspace({
     setResearchOpen(true);
   };
   const spaceId = space?.id ?? null;
+  // The Accounts search outlives an open account page; a Space starts empty.
+  const [accountQuery, setAccountQuery] = useState('');
+  const [querySpace, setQuerySpace] = useState(spaceId);
+  if (querySpace !== spaceId) {
+    setQuerySpace(spaceId);
+    setAccountQuery('');
+  }
+  // Kept while an account page is open, so going back shows the same rows.
+  const accountRows = useAccountRows(
+    spaceId,
+    accountQuery,
+    view === 'accounts'
+  );
   // Pending items come from the shared queue; the other filters load here.
-  const decided = useReviewItems(
+  const decided = useReviewPage(
     status,
-    view === 'review' && status !== 'pending' && !campaign,
-    spaceId
+    spaceId,
+    view === 'review' && status !== 'pending' && !campaign
   );
   // A campaign's items load for that campaign alone, 100 at a time (C-12).
   const reviewCampaign = view === 'review' ? campaign : null;
@@ -126,10 +141,15 @@ export default function GtmWorkspace({
   const unfiltered = status === 'pending' ? pendingReview : decided;
   const review = reviewCampaign
     ? {
-        data: campaignReview.items,
+        items: campaignReview.items,
         loading: campaignReview.loading,
         error: campaignReview.error,
         refresh: campaignReview.refresh,
+        moreCount:
+          campaignReview.next !== null
+            ? Math.min(100, campaignReview.total - campaignReview.items.length)
+            : 0,
+        showMore: campaignReview.showMore,
         // The sidebar's pending count covers every item, so it reads again.
         approve: async (...args: Parameters<typeof campaignReview.approve>) => {
           const item = await campaignReview.approve(...args);
@@ -174,17 +194,10 @@ export default function GtmWorkspace({
   // Kept mounted while there is a Space so its move announcement is read
   // even after the last account leaves the group.
   const noSpaceGroup = space ? (
-    <div className={noSpace.length > 0 ? 'px-ds-16 pt-ds-16' : undefined}>
-      <NoSpaceGroup
-        runs={noSpace}
-        spaceName={space.name.trim() || t('layout.spaces-untitled')}
-        onMove={async (runIds) => {
-          await runs.moveToSpace(runIds);
-          void pendingReview.refresh();
-          if (status !== 'pending') void decided.refresh();
-        }}
-      />
-    </div>
+    <NoSpaceGroup
+      spaceName={space.name.trim() || t('layout.spaces-untitled')}
+      onMove={runs.moveToSpace}
+    />
   ) : null;
   // GTM setup: decided once, when the runs first load. Anyone who already
   // has GTM work never sees the setup steps.
@@ -222,7 +235,7 @@ export default function GtmWorkspace({
       runs: inSpace,
       runsLoading: runs.loading,
       runsError: runs.error,
-      pendingReview: pendingReview.data,
+      pendingReview: pendingReview.items,
       pendingReviewLoading: pendingReview.loading,
       pendingReviewError: pendingReview.error,
     });
@@ -230,21 +243,11 @@ export default function GtmWorkspace({
     `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${view === 'campaigns' ? (campaign ?? '') : ''}:${showOnboarding ? 'setup' : ''}`
   );
   const accountDomain = account ? normalizeDomain(account) : '';
-  const accountRuns = useMemo(
-    // In a Space, the account page leaves out the account's No Space runs.
-    () => (accountDomain ? runsForAccount(inSpace, accountDomain) : []),
-    [inSpace, accountDomain]
-  );
-  const accountImported = useMemo(
-    () =>
-      accountDomain
-        ? (runs.accounts
-            .filter((item) => normalizeDomain(item.domain) === accountDomain)
-            .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ??
-          null)
-        : null,
-    [runs.accounts, accountDomain]
-  );
+  // The account page reads its own runs, 100 at a time (L-7); in a Space
+  // it leaves out the account's No Space runs.
+  const pageDomain = view === 'accounts' ? accountDomain : '';
+  const accountRuns = useAccountRuns(spaceId, pageDomain);
+  const accountImported = useImportedAccount(spaceId, pageDomain);
   const title = t(TITLE_KEYS[view]);
 
   return (
@@ -301,7 +304,8 @@ export default function GtmWorkspace({
               runsLoading={runs.loading}
               runsError={runs.error}
               onRetryRuns={() => void runs.refresh()}
-              pendingReview={pendingReview.data}
+              pendingReview={pendingReview.items}
+              pendingReviewTotal={pendingReview.total}
               pendingReviewLoading={pendingReview.loading}
               pendingReviewError={pendingReview.error}
               onRetryPendingReview={() => void pendingReview.refresh()}
@@ -402,13 +406,9 @@ export default function GtmWorkspace({
           campaigns={campaigns.data}
           campaign={reviewCampaign}
           onCampaignChange={onOpenReviewOf}
-          moreCount={
-            campaignReview.next !== null
-              ? campaignReview.total - campaignReview.items.length
-              : 0
-          }
-          onShowMore={() => void campaignReview.showMore()}
-          items={review.data}
+          moreCount={review.moreCount}
+          onShowMore={() => void review.showMore()}
+          items={review.items}
           loading={review.loading}
           error={review.error}
           onRetry={() => void review.refresh()}
@@ -421,13 +421,18 @@ export default function GtmWorkspace({
       ) : account ? (
         <AccountDetail
           domain={accountDomain}
-          runs={accountRuns}
+          runs={accountRuns.runs}
           sessionAction={
-            <AccountSessionMenu domain={accountDomain} runs={accountRuns} />
+            <AccountSessionMenu
+              domain={accountDomain}
+              runs={accountRuns.runs}
+            />
           }
-          loading={runs.loading}
-          error={runs.error}
-          onRetry={() => void runs.refresh()}
+          loading={accountRuns.loading}
+          error={accountRuns.error}
+          onRetry={() => void accountRuns.refresh()}
+          moreCount={accountRuns.moreCount}
+          onShowMore={() => void accountRuns.showMore()}
           onCancel={runs.cancel}
           onBack={() => onOpenAccount(null)}
           onOpenReview={onOpenReview}
@@ -446,14 +451,14 @@ export default function GtmWorkspace({
           // A new Space starts the Research form afresh with its defaults.
           key={spaceId ?? ''}
           runs={inSpace}
-          importedAccounts={runs.accounts}
+          runsLoaded={!runs.loading}
+          rows={accountRows}
+          query={accountQuery}
+          onQueryChange={setAccountQuery}
           hasSpace={spaceId !== null}
           spaceId={spaceId}
           onAccountsChanged={() => void runs.refresh()}
           researchDefaults={researchDefaults}
-          loading={runs.loading}
-          error={runs.error}
-          onRetry={() => void runs.refresh()}
           onResearch={runs.research}
           onCancel={runs.cancel}
           onOpenAccount={onOpenAccount}

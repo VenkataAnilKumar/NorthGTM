@@ -56,7 +56,10 @@ interface GtmHomeProps {
   runsLoading: boolean;
   runsError: GtmApiError | null;
   onRetryRuns: () => void;
+  /** The newest pending drafts. */
   pendingReview: ReviewItemView[];
+  /** Every pending draft in the Space, as the Brain counts them. */
+  pendingReviewTotal?: number;
   pendingReviewLoading: boolean;
   pendingReviewError: GtmApiError | null;
   onRetryPendingReview: () => void;
@@ -81,6 +84,7 @@ export default function GtmHome({
   runsError,
   onRetryRuns,
   pendingReview,
+  pendingReviewTotal = pendingReview.length,
   pendingReviewLoading,
   pendingReviewError,
   onRetryPendingReview,
@@ -142,7 +146,7 @@ export default function GtmHome({
         <>
           <HomeSection
             title={t('layout.gtm-home-needs-review')}
-            count={reviewKnown ? pendingReview.length : null}
+            count={reviewKnown ? pendingReviewTotal : null}
             action={
               <SectionLink onClick={onOpenReview}>
                 {t('layout.gtm-home-open-review')}

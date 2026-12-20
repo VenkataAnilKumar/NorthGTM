@@ -118,4 +118,21 @@ describe('global search model', () => {
       'g1',
     ]);
   });
+
+  it("shows a self-searching source's rows unfiltered, in their order", () => {
+    const searched = Array.from({ length: 10 }, (_, index) =>
+      item(`g${index}`, 'accounts', `acme${index}.io · Acme`, index)
+    );
+    // "corp" is in none of these titles; the source matched it elsewhere.
+    expect(ids(searchGlobalItems(items, 'accounts', 'corp', searched))).toEqual(
+      ids(searched)
+    );
+    const inAll = searchGlobalItems(items, 'all', 'corp', searched);
+    expect(ids(inAll)).toEqual(
+      ids(searched).slice(0, GLOBAL_SEARCH_RECENT_LIMIT)
+    );
+    expect(ids(searchGlobalItems(items, 'sessions', 'corp', searched))).toEqual(
+      []
+    );
+  });
 });

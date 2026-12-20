@@ -737,10 +737,15 @@ async def list_accounts(
             description="Only this Space's accounts; every Space's without.",
         ),
     ] = None,
+    domain: str | None = Query(
+        None, max_length=253, description="Only this account's rows."
+    ),
 ):
     """Imported accounts, newest first. Researched accounts come from runs."""
     return await run_in_threadpool(
-        get_gtm_service().store.list_accounts, space_id
+        get_gtm_service().store.list_accounts,
+        space_id,
+        normalize_domain(domain) if domain else None,
     )
 
 

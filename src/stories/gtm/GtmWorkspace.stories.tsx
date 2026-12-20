@@ -17,6 +17,8 @@ import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
 import ReviewView from '@/features/gtm/components/ReviewView';
 import {
   FAILING_CHECKS,
+  sampleAccountRows,
+  sampleAccountRowsState,
   sampleReviewView,
   sampleRun,
 } from '@/features/gtm/mocks/fixtures';
@@ -127,11 +129,11 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
     content = (
       <AccountsView
         runs={RUNS}
-        importedAccounts={[]}
+        runsLoaded
+        rows={sampleAccountRowsState(sampleAccountRows(RUNS))}
+        query=""
+        onQueryChange={noop}
         hasSpace
-        loading={false}
-        error={null}
-        onRetry={noop}
         onResearch={asyncNoop}
         onCancel={asyncNoop}
         onOpenAccount={noop}

@@ -62,22 +62,30 @@ function matches(item: GlobalSearchItem, needle: string): boolean {
 /**
  * The rows for a type and query. Titles that start with the query come first,
  * then the newest. With no query, All shows what was worked on last.
+ * `searched` rows come from a source that matched the query itself; they
+ * keep their order and aren't filtered again.
  */
 export function searchGlobalItems(
   items: readonly GlobalSearchItem[],
   type: GlobalSearchType,
-  query: string
+  query: string,
+  searched: readonly GlobalSearchItem[] = []
 ): GlobalSearchItem[] {
   const needle = query.trim().toLowerCase();
-  const inType = items.filter((item) => type === 'all' || item.type === type);
+  const isInType = (item: GlobalSearchItem) =>
+    type === 'all' || item.type === type;
+  const inType = items.filter(isInType);
   const found = needle
     ? inType.filter((item) => matches(item, needle))
     : inType;
   const startsWith = (item: GlobalSearchItem) =>
     needle && item.title.toLowerCase().startsWith(needle) ? 1 : 0;
-  const sorted = [...found].sort(
-    (a, b) => startsWith(b) - startsWith(a) || b.time - a.time
-  );
+  const sorted = [
+    ...[...found].sort(
+      (a, b) => startsWith(b) - startsWith(a) || b.time - a.time
+    ),
+    ...searched.filter(isInType),
+  ];
   if (type !== 'all') return sorted.slice(0, GLOBAL_SEARCH_TYPE_LIMIT);
   if (!needle) {
     return sorted

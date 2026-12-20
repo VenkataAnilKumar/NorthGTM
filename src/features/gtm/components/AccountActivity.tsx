@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Check, FileSearch, MessageCircle, X } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -30,6 +30,10 @@ interface AccountActivityProps {
   onRetryDecisions?: () => void;
   /** Session names become buttons that open the Session (needs a router). */
   canOpenSessions?: boolean;
+  /** Each row's element by entry id, so focus can move to a row. */
+  rowRef?: (id: string, node: HTMLLIElement | null) => void;
+  /** Shown after the list, such as Show more. */
+  footer?: ReactNode;
 }
 
 /**
@@ -69,15 +73,21 @@ function OpenSessionButton({
 function Row({
   icon,
   time,
+  rowRef,
   children,
 }: {
   icon: typeof Check;
   time: string;
+  rowRef?: (node: HTMLLIElement | null) => void;
   children: ReactNode;
 }) {
   const formatTime = useFormatTime();
   return (
-    <li className="flex items-start gap-ds-8">
+    <li
+      ref={rowRef}
+      tabIndex={rowRef ? -1 : undefined}
+      className="flex items-start gap-ds-8 outline-none"
+    >
       <DsIcon
         icon={icon}
         className="mt-0.5 shrink-0 text-ds-ink-muted-default"
@@ -102,6 +112,8 @@ export default function AccountActivity({
   decisionsError,
   onRetryDecisions,
   canOpenSessions = false,
+  rowRef,
+  footer,
 }: AccountActivityProps) {
   const { t } = useTranslation();
   if (entries.length === 0 && !decisionsError) return null;
@@ -142,7 +154,12 @@ export default function AccountActivity({
             if (entry.kind === 'run') {
               const contact = entry.run.request.contact?.name?.trim();
               return (
-                <Row key={entry.id} icon={FileSearch} time={entry.time}>
+                <Row
+                  key={entry.id}
+                  icon={FileSearch}
+                  time={entry.time}
+                  rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+                >
                   <div className="flex flex-wrap items-center gap-ds-8">
                     <DsText role="base" weight="medium" className="m-0">
                       {contact
@@ -158,7 +175,12 @@ export default function AccountActivity({
               const name =
                 entry.session.name ?? t('layout.gtm-activity-session-untitled');
               return (
-                <Row key={entry.id} icon={MessageCircle} time={entry.time}>
+                <Row
+                  key={entry.id}
+                  icon={MessageCircle}
+                  time={entry.time}
+                  rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+                >
                   <div className="flex flex-wrap items-center gap-ds-8">
                     <DsText role="base" weight="medium" className="m-0">
                       {t('layout.gtm-activity-session')}
@@ -178,7 +200,12 @@ export default function AccountActivity({
             const approved = item.status === 'approved';
             const name = item.decided_by?.trim() ?? '';
             return (
-              <Row key={entry.id} icon={approved ? Check : X} time={entry.time}>
+              <Row
+                key={entry.id}
+                icon={approved ? Check : X}
+                time={entry.time}
+                rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+              >
                 <div className="flex flex-wrap items-center gap-ds-8">
                   <DsText role="base" weight="medium" className="m-0">
                     {t(
@@ -200,6 +227,7 @@ export default function AccountActivity({
           })}
         </ol>
       </Card>
+      {footer}
     </section>
   );
 }
@@ -213,11 +241,18 @@ export function AccountActivitySection({
   domain,
   runs,
   decisions,
+  moreCount = 0,
+  onShowMore,
 }: {
   domain: string;
+  /** The runs shown, newest first; Show more adds older ones at the end. */
   runs: RunRecord[];
   decisions: Pick<ReviewDecisionsState, 'data' | 'error' | 'refresh'>;
+  /** Runs the next Show more adds; 0 hides it. */
+  moreCount?: number;
+  onShowMore?: () => void;
 }) {
+  const { t } = useTranslation();
   const sessions = useAccountSessions(domain);
   const entries = useMemo(
     () => buildAccountActivity(runs, sessions, decisions.data),
@@ -225,12 +260,47 @@ export function AccountActivitySection({
   );
   const { refresh } = decisions;
 
+  // After Show more, focus moves to the first run it added: the one after
+  // the run that was last when it was pressed.
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  const rowRef = useCallback((id: string, node: HTMLLIElement | null) => {
+    if (node) rows.current.set(id, node);
+    else rows.current.delete(id);
+  }, []);
+  const lastBefore = useRef<string | null>(null);
+  useEffect(() => {
+    const last = lastBefore.current;
+    if (last === null) return;
+    const at = runs.findIndex((run) => run.id === last);
+    if (at < 0 || at === runs.length - 1) return;
+    lastBefore.current = null;
+    rows.current.get(`run:${runs[at + 1].id}`)?.focus();
+  }, [runs]);
+  const showMore = () => {
+    lastBefore.current = runs[runs.length - 1]?.id ?? null;
+    onShowMore?.();
+  };
+
   return (
     <AccountActivity
       entries={entries}
       decisionsError={decisions.error}
       onRetryDecisions={() => void refresh()}
       canOpenSessions
+      rowRef={rowRef}
+      footer={
+        moreCount > 0 && onShowMore ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="self-start"
+            onClick={showMore}
+          >
+            {t('layout.gtm-runs-show-more', { count: moreCount })}
+          </Button>
+        ) : null
+      }
     />
   );
 }

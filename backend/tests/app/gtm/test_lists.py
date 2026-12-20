@@ -576,8 +576,15 @@ def test_api_pages_and_searches(client):
         "next_after"
     ] is None
 
+    store.import_accounts(SPACE, [ImportRow(row=2, domain="zeta.example")])
+    [zeta] = client.get(
+        "/gtm/accounts",
+        params={"space_id": SPACE, "domain": "www.Zeta.example"},
+    ).json()
+    assert zeta["domain"] == "zeta.example"
     rows = client.get("/gtm/account-rows", params={"space_id": SPACE}).json()
-    assert rows["total"] == 1 and rows["rows"][0]["run_count"] == 3
+    assert rows["total"] == 2 and rows["rows"][0]["run_count"] == 0
+    assert rows["rows"][1]["run_count"] == 3
     assert client.get("/gtm/account-rows").status_code == 422
     assert (
         client.get(

@@ -1113,6 +1113,71 @@ export interface CampaignReviewPage {
   next_after: string | null;
 }
 
+// -- Long lists (ADR 0012) -------------------------------------------------
+
+/** An account's latest run, with its brief's counts. */
+export interface RunSummary {
+  id: string;
+  state: RunState;
+  playbook_id: string;
+  campaign_id: string | null;
+  created_at: string;
+  error: string | null;
+  signals: number;
+  sources: number;
+  claims: number;
+  unknowns: number;
+}
+
+/** One account in a Space or No Space: researched, imported, or both. */
+export interface AccountRowRecord {
+  domain: string;
+  /** The HubSpot company name, when an import stored one. */
+  name: string | null;
+  /** The latest run's start, or the import for an account never researched. */
+  at: string;
+  run_count: number;
+  latest: RunSummary | null;
+  imported: ImportedAccount | null;
+}
+
+export interface AccountRowsPage {
+  rows: AccountRowRecord[];
+  total: number;
+  next_after: string | null;
+}
+
+export interface RunsPage {
+  runs: RunRecord[];
+  total: number;
+  next_after: string | null;
+}
+
+export interface GtmSearchResults {
+  accounts: {
+    domain: string;
+    name: string | null;
+    space_id: string | null;
+    at: string;
+  }[];
+  claims: {
+    run_id: string;
+    claim_id: string;
+    domain: string;
+    text: string;
+    space_id: string | null;
+    at: string;
+  }[];
+  drafts: {
+    item_id: string;
+    domain: string | null;
+    title: string;
+    status: ReviewStatus;
+    space_id: string | null;
+    at: string;
+  }[];
+}
+
 // -- Schedule firings (ADR 0011) ------------------------------------------
 
 export type ScheduleFiringState =

@@ -248,7 +248,7 @@ describe('AccountDetail activity', () => {
     );
   });
 
-  it("loads the approved and rejected items of the account's Space", async () => {
+  it("loads the decided items of the account's runs, by run id", async () => {
     const inSpace = { ...run, space_id: 'space-1' };
     const rejected = sampleReviewView(undefined, {
       id: 'item-2',
@@ -266,11 +266,8 @@ describe('AccountDetail activity', () => {
       }),
       run_id: 'run-other',
     };
-    vi.mocked(fetchGet).mockImplementation(async (_url, params) =>
-      (params as { status?: string } | undefined)?.status === 'rejected'
-        ? [rejected, otherRun]
-        : []
-    );
+    const pending = sampleReviewView(undefined, { id: 'item-4' });
+    vi.mocked(fetchGet).mockResolvedValue([rejected, otherRun, pending]);
     setup({ runs: [inSpace] });
 
     expect(
@@ -279,14 +276,83 @@ describe('AccountDetail activity', () => {
     expect(screen.getByText('Reason: Too long.')).toBeInTheDocument();
     // Another account's decision is not listed.
     expect(screen.queryByText(/by Someone/)).toBeNull();
+    expect(activityRows()).toHaveLength(2);
+    expect(fetchGet).toHaveBeenCalledTimes(1);
     expect(fetchGet).toHaveBeenCalledWith('/gtm/review-items', {
-      status: 'approved',
-      space_id: 'space-1',
+      run_id: [inSpace.id],
     });
-    expect(fetchGet).toHaveBeenCalledWith('/gtm/review-items', {
-      status: 'rejected',
-      space_id: 'space-1',
+  });
+
+  it('asks for decisions 100 runs at a time', async () => {
+    const many = Array.from({ length: 150 }, (_, i) =>
+      sampleRun({ id: `run-${i}` })
+    );
+    setup({ runs: many });
+    await waitFor(() => expect(fetchGet).toHaveBeenCalledTimes(2));
+    const asked = vi
+      .mocked(fetchGet)
+      .mock.calls.map(([, params]) => (params as { run_id: string[] }).run_id);
+    expect(asked.map((ids) => ids.length)).toEqual([100, 50]);
+    expect(asked.flat()).toEqual(many.map((item) => item.id));
+  });
+
+  it('adds older runs with Show more and moves focus to the first one', async () => {
+    const user = userEvent.setup();
+    const first = Array.from({ length: 100 }, (_, i) =>
+      sampleRun({
+        id: `run-${i}`,
+        created_at: new Date(Date.UTC(2026, 11, 1) - i * 60_000).toISOString(),
+      })
+    );
+    const older = sampleRun({
+      id: 'run-100',
+      created_at: '2026-11-01T00:00:00Z',
     });
+    const onShowMore = vi.fn();
+    const props = {
+      domain: 'acme.example',
+      loading: false,
+      error: null,
+      onRetry: vi.fn(),
+      onCancel: vi.fn(),
+      onBack: vi.fn(),
+      onOpenReview: vi.fn(),
+      onShowMore,
+    };
+    const { rerender } = render(
+      <MemoryRouter>
+        <AccountDetail {...props} runs={first} moreCount={1} />
+      </MemoryRouter>
+    );
+    expect(activityRows()).toHaveLength(100);
+    await user.click(screen.getByRole('button', { name: 'Show 1 more run' }));
+    expect(onShowMore).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MemoryRouter>
+        <AccountDetail {...props} runs={[...first, older]} moreCount={0} />
+      </MemoryRouter>
+    );
+    const rows = activityRows();
+    expect(rows).toHaveLength(101);
+    await waitFor(() => expect(rows[100]).toHaveFocus());
+    expect(
+      screen.queryByRole('button', { name: /Show .* more run/ })
+    ).toBeNull();
+  });
+
+  it('keeps the runs shown when loading more fails', () => {
+    setup({
+      runs: [run],
+      moreCount: 5,
+      onShowMore: vi.fn(),
+      error: new GtmApiError('request', 'Brain down'),
+    });
+    expect(activityRows()).toHaveLength(1);
+    expect(screen.getByText(/Brain down/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Show 5 more runs' })
+    ).toBeInTheDocument();
   });
 
   it('keeps the runs listed when decisions fail to load, with Try again', async () => {

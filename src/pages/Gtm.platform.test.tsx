@@ -12,7 +12,11 @@ vi.mock('@/client/platform', async (importOriginal) => ({
 }));
 const api = vi.hoisted(() => ({
   listRuns: vi.fn(async () => []),
-  listReviewItems: vi.fn(async () => []),
+  pageReviewItems: vi.fn(async () => ({
+    items: [],
+    total: 0,
+    next_after: null,
+  })),
 }));
 vi.mock('@/features/gtm/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/gtm/api')>()),
@@ -93,7 +97,7 @@ describe('GTM route by platform', () => {
   beforeEach(() => {
     platform.desktop = true;
     api.listRuns.mockClear();
-    api.listReviewItems.mockClear();
+    api.pageReviewItems.mockClear();
   });
 
   it('opens GTM in the desktop app', async () => {
@@ -101,9 +105,9 @@ describe('GTM route by platform', () => {
     expect(screen.getByText('gtm workspace')).toBeInTheDocument();
     await waitFor(() => expect(api.listRuns).toHaveBeenCalled());
     // No Space is set up: the queue and runs are not scoped.
-    expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
-      spaceId: null,
-      includeNoSpace: false,
+    expect(api.pageReviewItems).toHaveBeenCalledWith(null, 'pending', {
+      after: null,
+      limit: 100,
     });
     expect(shown.spaceId).toBeNull();
   });
@@ -115,7 +119,7 @@ describe('GTM route by platform', () => {
     expect(screen.queryByText('gtm workspace')).toBeNull();
     // No GTM request is made from the web build.
     expect(api.listRuns).not.toHaveBeenCalled();
-    expect(api.listReviewItems).not.toHaveBeenCalled();
+    expect(api.pageReviewItems).not.toHaveBeenCalled();
   });
 
   describe('in a Space', () => {
@@ -139,25 +143,32 @@ describe('GTM route by platform', () => {
         },
         activeSpaceId: 'space-a',
       });
-      api.listReviewItems.mockImplementation(
-        (async (_status: string, scope?: { spaceId: string | null }) =>
-          items[scope?.spaceId ?? ''] ?? []) as never
-      );
+      // The count is the Brain's total, not the items loaded.
+      api.pageReviewItems.mockImplementation((async (
+        spaceId: string | null
+      ) => {
+        const shown = items[spaceId ?? ''] ?? [];
+        return { items: shown, total: shown.length * 100, next_after: null };
+      }) as never);
     });
     afterEach(() => {
       useSpaceStore.setState(initial, true);
-      api.listReviewItems.mockImplementation(async () => []);
+      api.pageReviewItems.mockImplementation(async () => ({
+        items: [],
+        total: 0,
+        next_after: null,
+      }));
     });
 
     it("counts the current Space's pending drafts and follows a switch", async () => {
       renderGtm();
-      await waitFor(() => expect(shown.pendingReviewCount).toBe(2));
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(200));
       expect(shown.spaceId).toBe('space-a');
       // Home, Review and the count share one queue: the Space's own drafts,
       // never No Space ones.
-      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
-        spaceId: 'space-a',
-        includeNoSpace: false,
+      expect(api.pageReviewItems).toHaveBeenCalledWith('space-a', 'pending', {
+        after: null,
+        limit: 100,
       });
       expect(api.listRuns).toHaveBeenCalledWith(200, {
         spaceId: 'space-a',
@@ -169,12 +180,8 @@ describe('GTM route by platform', () => {
       });
 
       act(() => useSpaceStore.setState({ activeSpaceId: 'space-b' }));
-      await waitFor(() => expect(shown.pendingReviewCount).toBe(1));
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(100));
       expect(shown.spaceId).toBe('space-b');
-      expect(api.listReviewItems).toHaveBeenCalledWith('pending', {
-        spaceId: 'space-b',
-        includeNoSpace: false,
-      });
     });
 
     it('falls back to the first usable Space when the active one is archived', async () => {
@@ -186,7 +193,7 @@ describe('GTM route by platform', () => {
         activeSpaceId: 'space-b',
       }));
       renderGtm();
-      await waitFor(() => expect(shown.pendingReviewCount).toBe(2));
+      await waitFor(() => expect(shown.pendingReviewCount).toBe(200));
       expect(shown.spaceId).toBe('space-a');
     });
   });

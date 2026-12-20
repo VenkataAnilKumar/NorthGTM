@@ -2,8 +2,7 @@
 
 Lift the newest-200 limit from Accounts, the account page, Review, Playbooks,
 Home counts and global search. Requirements written 2026-12-20
-([phase-10.md](../../docs/07-implementation/phases/phase-10.md)), waiting for
-owner approval. Reviewed 2026-12-20 against the code: L-3, L-4, L-5, L-9,
+([phase-10.md](../../docs/07-implementation/phases/phase-10.md)). Reviewed 2026-12-20 against the code: L-3, L-4, L-5, L-9,
 L-11, L-12 and L-13 sharpened; a run's website is stored only inside its
 request, so the architecture needs it stored on its own.
 
@@ -21,3 +20,9 @@ request, so the architecture needs it stored on its own.
   Accounts rows and global search rows. Architecture ADR 0012 written and
   reviewed 2026-12-20: `account_domain` column, `gtm_account_names`,
   `gtm_search_rows` (case-folded), cursor pages with totals, `/gtm/search`.
+- Architecture approved by the owner 2026-12-20. Implementation 2026-12-20:
+  Brain (columns, names, search rows, page and search endpoints, backfill
+  2.2 s on 12,000 accounts and 20,000 runs) and app (paged Accounts with
+  search, No Space, account page, Review, Playbooks, Brain counts, global
+  search). Brain 421 passed, 2 skipped; app GTM tests 581 passed. Not yet
+  checked in the real app; that is the test stage.

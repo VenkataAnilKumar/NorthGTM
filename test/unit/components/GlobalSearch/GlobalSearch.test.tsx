@@ -111,7 +111,13 @@ function Location() {
   );
 }
 
-function GtmRows({ onItems }: GlobalSearchSourceProps) {
+let sourceQuery = '';
+
+/** Answers like a source that matches the query itself: always these rows. */
+function GtmRows({ query, onItems }: GlobalSearchSourceProps) {
+  useEffect(() => {
+    sourceQuery = query;
+  }, [query]);
   useEffect(() => {
     onItems([
       {
@@ -355,6 +361,7 @@ describe('global search', () => {
         id: 'gtm-test',
         types: ['accounts', 'claims', 'drafts'],
         available: () => available,
+        searchesItself: true,
         Loader: GtmRows,
       });
     });
@@ -382,7 +389,14 @@ describe('global search', () => {
       ]);
 
       await user.type(within(dialog).getByRole('combobox'), 'short chat');
+      expect(sourceQuery).toBe('short chat');
       expect(within(dialog).getByText('Faster dispatch at Acme')).toBeVisible();
+      // The source matched these rows; search doesn't filter them again.
+      expect(
+        within(dialog)
+          .getAllByRole('option')
+          .some((option) => option.textContent?.startsWith('acme.example'))
+      ).toBe(true);
       expect(within(dialog).queryByText('Stray Space')).toBeNull();
 
       await user.click(within(dialog).getByText('Faster dispatch at Acme'));

@@ -43,12 +43,15 @@ import { DraftSavesLine } from './SaveToDrafts';
 
 interface AccountDetailProps {
   domain: string;
-  /** Runs for this account, newest first. */
+  /** Runs for this account shown so far, newest first. */
   runs: RunRecord[];
   /** True until the first runs response arrives. */
   loading: boolean;
   error: GtmApiError | null;
   onRetry: () => void;
+  /** Runs the next Show more adds to Activity; 0 when all are shown. */
+  moreCount?: number;
+  onShowMore?: () => void;
   /** Stop a running run; rejects with the reason when it cannot. */
   onCancel: (runId: string) => Promise<unknown>;
   onBack: () => void;
@@ -81,6 +84,8 @@ export default function AccountDetail({
   loading,
   error,
   onRetry,
+  moreCount = 0,
+  onShowMore,
   onCancel,
   onBack,
   onOpenReview,
@@ -346,6 +351,8 @@ export default function AccountDetail({
           domain={domain}
           runs={runs}
           decisions={decisions}
+          moreCount={moreCount}
+          onShowMore={onShowMore}
         />
       ) : null}
 

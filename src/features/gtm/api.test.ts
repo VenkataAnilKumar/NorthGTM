@@ -98,10 +98,15 @@ describe('gtm api', () => {
     );
 
     http.fetchPost.mockResolvedValue({ space_id: 'space_a', moved: 1 });
-    await moveRunsToSpace('space_a', ['r1']);
+    await moveRunsToSpace('space_a', { run_ids: ['r1'] });
     expect(http.fetchPost).toHaveBeenCalledWith(
       '/gtm/spaces/space_a/runs/move',
       { run_ids: ['r1'] }
+    );
+    await moveRunsToSpace('space_a', { all: true });
+    expect(http.fetchPost).toHaveBeenLastCalledWith(
+      '/gtm/spaces/space_a/runs/move',
+      { all: true }
     );
   });
 
