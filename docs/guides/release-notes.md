@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Scheduled runs.** On a campaign's page, **Schedule** starts a campaign
+  run once, daily, weekly or monthly; on **Deals**, **Schedule digest**
+  loads deals from HubSpot and runs **Pipeline digest** the same way. Each
+  run uses the model selected when it starts, and its drafts or digest go to
+  **Review**. NorthGTM must be open: a time it's closed is recorded as
+  missed. Each schedule shows its last run and a history of 20; three
+  failures in a row turn it off, with a notice. [Schedule runs](scheduled-runs.md)
 - **Pipeline digest.** Load a deals export on **Deals**, from a CSV file of
   up to 5,000 rows or from HubSpot, and mark which stages are won and lost.
   **Pipeline digest** compares it with the previous export from the same

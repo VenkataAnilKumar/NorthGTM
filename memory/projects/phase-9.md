@@ -19,3 +19,11 @@ toward auto-off; a firing that finds its run busy is skipped, not failed.
   a model key.
 - Owner answer 2026-12-18 (architecture review): a "new accounts only"
   campaign firing with no new accounts is skipped, not failed.
+
+## Docs (2026-12-20)
+
+User guide `docs/guides/scheduled-runs.md`; API reference section "Schedule
+firings"; troubleshooting "Schedule problems"; release notes; guides and docs
+indexes; security (model key held in memory by a scheduled digest); glossaries;
+feature map area 20; cross-links from the campaigns and pipeline digest guides.
+The guide says times are in the computer's time zone (S-4 open).

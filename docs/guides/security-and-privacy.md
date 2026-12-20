@@ -22,7 +22,9 @@ decisions anywhere.
 Model API keys aren't saved with GTM runs. The local server stores them and
 returns them to the app when a run or Session needs them. A campaign run
 holds its model key in the Brain's memory until it ends, is paused or
-NorthGTM closes; it's never written to the GTM database or returned. A
+NorthGTM closes, and a scheduled digest until its run ends or NorthGTM
+closes; neither is written to the GTM database or returned. A schedule
+stores its run settings on the local server, without a model key. A
 request the Brain refuses as invalid is logged without the values sent, so a
 key in it isn't logged.
 

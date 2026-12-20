@@ -484,6 +484,73 @@ to read.
 
 **Fix:** select **Open Deals** and load a CSV file or load from HubSpot.
 
+## Schedule problems
+
+A schedule's failure shows in a notice, "{schedule} didn't run: {reason}",
+and in its **Last run**. See [Schedule runs](scheduled-runs.md).
+For "No account has a matching contact.", see
+[Campaign problems](#campaign-problems); change a schedule's **Title words**
+with **Edit**.
+
+### "Add a model under Settings → Models first: …"
+
+**Cause:** no usable model was selected when the schedule ran.
+
+**Fix:** set up a model under **Settings** > **Models**. If the schedule
+turned off, select **Resume**.
+
+### "The campaign has no accounts."
+
+**Cause:** every account was removed from the campaign.
+
+**Fix:** add accounts to it on **Accounts**, or delete the schedule.
+
+### "Connect HubSpot in Space settings first."
+
+**Cause:** the Space has no HubSpot key, so a digest schedule can't load
+deals.
+
+**Fix:** connect HubSpot in the Space's settings, then select **Resume** if
+the schedule turned off. The other HubSpot reasons are under
+[Deals and digest problems](#deals-and-digest-problems).
+
+### "The digest failed: …"
+
+**Cause:** the deals loaded, but the digest run failed or timed out.
+
+**Fix:** the reason follows the colon; see [A run failed](#a-run-failed).
+To retry now, select **Run digest** on **Deals**.
+
+### "The run couldn't start: …"
+
+**Cause:** NorthGTM couldn't pass the run to the Brain, for example because
+the Brain had stopped.
+
+**Fix:** restart NorthGTM. The next time runs as usual.
+
+### "NorthGTM or this computer wasn't running at {time}, so it didn't run."
+
+**Cause:** NorthGTM was closed, or the computer asleep, at the scheduled
+time. A missed time doesn't run later and doesn't count as a failure.
+
+**Fix:** keep NorthGTM open at the scheduled times, or start the run by
+hand with **Run playbook** or **Run digest**.
+
+### "{campaign} was still running." or "{campaign} was paused."
+
+**Cause:** the campaign's previous run hadn't finished, so the scheduled run
+was skipped. A skip doesn't count as a failure.
+
+**Fix:** none needed. To run it now, resume or cancel the campaign's run,
+then select **Run playbook**.
+
+### "25 automations are on, the most NorthGTM allows. Pause one first."
+
+**Cause:** 25 schedules and Session automations are on.
+
+**Fix:** pause or delete one, in its **More actions** menu or the Space's
+automations list.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"

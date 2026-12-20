@@ -69,6 +69,9 @@ deals per figure, those with the largest amounts: their IDs, names, stages,
 amounts and close dates. A digest run shares the limit of runs at once with
 research and can be cancelled like any run.
 
+To load from HubSpot and run the digest every week, see
+[Schedule runs](scheduled-runs.md#schedule-a-pipeline-digest).
+
 ## Read the digest
 
 The run page shows the comparison, the **Summary · Analyst**, and the figures

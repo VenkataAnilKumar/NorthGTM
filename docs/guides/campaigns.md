@@ -50,6 +50,9 @@ After the first run, **Accounts** in the dialog offers **All accounts** or
 **Only accounts without a draft from this campaign**. With **All accounts**,
 accounts researched before get a new run.
 
+To run the campaign at set times, see
+[Schedule runs](scheduled-runs.md#schedule-a-campaign-run).
+
 ## Watch it
 
 The campaign page shows the run's state and eight counts: **Waiting**,

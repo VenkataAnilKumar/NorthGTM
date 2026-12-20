@@ -14,6 +14,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   write a draft for each one's matching HubSpot contact.
 - [Write a pipeline digest](pipeline-digest.md): load a deals export, compare
   it with the one before, and review the Analyst's summary of the figures.
+- [Schedule runs](scheduled-runs.md): run a campaign or a HubSpot pipeline
+  digest at set times while NorthGTM is open.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send

@@ -1,15 +1,17 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-17
+Status: Reference · Updated: 2026-12-20
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
-GTM settings and deal exports, counts the usage of each Space and of No Space, and links
-Sessions to the accounts they are about. It has no
+GTM settings and deal exports, runs the firings of GTM schedules, counts the
+usage of each Space and of No Space, and links Sessions to the accounts they
+are about. It has no
 send endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`,
-`backend/app/controller/gtm_deals_controller.py`, `backend/app/gtm/`,
+`backend/app/controller/gtm_deals_controller.py`,
+`backend/app/controller/gtm_schedules_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
 models with `uv run northgtm-contracts` (run in `libs/`). The Brain also
 serves its OpenAPI document at `/docs`.
@@ -750,6 +752,46 @@ for all pipelines together), `stage`, `count`, `amount` and `top_deals`, the
 up to 10 deals the model was given. Its checks are `figures_traced`,
 `no_banned_phrases` and `length`. An edit (`OutputEdit`) changes only
 `digest.summary`.
+
+## Schedule firings
+
+A GTM schedule is a schedule trigger on the local server (`/api/v1/trigger`)
+with `config.gtm` and no `project_id`: `{"kind": "hubspot_digest"}`, or
+`{"kind": "campaign_run", "campaign_id", "run"}` where `run` holds the
+**Run playbook** choices (`playbook_id`, `persona`, `angle`, `title_words`,
+`seniority`, `scope`). The server sets `max_failure_count` to 3 and refuses
+a GTM schedule in a read-only Space (403) and a `status` change outside
+`activate` and `deactivate` (400). When one fires, the app posts the firing
+to the Brain with the model selected at that moment, then reports its
+outcome to the server with `PUT /api/v1/execution/{execution_id}`.
+
+| Request                                              | Does                                                                                                                                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /gtm/spaces/{space_id}/schedule-firings`       | Body `execution_id`, `trigger_id`, `schedule_name`, `gtm`, `model` (or `null`), `search`. Starts the firing's run, or records why it can't start; returns the firing. A repeat `execution_id` returns it as it is |
+| `GET /gtm/schedule-firings?unreported=true`          | Firings that ended and aren't marked reported, oldest first                                                                                                                                                       |
+| `GET /gtm/schedule-firings/{execution_id}`           | The firing. 404 `not_found`                                                                                                                                                                                       |
+| `POST /gtm/schedule-firings/{execution_id}/reported` | Marks an ended firing reported; a running one is left as it is. 404 `not_found`                                                                                                                                   |
+
+A firing has `execution_id`, `trigger_id`, `schedule_name`, `space_id`,
+`kind`, `state`, `reason`, `params`, `campaign_run_id`, `queued`, `run_id`,
+`review_item_id`, `created_at`, `ended_at` and `reported_at`. Its `state`:
+
+| `state`       | `reason`                                                                                                                                                                                             | Server status |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `running`     | None. A digest firing's `params.step` is `loading` or `digest`                                                                                                                                       | `running`     |
+| `started`     | None. A campaign firing has `campaign_run_id` and `queued`; a digest firing `run_id` and `review_item_id`, or neither when a person cancelled its load or run                                        | `completed`   |
+| `failed`      | `no_model`, `campaign_empty`, `no_match`, `hubspot_not_connected`, `key_unavailable`, `missing_scope`, `too_many_deals`, `mixed_currency`, `bad_key`, `rate_limited`, `load_failed`, `digest_failed` | `failed`      |
+| `skipped`     | `campaign_running`, `campaign_paused` (with `params.campaign`), `no_new_accounts`, `load_running`                                                                                                    | `cancelled`   |
+| `interrupted` | None. The Brain restarted while the firing ran                                                                                                                                                       | `cancelled`   |
+
+The app reports `failed` with `not_started` for an execution it couldn't
+post when the Brain has no firing for it. The model key is held in memory by
+the task that waits for a digest's load and run, never stored or returned.
+A digest firing that finds every run slot taken tries again every 5 seconds.
+Playbook runs and campaign runs carry `schedule_name`, the schedule that
+started them, or `null`. On the server, `missed` (NorthGTM closed at the
+time, or the firing not acknowledged within 60 seconds) and `cancelled`
+don't count toward the 3 failures that turn a GTM schedule off.
 
 ## Get Space GTM settings
 

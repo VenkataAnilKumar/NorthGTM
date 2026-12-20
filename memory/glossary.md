@@ -12,6 +12,7 @@ is [docs/product-terminology.md](../docs/product-terminology.md).
 | Session                   | Open-ended agent workspace                                                                       | Project                      |
 | Account                   | A company researched by GTM runs, keyed by domain                                                | `account_id`                 |
 | Playbook                  | YAML steps run by the GTM runner; five ship (outreach, sequence, battlecard, launch kit, digest) | `content/playbooks`          |
+| Schedule                  | Campaign run or HubSpot digest started at set times while NorthGTM is open (Phase 9)             | trigger with `config.gtm`    |
 | Run                       | One playbook execution                                                                           | playbook run                 |
 | Research brief            | Researcher output: claims, sources, unknowns                                                     | `research_brief`             |
 | Claim                     | One fact in a brief; cites sources                                                               | claim                        |

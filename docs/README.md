@@ -13,6 +13,7 @@ approve. It runs on your machine with your own model key or a local model.
 - [Research an account](guides/researching-accounts.md)
 - [Run a playbook over a campaign](guides/campaigns.md)
 - [Write a pipeline digest](guides/pipeline-digest.md)
+- [Schedule runs](guides/scheduled-runs.md)
 - [Review and approve drafts](guides/reviewing-drafts.md)
 - [Outreach compliance](guides/outreach-compliance.md)
 - [Security and privacy](guides/security-and-privacy.md)
