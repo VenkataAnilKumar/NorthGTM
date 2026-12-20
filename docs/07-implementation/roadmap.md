@@ -23,7 +23,7 @@ No dates are set. Nothing has been released.
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
 | 9     | Scheduled runs                | Accepted 2026-12-20                  |
-| 10    | Long lists                    | Architecture reviewed                |
+| 10    | Long lists                    | Approved; building                   |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform

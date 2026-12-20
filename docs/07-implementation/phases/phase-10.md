@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements and design approved 2026-12-20; architecture (ADR 0012) written and reviewed, waiting for owner approval · Updated: 2026-12-20
+Status: Requirements, design and architecture approved 2026-12-20; implementation in progress · Updated: 2026-12-20
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.

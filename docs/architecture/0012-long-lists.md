@@ -1,6 +1,6 @@
 # ADR 0012: Long lists
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-20)
 - **Date:** 2026-12-20
 - **Deciders:** project owner
 - **Scope:** Brain store columns and tables, paged and counted list
