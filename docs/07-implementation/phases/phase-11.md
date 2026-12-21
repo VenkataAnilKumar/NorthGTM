@@ -394,11 +394,11 @@ Checked against the requirements and the code:
 
 Checked against the requirements, the design and the code:
 
-- **Counts.** 18 of the Brain's 23 tables have a `space_id` column; a fixed
+- **Counts.** 19 of the Brain's 23 tables have a `space_id` column; a fixed
   list in code would miss the next one, so a Space delete reads them from
-  `sqlite_master`. Of the five without one, `gtm_campaign_accounts`,
-  `gtm_campaign_runs`, `gtm_campaign_run_accounts` and `gtm_deals` go by
-  cascade, and `gtm_digest_deals` through its runs.
+  `sqlite_master`. Of the four without one, `gtm_campaign_accounts`,
+  `gtm_campaign_run_accounts` and `gtm_deals` go by cascade, and
+  `gtm_digest_deals` through its runs.
 - **Batches and D-10.** Blocks are checked for the whole selection first,
   but 10,000 accounts take several transactions. A run started on a
   selected account between batches stops the delete at that batch with 409

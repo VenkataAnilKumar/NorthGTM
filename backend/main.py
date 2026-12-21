@@ -283,6 +283,11 @@ async def startup_event():
     runtime_environment_gc_task = asyncio.create_task(
         runtime_environment_gc_loop(journal)
     )
+    # GTM Delete old records (ADR 0013): a pass now, then every 24 hours.
+    from app.gtm.deletion import retention_loop
+
+    global gtm_retention_task
+    gtm_retention_task = asyncio.create_task(retention_loop())
 
 
 @api.on_event("shutdown")
@@ -297,6 +302,10 @@ async def cleanup_resources():
     if gc_task is not None:
         gc_task.cancel()
         await asyncio.gather(gc_task, return_exceptions=True)
+    retention_task = globals().get("gtm_retention_task")
+    if retention_task is not None:
+        retention_task.cancel()
+        await asyncio.gather(retention_task, return_exceptions=True)
     app_logger.info("Starting graceful shutdown process")
 
     from app.run_runtime.runtime import mark_process_shutting_down

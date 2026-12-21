@@ -118,6 +118,11 @@ class ScheduleFiring(BaseModel):
     )
     run_id: str | None = None
     review_item_id: str | None = None
+    run_deleted_at: datetime | None = Field(
+        default=None,
+        description="When the run this firing started was deleted; its "
+        "run_id and review_item_id are then null.",
+    )
     created_at: datetime
     ended_at: datetime | None = None
     reported_at: datetime | None = None
@@ -261,7 +266,16 @@ class ScheduleFirings:
     def __init__(self, service: GtmService) -> None:
         self._service = service
         self.store = FiringStore(service.store)
-        self._tasks: set[asyncio.Task] = set()
+        # Each digest firing's waiting task, with its Space.
+        self._tasks: dict[asyncio.Task, str] = {}
+
+    async def stop_space(self, space_id: str) -> None:
+        """Cancel the Space's digest firings that wait for a deals load and
+        wait for them to end, before the Space is deleted (D-5)."""
+        tasks = [t for t, space in self._tasks.items() if space == space_id]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     async def fire(
         self,
@@ -393,8 +407,8 @@ class ScheduleFirings:
         task = asyncio.get_running_loop().create_task(
             self._load_then_digest(firing, loads, model)
         )
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks[task] = firing.space_id
+        task.add_done_callback(lambda done: self._tasks.pop(done, None))
         return firing
 
     async def _load_then_digest(

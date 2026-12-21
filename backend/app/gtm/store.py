@@ -46,7 +46,7 @@ from northgtm_gtm import (
 )
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
-from app.gtm import search_index
+from app.gtm import search_index, session_links
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS playbook_runs (
@@ -294,6 +294,36 @@ SCHEDULE_NAME_COLUMN = "schedule_name"
 # Added in Phase 10: the run's normalised company domain, so lists and counts
 # by account don't parse each request (ADR 0012). Null without one.
 ACCOUNT_DOMAIN_COLUMN = "account_domain"
+# Added in Phase 11 (ADR 0013): the deletion log, Delete old records, and
+# when the run a schedule firing started was deleted.
+DELETION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS gtm_deletions (
+    id TEXT PRIMARY KEY,
+    space_id TEXT,
+    at TEXT NOT NULL,
+    deleted_by TEXT,
+    kind TEXT NOT NULL,
+    domain TEXT,
+    playbook_id TEXT,
+    run_started_at TEXT,
+    days INTEGER,
+    runs INTEGER NOT NULL,
+    drafts INTEGER NOT NULL,
+    contacts INTEGER NOT NULL,
+    sessions INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS gtm_deletions_scope
+    ON gtm_deletions(space_id, at, id);
+CREATE TABLE IF NOT EXISTS gtm_retention (
+    space_id TEXT PRIMARY KEY,
+    days INTEGER NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+RUN_DELETED_COLUMN = "run_deleted_at"
+# ``PRAGMA user_version`` once the file was vacuumed with secure deletion
+# on, so text freed before Phase 11 is gone too (D-9).
+VACUUMED_VERSION = 1
 SPACE_INDEXES = """
 CREATE INDEX IF NOT EXISTS playbook_runs_space ON playbook_runs(space_id);
 CREATE INDEX IF NOT EXISTS review_items_space ON review_items(space_id);
@@ -493,6 +523,18 @@ class GtmStore:
                 self._add_column(db, table, SCHEDULE_NAME_COLUMN, "TEXT")
             db.executescript(SPACE_INDEXES)
             self._add_long_lists(db)
+            db.executescript(DELETION_SCHEMA + session_links.SCHEMA)
+            self._add_column(
+                db, "gtm_schedule_firings", RUN_DELETED_COLUMN, "TEXT"
+            )
+            if db.execute("PRAGMA user_version").fetchone()[0] < (
+                VACUUMED_VERSION
+            ):
+                db.execute("VACUUM")
+                db.execute(f"PRAGMA user_version={VACUUMED_VERSION}")
+            # Frames a delete's checkpoint couldn't clear leave the -wal file
+            # here at the latest (D-9).
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     @classmethod
     def _add_long_lists(cls, db: sqlite3.Connection) -> None:
@@ -563,6 +605,8 @@ class GtmStore:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA foreign_keys=ON")
+        # Freed space is zeroed, so deleted text can't be read back (D-9).
+        db.execute("PRAGMA secure_delete=ON")
         try:
             yield db
         finally:

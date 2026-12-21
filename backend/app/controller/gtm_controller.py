@@ -49,6 +49,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from app.auth import require_local_control_principal
 from app.controller import (
     gtm_deals_controller,
+    gtm_deletions_controller,
     gtm_hubspot_controller,
     gtm_mail_controller,
     gtm_schedules_controller,
@@ -89,6 +90,7 @@ router.include_router(gtm_mail_controller.router)
 router.include_router(gtm_hubspot_controller.router)
 router.include_router(gtm_deals_controller.router)
 router.include_router(gtm_schedules_controller.router)
+router.include_router(gtm_deletions_controller.router)
 
 
 class OriginalOutput(BaseModel):

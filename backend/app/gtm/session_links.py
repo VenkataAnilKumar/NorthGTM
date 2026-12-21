@@ -74,6 +74,7 @@ class SessionLinkStore:
         db = sqlite3.connect(self._path, timeout=10, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA secure_delete=ON")  # ADR 0013, D-9
         try:
             yield db
         finally:

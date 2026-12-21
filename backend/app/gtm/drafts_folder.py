@@ -11,7 +11,8 @@ recorded.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from northgtm_gtm import (
@@ -117,6 +118,13 @@ class DraftsFolderService:
         self._now = now
         self._saving: set[str] = set()
         self._lock = threading.Lock()
+
+    @contextmanager
+    def saves_held(self) -> Iterator[frozenset[str]]:
+        """Hold the save lock, so no save starts until the block ends;
+        yields the items being saved (ADR 0013)."""
+        with self._lock:
+            yield frozenset(self._saving)
 
     # -- password --------------------------------------------------------
     def _password(self, space_id: str, secret_ref: str, digest: str) -> str:
