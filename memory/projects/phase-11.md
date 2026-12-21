@@ -30,4 +30,13 @@ PRD FR-15 and open issue 31
   deletion waits for the schedule runner's firing requests in flight.
   Waiting for owner approval.
 - Architecture approved by the owner 2026-12-21.
-- Implementation built 2026-12-21: Brain a157ab5, app 8dda996, Gtm.test mock fix 760ee51. Test stage next (D-2 timing script, real app run in both themes, 200% zoom, keyboard, German).
+- Implementation built 2026-12-21: Brain a157ab5, app 8dda996, Gtm.test mock fix 760ee51.
+- Test stage run 2026-12-21 (phase plan §5). D-2 script: delete of 10,000
+  accounts 6.0 s, reads during it 30 ms median. In-app D-1 to D-7 passed in
+  both themes, 200% zoom, keyboard and German. Fixed: run_id indexes (90 s
+  to 6 s); Phase 10's latest-run query scanned every run (2.2 s to 98 ms,
+  new index playbook_runs_domain); a list refresh that read to the end kept
+  deleted rows; log cells broke words. Not in app: D-13 (tests only), the
+  daily retention pass. Archived Session rows keep their title on the
+  server. Test IMAP cert and CA re-issued for 30 days (expired Dec 17).
+  Review stage next.

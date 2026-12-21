@@ -301,7 +301,7 @@ not the newest 200. **Status:** Accepted by the owner 2026-12-21:
 **Goal:** delete an account, selected accounts, a run, a Space's GTM data,
 and records past an age, from the app, with a deletion log. **Status:**
 Requirements, design and architecture approved 2026-12-21; implementation
-built 2026-12-21; test stage next:
+built and tested 2026-12-21; review stage next:
 [phase 11 plan](./phases/phase-11.md).
 
 **Exit criteria**

@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements, design and architecture approved 2026-12-21; implementation built 2026-12-21; test stage next · Updated: 2026-12-21
+Status: Requirements, design and architecture approved 2026-12-21; implementation built and tested 2026-12-21; review stage next · Updated: 2026-12-21
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
@@ -394,7 +394,8 @@ Checked against the requirements and the code:
 
 Checked against the requirements, the design and the code:
 
-- **Counts.** 19 of the Brain's 23 tables have a `space_id` column; a fixed
+- **Counts.** 19 of the Brain's 23 tables have a `space_id` column (21 of 25
+  with this phase's two); a fixed
   list in code would miss the next one, so a Space delete reads them from
   `sqlite_master`. Of the four without one, `gtm_campaign_accounts`,
   `gtm_campaign_run_accounts` and `gtm_deals` go by cascade, and
@@ -447,3 +448,120 @@ Built 2026-12-21 on `claude/happy-hawking-in70cq`: Brain, then app.
 - `test/unit/pages/Gtm.test.tsx` still mocked Phase 10's removed
   `useReviewItems`, and all 8 of its tests failed before this phase; fixed
   in 760ee51.
+
+## 5. Test
+
+Run 2026-12-21 in this container: the local server with Postgres 16 and
+Redis; the desktop app on a copy of Phase 10's test file (3,000 runs for
+2,500 accounts in the Space **Northwind outbound**, with its HubSpot
+connection, imports, campaign, deals and schedule firings). The mailbox was
+the local test IMAP server from Phase 5; HubSpot was the local fake of its
+API. No model was needed.
+
+| Criterion                                                                   | Result                     | Evidence                                                                                                              |
+| --------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Brain: D-1, D-3, D-5, D-6, D-9, D-10, D-11 and other Spaces untouched       | Passed                     | `test_deletion.py` 19 tests; Brain GTM and scripted end-to-end 445 passed, 2 skipped                                  |
+| D-2's script time over 10,000 accounts                                      | Passed, after fix 1        | Timing script, below                                                                                                  |
+| App tests: counts, name field, **Retry**, log, **Delete old records**, D-13 | Passed                     | App GTM, Session deletion and UI primitive tests 627 passed                                                           |
+| In the app: D-1, D-2 with **Select all**, D-3, D-4, D-5 and D-6             | Passed, after fix 3        | Below                                                                                                                 |
+| Themes, 200% zoom, keyboard, German                                         | Passed, after fix 4        | Below                                                                                                                 |
+| D-13 in the app                                                             | **Not checked in the app** | The test file has no archived Space; component tests cover it                                                         |
+| Earlier phases' tests pass unchanged                                        | Passed                     | As above; `test_lists.py` gained one test, and two of its tests drop the new index when they make a pre-Phase 10 file |
+
+**Timing script** (`uv run python scripts/time_deletion.py`; 10,000
+accounts, 20,000 runs, 20,000 pending drafts and 10,000 contacts in one
+Space; three readers list the first 100 **Accounts** rows once a second
+each during the delete):
+
+| Measure                         | Result                                             |
+| ------------------------------- | -------------------------------------------------- |
+| File before                     | 187.3 MB                                           |
+| One-time `VACUUM` at first open | 684.9 ms                                           |
+| Preview                         | 116.0 ms                                           |
+| Delete every account            | 5,960.9 ms                                         |
+| Reads during the delete         | 18; median 30.2 ms, slowest 93.3 ms                |
+| File after                      | 91.0 MB; deleted pages are zeroed (D-9), not freed |
+
+**In the desktop app:**
+
+- **D-3, account page.** On `lead00001.example`, **Delete run from Nov 18**
+  counted "1 run with its brief" and filled in the reviewer's name. After
+  **Delete**, the page showed the account's Nov 1 run, **Activity** listed
+  one run and focus moved to the **Activity** heading.
+- **D-3, run page.** A pipeline digest's run page in **Playbooks** counted
+  1 run and 1 draft. Delete, chosen from the keyboard, removed the run,
+  its pending item and its 680 deals, and returned to the playbook's runs
+  with focus on the heading. **Review** went from 249 to 248.
+- **D-4 and D-1.** **New session** on `lead00498.example` made a Session
+  linked to it. **Account actions** › **Delete account** counted 2 runs, 1
+  draft and "1 Session: Plan follow-up for lead00498 …". With the name
+  empty, **Delete** stayed disabled and "Enter your name to delete." showed.
+  After **Delete**, **Accounts** opened with focus on its heading and
+  announced "lead00498.example deleted". The Brain held no run, item,
+  search row, contact, account or Session link for it. The server marked
+  the Session archived and deleted its chat history, as deleting any
+  Session does.
+- **D-2.** Searching "lead00" found 999 accounts. Ticking the header, then
+  **Select all 999 found**, then unticking `lead00497.example` gave "998
+  selected". The dialog counted 1,495 runs and 424 drafts; the delete took
+  1.7 seconds and left `lead00497.example` alone. Again on "lead01" with 200
+  rows loaded through **Show more** and row 151 unticked: 999 deleted, one
+  row left.
+- **D-9.** After these deletes, `gtm.sqlite3` held none of the deleted
+  claims, draft subjects or source URLs, and the `-wal` file was empty.
+  Each deleted website stays in its deletion log line (D-7).
+- **D-6.** A number below 30 showed "Enter a number of days from 30 to
+  3650.". At 30 days the confirmation counted 653 runs; **Turn on** deleted
+  them, kept the one older run with a pending draft, and logged "Older than
+  30 days · 653 runs · Delete old records".
+- **D-7.** **Deleted records** listed each account, run and age deletion
+  with its counts and the name typed.
+- **D-5.** With a mailbox password and a HubSpot key stored, **Delete
+  Space** from the Space menu asked "Delete this Space, its Sessions and its
+  GTM data: … the mailbox password and HubSpot key stored for it?". Afterwards no table held a row for
+  the Space (21 tables with `space_id`; `gtm_deals`, `gtm_digest_deals` and
+  the campaign account tables were empty), the file held none of its text,
+  the secret store no longer had the two secrets, and the local server had
+  deleted the Space and its Sessions.
+- Light and dark, at 1440×900 and at 720×450 (200% zoom), and German at
+  200% in dark: the bulk and account delete dialogs fit the window; the
+  account page, **Delete old records** and **Deleted records** had no
+  horizontal overflow; no page errors. Screenshots of the German dialog and
+  the 200% settings were looked at; the rest were checked by measurement. Escape returned
+  focus to **Delete** or **Account actions**. From the keyboard, Enter on
+  **Account actions** then **Delete account** opened the dialog with focus
+  in the name field; Tab moved name, **Cancel**, **Delete**, name.
+
+**Fixed during the test:**
+
+1. The delete took 90 seconds: `review_items`, `gtm_campaign_run_accounts`
+   and `gtm_schedule_firings` had no index on `run_id`, so each batch
+   scanned them, foreign key checks included. Three indexes brought it to
+   about 6 seconds.
+2. The first 100 **Accounts** rows took 2.2 seconds on Phase 10's timing
+   file, against L-11's 500 ms. The Phase 10 review fix wrote the latest-run
+   query as `(? OR space_id IS ?)`, which keeps SQLite off its index, so
+   each row scanned every run. Two forms of the query and an index on
+   `playbook_runs(account_domain, created_at, id)` bring it to 98 ms
+   (Phase 10's script), and 46 ms in a Space and 43 ms across every Space
+   on the deletion script's file. A test checks the query plan.
+3. After **Select all** and **Delete**, **Accounts** read "1 found" but kept
+   listing the deleted rows: a refresh kept every loaded row after the last
+   one it read again, even when it had read to the end. It now keeps none
+   then. This predates Phase 11; deleting made it visible.
+4. At 200% zoom the deletion log broke "Older than 30 days" as "Older than
+   3 / 0 days" (`break-all`). It now wraps at spaces and breaks a website
+   only when it must.
+
+**Not changed:**
+
+- A deleted Session's row stays on the local server, archived, with its
+  title. A Session started from an account page has a title that begins
+  with the request and names the website; the brief's claims aren't in it.
+  Every Session deletion works this way; the row goes when its Space is
+  deleted.
+- The secret store kept two entries for this Space from Phase 5 and 6
+  test files; this file didn't refer to them, so deleting the Space didn't
+  remove them.
+- **Delete old records** at Brain start and once a day was checked by
+  Brain tests, not by restarting the app.

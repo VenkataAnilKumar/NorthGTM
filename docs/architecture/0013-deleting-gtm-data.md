@@ -16,7 +16,8 @@
   `gtm_deal_exports`) use `ON DELETE CASCADE`; `review_items`,
   `gtm_draft_saves` and `gtm_digest_deals` have plain `REFERENCES`. No other
   table has a foreign key.
-- 19 of the 23 tables have a `space_id` column; `playbook_runs.account_domain`
+- 19 of the 23 tables have a `space_id` column (21 of 25 with this phase's
+  `gtm_deletions` and `gtm_retention`); `playbook_runs.account_domain`
   (ADR 0012) names a run's account; `gtm_search_rows`, `gtm_account_names`,
   `accounts` and `gtm_contacts` are keyed by Space and website.
 - A run in progress has `state='running'` in `playbook_runs` and a task in
