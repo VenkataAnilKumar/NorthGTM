@@ -23,3 +23,9 @@ PRD FR-15 and open issue 31
   Usage (addition to D-7); a pass when the setting is saved (addition to
   D-6).
 - Design approved by the owner 2026-12-21, with both additions.
+- Architecture: [ADR 0013](../../docs/architecture/0013-deleting-gtm-data.md),
+  written and reviewed 2026-12-21. Review: 18 of 23 tables have `space_id`
+  (Space delete reads them from `sqlite_master`); a bulk delete stopped
+  between batches by a new run answers 409 with counts so far; Space
+  deletion waits for the schedule runner's firing requests in flight.
+  Waiting for owner approval.

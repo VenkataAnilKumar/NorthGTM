@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements and design approved 2026-12-21; architecture next · Updated: 2026-12-21
+Status: Requirements and design approved 2026-12-21; architecture written and reviewed, waiting for owner approval · Updated: 2026-12-21
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
@@ -366,3 +366,53 @@ Checked against the requirements and the code:
   `Input` (`sm`, number), `Switch`, `Table`, `Alert` (`error`), `Skeleton`,
   `DsText` (`title`, `base`, `meta`), `DsIcon` (`MoreHorizontal`, `Trash2`,
   `main-compact`). No new token, primitive or exception.
+
+## 3. Architecture
+
+[ADR 0013](../../architecture/0013-deleting-gtm-data.md). In short:
+
+- New Brain tables: `gtm_deletions` for the log and `gtm_retention` for
+  **Delete old records**; `gtm_schedule_firings` gains `run_deleted_at`.
+- `app/gtm/deletion.py` deletes per table, in `BEGIN IMMEDIATE`
+  transactions of at most 500 accounts or runs. A Space delete covers every
+  table with a `space_id` column, found from `sqlite_master`.
+- Deleted text is gone from the files: `secure_delete` on every connection,
+  a `TRUNCATE` checkpoint after each delete, and one `VACUUM` at the first
+  start.
+- Blocks answer 409 `researching`, `import_running` or `saving`; the delete
+  holds the drafts-folder lock, so no save starts during it.
+- A loop started with the Brain runs **Delete old records** every 24 hours;
+  saving the setting runs a pass.
+- Endpoints: a preview and a delete under `/gtm/deletions`, the log,
+  retention get, preview and save, and `DELETE /gtm/spaces/{id}`, which
+  returns the secret references for the app to delete.
+- The app deletes linked Sessions first through one helper shared with
+  Space deletion, then calls the Brain. Space deletion calls the Brain after
+  every Session is stopped and before any is deleted.
+
+### Review of the architecture (2026-12-21)
+
+Checked against the requirements, the design and the code:
+
+- **Counts.** 18 of the Brain's 23 tables have a `space_id` column; a fixed
+  list in code would miss the next one, so a Space delete reads them from
+  `sqlite_master`. Of the five without one, `gtm_campaign_accounts`,
+  `gtm_campaign_runs`, `gtm_campaign_run_accounts` and `gtm_deals` go by
+  cascade, and `gtm_digest_deals` through its runs.
+- **Batches and D-10.** Blocks are checked for the whole selection first,
+  but 10,000 accounts take several transactions. A run started on a
+  selected account between batches stops the delete at that batch with 409
+  and the counts so far; the dialog shows the block, and those accounts are
+  in the log.
+- **Late writes.** A cancelled run's task can still finish; `finish_run`
+  writes only when its update of a `running` run changes a row, so nothing
+  comes back for a deleted run. A firing request already sent when a Space
+  delete starts could recreate rows, so Space deletion waits for the
+  runner's requests in flight for that Space.
+- **Secrets.** Removing a mailbox or HubSpot connection already returns the
+  record with its `secret_ref`, and the app deletes the secret; the Space
+  delete returns both the same way, since the Brain can't reach the secret
+  store.
+- **Not changed:** review item actions already answer 404 for a missing
+  item (`ReviewItemNotFoundError`), which the app turns into "This draft was
+  deleted."
