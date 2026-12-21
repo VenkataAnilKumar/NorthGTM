@@ -97,4 +97,15 @@ describe('usePagedList', () => {
     expect(result.current.items).toHaveLength(149);
     expect(result.current.items).not.toContain('r5');
   });
+
+  it('drops every row past the end when most of the list is deleted', async () => {
+    const server = brain(150);
+    const { result } = renderHook(() => useList(server.fetchPage));
+    await waitFor(() => expect(result.current.items).toHaveLength(100));
+    server.rows.splice(1);
+    await act(() => result.current.refresh());
+    expect(result.current.items).toEqual(['r0']);
+    expect(result.current.total).toBe(1);
+    expect(result.current.moreCount).toBe(0);
+  });
 });

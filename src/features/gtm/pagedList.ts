@@ -72,8 +72,9 @@ const empty = <T>(key: string | null, hold?: string): PagedState<T> => ({
  * A long list read from the Brain 100 rows at a time (L-1, L-6, L-8).
  * `showMore` adds the next page after the last row's cursor. A refresh
  * reads again from the newest, as many rows as are shown (at most 1,000),
- * and keeps the loaded rows after the last one it read, so rows loaded
- * with Show more stay, and a record added elsewhere appears at the top
+ * and, unless it read to the end, keeps the loaded rows after the last one
+ * it read, so rows loaded with Show more stay, and a record added
+ * elsewhere appears at the top
  * without one being shown twice or one dropping out. Show more and
  * refreshes run one after another, each from the rows the last left.
  * A failed read keeps the rows shown and sets `error`.
@@ -147,7 +148,11 @@ export function usePagedList<T>({
             next = page.next_after;
           } while (next !== null && items.length < want);
           if (gen !== generation.current) return;
-          const kept = keptAfter(before.items, items, keyOfRef.current);
+          // A read that reached the end leaves nothing past it.
+          const kept =
+            next === null
+              ? []
+              : keptAfter(before.items, items, keyOfRef.current);
           commit({
             key,
             hold,
