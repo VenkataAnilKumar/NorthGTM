@@ -14,4 +14,5 @@ PRD FR-15 and open issue 31
   D-4 No Space has no Sessions; D-5 nothing left and Retry if the Brain
   fails; D-7 one log line per account; D-9 unique text; D-10 drafts-folder
   saves and HubSpot imports block; D-11 deleted drafts in use. Spaces
-  deleted before Phase 11 keep their records. Waiting for owner approval.
+  deleted before Phase 11 keep their records.
+- Requirements approved by the owner 2026-12-21.
