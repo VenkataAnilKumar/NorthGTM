@@ -24,6 +24,7 @@ No dates are set. Nothing has been released.
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
 | 9     | Scheduled runs                | Accepted 2026-12-20                  |
 | 10    | Long lists                    | Accepted 2026-12-21                  |
+| 11    | Deleting GTM data             | Requirements written                 |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -295,6 +296,18 @@ not the newest 200. **Status:** Accepted by the owner 2026-12-21:
   search show records older than the newest 200.
 - **Accounts** has a search box; counts past 200 are exact.
 
+## Phase 11: Deleting GTM data
+
+**Goal:** delete an account, selected accounts, a run, a Space's GTM data,
+and records past an age, from the app, with a deletion log. **Status:**
+Requirements written 2026-12-21:
+[phase 11 plan](./phases/phase-11.md).
+
+**Exit criteria**
+
+- Deleted records leave no row and no readable text in the GTM database.
+- Each deletion is in the Space's deletion log, without content.
+
 ## Not yet in a phase
 
 | Item                                                  | Constraint     | Status                                                         |
@@ -302,7 +315,7 @@ not the newest 200. **Status:** Accepted by the owner 2026-12-21:
 | Edit a draft before approving                         | Before Phase 5 | Phase 4.5: accepted 2026-12-15 ([plan](./phases/phase-4-5.md)) |
 | Reviewer from the signed-in user                      | —              | Planned                                                        |
 | GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                          |
-| Data retention and deletion for GTM records           | —              | Planned                                                        |
+| Data retention and deletion for GTM records           | —              | Phase 11 ([plan](./phases/phase-11.md))                        |
 | Server-side query for Accounts and Review (200 items) | —              | Phase 10: accepted 2026-12-21 ([plan](./phases/phase-10.md))   |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
 | Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
