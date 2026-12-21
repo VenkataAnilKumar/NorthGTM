@@ -29,3 +29,4 @@ PRD FR-15 and open issue 31
   between batches by a new run answers 409 with counts so far; Space
   deletion waits for the schedule runner's firing requests in flight.
   Waiting for owner approval.
+- Architecture approved by the owner 2026-12-21.

@@ -1,6 +1,6 @@
 # ADR 0013: Deleting GTM data
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21)
 - **Date:** 2026-12-21
 - **Deciders:** project owner
 - **Scope:** Brain deletes, deletion log, Delete old records, the Space
