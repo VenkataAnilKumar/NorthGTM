@@ -129,8 +129,8 @@ real HubSpot account are open
 ([memory/projects/phase-9.md](memory/projects/phase-9.md)).
 Phase 10, long lists: accepted by the owner 2026-12-21
 ([memory/projects/phase-10.md](memory/projects/phase-10.md)).
-Phase 11, deleting GTM data: requirements written 2026-12-21, waiting for
-review ([memory/projects/phase-11.md](memory/projects/phase-11.md)).
+Phase 11, deleting GTM data: requirements written and reviewed 2026-12-21,
+waiting for owner approval ([memory/projects/phase-11.md](memory/projects/phase-11.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8 and 9 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

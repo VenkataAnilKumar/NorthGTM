@@ -9,4 +9,9 @@ PRD FR-15 and open issue 31
   default; a deletion log with what, counts, who and when, no content.
 - Found: **Delete Space** leaves the Space's GTM data and its mailbox
   password and HubSpot key behind (D-5).
-- Requirements D-1 to D-13 written 2026-12-21, waiting for review.
+- Requirements D-1 to D-13 written 2026-12-21. Reviewed 2026-12-21: D-1
+  names the account playbooks; D-3 also on run pages (owner answer);
+  D-4 No Space has no Sessions; D-5 nothing left and Retry if the Brain
+  fails; D-7 one log line per account; D-9 unique text; D-10 drafts-folder
+  saves and HubSpot imports block; D-11 deleted drafts in use. Spaces
+  deleted before Phase 11 keep their records. Waiting for owner approval.
