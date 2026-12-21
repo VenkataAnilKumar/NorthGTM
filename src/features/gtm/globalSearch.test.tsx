@@ -135,12 +135,16 @@ describe('GTM global search source', () => {
     expect(onItems).toHaveBeenCalledTimes(calls);
   });
 
-  it('shows no GTM rows without a query', async () => {
+  it('lists the newest GTM rows before anything is typed', async () => {
     const onItems = vi.fn();
     render(<Loader query="  " onItems={onItems} />);
     await settle();
-    expect(mocks.searchGtm).not.toHaveBeenCalled();
-    expect(onItems).toHaveBeenLastCalledWith([]);
+    expect(mocks.searchGtm).toHaveBeenCalledWith('', 'space-1', 50);
+    expect(onItems).toHaveBeenLastCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'gtm-account:acme.io' }),
+      ])
+    );
   });
 
   it('leaves GTM rows out when the Brain cannot be reached', async () => {

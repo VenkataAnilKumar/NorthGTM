@@ -338,32 +338,39 @@ export function useDebounced<T>(value: T, ms: number): T {
 }
 
 /**
- * The accounts of a Space, or of No Space (`null`), newest event first,
- * 100 at a time (L-1, L-2): with `query`, those whose website or HubSpot
- * company name contains it, asked 250 ms after the last change. Rows shown
- * are read again every 3 seconds while one researches, 15 otherwise.
- * `searching` is true while the typed text hasn't been answered yet.
- * Nothing is read while `enabled` is false.
+ * The accounts of a Space, of No Space (`noSpace`), or with neither of
+ * every Space, newest event first, 100 at a time (L-1, L-2): with `query`,
+ * those whose website or HubSpot company name contains it, asked 250 ms
+ * after the last change. Rows shown are read again every 3 seconds while
+ * one researches, 15 otherwise. `searching` is true while the typed text
+ * hasn't been answered yet. Nothing is read while `enabled` is false.
  */
 export function useAccountRows(
   spaceId: string | null,
-  query = '',
-  enabled = true
+  {
+    query = '',
+    enabled = true,
+    noSpace = false,
+  }: { query?: string; enabled?: boolean; noSpace?: boolean } = {}
 ) {
   const typed = query.trim();
   const q = useDebounced(typed, SEARCH_DEBOUNCE_MS);
   const fetchPage = useCallback(
     (after: string | null, limit: number) =>
-      listAccountRows(spaceId, { q: q || undefined, after, limit }).then(
-        (page) => ({ ...page, items: page.rows })
-      ),
-    [spaceId, q]
+      listAccountRows(spaceId, {
+        noSpace,
+        q: q || undefined,
+        after,
+        limit,
+      }).then((page) => ({ ...page, items: page.rows })),
+    [spaceId, noSpace, q]
   );
-  const key = enabled ? `${spaceId ?? ''}\u0000${q}` : null;
+  const scope = spaceId ?? (noSpace ? '\u0000no space' : '');
+  const key = enabled ? `${scope}\u0000${q}` : null;
   const page = usePagedList<AccountRowRecord>({
     key,
     // A new search keeps the rows shown until the Brain answers it.
-    hold: spaceId ?? '',
+    hold: scope,
     fetchPage,
     maxLimit: REFRESH_LIMIT,
     keyOf: accountRowKey,

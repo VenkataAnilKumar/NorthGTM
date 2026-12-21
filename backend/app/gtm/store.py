@@ -497,9 +497,10 @@ class GtmStore:
     @classmethod
     def _add_long_lists(cls, db: sqlite3.Connection) -> None:
         """Phase 10's column, tables and indexes. A file opened for the
-        first time by a Brain with this code is backfilled in one
-        transaction: every run's ``account_domain``, then every search
-        row."""
+        first time by a Brain with this code gets them and is backfilled in
+        one transaction (every run's ``account_domain``, then every search
+        row), so a start stopped part way leaves the file as it was and the
+        next start backfills it again."""
         had_column = ACCOUNT_DOMAIN_COLUMN in {
             row["name"]
             for row in db.execute("PRAGMA table_info(playbook_runs)")
@@ -511,12 +512,17 @@ class GtmStore:
             ).fetchone()
             is not None
         )
-        cls._add_column(db, "playbook_runs", ACCOUNT_DOMAIN_COLUMN, "TEXT")
-        db.executescript(search_index.SCHEMA + search_index.INDEXES)
+        schema = search_index.SCHEMA + search_index.INDEXES
         if had_column and had_rows:
+            db.executescript(schema)
             return
         db.execute("BEGIN IMMEDIATE")
         try:
+            cls._add_column(db, "playbook_runs", ACCOUNT_DOMAIN_COLUMN, "TEXT")
+            # One statement at a time: executescript would commit first.
+            for statement in schema.split(";"):
+                if statement.strip():
+                    db.execute(statement)
             search_index.backfill(db, runs=not had_column, rows=not had_rows)
         except BaseException:
             db.execute("ROLLBACK")
@@ -1306,10 +1312,20 @@ class GtmStore:
                 if not wanted:
                     db.execute("ROLLBACK")
                     return 0, 0
-                marks = ",".join("?" * len(wanted))
+                # The ids go in a temporary table: Move all can name more
+                # runs than SQLite takes as parameters.
+                db.execute(
+                    "CREATE TEMP TABLE IF NOT EXISTS gtm_moving"
+                    " (id TEXT PRIMARY KEY)"
+                )
+                db.execute("DELETE FROM temp.gtm_moving")
+                db.executemany(
+                    "INSERT INTO temp.gtm_moving VALUES (?)",
+                    [(run_id,) for run_id in wanted],
+                )
+                ids = "SELECT id FROM temp.gtm_moving"
                 rows = db.execute(
-                    f"SELECT id, space_id FROM playbook_runs WHERE id IN ({marks})",
-                    wanted,
+                    f"SELECT id, space_id FROM playbook_runs WHERE id IN ({ids})"
                 ).fetchall()
                 found = {row["id"]: row["space_id"] for row in rows}
                 missing = [run_id for run_id in wanted if run_id not in found]
@@ -1322,47 +1338,46 @@ class GtmStore:
                 ]
                 if elsewhere:
                     raise RunInOtherSpaceError(elsewhere[0])
-                moving = [
-                    run_id
-                    for run_id, current in found.items()
-                    if current is None
-                ]
+                # Runs already in this Space stay as they are.
+                db.execute(
+                    "DELETE FROM temp.gtm_moving WHERE id IN (SELECT id FROM"
+                    " playbook_runs WHERE space_id IS NOT NULL)"
+                )
+                moved = sum(current is None for current in found.values())
                 rechecked = 0
-                if moving:
-                    moving_marks = ",".join("?" * len(moving))
+                if moved:
                     db.execute(
                         "UPDATE playbook_runs SET space_id=?"
-                        f" WHERE id IN ({moving_marks})",
-                        [space_id, *moving],
+                        f" WHERE id IN ({ids})",
+                        [space_id],
                     )
                     db.execute(
                         "UPDATE review_items SET space_id=?"
-                        f" WHERE run_id IN ({moving_marks})",
-                        [space_id, *moving],
+                        f" WHERE run_id IN ({ids})",
+                        [space_id],
                     )
                     db.execute(
                         "UPDATE gtm_search_rows SET space_id=?"
                         " WHERE kind='draft' AND ref IN (SELECT id FROM"
-                        f" review_items WHERE run_id IN ({moving_marks}))",
-                        [space_id, *moving],
+                        f" review_items WHERE run_id IN ({ids}))",
+                        [space_id],
                     )
                     for (domain,) in db.execute(
                         "SELECT DISTINCT account_domain FROM playbook_runs"
-                        f" WHERE id IN ({moving_marks})"
-                        " AND account_domain IS NOT NULL",
-                        moving,
+                        f" WHERE id IN ({ids})"
+                        " AND account_domain IS NOT NULL"
                     ).fetchall():
                         search_index.refresh_account(db, None, domain)
                         search_index.refresh_account(db, space_id, domain)
                     policy = self._space_settings(db, space_id).send_policy
                     rechecked = self._recheck_pending(
-                        db, f"i.run_id IN ({moving_marks})", moving, policy
+                        db, f"i.run_id IN ({ids})", [], policy
                     )
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
             db.execute("COMMIT")
-        return len(moving), rechecked
+        return moved, rechecked
 
     @staticmethod
     def _no_space_runs(

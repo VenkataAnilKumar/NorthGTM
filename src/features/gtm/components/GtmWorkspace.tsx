@@ -124,11 +124,10 @@ export default function GtmWorkspace({
     setAccountQuery('');
   }
   // Kept while an account page is open, so going back shows the same rows.
-  const accountRows = useAccountRows(
-    spaceId,
-    accountQuery,
-    view === 'accounts'
-  );
+  const accountRows = useAccountRows(spaceId, {
+    query: accountQuery,
+    enabled: view === 'accounts',
+  });
   // Pending items come from the shared queue; the other filters load here.
   const decided = useReviewPage(
     status,

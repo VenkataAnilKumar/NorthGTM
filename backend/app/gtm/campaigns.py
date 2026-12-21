@@ -334,6 +334,7 @@ class CampaignStore:
         domains: Sequence[str] = (),
         all_in_space: bool = False,
         q: str | None = None,
+        except_domains: Sequence[str] = (),
     ) -> tuple[Campaign, int, int]:
         """Create a campaign and add accounts to it in one transaction.
         Returns it, how many were added and how many were already in it."""
@@ -356,7 +357,13 @@ class CampaignStore:
             except sqlite3.IntegrityError as error:
                 raise CampaignNameTakenError(name) from error
             added, already = self._add(
-                db, campaign_id, space_id, domains, all_in_space, q
+                db,
+                campaign_id,
+                space_id,
+                domains,
+                all_in_space,
+                q,
+                except_domains,
             )
         return self.get(campaign_id), added, already
 
@@ -388,11 +395,15 @@ class CampaignStore:
         domains: Sequence[str],
         all_in_space: bool,
         q: str | None = None,
+        except_domains: Sequence[str] = (),
     ) -> tuple[int, int]:
         in_space = self._space_domains(db, space_id)
         if all_in_space:
+            # Select all, then unticking some, leaves every other account.
+            left_out = {normalize_domain(d) for d in except_domains}
             wanted = sorted(
-                self._space_domains(db, space_id, q) if q else in_space
+                (self._space_domains(db, space_id, q) if q else in_space)
+                - left_out
             )
         else:
             wanted = list(dict.fromkeys(normalize_domain(d) for d in domains))
@@ -429,11 +440,18 @@ class CampaignStore:
         domains: Sequence[str],
         all_in_space: bool,
         q: str | None = None,
+        except_domains: Sequence[str] = (),
     ) -> tuple[int, int]:
         with self._write() as db:
             row = self._campaign_row(db, campaign_id)
             return self._add(
-                db, campaign_id, row["space_id"], domains, all_in_space, q
+                db,
+                campaign_id,
+                row["space_id"],
+                domains,
+                all_in_space,
+                q,
+                except_domains,
             )
 
     def remove_account(self, campaign_id: str, domain: str) -> bool:

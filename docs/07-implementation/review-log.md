@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-17
+Status: Current · Updated: 2026-12-21
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -851,3 +851,23 @@ schemas.
 
 **Not checked.** The fixes live in the app; a load from a real HubSpot
 account (its account-info scope and how it stores a picked close date).
+
+## 2026-12-21: Phase 10, long lists
+
+Code review of 1e26724..d81bfa1 found 10 issues, all fixed with tests: a
+stopped first start never ran the backfill again; **Select all** lost the
+Space after one row was unticked; a refresh during **Show more** dropped the
+new page; past 1,000 rows each new record hid one; **Accounts** with no
+usable Space listed only **No Space**; **Move all** failed past SQLite's
+parameter limit; global search listed an account once per Space and showed
+nothing before typing; a link to an older run said it wasn't found; a failed
+read of an account's import was never retried. Details in the
+[Phase 10 plan](phases/phase-10.md#6-review).
+
+**Checked.** Brain GTM and scripted end-to-end tests 424 passed, 2 skipped;
+Ruff, import contracts; app GTM, pages, GlobalSearch and Home tests 578
+passed; type check, ESLint, Prettier, locale usage, import boundaries, design
+tokens.
+
+**Not checked.** The fixes in the running app; L-10 (a record made elsewhere
+appears within 15 seconds).

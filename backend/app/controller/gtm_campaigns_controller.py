@@ -87,13 +87,19 @@ class AccountsBody(BaseModel):
         description="With all_in_space, only the accounts whose website or "
         "company name contains this text, as the Accounts search finds them.",
     )
+    except_domains: list[Domain] = Field(
+        default_factory=list,
+        max_length=MAX_CAMPAIGN_ACCOUNTS + 1,
+        description="With all_in_space, accounts left out: those unticked "
+        "after Select all.",
+    )
 
     @model_validator(mode="after")
     def _one_source(self) -> AccountsBody:
         if self.all_in_space and self.domains:
             raise ValueError("send domains or all_in_space, not both")
-        if self.q and not self.all_in_space:
-            raise ValueError("q goes with all_in_space")
+        if (self.q or self.except_domains) and not self.all_in_space:
+            raise ValueError("q and except_domains go with all_in_space")
         return self
 
 
@@ -173,6 +179,7 @@ async def create_campaign(space_id: SpacePath, body: CreateBody):
             body.domains,
             body.all_in_space,
             body.q,
+            body.except_domains,
         )
     except CampaignNameTakenError as error:
         raise _error(
@@ -258,6 +265,7 @@ async def add_campaign_accounts(campaign_id: str, body: AccountsBody):
             body.domains,
             body.all_in_space,
             body.q,
+            body.except_domains,
         )
     except CampaignNotFoundError as error:
         raise _not_found() from error

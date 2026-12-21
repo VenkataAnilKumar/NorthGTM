@@ -436,6 +436,14 @@ export async function startRun(body: StartRunRequest): Promise<RunRecord> {
   );
 }
 
+/** One run by id, in any Space. 404 when there is none. */
+export async function getRun(runId: string): Promise<RunRecord> {
+  return call(
+    () => fetchGet(`/gtm/playbook-runs/${encodeURIComponent(runId)}`),
+    asObject<RunRecord>()
+  );
+}
+
 /** Stop a run that is still researching. 409 when it has already ended. */
 export async function cancelRun(runId: string): Promise<RunRecord> {
   return call(
@@ -510,22 +518,29 @@ export async function moveRunsToSpace(
   );
 }
 
-/** Where a paged list reads: one Space, or No Space (`null`). */
-const pageScope = (spaceId: string | null) =>
-  spaceId ? { space_id: spaceId } : { no_space: true };
-
 /**
- * A page of a scope's accounts, newest event first; with `q`, those whose
- * website or HubSpot company name contains it. `limit` 1 to 1,000.
+ * A page of a Space's accounts, newest event first; with `noSpace`, No
+ * Space's; with neither, the accounts researched in any Space. With `q`,
+ * those whose website or HubSpot company name contains it. `limit` 1 to
+ * 1,000.
  */
 export async function listAccountRows(
   spaceId: string | null,
-  options: { q?: string; after?: string | null; limit?: number } = {}
+  options: {
+    noSpace?: boolean;
+    q?: string;
+    after?: string | null;
+    limit?: number;
+  } = {}
 ): Promise<AccountRowsPage> {
   return call(
     () =>
       fetchGet('/gtm/account-rows', {
-        ...pageScope(spaceId),
+        ...(spaceId
+          ? { space_id: spaceId }
+          : options.noSpace
+            ? { no_space: true }
+            : {}),
         limit: options.limit ?? 100,
         ...(options.q ? { q: options.q } : {}),
         ...(options.after ? { after: options.after } : {}),
@@ -940,8 +955,13 @@ export async function saveToDrafts(
 // -- Campaigns -----------------------------------------------------------
 
 /** Accounts to add: these domains, or every account in the Space. */
+/**
+ * Accounts by website, or every account in the Space (those `q` finds)
+ * except `except_domains`.
+ */
 export type CampaignAccountsChoice =
-  { domains: string[] } | { all_in_space: true; q?: string };
+  | { domains: string[] }
+  | { all_in_space: true; q?: string; except_domains?: string[] };
 
 const campaignPath = (id: string) => `/gtm/campaigns/${encodeURIComponent(id)}`;
 const campaignRunPath = (id: string) =>

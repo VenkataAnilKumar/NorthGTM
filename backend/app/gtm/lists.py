@@ -94,28 +94,34 @@ class SearchResults(BaseModel):
     drafts: list[SearchDraft]
 
 
-def _listed(q: str | None) -> str:
+def _listed(q: str | None, every: bool) -> str:
     """The scope's accounts as ``(domain, at, runs)`` rows: every domain a
-    run names, and every imported domain without a run. With ``q``, only
-    those whose account search row contains ``:pattern``. Named
-    parameters: ``:scope`` and ``:pattern``."""
+    run names, and every imported domain without a run. With ``every``, the
+    accounts researched in any Space or No Space, one row per domain, as
+    **Accounts** lists them when no Space is set up. With ``q``, only those
+    whose account search row contains ``:pattern``. Named parameters:
+    ``:scope`` and ``:pattern``."""
+    scope = "1=1" if every else "space_id IS :scope"
     sql = (
         "WITH listed AS ("
         " SELECT account_domain AS domain, MAX(created_at) AS at,"
         " COUNT(*) AS runs FROM playbook_runs"
-        " WHERE space_id IS :scope AND account_domain IS NOT NULL"
+        f" WHERE {scope} AND account_domain IS NOT NULL"
         " GROUP BY account_domain"
-        " UNION ALL"
-        " SELECT domain, created_at, 0 FROM accounts"
-        " WHERE space_id IS :scope AND domain NOT IN (SELECT account_domain"
-        " FROM playbook_runs WHERE space_id IS :scope"
-        " AND account_domain IS NOT NULL))"
-        " SELECT domain, at, runs FROM listed WHERE 1=1"
     )
+    if not every:
+        sql += (
+            " UNION ALL"
+            " SELECT domain, created_at, 0 FROM accounts"
+            " WHERE space_id IS :scope AND domain NOT IN (SELECT"
+            " account_domain FROM playbook_runs WHERE space_id IS :scope"
+            " AND account_domain IS NOT NULL)"
+        )
+    sql += ") SELECT domain, at, runs FROM listed WHERE 1=1"
     if q:
         sql += (
             " AND domain IN (SELECT ref FROM gtm_search_rows"
-            " WHERE kind='account' AND space_id IS :scope"
+            f" WHERE kind='account' AND {scope}"
             " AND text LIKE :pattern ESCAPE '\\')"
         )
     return sql
@@ -132,10 +138,13 @@ class ListStore:
         q: str | None,
         after: tuple[str, str] | None,
         limit: int,
+        *,
+        every: bool = False,
     ) -> tuple[list[AccountRow], int]:
         """A page of the scope's accounts, newest event first, and how many
-        there are (matching ``q``) in all."""
-        listed = _listed(q)
+        there are (matching ``q``) in all. ``every`` lists every Space's
+        researched accounts and ignores ``space_id``."""
+        listed = _listed(q, every)
         args: dict[str, object] = {
             "scope": space_id,
             "pattern": like_pattern(q) if q else None,
@@ -154,7 +163,7 @@ class ListStore:
                 rows = db.execute(
                     page + " ORDER BY at DESC, domain DESC LIMIT :limit", args
                 ).fetchall()
-                result = self._account_rows(db, space_id, rows)
+                result = self._account_rows(db, space_id, rows, every)
             finally:
                 db.execute("COMMIT")
         return result, total
@@ -164,6 +173,7 @@ class ListStore:
         db: sqlite3.Connection,
         space_id: str | None,
         rows: Sequence[sqlite3.Row],
+        every: bool,
     ) -> list[AccountRow]:
         domains = [row["domain"] for row in rows]
         imported: dict[str, AccountRecord] = {}
@@ -193,7 +203,7 @@ class ListStore:
         for row in rows:
             latest = None
             if row["runs"]:
-                latest = self._latest(db, space_id, row["domain"])
+                latest = self._latest(db, space_id, row["domain"], every)
             out.append(
                 AccountRow(
                     domain=row["domain"],
@@ -208,7 +218,7 @@ class ListStore:
 
     @staticmethod
     def _latest(
-        db: sqlite3.Connection, space_id: str | None, domain: str
+        db: sqlite3.Connection, space_id: str | None, domain: str, every: bool
     ) -> RunSummary | None:
         run = db.execute(
             "SELECT id, state, playbook_id, campaign_id, created_at, error,"
@@ -216,9 +226,9 @@ class ListStore:
             " json_array_length(result_json, '$.brief.sources') AS sources,"
             " json_array_length(result_json, '$.brief.claims') AS claims,"
             " json_array_length(result_json, '$.brief.unknowns') AS unknowns"
-            " FROM playbook_runs WHERE space_id IS ? AND account_domain=?"
-            " ORDER BY created_at DESC, id DESC LIMIT 1",
-            (space_id, domain),
+            " FROM playbook_runs WHERE (? OR space_id IS ?)"
+            " AND account_domain=? ORDER BY created_at DESC, id DESC LIMIT 1",
+            (every, space_id, domain),
         ).fetchone()
         if run is None:
             return None
@@ -320,7 +330,9 @@ class ListStore:
     ) -> SearchResults:
         """Accounts, claims and drafts containing ``q`` in one Space, or in
         every Space and No Space without ``space_id``. Accounts whose
-        website or name starts with ``q`` come first; then newest first."""
+        website or name starts with ``q`` come first; then newest first. An
+        empty ``q`` gives the newest of each. An account in several scopes
+        is listed once, from its newest."""
         pattern = like_pattern(q)
         start = fold(q)
         scope = " AND s.space_id=?" if space_id is not None else ""
@@ -330,15 +342,17 @@ class ListStore:
             db.execute("BEGIN")
             try:
                 accounts = db.execute(
-                    "SELECT s.ref, s.title, s.space_id, s.at FROM"
-                    " gtm_search_rows s WHERE s.kind='account'"
+                    # SQLite takes the bare columns from the row with the
+                    # MAX, so each account comes from its newest scope.
+                    "SELECT s.ref, s.title, s.space_id, s.text, MAX(s.at) AS at"
+                    " FROM gtm_search_rows s WHERE s.kind='account'"
                     + named_scope
-                    + " AND s.text LIKE :pattern ESCAPE '\\'"
+                    + " AND s.text LIKE :pattern ESCAPE '\\' GROUP BY s.ref"
                     # The text is the folded domain, a line break and the
                     # folded name: a match at either start comes first.
-                    " ORDER BY (substr(s.text, 1, :n) = :start"
-                    " OR substr(s.text, length(s.ref) + 2, :n) = :start) DESC,"
-                    " s.at DESC, s.ref LIMIT :limit",
+                    " ORDER BY (substr(text, 1, :n) = :start"
+                    " OR substr(text, length(ref) + 2, :n) = :start) DESC,"
+                    " at DESC, ref LIMIT :limit",
                     {
                         "scope": space_id,
                         "pattern": pattern,

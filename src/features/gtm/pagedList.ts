@@ -71,9 +71,11 @@ const empty = <T>(key: string | null, hold?: string): PagedState<T> => ({
 /**
  * A long list read from the Brain 100 rows at a time (L-1, L-6, L-8).
  * `showMore` adds the next page after the last row's cursor. A refresh
- * reads again from the newest, as many rows as are shown (at most 1,000;
- * rows past those are kept), so rows loaded with Show more stay, and a
- * record added elsewhere appears at the top without one being shown twice.
+ * reads again from the newest, as many rows as are shown (at most 1,000),
+ * and keeps the loaded rows after the last one it read, so rows loaded
+ * with Show more stay, and a record added elsewhere appears at the top
+ * without one being shown twice or one dropping out. Show more and
+ * refreshes run one after another, each from the rows the last left.
  * A failed read keeps the rows shown and sets `error`.
  */
 export function usePagedList<T>({
@@ -96,12 +98,22 @@ export function usePagedList<T>({
           : empty<T>(key, hold),
     [key, hold]
   );
-  const latest = useRef(0);
-  // The rows shown, read by refresh without re-creating it.
+  // Bumped when the list changes or goes: answers for the old one are
+  // dropped. Reads of one list wait for each other in `queue`.
+  const generation = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const enqueue = useCallback((task: (gen: number) => Promise<void>) => {
+    const gen = generation.current;
+    const run = queue.current.then(() => task(gen));
+    queue.current = run.catch(() => undefined);
+    return run;
+  }, []);
+  // The rows shown, set with the state so the next read starts from them.
   const shown = useRef<PagedState<T>>(state);
-  useEffect(() => {
-    shown.current = state;
-  }, [state]);
+  const commit = useCallback((next: PagedState<T>) => {
+    shown.current = next;
+    setState(next);
+  }, []);
   const fetchRef = useRef(fetchPage);
   const keyOfRef = useRef(keyOf);
   useEffect(() => {
@@ -109,68 +121,65 @@ export function usePagedList<T>({
     keyOfRef.current = keyOf;
   });
 
-  const refresh = useCallback(async () => {
-    if (key === null) return;
-    const request = ++latest.current;
-    const before =
-      shown.current.key === key && !shown.current.held
-        ? shown.current
-        : empty<T>(key, hold);
-    const want = Math.min(
-      Math.max(before.items.length, PAGE_SIZE),
-      REFRESH_LIMIT
-    );
-    try {
-      const items: T[] = [];
-      let total = 0;
-      let next: string | null = null;
-      do {
-        const page = await fetchRef.current(
-          items.length ? next : null,
-          Math.min(maxLimit, want - items.length)
+  const refresh = useCallback(
+    () =>
+      enqueue(async (gen) => {
+        if (key === null || gen !== generation.current) return;
+        const before =
+          shown.current.key === key && !shown.current.held
+            ? shown.current
+            : empty<T>(key, hold);
+        const want = Math.min(
+          Math.max(before.items.length, PAGE_SIZE),
+          REFRESH_LIMIT
         );
-        if (!items.length) total = page.total;
-        items.push(...page.items);
-        next = page.next_after;
-      } while (next !== null && items.length < want);
-      if (request !== latest.current) return;
-      // Past the refresh limit, rows shown further down stay as they are.
-      const fresh = new Set(items.map(keyOfRef.current));
-      const kept =
-        before.items.length > REFRESH_LIMIT
-          ? before.items
-              .slice(REFRESH_LIMIT)
-              .filter((item) => !fresh.has(keyOfRef.current(item)))
-          : [];
-      setState({
-        key,
-        hold,
-        held: false,
-        items: [...items, ...kept],
-        total,
-        next: kept.length ? before.next : next,
-        loading: false,
-        error: null,
-      });
-    } catch (error) {
-      if (request !== latest.current) return;
-      setState((prev) => ({
-        ...switched(prev),
-        loading: false,
-        error: asApiError(error),
-      }));
-    }
-  }, [key, hold, maxLimit, switched]);
+        try {
+          const items: T[] = [];
+          let total = 0;
+          let next: string | null = null;
+          do {
+            const page = await fetchRef.current(
+              items.length ? next : null,
+              Math.min(maxLimit, want - items.length)
+            );
+            if (!items.length) total = page.total;
+            items.push(...page.items);
+            next = page.next_after;
+          } while (next !== null && items.length < want);
+          if (gen !== generation.current) return;
+          const kept = keptAfter(before.items, items, keyOfRef.current);
+          commit({
+            key,
+            hold,
+            held: false,
+            items: [...items, ...kept],
+            total,
+            next: kept.length ? before.next : next,
+            loading: false,
+            error: null,
+          });
+        } catch (error) {
+          if (gen !== generation.current) return;
+          commit({
+            ...switched(shown.current),
+            loading: false,
+            error: asApiError(error),
+          });
+        }
+      }),
+    [key, hold, maxLimit, switched, enqueue, commit]
+  );
 
   useEffect(() => {
     // Another list never shows the previous list's rows.
-    setState(switched);
-    shown.current = switched(shown.current);
+    generation.current += 1;
+    queue.current = Promise.resolve();
+    commit(switched(shown.current));
     void refresh();
     return () => {
-      latest.current += 1;
+      generation.current += 1;
     };
-  }, [key, refresh, switched]);
+  }, [key, refresh, switched, commit]);
 
   useEffect(() => {
     if (key === null) return;
@@ -180,34 +189,43 @@ export function usePagedList<T>({
     };
   }, [key, refresh]);
 
-  const showMore = useCallback(async () => {
-    const current = shown.current;
-    if (current.key !== key || current.held || current.next === null) return;
-    const request = ++latest.current;
-    try {
-      const page = await fetchRef.current(
-        current.next,
-        Math.min(maxLimit, PAGE_SIZE)
-      );
-      if (request !== latest.current) return;
-      setState((prev) => {
-        const have = new Set(prev.items.map(keyOfRef.current));
-        return {
-          ...prev,
-          items: [
-            ...prev.items,
-            ...page.items.filter((item) => !have.has(keyOfRef.current(item))),
-          ],
-          total: page.total,
-          next: page.next_after,
-          error: null,
-        };
-      });
-    } catch (error) {
-      if (request !== latest.current) return;
-      setState((prev) => ({ ...prev, error: asApiError(error) }));
-    }
-  }, [key, maxLimit]);
+  const showMore = useCallback(
+    () =>
+      enqueue(async (gen) => {
+        const before = shown.current;
+        if (
+          gen !== generation.current ||
+          before.key !== key ||
+          before.held ||
+          before.next === null
+        ) {
+          return;
+        }
+        try {
+          const page = await fetchRef.current(
+            before.next,
+            Math.min(maxLimit, PAGE_SIZE)
+          );
+          if (gen !== generation.current) return;
+          const now = shown.current;
+          const have = new Set(now.items.map(keyOfRef.current));
+          commit({
+            ...now,
+            items: [
+              ...now.items,
+              ...page.items.filter((item) => !have.has(keyOfRef.current(item))),
+            ],
+            total: page.total,
+            next: page.next_after,
+            error: null,
+          });
+        } catch (error) {
+          if (gen !== generation.current) return;
+          commit({ ...shown.current, error: asApiError(error) });
+        }
+      }),
+    [key, maxLimit, enqueue, commit]
+  );
 
   const current = switched(state);
   usePoll(refresh, key !== null, pollMs(current.items));
@@ -226,4 +244,24 @@ export function usePagedList<T>({
     refresh,
     showMore,
   };
+}
+
+/**
+ * The rows loaded before a refresh that come after the last of them the
+ * refresh read again: those past the refreshed rows, not dropped by it.
+ */
+function keptAfter<T>(
+  before: T[],
+  fresh: T[],
+  keyOf: (item: T) => string
+): T[] {
+  const read = new Set(fresh.map(keyOf));
+  const position = new Map(before.map((item, index) => [keyOf(item), index]));
+  for (let i = fresh.length - 1; i >= 0; i -= 1) {
+    const at = position.get(keyOf(fresh[i]));
+    if (at !== undefined) {
+      return before.slice(at + 1).filter((item) => !read.has(keyOf(item)));
+    }
+  }
+  return [];
 }

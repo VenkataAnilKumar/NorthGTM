@@ -233,6 +233,14 @@ def test_select_all_takes_every_account_in_the_space_researched_or_imported(
     assert store.add_accounts(
         campaign.id, ["A.example", "b.example"], False
     ) == (0, 2)
+    # Select all, then unticking one, adds every other account.
+    most, added, _ = store.create(
+        SPACE, "Most", all_in_space=True, except_domains=["https://A.example"]
+    )
+    assert added == 2
+    assert "a.example" not in {
+        row.domain for row in store.accounts(most.id).accounts
+    }
 
 
 def test_an_account_outside_the_space_or_past_the_limit_is_refused(
@@ -717,6 +725,11 @@ def test_api_creates_adds_and_refuses(client, svc, monkeypatch):
     )
     # The app-wide convention: a request validation error is HTTP 200, code 100.
     assert both.json()["code"] == 100
+    left_out = client.post(
+        f"/gtm/campaigns/{campaign_id}/accounts",
+        json={"domains": ["b.example"], "except_domains": ["c.example"]},
+    )
+    assert left_out.json()["code"] == 100
     added = client.post(
         f"/gtm/campaigns/{campaign_id}/accounts", json={"all_in_space": True}
     )

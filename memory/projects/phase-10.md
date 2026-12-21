@@ -31,4 +31,10 @@ request, so the architecture needs it stored on its own.
   no longer count as a first load, **Move all** announcement
   `gtm-no-space-moved-all` and its focus). Fix 5 changes the design's
   "announcement unchanged"; flag it at review. L-10 (new records appear
-  within 15 s) not checked. Review stage next.
+  within 15 s) not checked.
+- Review 2026-12-21 of 1e26724..d81bfa1: 10 findings, all fixed (backfill
+  in one transaction, Select all keeps unticks via `except_domains`, paged
+  list queue and 1,000-row refresh, every-Space account rows, Move all via
+  temp table, search one row per account and empty query, run page reads
+  by id, imported-account poll). Brain 424 passed, 2 skipped; app 578
+  passed. Acceptance next.

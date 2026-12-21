@@ -5,6 +5,7 @@
 import json
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -27,7 +28,7 @@ from northgtm_gtm import (
 from app.auth import require_local_control_principal
 from app.controller import gtm_controller
 from app.exception.handler import register_exception_handlers
-from app.gtm import service as service_module
+from app.gtm import search_index, service as service_module
 from app.gtm.campaigns import CampaignStore
 from app.gtm.hubspot_store import HubSpotStore
 from app.gtm.lists import ListStore
@@ -181,6 +182,27 @@ def test_an_older_file_is_backfilled_once(tmp_path):
     ]
 
 
+def test_a_backfill_stopped_part_way_runs_again(tmp_path, monkeypatch):
+    path = tmp_path / "gtm.sqlite3"
+    store = GtmStore(path)
+    research(store, "r1", "acme.example", "Acme hires SDRs")
+    with sqlite3.connect(path) as db:
+        db.execute("DROP TABLE gtm_search_rows")
+        db.execute("DROP INDEX playbook_runs_account")
+        db.execute("ALTER TABLE playbook_runs DROP COLUMN account_domain")
+
+    def stopped(db, *, runs, rows):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(search_index, "backfill", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            GtmStore(path)
+    lists = ListStore(GtmStore(path))
+    assert search(lists, "acme")[0] == ["acme.example"]
+    assert [row.domain for row in all_rows(lists)[0]] == ["acme.example"]
+
+
 # -- account rows --------------------------------------------------------
 
 
@@ -317,6 +339,50 @@ def test_move_by_account_moves_every_no_space_run(store, lists):
     assert store.get_run("bc").space_id is None
 
 
+def test_move_all_moves_more_runs_than_sqlite_takes_as_parameters(
+    store, lists, monkeypatch
+):
+    for n in range(60):
+        research(store, f"m{n}", f"m{n}.example", "Claim", space_id=None)
+    connect = store._connect
+
+    @contextmanager
+    def limited():
+        with connect() as db:
+            db.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 50)
+            yield db
+
+    monkeypatch.setattr(store, "_connect", limited)
+    moved, _ = store.move_runs(SPACE, all_accounts=True)
+    assert moved == 60
+    assert all_rows(lists)[1] == 60
+
+
+def test_every_space_lists_each_account_once(store, lists):
+    research(store, "a1", "acme.example", "Acme claim")
+    research(store, "a2", "acme.example", "Acme later", space_id="space_b")
+    research(store, "n1", "acme.example", "Acme no space", space_id=None)
+    research(store, "b1", "beta.example", "Beta claim", space_id=None)
+    store.import_accounts(SPACE, [ImportRow(row=2, domain="zeta.example")])
+
+    rows, total = lists.account_rows(None, None, None, 10, every=True)
+    assert total == 2
+    assert [(row.domain, row.run_count) for row in rows] == [
+        ("beta.example", 1),
+        ("acme.example", 3),
+    ]
+    assert rows[1].latest.id == "n1"
+    found, _ = lists.account_rows(None, "acm", None, 10, every=True)
+    assert [row.domain for row in found] == ["acme.example"]
+
+    newest = lists.search(SPACE, "", 50)
+    assert [row.domain for row in newest.accounts] == [
+        "zeta.example",
+        "acme.example",
+    ]
+    assert [row.text for row in newest.claims] == ["Acme claim"]
+
+
 # -- runs and review pages -----------------------------------------------
 
 
@@ -430,11 +496,10 @@ def test_search_without_a_space_covers_every_space(store, lists):
     research(store, "r1", "acme.example", "Claim", space_id="space_a")
     research(store, "r2", "acme.example", "Claim", space_id="space_b")
     research(store, "r3", "acme.example", "Claim", space_id=None)
-    found = lists.search(None, "acme", 50).accounts
-    assert sorted(row.space_id or "" for row in found) == [
-        "",
-        "space_a",
-        "space_b",
+    found = lists.search(None, "acme", 50)
+    # One account row, from its newest scope.
+    assert [(row.domain, row.space_id) for row in found.accounts] == [
+        ("acme.example", None)
     ]
 
 
@@ -585,7 +650,12 @@ def test_api_pages_and_searches(client):
     rows = client.get("/gtm/account-rows", params={"space_id": SPACE}).json()
     assert rows["total"] == 2 and rows["rows"][0]["run_count"] == 0
     assert rows["rows"][1]["run_count"] == 3
-    assert client.get("/gtm/account-rows").status_code == 422
+    # Neither scope: every Space's researched accounts, as with no Space.
+    every = client.get("/gtm/account-rows").json()
+    assert [row["domain"] for row in every["rows"]] == [
+        "beta.example",
+        "acme.example",
+    ]
     assert (
         client.get(
             "/gtm/account-rows", params={"space_id": SPACE, "no_space": True}
@@ -609,6 +679,11 @@ def test_api_pages_and_searches(client):
     ).json()
     assert sorted(view["run_id"] for view in by_run) == ["n1", "r0"]
 
+    newest = client.get("/gtm/search", params={"space_id": SPACE}).json()
+    assert [row["domain"] for row in newest["accounts"]] == [
+        "zeta.example",
+        "acme.example",
+    ]
     found = client.get("/gtm/search", params={"q": "claim"}).json()
     assert {claim["domain"] for claim in found["claims"]} == {
         "acme.example",

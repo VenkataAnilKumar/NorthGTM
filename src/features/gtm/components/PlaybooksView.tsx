@@ -29,7 +29,11 @@ import {
   type GtmRunsState,
   type ResearchAccountForm,
 } from '../hooks';
-import { usePlaybookRunPages, type RunPagesState } from '../runPages';
+import {
+  usePlaybookRunPages,
+  useRunById,
+  type RunPagesState,
+} from '../runPages';
 import { useSearchConfigured } from '../searchSettings';
 import {
   PIPELINE_DIGEST_PLAYBOOK_ID,
@@ -533,10 +537,17 @@ function RunPage({
   onOpenReview: () => void;
 }) {
   const { t } = useTranslation();
-  const run =
+  const listed =
     runs.data.find((item) => item.id === runId) ??
     list.runs.find((item) => item.id === runId) ??
     null;
+  // An older run, in neither list, is read by id.
+  const byId = useRunById(listed || list.loading ? null : runId);
+  const run =
+    listed ??
+    (byId.run && (spaceId === null || byId.run.space_id === spaceId)
+      ? byId.run
+      : null);
   const shown = useMemo(() => (run ? [run] : []), [run]);
   const reviewStatus = useCurrentReviewStatus(shown);
   const cancelledHeading = useRef<HTMLHeadingElement>(null);
@@ -564,7 +575,7 @@ function RunPage({
         </Button>
       </div>
       {!run ? (
-        list.loading ? (
+        list.loading || byId.loading ? (
           <div
             role="status"
             aria-label={t('layout.gtm-playbooks-loading')}

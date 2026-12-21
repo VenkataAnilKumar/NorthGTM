@@ -563,6 +563,7 @@ describe('useAccountRows', () => {
     const { result } = renderHook(() => useAccountRows('space_a'));
     await flush();
     expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      noSpace: false,
       q: undefined,
       after: null,
       limit: 100,
@@ -573,6 +574,7 @@ describe('useAccountRows', () => {
     api.listAccountRows.mockResolvedValueOnce(page(second, 102, null));
     await act(() => result.current.showMore());
     expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      noSpace: false,
       q: undefined,
       after: 'c1',
       limit: 100,
@@ -586,6 +588,7 @@ describe('useAccountRows', () => {
     );
     await flush(IDLE_POLL_INTERVAL_MS);
     expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      noSpace: false,
       q: undefined,
       after: null,
       limit: 102,
@@ -598,7 +601,7 @@ describe('useAccountRows', () => {
     vi.useFakeTimers();
     api.listAccountRows.mockResolvedValue(page(['acme.example'], 1, null));
     const { result, rerender } = renderHook(
-      ({ query }) => useAccountRows('space_a', query),
+      ({ query }) => useAccountRows('space_a', { query }),
       { initialProps: { query: '' } }
     );
     await flush();
@@ -612,6 +615,7 @@ describe('useAccountRows', () => {
     expect(api.listAccountRows).toHaveBeenCalledTimes(1);
     await flush(1);
     expect(api.listAccountRows).toHaveBeenLastCalledWith('space_a', {
+      noSpace: false,
       q: 'bet',
       after: null,
       limit: 100,
@@ -627,10 +631,32 @@ describe('useAccountRows', () => {
     expect(result.current.searching).toBe(false);
   });
 
+  it('reads every Space without a Space, and No Space when asked', async () => {
+    api.listAccountRows.mockResolvedValue(page(['a.example'], 1, null));
+    renderHook(() => useAccountRows(null));
+    await waitFor(() =>
+      expect(api.listAccountRows).toHaveBeenLastCalledWith(null, {
+        noSpace: false,
+        q: undefined,
+        after: null,
+        limit: 100,
+      })
+    );
+    renderHook(() => useAccountRows(null, { noSpace: true }));
+    await waitFor(() =>
+      expect(api.listAccountRows).toHaveBeenLastCalledWith(null, {
+        noSpace: true,
+        q: undefined,
+        after: null,
+        limit: 100,
+      })
+    );
+  });
+
   it("never shows another Space's rows, and reads nothing while disabled", async () => {
     api.listAccountRows.mockResolvedValueOnce(page(['a.example'], 1, null));
     const { result, rerender } = renderHook(
-      ({ spaceId, enabled }) => useAccountRows(spaceId, '', enabled),
+      ({ spaceId, enabled }) => useAccountRows(spaceId, { enabled }),
       { initialProps: { spaceId: 'space_a', enabled: true } }
     );
     await waitFor(() => expect(result.current.items).toHaveLength(1));

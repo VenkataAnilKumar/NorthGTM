@@ -2,10 +2,11 @@
 // Copyright 2026 NorthGTM contributors
 
 import { fetchGet } from '@/api/http';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleImportedAccount, sampleRun } from './mocks/fixtures';
 import { useAccountRuns, useImportedAccount } from './runPages';
+import { IDLE_POLL_INTERVAL_MS } from './runsPoll';
 
 vi.mock('@/api/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/http')>()),
@@ -87,5 +88,25 @@ describe('useImportedAccount', () => {
         domain: 'beta.example',
       })
     );
+  });
+
+  it('reads again on the next poll after a failed read', async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetchGet).mockRejectedValueOnce(new Error('Brain restarting'));
+    const { result } = renderHook(() =>
+      useImportedAccount('space-1', 'acme.example')
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toBeNull();
+    vi.mocked(fetchGet).mockResolvedValue([
+      sampleImportedAccount({ id: 'a1' }),
+    ]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(IDLE_POLL_INTERVAL_MS);
+    });
+    expect(result.current?.id).toBe('a1');
+    vi.useRealTimers();
   });
 });

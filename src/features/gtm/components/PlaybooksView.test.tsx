@@ -103,10 +103,24 @@ function battlecardRun(overrides: Partial<RunRecord> = {}): RunRecord {
   };
 }
 
-/** Serves playbooks, and runs a page at a time, the cursor a row index. */
-function serve(playbooks: Playbook[], runs: RunRecord[] = []) {
+/**
+ * Serves playbooks, and runs a page at a time, the cursor a row index;
+ * `older` runs only by id.
+ */
+function serve(
+  playbooks: Playbook[],
+  runs: RunRecord[] = [],
+  older: RunRecord[] = []
+) {
   vi.mocked(fetchGet).mockImplementation(async (url: string, params) => {
     if (url === '/gtm/playbooks') return playbooks;
+    const byId = [...runs, ...older].find(
+      (run) => url === `/gtm/playbook-runs/${run.id}`
+    );
+    if (byId) return byId;
+    if (url.startsWith('/gtm/playbook-runs/run-')) {
+      throw new Error('run not found');
+    }
     if (url === '/gtm/playbook-runs/page') {
       const { after, limit } = params as { after?: string; limit: number };
       const start = after ? Number(after) : 0;
@@ -331,5 +345,25 @@ describe('PlaybooksView', () => {
     expect(
       screen.getByRole('heading', { name: 'Research brief' })
     ).toBeInTheDocument();
+  });
+
+  it('reads an older run by id, in this Space only', async () => {
+    const older = battlecardRun({ id: 'run-old', space_id: 's1' });
+    const other = battlecardRun({ id: 'run-other', space_id: 's2' });
+    serve([BATTLECARD], [], [older, other]);
+    setup({ playbookId: 'competitive-battlecard', runId: 'run-old' });
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Battlecard' })
+    ).toBeInTheDocument();
+  });
+
+  it('says a run from another Space is not found', async () => {
+    const other = battlecardRun({ id: 'run-other', space_id: 's2' });
+    serve([BATTLECARD], [], [other]);
+    setup({ playbookId: 'competitive-battlecard', runId: 'run-other' });
+    expect(
+      await screen.findByText("This run isn't in the current Space.")
+    ).toBeInTheDocument();
+    expect(fetchGet).toHaveBeenCalledWith('/gtm/playbook-runs/run-other');
   });
 });

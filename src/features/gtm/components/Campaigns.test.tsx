@@ -343,6 +343,46 @@ describe('AccountsView campaign ticks', () => {
     expect(screen.queryByText('3 selected')).toBeNull();
   });
 
+  it('leaves out a row unticked after Select all, keeping the rest of the Space', async () => {
+    vi.mocked(api.createCampaign).mockResolvedValue({
+      campaign: campaign({ name: 'Q1' }),
+      added: 2,
+      already: 0,
+    });
+    accounts();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Select all 3 accounts' })
+    );
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    // 3 in the Space, 2 shown: unticking one leaves 2, not 1.
+    expect(screen.getAllByText('2 selected').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole('button', { name: 'Select all 3 accounts' })
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add to campaign' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add 2 accounts to a campaign',
+    });
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Q1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(api.createCampaign).toHaveBeenCalledWith('space_a', 'Q1', {
+        all_in_space: true,
+        except_domains: ['a.example'],
+      })
+    );
+  });
+
   it('selects every account the search found, and clears ticks when the search changes', async () => {
     vi.mocked(api.countSpaceAccounts).mockResolvedValue(2);
     vi.mocked(api.createCampaign).mockResolvedValue({

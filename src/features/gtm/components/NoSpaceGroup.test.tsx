@@ -35,6 +35,7 @@ describe('NoSpaceGroup', () => {
     render(<NoSpaceGroup spaceName="Logistics" onMove={vi.fn()} />);
     await waitFor(() => expect(api.listAccountRows).toHaveBeenCalled());
     expect(api.listAccountRows).toHaveBeenCalledWith(null, {
+      noSpace: true,
       q: undefined,
       after: null,
       limit: 100,

@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements, design and architecture approved 2026-12-20; built and tested 2026-12-20; review stage next · Updated: 2026-12-20
+Status: Requirements, design and architecture approved 2026-12-20; built and tested 2026-12-20; reviewed and fixed 2026-12-21, acceptance next · Updated: 2026-12-21
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.
@@ -424,3 +424,51 @@ in the app at 798×761 and 720×450).
 the app (`Campaigns.test.tsx` covers it); the account page's **Show more
 runs** in the app, as no seeded account has more than 2 runs
 (`AccountDetail.test.tsx` and `runPages.test.ts` cover it); L-10, as in the table.
+
+## 6. Review
+
+Code review of the Phase 10 change (1e26724..d81bfa1), 2026-12-21. Fixed,
+each with a test that fails without the fix unless noted:
+
+1. A first start stopped during the backfill left the new column and the
+   search table in place, so the next start skipped the backfill and old
+   runs stayed out of **Accounts** and search. The column, the tables and
+   the backfill now commit together.
+2. Unticking one row after **Select all** dropped the selection to the
+   loaded rows. The selection now keeps every account in the Space except
+   the unticked ones; campaigns take a new `except_domains` with
+   `all_in_space`.
+3. A refresh that landed while **Show more** was loading threw the new page
+   away. Refreshes and **Show more** now run one at a time per list.
+4. Past 1,000 loaded rows, each new record hid one row from the end of the
+   list. A refresh now keeps the loaded rows after the last row it read
+   again.
+5. With no usable Space, **Accounts** listed only **No Space** accounts
+   while **Home** and global search covered every Space.
+   `GET /gtm/account-rows` with neither `space_id` nor `no_space` now lists
+   researched accounts in every Space, one row per website; imported
+   accounts need a Space. Not checked against the old code.
+6. **Move all** passed every run id as one query parameter each and failed
+   past SQLite's parameter limit. The ids now go through a temporary table.
+7. Global search listed an account once per Space it was researched in. It
+   now lists it once, from its newest record. Not checked against the old
+   code.
+8. A link to a run older than the loaded runs said the run wasn't found.
+   The run page now reads it by id, and only in the current Space.
+9. Global search's type tabs were empty until something was typed, though
+   they listed the newest records before. `/gtm/search` now takes an empty
+   query and returns the newest records. Not checked against the old code.
+10. The account page read whether the account was imported once; a failed
+    read was never tried again. It is now read on every idle poll.
+
+Checked after the fixes: Brain GTM and scripted end-to-end tests 424 passed,
+2 skipped; Ruff (the same 5 UP042 errors in files this phase doesn't
+touch), Ruff format and import contracts; app tests for GTM, pages,
+GlobalSearch and Home 578 passed; type check, ESLint and Prettier on the
+changed files, locale usage, import boundaries and design tokens.
+
+**Not checked:** the fixes in the running app; L-10, as in §5.
+
+**For the owner:** test-stage fix 5 adds the announcement "All No Space
+accounts moved to {{space}}" for **Move all**, where the approved design
+kept the announcement unchanged.

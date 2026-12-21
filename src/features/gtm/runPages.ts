@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 NorthGTM contributors
 
-import { useCallback, useEffect, useState } from 'react';
-import { listAccounts, pageRuns } from './api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getRun, listAccounts, pageRuns } from './api';
+import { usePoll } from './campaigns';
 import { PAGE_SIZE, usePagedList } from './pagedList';
 import { IDLE_POLL_INTERVAL_MS, RUN_POLL_INTERVAL_MS } from './runsPoll';
 import type { ImportedAccount, RunRecord } from './types';
@@ -95,30 +96,65 @@ export function useImportedAccount(
   domain: string
 ): ImportedAccount | null {
   const key = domain ? `${spaceId ?? ''}\u0000${domain}` : null;
+  // The key being read now: an answer for an earlier one is dropped.
+  const current = useRef(key);
+  useEffect(() => {
+    current.current = key;
+  }, [key]);
   const [state, setState] = useState<{
     key: string | null;
     account: ImportedAccount | null;
   }>({ key: null, account: null });
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (key === null) return;
+    try {
+      const accounts = await listAccounts(spaceId, domain);
+      if (current.current !== key) return;
+      const newest = accounts.reduce<ImportedAccount | null>(
+        (best, account) =>
+          !best || account.created_at > best.created_at ? account : best,
+        null
+      );
+      setState({ key, account: newest });
+    } catch {
+      // The page shows the account's runs; a failed read only leaves the
+      // imported state out until the next poll.
+    }
+  }, [key, spaceId, domain]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  usePoll(load, key !== null, IDLE_POLL_INTERVAL_MS);
+  return state.key === key ? state.account : null;
+}
+
+/**
+ * A run read by id, for a run page whose run neither list holds (an older
+ * run opened by link). Reads while `runId` is set; `run` stays null when
+ * the Brain has none.
+ */
+export function useRunById(runId: string | null) {
+  const [state, setState] = useState<{
+    id: string | null;
+    run: RunRecord | null;
+  }>({ id: null, run: null });
+  useEffect(() => {
+    if (runId === null) return;
     let alive = true;
-    listAccounts(spaceId, domain)
-      .then((accounts) => {
-        if (!alive) return;
-        const newest = accounts.reduce<ImportedAccount | null>(
-          (best, account) =>
-            !best || account.created_at > best.created_at ? account : best,
-          null
-        );
-        setState({ key, account: newest });
+    getRun(runId)
+      .then((run) => {
+        if (alive) setState({ id: runId, run });
       })
       .catch(() => {
-        // The page shows the account's runs; a failed read only leaves the
-        // imported state out until the next read.
+        if (alive) setState({ id: runId, run: null });
       });
     return () => {
       alive = false;
     };
-  }, [key, spaceId, domain]);
-  return state.key === key ? state.account : null;
+  }, [runId]);
+  const settled = runId !== null && state.id === runId;
+  return {
+    run: settled ? state.run : null,
+    loading: runId !== null && !settled,
+  };
 }

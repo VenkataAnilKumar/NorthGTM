@@ -193,10 +193,14 @@ export default function AccountsView({
   const selectable = canAddToCampaign && spaceId !== null;
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [allInSpace, setAllInSpace] = useState(false);
+  // With Select all, the accounts unticked since: every other one is in.
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
   const [spaceTotal, setSpaceTotal] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const headerCheckbox = useRef<HTMLButtonElement>(null);
-  const selectionCount = allInSpace ? (spaceTotal ?? 0) : selected.size;
+  const selectionCount = allInSpace
+    ? Math.max(0, (spaceTotal ?? 0) - excluded.size)
+    : selected.size;
   const anySelected = allInSpace || selected.size > 0;
   // The ticked set no longer matches what is listed once the search changes.
   const [searchedFor, setSearchedFor] = useState(query);
@@ -205,6 +209,7 @@ export default function AccountsView({
     if (anySelected) {
       setSelected(new Set());
       setAllInSpace(false);
+      setExcluded(new Set());
       setAnnouncement(t('layout.gtm-campaign-selection-cleared'));
     }
   }
@@ -223,35 +228,39 @@ export default function AccountsView({
       alive = false;
     };
   }, [selectable, spaceId, anySelected, searchQuery, rows.total]);
-  const isTicked = (domain: string) => allInSpace || selected.has(domain);
+  const isTicked = (domain: string) =>
+    allInSpace ? !excluded.has(domain) : selected.has(domain);
   const allShownTicked =
     accounts.length > 0 && accounts.every((row) => isTicked(row.domain));
-  const tickRow = (domain: string, checked: boolean) => {
-    const next = new Set(
-      allInSpace ? accounts.map((row) => row.domain) : selected
-    );
-    if (checked) next.add(domain);
-    else next.delete(domain);
-    setAllInSpace(false);
-    setSelected(next);
-  };
-  const tickShown = (checked: boolean) => {
-    const next = new Set(
-      allInSpace ? accounts.map((row) => row.domain) : selected
-    );
-    for (const row of accounts) {
-      if (checked) next.add(row.domain);
-      else next.delete(row.domain);
-    }
-    setAllInSpace(false);
-    setSelected(next);
-  };
   const clearSelection = () => {
     setSelected(new Set());
     setAllInSpace(false);
+    setExcluded(new Set());
   };
+  // Ticks the given rows, or unticks them. After Select all, unticking
+  // leaves those out; the rest of the Space, loaded or not, stays in.
+  const tick = (domains: string[], checked: boolean) => {
+    const next = new Set(allInSpace ? excluded : selected);
+    for (const domain of domains) {
+      if (checked === allInSpace) next.delete(domain);
+      else next.add(domain);
+    }
+    if (!allInSpace) setSelected(next);
+    else if (spaceTotal !== null && next.size >= spaceTotal) clearSelection();
+    else setExcluded(next);
+  };
+  const tickRow = (domain: string, checked: boolean) => tick([domain], checked);
+  const tickShown = (checked: boolean) =>
+    tick(
+      accounts.map((row) => row.domain),
+      checked
+    );
   const campaignChoice: CampaignAccountsChoice = allInSpace
-    ? { all_in_space: true, ...(searchQuery ? { q: searchQuery } : {}) }
+    ? {
+        all_in_space: true,
+        ...(searchQuery ? { q: searchQuery } : {}),
+        ...(excluded.size ? { except_domains: [...excluded] } : {}),
+      }
     : { domains: [...selected] };
   // Set once accounts are added: the dialog then gives focus to the header
   // checkbox, since the selection bar is gone.
@@ -435,12 +444,15 @@ export default function AccountsView({
           <DsText role="base" className="m-0">
             {t('layout.gtm-campaign-selected', { count: selectionCount })}
           </DsText>
-          {!allInSpace && spaceTotal !== null && selected.size < spaceTotal ? (
+          {spaceTotal !== null && selectionCount < spaceTotal ? (
             <Button
               type="button"
               variant="text"
               size="sm"
-              onClick={() => setAllInSpace(true)}
+              onClick={() => {
+                setAllInSpace(true);
+                setExcluded(new Set());
+              }}
             >
               {t(
                 searchQuery

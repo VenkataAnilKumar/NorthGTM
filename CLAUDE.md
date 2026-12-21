@@ -128,7 +128,7 @@ closed 2026-12-20; a firing on a real machine and a scheduled digest with a
 real HubSpot account are open
 ([memory/projects/phase-9.md](memory/projects/phase-9.md)).
 Phase 10, long lists: requirements, design and architecture approved
-2026-12-20; built and tested, review stage next
+2026-12-20; built, tested and reviewed 2026-12-21; acceptance next
 ([memory/projects/phase-10.md](memory/projects/phase-10.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8 and 9 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).

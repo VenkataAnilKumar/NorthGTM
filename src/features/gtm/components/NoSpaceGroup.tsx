@@ -28,7 +28,7 @@ export default function NoSpaceGroup({ spaceName, onMove }: NoSpaceGroupProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const rows = useAccountRows(null);
+  const rows = useAccountRows(null, { noSpace: true });
   const accounts = rows.items;
   const [moving, setMoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

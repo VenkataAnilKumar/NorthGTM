@@ -34,8 +34,9 @@
 1. **`playbook_runs.account_domain TEXT`**, the normalised
    `inputs.company_domain` (`normalize_domain`), null for runs without one
    (battlecards, launch kits, digests). Set on insert. When the column is
-   added, every existing row is filled in, in one transaction, in Python
-   with the same `normalize_domain`. Index
+   added, every existing row is filled in, in Python with the same
+   `normalize_domain`, in the transaction that adds the column and the
+   search table, so a start stopped part way leaves the file as it was. Index
    `playbook_runs_account(space_id, account_domain, created_at, id)`: with
    `id`, the index also gives "newest run of an account" its order, so
    SQLite doesn't walk the Space's runs by date instead.
@@ -70,17 +71,17 @@
 
 ### Endpoints (all new or additive; nothing removed)
 
-| Endpoint                                         | Answer                                                                                                                                      |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /gtm/account-rows`                          | `{rows, total, next_after}`. Scope `space_id` or `no_space=true`; `q`; `after`; `limit` 1 to 1,000 (100 by default).                        |
-| `GET /gtm/playbook-runs/page`                    | `{runs, total, next_after}`. Scope; `playbook_id`; `account_domain`; `after`; `limit` 1 to 100.                                             |
-| `GET /gtm/review-items/page`                     | `ReviewPage` (`{items, total, next_after}`, as campaigns). Scope; `status`; `after`; `limit` 1 to 1,000.                                    |
-| `GET /gtm/review-items` (existing)               | Gains repeated `run_id` (at most 100): only those runs' items. Unchanged without it.                                                        |
-| `GET /gtm/spaces/{id}/accounts/count` (existing) | Gains `q`.                                                                                                                                  |
-| `GET /gtm/accounts` (existing)                   | Gains `domain`: only that account's imports, for the account page.                                                                          |
-| `POST /gtm/campaigns/{id}/accounts` (existing)   | With `all_in_space`, gains `q`: only the matches are added.                                                                                 |
-| `POST /gtm/spaces/{id}/runs/move` (existing)     | Body takes `run_ids` (as now), or `domains`, or `all: true` (every No Space run with an account, as the group lists); the Brain finds them. |
-| `GET /gtm/search`                                | `{accounts, claims, drafts}`, each at most `limit` (1 to 50). Scope `space_id`, or none for every Space; `q` 1 to 200 characters.           |
+| Endpoint                                         | Answer                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /gtm/account-rows`                          | `{rows, total, next_after}`. Scope `space_id`, `no_space=true`, or neither for every Space's researched accounts; `q`; `after`; `limit` 1 to 1,000 (100 by default).                                                     |
+| `GET /gtm/playbook-runs/page`                    | `{runs, total, next_after}`. Scope; `playbook_id`; `account_domain`; `after`; `limit` 1 to 100.                                                                                                                          |
+| `GET /gtm/review-items/page`                     | `ReviewPage` (`{items, total, next_after}`, as campaigns). Scope; `status`; `after`; `limit` 1 to 1,000.                                                                                                                 |
+| `GET /gtm/review-items` (existing)               | Gains repeated `run_id` (at most 100): only those runs' items. Unchanged without it.                                                                                                                                     |
+| `GET /gtm/spaces/{id}/accounts/count` (existing) | Gains `q`.                                                                                                                                                                                                               |
+| `GET /gtm/accounts` (existing)                   | Gains `domain`: only that account's imports, for the account page.                                                                                                                                                       |
+| `POST /gtm/campaigns/{id}/accounts` (existing)   | With `all_in_space`, gains `q` (only the matches are added) and `except_domains` (accounts unticked after **Select all**, left out).                                                                                     |
+| `POST /gtm/spaces/{id}/runs/move` (existing)     | Body takes `run_ids` (as now), or `domains`, or `all: true` (every No Space run with an account, as the group lists); the Brain finds them, through a temporary table rather than one parameter per run.                 |
+| `GET /gtm/search`                                | `{accounts, claims, drafts}`, each at most `limit` (1 to 50). Scope `space_id`, or none for every Space, where an account is listed once, from its newest scope; `q` up to 200 characters, empty for the newest of each. |
 
 An **account row** is `{domain, name, at, run_count, latest, imported}`:
 `latest` is a run summary (`id`, `state`, `playbook_id`, `campaign_id`,
@@ -144,7 +145,7 @@ app (hooks, views, global search, copy in 11 locales).
 ## Risks
 
 - **The backfill runs once, at the first start with this code,** over every
-  run and item. A timing script measures it for 20,000 runs and 20,000
+  run and item; if that start is stopped, the next one runs it again. A timing script measures it for 20,000 runs and 20,000
   items; the start-up waits for it.
 - **A search row can drift from its source** if a write path is missed. Each
   write path in Decision 3 has a test that searches for the new text.

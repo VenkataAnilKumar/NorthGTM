@@ -18,6 +18,7 @@ import {
   GtmApiError,
   gtmErrorMessage,
   importAccounts,
+  listAccountRows,
   listAccounts,
   listReviewItems,
   listRuns,
@@ -44,6 +45,25 @@ describe('gtm api', () => {
     expect(runs).toHaveLength(1);
     expect(http.fetchGet).toHaveBeenCalledWith('/gtm/playbook-runs', {
       limit: 50,
+    });
+  });
+
+  it('reads account rows of a Space, No Space or every Space', async () => {
+    http.fetchGet.mockResolvedValue({ rows: [], total: 0, next_after: null });
+    await listAccountRows('space_a', { q: 'acme' });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/account-rows', {
+      space_id: 'space_a',
+      limit: 100,
+      q: 'acme',
+    });
+    await listAccountRows(null, { noSpace: true });
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/account-rows', {
+      no_space: true,
+      limit: 100,
+    });
+    await listAccountRows(null);
+    expect(http.fetchGet).toHaveBeenLastCalledWith('/gtm/account-rows', {
+      limit: 100,
     });
   });
 

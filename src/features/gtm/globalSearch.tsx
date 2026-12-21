@@ -19,9 +19,9 @@ export const GTM_SEARCH_DELAY_MS = 250;
 
 /**
  * Asks the Brain for the accounts, claims and drafts matching the typed
- * text: in the current Space, or in every Space while none is set up. The
- * previous rows stay while a request is open; a failed request leaves GTM
- * rows out.
+ * text, or the newest of each before anything is typed: in the current
+ * Space, or in every Space while none is set up. The previous rows stay
+ * while a request is open; a failed request leaves GTM rows out.
  */
 function GtmSearchLoader({ query, onItems }: GlobalSearchSourceProps) {
   const { t } = useTranslation();
@@ -36,10 +36,6 @@ function GtmSearchLoader({ query, onItems }: GlobalSearchSourceProps) {
   }, [onItems, spaceId]);
 
   useEffect(() => {
-    if (!needle) {
-      onItems([]);
-      return;
-    }
     let cancelled = false;
     const timer = window.setTimeout(() => {
       searchGtm(needle, spaceId, GLOBAL_SEARCH_TYPE_LIMIT)

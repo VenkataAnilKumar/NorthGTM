@@ -287,7 +287,8 @@ with a real HubSpot account.
 
 **Goal:** every GTM list, count and search covers every record in a Space,
 not the newest 200. **Status:** Requirements, design and architecture approved
-2026-12-20; built and tested 2026-12-20, review stage next:
+2026-12-20; built and tested 2026-12-20, reviewed 2026-12-21, acceptance
+next:
 [phase 10 plan](./phases/phase-10.md).
 
 **Exit criteria**
