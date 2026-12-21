@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements approved 2026-12-21; design next · Updated: 2026-12-21
+Status: Requirements approved 2026-12-21; design written and reviewed, waiting for owner approval · Updated: 2026-12-21
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
@@ -123,3 +123,246 @@ Checked against the code:
 - **Not personal data:** skipped HubSpot companies hold only companies
   without a usable website, and the app stores no account data in
   `localStorage` (only the reviewer's name, onboarding and Space defaults).
+
+## 2. Design
+
+Read first: [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). Phase 11 adds one
+confirmation dialog used by every delete, two sections in Space settings,
+and delete actions where the records are shown. It reuses `ConfirmModal`
+(`src/components/ui/alertDialog`), `Button`, `DropdownMenu`, `Input`,
+`Switch`, `Table`, `Alert`, `Skeleton`, `DsText` and `DsIcon`; no new
+primitive, token or exception.
+
+### Where the delete actions are
+
+| Requirement | Surface                       | Control                                                                                                                                                                                                                                 |
+| ----------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1         | Account page header           | **Account actions**: `Button variant="ghost" size="sm" buttonContent="icon-only"` with `MoreHorizontal` (`main-compact`), after the **New session** menu, as **Campaign actions** on a campaign page. Its one item: **Delete account**. |
+| D-2         | **Accounts** selection bar    | **Delete**, `Button variant="outline" tone="error" size="sm"`, before **Add to campaign**, which stays the one primary action.                                                                                                          |
+| D-3         | Account page **Activity**     | On each run row, an icon-only `Button variant="ghost" size="xs"` with `Trash2` (`main-compact`) at the row's end, named "Delete run from {{time}}", as **Deals** names its delete buttons.                                              |
+| D-3         | A run's page in **Playbooks** | **Delete run**, `Button variant="outline" tone="error" size="sm"`, at the end of a row holding the run's heading.                                                                                                                       |
+| D-5         | **Delete Space** dialog       | The existing dialog; its message names the GTM data (below).                                                                                                                                                                            |
+| D-6, D-7    | Space settings                | Two sections after **HubSpot**: **Delete old records** and **Deleted records**.                                                                                                                                                         |
+
+**Remove account** on an imported account that was never researched stays
+as in Phase 6. In a read-only Space (D-13) none of these controls is shown,
+and **Delete old records** shows its setting as text.
+
+### The delete dialog
+
+`ConfirmModal` with `confirmVariant="primary" confirmTone="error"`,
+`closeOnConfirm={false}`, and its content as children:
+
+1. **Title:** "Delete {{domain}}?", "Delete {{count}} accounts?" or "Delete
+   this run?".
+2. **What goes.** While the Brain counts, a `Skeleton` line with
+   `role="status"` and the name "Counting what will be deleted". Then "This
+   deletes:" and a list, leaving out lines whose count is 0:
+   - "{{count}} runs with their briefs"
+   - "{{count}} drafts and their decisions"
+   - "{{count}} contacts"
+   - "{{count}} Sessions: {{names}}", with up to 5 names, then "and
+     {{count}} more".
+     For accounts, the sentence "Their import, company name and campaign
+     places are deleted too." ("Its" for one account).
+3. **What stays:** "Drafts already saved to a mailbox, and files you
+   exported, stay where they are. The suppression list doesn't change. This
+   can't be undone."
+4. **Deleting as:** an `Input` labelled "Deleting as", placeholder "Your
+   name", filled with the name **Review** remembers on this device. **Delete**
+   stays disabled while it is empty, with "Enter your name to delete." as its
+   description.
+
+States:
+
+- **Counting failed:** an `Alert tone="error"` "Couldn't count what would
+  be deleted: {{message}}" and the confirm button reads **Retry**.
+- **Blocked (D-10):** the list and name field give way to one sentence, and
+  the dialog has only **Close**:
+  - "A run here is still researching. Wait for it to end or cancel it, then
+    delete."
+  - "A draft here is being saved to a mailbox. Try again when the save
+    ends."
+  - "A HubSpot import is running in this Space. Try again when it ends."
+- **Deleting:** the confirm button reads "Deleting..." (`layout.deleting`)
+  and both buttons are disabled; the dialog can't be closed.
+- **A Session couldn't be deleted (D-4):** an `Alert tone="error"` "The
+  Session {{name}} couldn't be deleted, so nothing was deleted." and
+  **Retry**.
+- **The Brain refused or failed:** "Nothing was deleted: {{message}}" and
+  **Retry**. A block found only at this point shows the blocked state.
+
+After deleting, the dialog closes and a polite live region says what
+happened:
+
+- **An account:** the app returns to **Accounts**, says "{{domain}}
+  deleted" and moves focus to the **Accounts** heading.
+- **Selected accounts:** the selection clears, the list refreshes, it says
+  "{{count}} accounts deleted" and focus moves to the header checkbox.
+- **A run on the account page:** **Activity** refreshes, it says "Run
+  deleted", and focus moves to the **Activity** heading; if no run and no
+  import remain, the app returns to **Accounts** as for an account.
+- **A run's page:** the app returns to the playbook's runs, says "Run
+  deleted" and focuses its heading.
+
+### Delete Space
+
+The confirmation becomes: "Delete this Space, its Sessions and its GTM
+data: accounts, runs, drafts, contacts, deals, settings, and the mailbox
+password and HubSpot key stored for it? This can't be undone." A new
+failure says: "This Space's GTM data couldn't be deleted, so the Space
+wasn't deleted. Retry to finish deleting." The phases (stopping, deleting)
+and their labels are unchanged.
+
+### Delete old records (D-6)
+
+A section like **Suppression list**: heading "Delete old records" (`DsText
+role="title"`), then the description "When on, NorthGTM deletes runs that
+started more than this many days ago, with their drafts: when it starts, and
+once a day while it's open. Runs with a pending draft, and runs in a
+campaign run still going, are kept."
+
+- A `Switch` labelled "Delete old records", off by default.
+- "Older than (days)", an `Input type="number" size="sm"` from 30 to 3650,
+  90 when first turned on, shown while the switch is on. Out of range: "Enter
+  a number of days from 30 to 3650." with `aria-invalid`.
+- **Save**, `Button variant="secondary" size="sm"`, enabled when the value
+  differs from the saved one.
+
+Saving with the switch on opens the delete dialog titled "Delete records
+older than {{count}} days?", with the runs and drafts it would delete now,
+the sentence "Then it runs once a day.", and **Turn on** (or **Save** when it
+was already on) as the confirm button. It has no name field: the log names
+the setting (D-7). Confirming saves and runs a pass at once; the section
+says "Saved. Records older than {{count}} days are deleted daily." Saving
+with the switch off needs no confirmation and says "Saved. Old records are
+kept."
+
+**Design addition to D-6:** a pass also runs when the setting is saved, so
+the person sees what it deletes before the next start.
+
+### Deleted records (D-7)
+
+A section with heading "Deleted records" and the description "What was
+deleted in this Space, by whom and when. The deleted content isn't kept."
+Then a `Table`, newest first, 100 rows with **Show {{count}} more records**:
+
+| Column  | Content                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| When    | The time, as other GTM tables show it                                                                                          |
+| What    | The website; "{{playbook}} run for {{domain}}, started {{time}}" (or without "for {{domain}}"); or "Older than {{count}} days" |
+| Deleted | "3 runs, 4 drafts, 2 contacts, 1 Session", leaving out zeros                                                                   |
+| By      | The typed name, or "Delete old records"                                                                                        |
+
+Empty: "Nothing deleted yet." A failed load: the list's error alert with
+**Retry**.
+
+**Design addition to D-7:** No Space has no Space settings, so its deletion
+log is shown in **Settings** > **GTM** > **Usage**, under the No Space
+figures, with the same table.
+
+### Records that pointed to a deleted run (D-11)
+
+- **Review:** approving, rejecting, editing or saving a deleted draft shows
+  an `Alert tone="error"` on its card, "This draft was deleted.", and the
+  card leaves on the next refresh.
+- **Schedule history:** a firing whose run was deleted says "Its run was
+  deleted." where it linked the run.
+- **Campaign page:** the account keeps its place and state (D-3, D-6); D-1
+  and D-2 remove it, as removing it from the campaign does.
+
+### New copy
+
+| Key                                         | English                                                                                                                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gtm-account-actions`                       | Account actions                                                                                                                                                                                                           |
+| `gtm-delete-account`                        | Delete account                                                                                                                                                                                                            |
+| `gtm-delete-account-title`                  | Delete {{domain}}?                                                                                                                                                                                                        |
+| `gtm-delete-accounts-title_one/_other`      | Delete {{count}} account? / Delete {{count}} accounts?                                                                                                                                                                    |
+| `gtm-delete-run`                            | Delete run                                                                                                                                                                                                                |
+| `gtm-delete-run-for`                        | Delete run from {{time}}                                                                                                                                                                                                  |
+| `gtm-delete-run-title`                      | Delete this run?                                                                                                                                                                                                          |
+| `gtm-delete-counting`                       | Counting what will be deleted                                                                                                                                                                                             |
+| `gtm-delete-what`                           | This deletes:                                                                                                                                                                                                             |
+| `gtm-delete-runs_one/_other`                | {{count}} run with its brief / {{count}} runs with their briefs                                                                                                                                                           |
+| `gtm-delete-drafts_one/_other`              | {{count}} draft and its decision / {{count}} drafts and their decisions                                                                                                                                                   |
+| `gtm-delete-contacts_one/_other`            | {{count}} contact / {{count}} contacts                                                                                                                                                                                    |
+| `gtm-delete-sessions_one/_other`            | {{count}} Session: {{names}} / {{count}} Sessions: {{names}}                                                                                                                                                              |
+| `gtm-delete-sessions-more`                  | {{names}} and {{count}} more                                                                                                                                                                                              |
+| `gtm-delete-account-also`                   | Its import, company name and campaign places are deleted too.                                                                                                                                                             |
+| `gtm-delete-accounts-also`                  | Their imports, company names and campaign places are deleted too.                                                                                                                                                         |
+| `gtm-delete-stays`                          | Drafts already saved to a mailbox, and files you exported, stay where they are. The suppression list doesn't change. This can't be undone.                                                                                |
+| `gtm-deleting-as`                           | Deleting as                                                                                                                                                                                                               |
+| `gtm-delete-needs-name`                     | Enter your name to delete.                                                                                                                                                                                                |
+| `gtm-delete-count-failed`                   | Couldn't count what would be deleted: {{message}}                                                                                                                                                                         |
+| `gtm-delete-failed`                         | Nothing was deleted: {{message}}                                                                                                                                                                                          |
+| `gtm-delete-session-failed`                 | The Session {{name}} couldn't be deleted, so nothing was deleted.                                                                                                                                                         |
+| `gtm-delete-blocked-researching`            | A run here is still researching. Wait for it to end or cancel it, then delete.                                                                                                                                            |
+| `gtm-delete-blocked-saving`                 | A draft here is being saved to a mailbox. Try again when the save ends.                                                                                                                                                   |
+| `gtm-delete-blocked-import`                 | A HubSpot import is running in this Space. Try again when it ends.                                                                                                                                                        |
+| `gtm-deleted-account`                       | {{domain}} deleted                                                                                                                                                                                                        |
+| `gtm-deleted-accounts_one/_other`           | {{count}} account deleted / {{count}} accounts deleted                                                                                                                                                                    |
+| `gtm-deleted-run`                           | Run deleted                                                                                                                                                                                                               |
+| `gtm-retention`                             | Delete old records                                                                                                                                                                                                        |
+| `gtm-retention-description`                 | When on, NorthGTM deletes runs that started more than this many days ago, with their drafts: when it starts, and once a day while it's open. Runs with a pending draft, and runs in a campaign run still going, are kept. |
+| `gtm-retention-days`                        | Older than (days)                                                                                                                                                                                                         |
+| `gtm-retention-days-invalid`                | Enter a number of days from 30 to 3650.                                                                                                                                                                                   |
+| `gtm-retention-confirm-title_one/_other`    | Delete records older than {{count}} day? / Delete records older than {{count}} days?                                                                                                                                      |
+| `gtm-retention-then-daily`                  | Then it runs once a day.                                                                                                                                                                                                  |
+| `gtm-retention-turn-on`                     | Turn on                                                                                                                                                                                                                   |
+| `gtm-retention-saved_one/_other`            | Saved. Records older than {{count}} day are deleted daily. / Saved. Records older than {{count}} days are deleted daily.                                                                                                  |
+| `gtm-retention-off-saved`                   | Saved. Old records are kept.                                                                                                                                                                                              |
+| `gtm-deletions`                             | Deleted records                                                                                                                                                                                                           |
+| `gtm-deletions-description`                 | What was deleted in this Space, by whom and when. The deleted content isn't kept.                                                                                                                                         |
+| `gtm-deletions-col-when/-what/-deleted/-by` | When / What / Deleted / By                                                                                                                                                                                                |
+| `gtm-deletions-run`                         | {{playbook}} run for {{domain}}, started {{time}}                                                                                                                                                                         |
+| `gtm-deletions-run-no-account`              | {{playbook}} run, started {{time}}                                                                                                                                                                                        |
+| `gtm-deletions-by-age_one/_other`           | Older than {{count}} day / Older than {{count}} days                                                                                                                                                                      |
+| `gtm-deletions-runs_one/_other`             | {{count}} run / {{count}} runs                                                                                                                                                                                            |
+| `gtm-deletions-drafts_one/_other`           | {{count}} draft / {{count}} drafts                                                                                                                                                                                        |
+| `gtm-deletions-contacts_one/_other`         | {{count}} contact / {{count}} contacts                                                                                                                                                                                    |
+| `gtm-deletions-sessions_one/_other`         | {{count}} Session / {{count}} Sessions                                                                                                                                                                                    |
+| `gtm-deletions-empty`                       | Nothing deleted yet.                                                                                                                                                                                                      |
+| `gtm-deletions-load-error`                  | Couldn't load deleted records: {{message}}                                                                                                                                                                                |
+| `gtm-deletions-show-more_one/_other`        | Show {{count}} more record / Show {{count}} more records                                                                                                                                                                  |
+| `gtm-draft-deleted`                         | This draft was deleted.                                                                                                                                                                                                   |
+| `gtm-schedule-run-deleted`                  | Its run was deleted.                                                                                                                                                                                                      |
+| `delete-space-gtm-failed`                   | This Space's GTM data couldn't be deleted, so the Space wasn't deleted. Retry to finish deleting.                                                                                                                         |
+
+Changed: `delete-space-confirmation` (above). Reused: `delete`, `deleting`,
+`close`, `retry`, `save`, `cancel`, `gtm-reviewer-name-placeholder`. Every
+key in all 11 locales.
+
+### States to check
+
+Each dialog: counting, counted, count failed, blocked by each of the three,
+deleting, a Session failure, a Brain failure, done. **Delete old records**:
+off, on, invalid days, saving, saved. **Deleted records**: loading, empty,
+one page, **Show more**, error. Every surface in light and dark themes, at
+200% zoom, by keyboard (focus returns to the control that opened a dialog
+when it's cancelled) and in German.
+
+### Review of the design (2026-12-21)
+
+Checked against the requirements and the code:
+
+- **Every requirement has a surface:** D-1 to D-3 and D-5 to D-7 above; D-4,
+  D-8 and D-10 in the dialog; D-11 under its heading; D-13 hides the
+  controls; D-9 and D-12 have no UI.
+- **No Space's log (design addition to D-7):** D-7 says "the Space's
+  deletion log", but No Space has no settings page; its log is under
+  **Usage**, where No Space's figures already are.
+- **A pass on save (design addition to D-6):** without it, turning the
+  setting on shows nothing until the next start or a day later.
+- **One primary action:** **Delete** in the selection bar is `outline` with
+  `tone="error"`, so **Add to campaign** stays the bar's primary action.
+- **Blocked dialog:** `ConfirmModal` shows **Close** alone with
+  `hideCancel`, as **Delete contacts** does during an import.
+- **Remove account** (Phase 6) is kept as it is, for imported accounts never
+  researched; **Delete account** is in the menu for every account.
+- Reused primitives: `ConfirmModal`, `Button` (`ghost` icon-only `sm` and
+  `xs`; `outline` `tone="error"` `sm`; `secondary` `sm`), `DropdownMenu`,
+  `Input` (`sm`, number), `Switch`, `Table`, `Alert` (`error`), `Skeleton`,
+  `DsText` (`title`, `base`, `meta`), `DsIcon` (`MoreHorizontal`, `Trash2`,
+  `main-compact`). No new token, primitive or exception.

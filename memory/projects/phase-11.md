@@ -16,3 +16,9 @@ PRD FR-15 and open issue 31
   saves and HubSpot imports block; D-11 deleted drafts in use. Spaces
   deleted before Phase 11 keep their records.
 - Requirements approved by the owner 2026-12-21.
+- Design written and reviewed 2026-12-21: one delete dialog (counts, Deleting
+  as, blocked states, Retry); Account actions menu, Delete in the selection
+  bar, trash on Activity run rows, Delete run on run pages; Delete old
+  records and Deleted records sections in Space settings; No Space log under
+  Usage (addition to D-7); a pass when the setting is saved (addition to
+  D-6). Waiting for owner approval.
