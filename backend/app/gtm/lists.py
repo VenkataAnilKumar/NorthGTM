@@ -220,15 +220,22 @@ class ListStore:
     def _latest(
         db: sqlite3.Connection, space_id: str | None, domain: str, every: bool
     ) -> RunSummary | None:
+        # Two forms, not "(? OR space_id IS ?)": that OR keeps SQLite off
+        # the playbook_runs_account index and scans every run per row.
+        scope, args = (
+            ("1=1", (domain,))
+            if every
+            else ("space_id IS ?", (space_id, domain))
+        )
         run = db.execute(
             "SELECT id, state, playbook_id, campaign_id, created_at, error,"
             " json_array_length(result_json, '$.brief.signals') AS signals,"
             " json_array_length(result_json, '$.brief.sources') AS sources,"
             " json_array_length(result_json, '$.brief.claims') AS claims,"
             " json_array_length(result_json, '$.brief.unknowns') AS unknowns"
-            " FROM playbook_runs WHERE (? OR space_id IS ?)"
-            " AND account_domain=? ORDER BY created_at DESC, id DESC LIMIT 1",
-            (every, space_id, domain),
+            f" FROM playbook_runs WHERE {scope} AND account_domain=?"
+            " ORDER BY created_at DESC, id DESC LIMIT 1",
+            args,
         ).fetchone()
         if run is None:
             return None

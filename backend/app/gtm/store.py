@@ -319,6 +319,11 @@ CREATE TABLE IF NOT EXISTS gtm_retention (
     days INTEGER NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS review_items_run ON review_items(run_id);
+CREATE INDEX IF NOT EXISTS gtm_campaign_run_accounts_run
+    ON gtm_campaign_run_accounts(run_id);
+CREATE INDEX IF NOT EXISTS gtm_schedule_firings_run
+    ON gtm_schedule_firings(run_id);
 """
 RUN_DELETED_COLUMN = "run_deleted_at"
 # ``PRAGMA user_version`` once the file was vacuumed with secure deletion

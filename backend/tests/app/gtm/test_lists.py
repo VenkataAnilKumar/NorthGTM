@@ -165,6 +165,7 @@ def test_an_older_file_is_backfilled_once(tmp_path):
     with sqlite3.connect(path) as db:
         db.execute("DROP TABLE gtm_search_rows")
         db.execute("DROP INDEX playbook_runs_account")
+        db.execute("DROP INDEX playbook_runs_domain")
         db.execute("ALTER TABLE playbook_runs DROP COLUMN account_domain")
 
     reopened = GtmStore(path)
@@ -189,6 +190,7 @@ def test_a_backfill_stopped_part_way_runs_again(tmp_path, monkeypatch):
     with sqlite3.connect(path) as db:
         db.execute("DROP TABLE gtm_search_rows")
         db.execute("DROP INDEX playbook_runs_account")
+        db.execute("DROP INDEX playbook_runs_domain")
         db.execute("ALTER TABLE playbook_runs DROP COLUMN account_domain")
 
     def stopped(db, *, runs, rows):
@@ -381,6 +383,21 @@ def test_every_space_lists_each_account_once(store, lists):
         "acme.example",
     ]
     assert [row.text for row in newest.claims] == ["Acme claim"]
+
+
+@pytest.mark.parametrize("every", [False, True])
+def test_an_account_rows_latest_run_is_read_by_index(store, every):
+    """A row's latest run is found through an index, not a scan of every
+    run; the scan took 2 s for 100 rows of a 20,000-run Space."""
+    research(store, "a1", "acme.example", "Acme claim")
+    with store._connect() as db:
+        sent: list[str] = []
+        db.set_trace_callback(sent.append)
+        ListStore._latest(db, SPACE, "acme.example", every)
+        db.set_trace_callback(None)
+        (query,) = [sql for sql in sent if sql.startswith("SELECT")]
+        plan = [row[3] for row in db.execute("EXPLAIN QUERY PLAN " + query)]
+    assert any(step.startswith("SEARCH playbook_runs") for step in plan), plan
 
 
 # -- runs and review pages -----------------------------------------------

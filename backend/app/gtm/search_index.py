@@ -48,6 +48,8 @@ CREATE INDEX IF NOT EXISTS playbook_runs_account
     ON playbook_runs(space_id, account_domain, created_at, id);
 CREATE INDEX IF NOT EXISTS playbook_runs_page
     ON playbook_runs(space_id, created_at, id);
+CREATE INDEX IF NOT EXISTS playbook_runs_domain
+    ON playbook_runs(account_domain, created_at, id);
 CREATE INDEX IF NOT EXISTS review_items_page
     ON review_items(space_id, status, created_at, id);
 """
