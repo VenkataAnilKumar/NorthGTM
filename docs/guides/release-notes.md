@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Every account, draft and run, not the newest 200.** **Accounts**,
+  **No Space**, **Review**, an account's **Activity** and a playbook's
+  **Runs** list 100 at a time with **Show more**; counts on **Home**, the
+  GTM sidebar and **Review** cover every record. The Brain's first start with
+  this version indexes existing records once.
+  [Research an account](researching-accounts.md#track-progress-on-accounts)
+- **Search on Accounts** by website or company name. **Select all {n}
+  found** ticks every match for a campaign. Accounts imported from HubSpot
+  show their company name.
+- **Global search covers every record** in the Space, not the newest 200
+  runs and drafts, and finds accounts by company name.
 - **Scheduled runs.** On a campaign's page, **Schedule** starts a campaign
   run once, daily, weekly or monthly; on **Deals**, **Schedule digest**
   loads deals from HubSpot and runs **Pipeline digest** the same way. Each
@@ -39,7 +50,6 @@
 - **Contacts on the account page.** An account's imported contacts are listed
   under **Contacts**, can be picked in **Research account**, and can be
   deleted. [Contacts](researching-accounts.md#contacts)
-- **Accounts shows 100 at a time**, with **Show {n} more accounts**.
 - **Save to drafts.** An approved email draft or sequence can be saved to the
   drafts folder of the Space's mailbox over IMAP, with the Space's unsubscribe
   line at the end. You send it from your mail app; NorthGTM sends nothing.

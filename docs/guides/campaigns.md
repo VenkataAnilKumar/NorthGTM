@@ -17,7 +17,9 @@ account with a matching contact gets its own run and its own draft in
 
 1. In the GTM sidebar, select **Accounts**.
 2. Tick the accounts. **Select all** in the bar that appears ticks every
-   account in the Space, including those not shown.
+   account in the Space, including those not shown; with a search, **Select
+   all {n} found** ticks every match. Unticking a row after **Select all**
+   leaves out only that account.
 3. Select **Add to campaign**, choose a campaign or **New campaign** and enter
    its name, then select **Add**.
 

@@ -89,12 +89,22 @@ Space**; see [Move older accounts into a Space](space-gtm-settings.md#move-older
 - **Last run**: when the newest run started; for an imported account,
   **Imported** or **From HubSpot** and when.
 
-The list shows 100 accounts at a time; **Show {n} more accounts** adds the
-next 100.
+An account imported from HubSpot shows its company name after the website.
+
+The list covers every account in the Space, newest first, 100 at a time;
+**Show {n} more accounts** adds the next 100. The count above the table is
+the Space's total.
+
+To find an account, type in **Search by website or company name**. The list
+shows only the matches and the count reads "{n} found". With none, it says
+"No accounts match" with **Clear search**; Escape also clears the field. The
+search stays while you open an account and come back, and clears when you
+switch Space. Changing the search clears the ticked rows.
 
 The list refreshes every 3 seconds while a run is researching and every 15
-seconds otherwise. It pauses while the window is hidden and refreshes when you
-return. Accounts from runs older than the Space's newest 200 don't appear.
+seconds otherwise. Rows you loaded with **Show more** stay; an account
+researched or imported elsewhere appears at the top. The list pauses while
+the window is hidden and refreshes when you return.
 
 **Home** shows the same runs in short lists: up to 5 under **Researching** and
 5 under **Recent accounts**, with **All accounts** to open the full list.
@@ -232,7 +242,8 @@ in Review** to edit it or decide; see
 ### Activity
 
 **Activity** lists the account's runs, Sessions and review decisions, newest
-first. A run shows its contact and status. A decision shows who approved or
+first: 100 runs at a time, with **Show {n} more runs** for the rest. A run
+shows its contact and status. A decision shows who approved or
 rejected the draft, and the reason for a rejection. Select a Session's name to
 reopen it.
 

@@ -39,3 +39,8 @@ request, so the architecture needs it stored on its own.
   by id, imported-account poll). Brain 424 passed, 2 skipped; app 578
   passed.
 - Accepted by the owner 2026-12-21.
+- Docs step 2026-12-21: guides (Accounts search and Show more, account
+  Activity, Review, Playbooks runs, campaigns Select all found, No Space),
+  release notes, product catalogue, specs (FR-17 built, US-04, US-13,
+  glossary, journeys) and API reference (pages, account rows, search, new
+  parameters on review items, accounts, campaigns and move).

@@ -190,6 +190,9 @@ are listed under **No Space** at the top of **Accounts** and **Review**.
 2. Select **Move to** followed by the Space name, or **Move all to** to move
    every account in the group.
 
+The group lists 100 accounts at a time, with **Show {n} more accounts**;
+**Move all to** moves every one, including those not shown.
+
 The account's runs and drafts join the current Space. Its pending drafts are
 checked against the Space's send policy and appear in **Review** and on
 **Home**.

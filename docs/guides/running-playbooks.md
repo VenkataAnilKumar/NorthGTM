@@ -36,7 +36,8 @@ many accounts, see [Run a playbook over a campaign](campaigns.md). For
 **Pipeline digest**, see [Write a pipeline digest](pipeline-digest.md).
 
 Select **Runs** on a card to list the playbook's runs in the current Space,
-newest first, with their state and review status.
+newest first, with their state and review status: 100 at a time, with
+**Show {n} more runs** for the rest.
 
 ## Read the result
 

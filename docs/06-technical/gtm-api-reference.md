@@ -1,6 +1,6 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-20
+Status: Reference · Updated: 2026-12-21
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
@@ -24,6 +24,10 @@ serves its OpenAPI document at `/docs`.
 | `GET`  | [`/gtm/playbook-runs/{run_id}`](#get-a-playbook-run)            |
 | `POST` | [`/gtm/playbook-runs/{run_id}/cancel`](#cancel-a-playbook-run)  |
 | `GET`  | [`/gtm/review-items`](#list-review-items)                       |
+| `GET`  | [`/gtm/playbook-runs/page`](#pages-of-runs-and-review-items)    |
+| `GET`  | [`/gtm/review-items/page`](#pages-of-runs-and-review-items)     |
+| `GET`  | [`/gtm/account-rows`](#account-rows)                            |
+| `GET`  | [`/gtm/search`](#search)                                        |
 | `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
 | `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
 | `GET`  | [`/gtm/review-items/{item_id}/export`](#export-a-review-item)   |
@@ -259,9 +263,10 @@ and both together the two combined.
 **Response 200:** array of [`RunRecord`](#get-a-playbook-run). Out-of-range
 `limit` returns 200 with `code: 100`.
 
-> In a Space, the desktop app requests the newest 200 of the Space's runs
-> and, separately, the newest 200 in No Space, and builds **Accounts** from
-> them. Older runs don't show.
+> The desktop app uses this list for run notices, **Home**'s
+> **Researching** and GTM setup, with the newest 200 runs. **Accounts**,
+> the account page and **Playbooks** read
+> [pages](#pages-of-runs-and-review-items) instead.
 
 ## Get a playbook run
 
@@ -404,13 +409,18 @@ A run that ended first keeps its state; the call returns 409.
 `GET /gtm/review-items`
 
 Returns review items, newest first, each with the draft and brief from its
-run. Returns at most 200 items, with no paging; older items don't show.
+run. Returns at most 200 items; for every item, read
+[pages](#pages-of-runs-and-review-items).
 
 | Query      | Type                              | Default |
 | ---------- | --------------------------------- | ------- |
 | `status`   | `pending`, `approved`, `rejected` | All     |
 | `space_id` | Space id                          | None    |
 | `no_space` | boolean                           | `false` |
+| `run_id`   | run id, repeated, at most 100     | None    |
+
+`run_id` returns every item of those runs, without the 200 limit; the
+account page reads its decisions this way.
 
 `space_id` and `no_space` filter as in [list playbook runs](#list-playbook-runs).
 
@@ -456,6 +466,92 @@ run. Returns at most 200 items, with no paging; older items don't show.
   }
 ]
 ```
+
+## Pages of runs and review items
+
+`GET /gtm/playbook-runs/page` and `GET /gtm/review-items/page` return one
+page, newest first, with the total and a cursor for the next page.
+
+| Query            | Applies to   | Type                              | Default   |
+| ---------------- | ------------ | --------------------------------- | --------- |
+| `space_id`       | Both         | Space id                          | None      |
+| `no_space`       | Both         | boolean                           | `false`   |
+| `playbook_id`    | Runs         | playbook id                       | None      |
+| `account_domain` | Runs         | website; normalised               | None      |
+| `status`         | Review items | `pending`, `approved`, `rejected` | `pending` |
+| `after`          | Both         | `next_after` of the page before   | None      |
+| `limit`          | Both         | runs 1–100, review items 1–1,000  | 100       |
+
+`space_id` and `no_space` filter as in
+[list playbook runs](#list-playbook-runs).
+
+**Response 200:** runs: `{"runs": [RunRecord, ...], "total", "next_after"}`;
+review items: `{"items": [ReviewItemView, ...], "total", "next_after"}`.
+`next_after` is null on the last page. A page is ordered by time,
+then id, so a record added between two requests doesn't repeat one. An
+`after` that isn't a cursor from an earlier page returns 422.
+
+## Account rows
+
+`GET /gtm/account-rows`
+
+One row per account, newest first: an account's latest run, or its import
+for an account never researched. **Accounts** and **No Space** read this.
+
+| Query      | Type                            | Default |
+| ---------- | ------------------------------- | ------- |
+| `space_id` | Space id                        | None    |
+| `no_space` | boolean                         | `false` |
+| `q`        | up to 200 characters            | None    |
+| `after`    | `next_after` of the page before | None    |
+| `limit`    | 1–1,000                         | 100     |
+
+`space_id` lists that Space's accounts, imported or researched;
+`no_space=true` the accounts without a Space. With neither, it lists every
+account researched in any Space or No Space, one row per website; imported
+accounts need a Space. Both together return 422. `q` keeps the accounts
+whose website or HubSpot company name contains it, ignoring case.
+
+**Response 200:** `{"rows": [...], "total", "next_after"}`. `total` counts
+the accounts in the scope, or those `q` finds.
+
+| Field       | Type                    | Notes                                                                                                                          |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `domain`    | string                  | The website                                                                                                                    |
+| `name`      | string or null          | The HubSpot company name, when stored                                                                                          |
+| `at`        | timestamp               | The latest run's start, or the import's for an account never researched                                                        |
+| `run_count` | integer                 | Runs of the account in the scope                                                                                               |
+| `latest`    | object or null          | The latest run: `id`, `state`, `playbook_id`, `campaign_id`, `created_at`, `error`, `signals`, `sources`, `claims`, `unknowns` |
+| `imported`  | `AccountRecord` or null | The import, for an imported account                                                                                            |
+
+## Search
+
+`GET /gtm/search`
+
+Finds accounts by website or company name, claims of each account's newest
+brief by text, and drafts by subject or body. Global search reads this.
+
+| Query      | Type                 | Default |
+| ---------- | -------------------- | ------- |
+| `q`        | up to 200 characters | Empty   |
+| `space_id` | Space id             | None    |
+| `limit`    | 1–50                 | 20      |
+
+Without `space_id`, it searches every Space and No Space, and lists an
+account once, from its newest record. An empty `q` returns the newest of
+each. Case is ignored.
+
+**Response 200:** `{"accounts", "claims", "drafts"}`, each at most `limit`.
+Accounts whose website or name starts with `q` come first, then newest
+first; claims and drafts newest first.
+
+| List       | Fields                                                   |
+| ---------- | -------------------------------------------------------- |
+| `accounts` | `domain`, `name`, `space_id`, `at`                       |
+| `claims`   | `run_id`, `claim_id`, `domain`, `text`, `space_id`, `at` |
+| `drafts`   | `item_id`, `domain`, `title`, `status`, `space_id`, `at` |
+
+`title` is the draft's subject, or its first line without one.
 
 ## Approve a review item
 
@@ -660,7 +756,9 @@ contacts stay.
 `state` is `running`, `finished`, `company_limit`, `contact_limit`,
 `rate_limited`, `cancelled`, `key_rejected`, `failed` or `interrupted`. An
 import still `running` when the Brain starts is marked `interrupted`.
-Imported accounts (`GET /gtm/accounts`) have `source` `hubspot` or `csv`.
+Imported accounts (`GET /gtm/accounts`) have `source` `hubspot` or `csv`;
+`?domain=` returns only that account's. An import also stores each
+company's name, shown in [account rows](#account-rows) and [search](#search).
 **Undo import** is `DELETE /gtm/imports/{import_id}` with the HubSpot
 import's id; it and `DELETE /gtm/accounts/{account_id}` delete the removed
 accounts' contacts too.
@@ -670,24 +768,24 @@ accounts' contacts too.
 A campaign is a named list of up to 1,000 accounts in a Space. Errors are
 `{"detail": {"code", "message", …}}`.
 
-| Request                                               | Does                                                                                                                                                                                           |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /gtm/spaces/{space_id}/campaigns`                | The Space's campaigns, newest first: `id`, `name`, `accounts`, `created_at`, `updated_at`, `latest_run`                                                                                        |
-| `POST /gtm/spaces/{space_id}/campaigns`               | Body `name` (1 to 100 characters), and `domains` or `all_in_space: true`. Creates it with those accounts; returns `{"campaign", "added", "already"}`, `201`                                    |
-| `GET /gtm/spaces/{space_id}/accounts/count`           | `{"total"}`: accounts in the Space, imported or researched in any run                                                                                                                          |
-| `GET /gtm/campaigns/{id}`                             | The campaign                                                                                                                                                                                   |
-| `PATCH /gtm/campaigns/{id}`                           | Body `name`. Renames it                                                                                                                                                                        |
-| `DELETE /gtm/campaigns/{id}`                          | Cancels its run, deletes it, its account list and its run rows; `204`. Runs and review items stay                                                                                              |
-| `GET /gtm/campaigns/{id}/accounts?after=&limit=`      | 100 at most, in the order added: `domain`, `added_at`, `state`, `contact`, `run_id`, `reason`; `total`, `next_after`                                                                           |
-| `POST /gtm/campaigns/{id}/accounts`                   | Body `domains` or `all_in_space: true`. Returns `{"added", "already"}`                                                                                                                         |
-| `DELETE /gtm/campaigns/{id}/accounts/{domain}`        | Removes it and its waiting place in the run; `204`. 404 `not_in_campaign`                                                                                                                      |
-| `POST /gtm/campaigns/{id}/preview`                    | Body `title_words` (comma-separated), `scope`. Returns `total`, `matched`, `unmatched`, `researched_before`, `without_draft`, `slots`                                                          |
-| `POST /gtm/campaigns/{id}/runs`                       | Body `playbook_id` (`account-outreach` or `outbound-sequence`), `persona`, `angle`, `title_words`, `seniority`, `scope`, `model`, `search`. Starts a campaign run; returns it, `202`           |
-| `GET /gtm/campaign-runs?limit=`                       | The newest campaign runs of every Space, 50 by default, 100 at most                                                                                                                            |
-| `POST /gtm/campaign-runs/{run_id}/pause`              | No account starts after it returns; runs in progress finish                                                                                                                                    |
-| `POST /gtm/campaign-runs/{run_id}/resume`             | Body `model`, `search`. Goes on with the waiting accounts                                                                                                                                      |
-| `POST /gtm/campaign-runs/{run_id}/cancel`             | Waiting accounts become `cancelled` and runs in progress are cancelled                                                                                                                         |
-| `GET /gtm/campaigns/{id}/review-items?status=&after=` | The campaign's review items, newest first, 100 at most, with no 200-item limit: `items` as in [List review items](#list-review-items), `total`, `next_after`. `status` is `pending` by default |
+| Request                                               | Does                                                                                                                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /gtm/spaces/{space_id}/campaigns`                | The Space's campaigns, newest first: `id`, `name`, `accounts`, `created_at`, `updated_at`, `latest_run`                                                                                                            |
+| `POST /gtm/spaces/{space_id}/campaigns`               | Body `name` (1 to 100 characters), and `domains` or `all_in_space: true` (with it, optional `q` and `except_domains`, as below). Creates it with those accounts; returns `{"campaign", "added", "already"}`, `201` |
+| `GET /gtm/spaces/{space_id}/accounts/count`           | `{"total"}`: accounts in the Space, imported or researched in any run; with `q`, those the **Accounts** search finds                                                                                               |
+| `GET /gtm/campaigns/{id}`                             | The campaign                                                                                                                                                                                                       |
+| `PATCH /gtm/campaigns/{id}`                           | Body `name`. Renames it                                                                                                                                                                                            |
+| `DELETE /gtm/campaigns/{id}`                          | Cancels its run, deletes it, its account list and its run rows; `204`. Runs and review items stay                                                                                                                  |
+| `GET /gtm/campaigns/{id}/accounts?after=&limit=`      | 100 at most, in the order added: `domain`, `added_at`, `state`, `contact`, `run_id`, `reason`; `total`, `next_after`                                                                                               |
+| `POST /gtm/campaigns/{id}/accounts`                   | Body `domains` or `all_in_space: true`. With `all_in_space`, `q` adds only the accounts the **Accounts** search finds and `except_domains` leaves those accounts out. Returns `{"added", "already"}`               |
+| `DELETE /gtm/campaigns/{id}/accounts/{domain}`        | Removes it and its waiting place in the run; `204`. 404 `not_in_campaign`                                                                                                                                          |
+| `POST /gtm/campaigns/{id}/preview`                    | Body `title_words` (comma-separated), `scope`. Returns `total`, `matched`, `unmatched`, `researched_before`, `without_draft`, `slots`                                                                              |
+| `POST /gtm/campaigns/{id}/runs`                       | Body `playbook_id` (`account-outreach` or `outbound-sequence`), `persona`, `angle`, `title_words`, `seniority`, `scope`, `model`, `search`. Starts a campaign run; returns it, `202`                               |
+| `GET /gtm/campaign-runs?limit=`                       | The newest campaign runs of every Space, 50 by default, 100 at most                                                                                                                                                |
+| `POST /gtm/campaign-runs/{run_id}/pause`              | No account starts after it returns; runs in progress finish                                                                                                                                                        |
+| `POST /gtm/campaign-runs/{run_id}/resume`             | Body `model`, `search`. Goes on with the waiting accounts                                                                                                                                                          |
+| `POST /gtm/campaign-runs/{run_id}/cancel`             | Waiting accounts become `cancelled` and runs in progress are cancelled                                                                                                                                             |
+| `GET /gtm/campaigns/{id}/review-items?status=&after=` | The campaign's review items, newest first, 100 at most, with no 200-item limit: `items` as in [List review items](#list-review-items), `total`, `next_after`. `status` is `pending` by default                     |
 
 | Status | `code`                                                                                                            |
 | ------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -918,15 +1016,18 @@ Moves runs and their review items from No Space into the Space, and checks
 their pending drafts against the Space's send policy. All or nothing. Runs
 already in the Space are left as they are.
 
-**Request body:** `{"run_ids": ["3f9c2a1b7d4e"]}`, 1 to 500 ids.
+**Request body:** one of `{"run_ids": ["3f9c2a1b7d4e"]}` (1 to 500 ids),
+`{"domains": ["acme.example"]}` (1 to 500 websites: every No Space run of
+those accounts), or `{"all": true}` (every No Space run that names an
+account).
 
 **Response 200:** `{"space_id": "space_a", "moved": 1, "rechecked": 1}`.
 
-| Status               | `detail`                       |
-| -------------------- | ------------------------------ |
-| 200 with `code: 100` | Empty or too long `run_ids`    |
-| 404                  | `run not found`                |
-| 409                  | `Run belongs to another Space` |
+| Status               | `detail`                                                           |
+| -------------------- | ------------------------------------------------------------------ |
+| 200 with `code: 100` | None or more than one of `run_ids`, `domains`, `all`; too many ids |
+| 404                  | `run not found`                                                    |
+| 409                  | `Run belongs to another Space`                                     |
 
 ## Link a Session to an account
 

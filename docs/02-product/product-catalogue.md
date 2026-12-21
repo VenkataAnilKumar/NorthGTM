@@ -66,8 +66,10 @@ Space's send policy and appear in its **Review** and on **Home**.
 
 **Accounts** lists each company the current Space has researched, one row per
 domain, with its status and source, claim and unknown counts. It refreshes
-every 3 seconds while a run is researching, every 15 seconds otherwise, and
-covers the Space's newest 200 runs. See
+every 3 seconds while a run is researching, every 15 seconds otherwise. It
+covers every account in the Space, 100 at a time with **Show more**, and
+searches by website or company name; an account imported from HubSpot shows
+its company name. See
 [Research an account](../guides/researching-accounts.md).
 
 ### Account page
@@ -126,7 +128,8 @@ not human-owned**, **Recipient not suppressed** and **Length**. A failing check 
 
 **Review** holds every draft in the current Space until a named person
 approves or rejects it, with the brief under **Evidence**. Decisions are
-final. The queue refreshes every 10 seconds and shows the newest 200 items.
+final. The queue lists 100 drafts at a time with **Show more** and refreshes every
+10 seconds.
 See [Review and approve drafts](../guides/reviewing-drafts.md).
 
 ### Notifications
@@ -138,8 +141,9 @@ run's Space and opens it. Notices come for runs in every Space.
 
 ### Search
 
-Global search (Cmd/Ctrl+K) finds the current Space's accounts, the claims in
-each account's newest brief, and its drafts. An account or claim opens the
+Global search (Cmd/Ctrl+K) finds the current Space's accounts by website or
+company name, the claims in each account's newest brief, and its drafts,
+across every record in the Space. An account or claim opens the
 account page; a pending draft opens **Review**, and a decided one its account
 page.
 

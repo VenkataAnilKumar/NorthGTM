@@ -19,7 +19,9 @@ signed-in account. After your first decision, Review remembers the name on
 this device and fills it in next time; you can change it.
 
 Use the filter to switch between **Pending**, **Approved** and **Rejected**.
-The queue refreshes every 10 seconds and shows the newest 200 items.
+Each filter lists its newest 100 drafts; **Show {n} more drafts** adds the
+next 100, up to every draft in the Space. The queue refreshes every 10
+seconds; drafts you loaded stay and new ones appear at the top.
 
 Review shows the current Space's drafts. The number next to **Review** in the
 GTM sidebar counts its pending drafts, and **Home** lists up to 5 of them

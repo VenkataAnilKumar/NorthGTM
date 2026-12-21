@@ -1,6 +1,6 @@
 # NorthGTM user journeys
 
-Status: Draft · Updated: 2026-12-07
+Status: Draft · Updated: 2026-12-21
 
 Four end-to-end journeys. Stories are in [user stories](./user-stories.md),
 screens in [Screens and interactions](../05-design/product-features-and-ui.md),
@@ -34,7 +34,7 @@ to US-14, US-16.
 | #   | Step                                                      | Today                                                                        |
 | --- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 1   | Open the app and see **Needs review** with a count.       | Works. **Review** in the GTM sidebar also shows the count.                   |
-| 2   | Open Review on **Pending**.                               | Works. Refreshes every 10 s; shows the newest 200 items.                     |
+| 2   | Open Review on **Pending**.                               | Works. Refreshes every 10 s; lists 100 at a time with **Show more**.         |
 | 3   | Confirm **Reviewing as**.                                 | Works. A typed name, remembered on this device.                              |
 | 4   | Read the draft and each check with its reason.            | Works.                                                                       |
 | 5   | Expand **Evidence** to see claims, sources and unknowns.  | Works.                                                                       |
