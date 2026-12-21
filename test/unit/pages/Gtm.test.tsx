@@ -13,8 +13,9 @@ vi.mock('@/components/Layout/AppCommandProvider', () => ({
 }));
 vi.mock('@/features/gtm/hooks', () => ({
   useGtmRuns: () => ({ data: [], loading: false, error: null }),
-  useReviewItems: () => ({
-    data: [{ item: { id: 'a' } }, { item: { id: 'b' } }],
+  useReviewPage: () => ({
+    items: [{ item: { id: 'a' } }, { item: { id: 'b' } }],
+    total: 2,
     loading: false,
     error: null,
     refresh: review.refresh,
