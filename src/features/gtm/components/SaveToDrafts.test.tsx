@@ -255,6 +255,21 @@ describe('SaveToDraftsActions', () => {
     );
   });
 
+  it('says the draft was deleted when the Brain no longer has it (D-11)', async () => {
+    const user = userEvent.setup();
+    api.saveToDrafts.mockRejectedValue(
+      new GtmApiError('http', 'review item not found', { status: 404 })
+    );
+    show(approved());
+    const button = screen.getByRole('button', { name: 'Save to drafts' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This draft was deleted.'
+    );
+  });
+
   it('shows a recipient suppressed earlier as suppressed', async () => {
     show(approved({ saves: [save()], recipient_suppressed: true }));
     expect(

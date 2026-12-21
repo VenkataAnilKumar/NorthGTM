@@ -37,6 +37,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gtmErrorMessage } from '../api';
+import { useDeletionLog } from '../deletionLog';
 import {
   prefillSpaceDefaults,
   useGtmSpaceDefaultsStore,
@@ -52,8 +53,10 @@ import {
 } from '../spaceSettings';
 import type { Seniority, SpaceSettingsSaved } from '../types';
 import { useReturnFocus } from '../useReturnFocus';
+import GtmDeletionLog from './GtmDeletionLog';
 import GtmHubSpotSettings from './GtmHubSpotSettings';
 import GtmMailboxSettings from './GtmMailboxSettings';
+import GtmRetentionSettings from './GtmRetentionSettings';
 import GtmSuppressionList from './GtmSuppressionList';
 
 const SENIORITIES: Seniority[] = [
@@ -63,6 +66,30 @@ const SENIORITIES: Seniority[] = [
   'vp',
   'c_level',
 ];
+
+/** Delete old records and the log it adds to (D-6, D-7). */
+function DeletionSections({
+  spaceId,
+  readOnly,
+  headingLevel,
+}: {
+  spaceId: string;
+  readOnly: boolean;
+  headingLevel: 'h2' | 'h4';
+}) {
+  const log = useDeletionLog(spaceId);
+  return (
+    <>
+      <GtmRetentionSettings
+        spaceId={spaceId}
+        readOnly={readOnly}
+        headingLevel={headingLevel}
+        onDeleted={() => void log.refresh()}
+      />
+      <GtmDeletionLog log={log} headingLevel={headingLevel} inSpace />
+    </>
+  );
+}
 
 interface GtmSpaceSettingsProps {
   spaceId: string;
@@ -270,6 +297,11 @@ export default function GtmSpaceSettings({
           headingLevel={groupHeadingLevel}
         />
         <GtmHubSpotSettings
+          spaceId={spaceId}
+          readOnly={readOnly}
+          headingLevel={groupHeadingLevel}
+        />
+        <DeletionSections
           spaceId={spaceId}
           readOnly={readOnly}
           headingLevel={groupHeadingLevel}

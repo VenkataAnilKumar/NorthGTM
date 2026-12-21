@@ -23,7 +23,12 @@ import { useSpaceStore } from '@/store/spaceStore';
 export type DeleteSpacePhase = 'idle' | 'stopping' | 'deleting';
 
 export type DeleteSpaceFailure =
-  'stop' | 'cleanup' | 'has-sessions' | 'has-bundles' | 'bundles-unchecked';
+  | 'stop'
+  | 'cleanup'
+  | 'gtm'
+  | 'has-sessions'
+  | 'has-bundles'
+  | 'bundles-unchecked';
 
 /** Stopping several Sessions at once stays well under the per-host limit. */
 const STOP_CONCURRENCY = 3;
@@ -47,6 +52,27 @@ export class SpaceBundlesUncheckedError extends Error {
   }
 }
 
+/** The Brain didn't delete the Space's GTM data; no Session was deleted. */
+export class SpaceGtmDataError extends Error {
+  constructor(options?: { cause?: unknown }) {
+    super("The Space's GTM data could not be deleted", options);
+    this.name = 'SpaceGtmDataError';
+  }
+}
+
+/**
+ * Deletes a Space's GTM data in the Brain and resolves to a release, called
+ * once the Space deletion ends. GTM lives above this layer, so the app
+ * registers it (`App.tsx`).
+ */
+export type SpaceGtmDeletion = (spaceId: string) => Promise<() => void>;
+
+let deleteSpaceGtmData: SpaceGtmDeletion | null = null;
+
+export function registerSpaceGtmDeletion(deletion: SpaceGtmDeletion) {
+  deleteSpaceGtmData = deletion;
+}
+
 function statusOf(error: unknown) {
   return (error as { status?: number } | null)?.status;
 }
@@ -68,6 +94,7 @@ export function classifyDeleteSpaceFailure(error: unknown): DeleteSpaceFailure {
   if (error instanceof SessionStopError) return 'stop';
   if (error instanceof SpaceHasBundlesError) return 'has-bundles';
   if (error instanceof SpaceBundlesUncheckedError) return 'bundles-unchecked';
+  if (error instanceof SpaceGtmDataError) return 'gtm';
   const code = conflictCode(error);
   if (code === 'space_has_projects') return 'has-sessions';
   if (code === 'space_has_bundles') return 'has-bundles';
@@ -144,6 +171,108 @@ async function sessionsToDelete(spaceId: string): Promise<string[]> {
     .map((project) => project.id);
 }
 
+type CleanupIdentity = { email: string | null; userId: number | null };
+type IpcRenderer = {
+  invoke: (...args: unknown[]) => Promise<unknown>;
+} | null;
+
+/**
+ * Marks one stopped Session deleted in its Space, then removes its Task data
+ * and drops it from this window. A Session the server says has left the
+ * Space is skipped untouched.
+ */
+async function deleteStoppedSession(
+  spaceId: string,
+  projectId: string,
+  identity: CleanupIdentity,
+  deferLocalCleanup: boolean,
+  ipcRenderer?: IpcRenderer
+) {
+  assertSessionCleanupIdentity(identity);
+  // The server only deletes a Space once each of its Sessions is marked
+  // deleted. Doing that first also proves the Session is still in this
+  // Space: if it has moved, the server answers 404 and its data stays.
+  try {
+    await proxyUpdateSpaceProject(spaceId, projectId, {
+      status: 'archived',
+    });
+  } catch (error) {
+    ignoreMissing(error);
+    return;
+  }
+  assertSessionCleanupIdentity(identity);
+  const chatState = useProjectRuntimeStore
+    .getState()
+    .peekActiveChatStore(projectId)
+    ?.getState();
+  await deleteSessionTaskData({
+    projectId,
+    spaceId,
+    ...identity,
+    knownTasks: Object.keys(chatState?.tasks ?? {}).map((taskId) => ({
+      task_id: taskId,
+      project_id: projectId,
+    })),
+    deferLocalCleanup,
+    ipcRenderer,
+  });
+  assertSessionCleanupIdentity(identity);
+  useProjectRuntimeStore.getState().removeProject(projectId);
+}
+
+/**
+ * Deletes Sessions of a Space the way deleting each one does: every Session
+ * is stopped before any is deleted, so one that can't be stopped leaves all
+ * of them as they were. `beforeDelete` runs once all are stopped and before
+ * any is deleted; `onFailed` names the Session a failure came from. A later
+ * failure leaves the remaining Sessions in place; calling this again
+ * finishes the job.
+ */
+export async function deleteSessions(
+  spaceId: string,
+  projectIds: readonly string[],
+  {
+    identity,
+    ipcRenderer,
+    onPhase,
+    beforeDelete,
+    onFailed,
+  }: {
+    identity: CleanupIdentity;
+    ipcRenderer?: IpcRenderer;
+    onPhase?: (phase: Exclude<DeleteSpacePhase, 'idle'>) => void;
+    beforeDelete?: () => Promise<void>;
+    onFailed?: (projectId: string) => void;
+  }
+): Promise<void> {
+  const deferLocalCleanup = new Map<string, boolean>();
+  await forEachLimited(projectIds, STOP_CONCURRENCY, async (projectId) => {
+    try {
+      deferLocalCleanup.set(projectId, await stopSessionForDeletion(projectId));
+    } catch (error) {
+      onFailed?.(projectId);
+      throw error;
+    }
+  });
+
+  onPhase?.('deleting');
+  await beforeDelete?.();
+  for (const projectId of projectIds) {
+    try {
+      await deleteStoppedSession(
+        spaceId,
+        projectId,
+        identity,
+        deferLocalCleanup.get(projectId) ?? false,
+        ipcRenderer
+      );
+    } catch (error) {
+      onFailed?.(projectId);
+      throw error;
+    }
+  }
+}
+
 /**
  * Deletes a Space together with every Session in it, the way deleting each
  * Session would: stop its Tasks, remove its local Task files and history,
@@ -153,10 +282,12 @@ async function sessionsToDelete(spaceId: string): Promise<string[]> {
  * Only Sessions the server lists in this Space are touched. A Space that is
  * the source of a Workspace Bundle is refused before anything is stopped.
  * Every Session is stopped before anything is removed, so a Session that
- * cannot be stopped leaves the whole Space as it was. Each Session is marked
- * deleted in this Space before its data goes, so one that has left the Space
- * is skipped untouched. A later failure leaves the remaining Sessions in
- * place; calling this again finishes the job.
+ * cannot be stopped leaves the whole Space as it was. The Space's GTM data
+ * is deleted next, before any Session; if that fails, the Space and its
+ * Sessions stay. Each Session is marked deleted in this Space before its
+ * data goes, so one that has left the Space is skipped untouched. A later
+ * failure leaves the remaining Sessions in place; calling this again
+ * finishes the job.
  */
 export async function deleteSpaceAndSessions(
   spaceId: string,
@@ -165,8 +296,8 @@ export async function deleteSpaceAndSessions(
     ipcRenderer,
     onPhase,
   }: {
-    identity: { email: string | null; userId: number | null };
-    ipcRenderer?: { invoke: (...args: unknown[]) => Promise<unknown> } | null;
+    identity: CleanupIdentity;
+    ipcRenderer?: IpcRenderer;
     onPhase?: (phase: Exclude<DeleteSpacePhase, 'idle'>) => void;
   }
 ): Promise<void> {
@@ -176,43 +307,24 @@ export async function deleteSpaceAndSessions(
   // With no Session to clean up first, the server's own refusal is enough.
   if (sessionIds.length) await assertNoSourceBundles(spaceId);
   assertSessionCleanupIdentity(identity);
-  const deferLocalCleanup = new Map<string, boolean>();
-  await forEachLimited(sessionIds, STOP_CONCURRENCY, async (projectId) => {
-    deferLocalCleanup.set(projectId, await stopSessionForDeletion(projectId));
-  });
-
-  onPhase?.('deleting');
-  const projectStore = useProjectRuntimeStore.getState();
-  for (const projectId of sessionIds) {
-    assertSessionCleanupIdentity(identity);
-    // The server only deletes a Space once each of its Sessions is marked
-    // deleted. Doing that first also proves the Session is still in this
-    // Space: if it has moved, the server answers 404 and its data stays.
-    try {
-      await proxyUpdateSpaceProject(spaceId, projectId, {
-        status: 'archived',
-      });
-    } catch (error) {
-      ignoreMissing(error);
-      continue;
-    }
-    assertSessionCleanupIdentity(identity);
-    const chatState = projectStore.peekActiveChatStore(projectId)?.getState();
-    await deleteSessionTaskData({
-      projectId,
-      spaceId,
-      ...identity,
-      knownTasks: Object.keys(chatState?.tasks ?? {}).map((taskId) => ({
-        task_id: taskId,
-        project_id: projectId,
-      })),
-      deferLocalCleanup: deferLocalCleanup.get(projectId) ?? false,
+  let release: () => void = () => undefined;
+  try {
+    await deleteSessions(spaceId, sessionIds, {
+      identity,
       ipcRenderer,
+      onPhase,
+      beforeDelete: async () => {
+        if (!deleteSpaceGtmData) return;
+        try {
+          release = await deleteSpaceGtmData(spaceId);
+        } catch (error) {
+          throw new SpaceGtmDataError({ cause: error });
+        }
+      },
     });
     assertSessionCleanupIdentity(identity);
-    useProjectRuntimeStore.getState().removeProject(projectId);
+    await useSpaceStore.getState().deleteSpaceOnServer(spaceId);
+  } finally {
+    release();
   }
-
-  assertSessionCleanupIdentity(identity);
-  await useSpaceStore.getState().deleteSpaceOnServer(spaceId);
 }

@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/button';
 import { DsText } from '@/components/ui/ds-text';
 import { Tag } from '@/components/ui/tag';
 import type { TriggerExecution } from '@/types';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getScheduleFiring } from '../api';
 import { executionOutcome, executionReport, outcomeDetail } from '../schedules';
 import type { ScheduleFiring } from '../types';
 import { useFormatTime } from './Evidence';
@@ -32,6 +34,26 @@ export function OutcomeTag({ execution }: { execution: TriggerExecution }) {
   );
 }
 
+/** Whether the run a firing started was deleted since (D-11). */
+function useRunDeleted(executionId: string | null): boolean {
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => {
+    setDeleted(false);
+    if (executionId === null) return;
+    let alive = true;
+    getScheduleFiring(executionId)
+      .then((firing) => {
+        if (alive) setDeleted(firing.run_deleted_at !== null);
+      })
+      // The report's link stays when the Brain can't say.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [executionId]);
+  return deleted;
+}
+
 /** A firing's detail, and Open in Review for a digest it put there. */
 export function OutcomeDetail({
   execution,
@@ -45,10 +67,14 @@ export function OutcomeDetail({
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
-  const detail = outcomeDetail(t, execution, formatTime, running);
-  const inReview =
+  const linked =
     executionOutcome(execution) === 'started' &&
     Boolean(executionReport(execution)?.review_item_id);
+  const runDeleted = useRunDeleted(linked ? execution.execution_id : null);
+  const inReview = linked && !runDeleted;
+  const detail = runDeleted
+    ? t('layout.gtm-schedule-run-deleted')
+    : outcomeDetail(t, execution, formatTime, running);
   if (!detail && !inReview) return null;
   return (
     <div className="flex min-w-0 flex-col items-start gap-ds-4">

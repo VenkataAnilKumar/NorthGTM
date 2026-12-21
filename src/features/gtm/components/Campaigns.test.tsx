@@ -54,6 +54,39 @@ vi.mock('../api', async (importOriginal) => {
   };
 });
 
+// The delete dialog has its own tests; here, what the selection asks it to
+// delete.
+vi.mock('./DeleteRecordsDialog', () => ({
+  default: ({
+    target,
+    title,
+    onDeleted,
+  }: {
+    target: unknown;
+    title: string;
+    onDeleted: (counts: unknown) => void;
+  }) =>
+    target ? (
+      <div role="dialog" aria-label={title}>
+        <span data-testid="delete-target">{JSON.stringify(target)}</span>
+        <button
+          type="button"
+          onClick={() =>
+            onDeleted({
+              accounts: 2,
+              runs: 0,
+              drafts: 0,
+              contacts: 0,
+              sessions: 0,
+            })
+          }
+        >
+          Confirm delete
+        </button>
+      </div>
+    ) : null,
+}));
+
 // Schedules come from the local server; none unless a test adds them.
 const triggerApi = vi.hoisted(() => ({
   proxyFetchSpaceTriggers: vi.fn(),
@@ -303,6 +336,62 @@ describe('AccountsView campaign ticks', () => {
   it('has no ticks without campaign rights', () => {
     accounts({ canAddToCampaign: false });
     expect(screen.queryByRole('checkbox')).toBeNull();
+    // A read-only Space offers no delete either (D-13).
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+
+  it('deletes the ticked accounts, then clears the selection (D-2)', async () => {
+    accounts();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select b.example' })
+    );
+    const remove = screen.getByRole('button', { name: 'Delete' });
+    // Delete comes before Add to campaign, the bar's primary action.
+    expect(remove.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Add to campaign' })
+    );
+    await userEvent.click(remove);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete 2 accounts?',
+    });
+    expect(within(dialog).getByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({
+        space_id: 'space_a',
+        domains: ['a.example', 'b.example'],
+      })
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirm delete' })
+    );
+    expect(await screen.findByText('2 accounts deleted')).toBeInTheDocument();
+    expect(screen.queryByText('2 selected')).toBeNull();
+  });
+
+  it('deletes every account Select all chose, less the unticked ones', async () => {
+    accounts();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Select all 3 accounts' })
+    );
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Select a.example' })
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete 2 accounts?',
+    });
+    expect(within(dialog).getByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({
+        space_id: 'space_a',
+        all_in_space: true,
+        except_domains: ['a.example'],
+      })
+    );
   });
 
   it('ticks rows, offers Select all with the Brain’s count, and adds them to a new campaign', async () => {

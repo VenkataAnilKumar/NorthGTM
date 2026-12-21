@@ -59,8 +59,11 @@ vi.mock('@/store/projectRuntimeStore', () => ({
 import { SessionStopError } from '@/service/orchestration/sessionStop';
 import {
   classifyDeleteSpaceFailure,
+  deleteSessions,
   deleteSpaceAndSessions,
+  registerSpaceGtmDeletion,
   SpaceBundlesUncheckedError,
+  SpaceGtmDataError,
   SpaceHasBundlesError,
 } from '@/service/orchestration/spaceDeletion';
 
@@ -356,5 +359,111 @@ describe('classifyDeleteSpaceFailure', () => {
     expect(classifyDeleteSpaceFailure(new SpaceBundlesUncheckedError())).toBe(
       'bundles-unchecked'
     );
+    expect(classifyDeleteSpaceFailure(new SpaceGtmDataError())).toBe('gtm');
+  });
+});
+
+describe('deleteSessions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.calls = [];
+    mocks.stopSessionForDeletion.mockResolvedValue(false);
+  });
+
+  it('names the Session that could not be deleted and leaves the rest', async () => {
+    mocks.proxyUpdateSpaceProject.mockImplementation(
+      async (_spaceId: string, projectId: string) => {
+        if (projectId === 'session-b') throw httpError(500);
+      }
+    );
+    const failed: string[] = [];
+    await expect(
+      deleteSessions('space-a', ['session-a', 'session-b', 'session-c'], {
+        identity,
+        onFailed: (projectId) => failed.push(projectId),
+      })
+    ).rejects.toMatchObject({ status: 500 });
+    expect(failed).toEqual(['session-b']);
+    expect(mocks.removeProject).toHaveBeenCalledWith('session-a');
+    expect(mocks.removeProject).not.toHaveBeenCalledWith('session-c');
+  });
+});
+
+// Registered last: the GTM deletion stays registered for the module.
+describe('deleteSpaceAndSessions with GTM data (D-5)', () => {
+  const gtm = vi.fn();
+  const release = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.calls = [];
+    mocks.listOwnedWorkspaceBundles.mockResolvedValue([]);
+    mocks.proxyFetchSpaceProjects.mockResolvedValue([
+      project('session-open'),
+      project('session-idle'),
+    ]);
+    mocks.stopSessionForDeletion.mockImplementation(async (id: string) => {
+      mocks.calls.push(`stop:${id}`);
+      return false;
+    });
+    mocks.proxyUpdateSpaceProject.mockImplementation(
+      async (_spaceId: string, projectId: string) => {
+        mocks.calls.push(`archive:${projectId}`);
+      }
+    );
+    mocks.deleteSpaceOnServer.mockImplementation(async (spaceId: string) => {
+      mocks.calls.push(`delete-space:${spaceId}`);
+    });
+    gtm.mockImplementation(async (spaceId: string) => {
+      mocks.calls.push(`gtm:${spaceId}`);
+      return release;
+    });
+    registerSpaceGtmDeletion(gtm);
+  });
+
+  it('deletes the GTM data after every Session stops and before any is deleted', async () => {
+    await deleteSpaceAndSessions('space-a', { identity });
+
+    expect(mocks.calls).toEqual([
+      'stop:session-open',
+      'stop:session-idle',
+      'gtm:space-a',
+      'archive:session-open',
+      'clean:session-open',
+      'archive:session-idle',
+      'clean:session-idle',
+      'delete-space:space-a',
+    ]);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Space and its Sessions when the GTM data is not deleted', async () => {
+    gtm.mockRejectedValue(new Error('Brain offline'));
+
+    const failure = await deleteSpaceAndSessions('space-a', {
+      identity,
+    }).catch((error: unknown) => error);
+
+    expect(classifyDeleteSpaceFailure(failure)).toBe('gtm');
+    expect(mocks.proxyUpdateSpaceProject).not.toHaveBeenCalled();
+    expect(mocks.removeProject).not.toHaveBeenCalled();
+    expect(mocks.deleteSpaceOnServer).not.toHaveBeenCalled();
+  });
+
+  it('lets firings start again when a later step fails', async () => {
+    mocks.deleteSpaceOnServer.mockRejectedValue(httpError(500));
+
+    await expect(
+      deleteSpaceAndSessions('space-a', { identity })
+    ).rejects.toMatchObject({ status: 500 });
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes the GTM data of a Space with no Session', async () => {
+    mocks.proxyFetchSpaceProjects.mockResolvedValue([]);
+
+    await deleteSpaceAndSessions('space-a', { identity });
+
+    expect(mocks.calls).toEqual(['gtm:space-a', 'delete-space:space-a']);
   });
 });

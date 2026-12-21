@@ -27,6 +27,7 @@ import {
   SCHEDULE_POLL_MS,
 } from '../schedules';
 import { resolveSearchSettings } from '../searchSettings';
+import { postFiring } from '../spaceFirings';
 import type { ScheduleFiring } from '../types';
 import { RUN_NOTICE_DURATION_MS } from './GtmRunNotifications';
 
@@ -246,14 +247,20 @@ function Runner() {
           resolveModelSettings().catch(() => null),
           resolveSearchSettings().catch(() => null),
         ]);
-        const firing = await startScheduleFiring(trigger.space_id, {
-          execution_id: event.executionId,
-          trigger_id: event.triggerId,
-          schedule_name: event.triggerName,
-          gtm: event.gtm,
-          model,
-          search,
-        });
+        const firingSpace = trigger.space_id;
+        const posted = postFiring(firingSpace, () =>
+          startScheduleFiring(firingSpace, {
+            execution_id: event.executionId,
+            trigger_id: event.triggerId,
+            schedule_name: event.triggerName,
+            gtm: event.gtm,
+            model,
+            search,
+          })
+        );
+        // The Space is being deleted, with its schedules (D-5).
+        if (!posted) return;
+        const firing = await posted;
         if (ended(firing)) void reportEndedRef.current();
         else track(event.executionId, true);
       } catch (error) {

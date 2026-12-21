@@ -25,6 +25,28 @@ vi.mock('../searchSettings', async (importOriginal) => ({
   useSearchConfigured: () => mocks.searchConfigured,
 }));
 
+// The delete dialog has its own tests; here, what the run page asks it to
+// delete.
+vi.mock('./DeleteRecordsDialog', () => ({
+  default: ({
+    target,
+    title,
+    onDeleted,
+  }: {
+    target: unknown;
+    title: string;
+    onDeleted: (counts: unknown) => void;
+  }) =>
+    target ? (
+      <div role="dialog" aria-label={title}>
+        <span data-testid="delete-target">{JSON.stringify(target)}</span>
+        <button type="button" onClick={() => onDeleted({})}>
+          Confirm delete
+        </button>
+      </div>
+    ) : null,
+}));
+
 function playbook(overrides: Partial<Playbook>): Playbook {
   return {
     id: 'competitive-battlecard',
@@ -345,6 +367,43 @@ describe('PlaybooksView', () => {
     expect(
       screen.getByRole('heading', { name: 'Research brief' })
     ).toBeInTheDocument();
+  });
+
+  it('deletes a run from its page and returns to the playbook (D-3)', async () => {
+    const user = userEvent.setup();
+    const run = battlecardRun();
+    serve([BATTLECARD], [run]);
+    const { onOpenPlaybook } = setup(
+      {
+        playbookId: 'competitive-battlecard',
+        runId: 'run-b1',
+        canDelete: true,
+      },
+      [run]
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Delete run' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this run?',
+    });
+    expect(within(dialog).getByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({ run_id: 'run-b1' })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm delete' })
+    );
+    expect(onOpenPlaybook).toHaveBeenCalledWith('competitive-battlecard');
+    expect(await screen.findByText('Run deleted')).toBeInTheDocument();
+  });
+
+  it('offers no Delete run in a read-only Space (D-13)', async () => {
+    const run = battlecardRun();
+    serve([BATTLECARD], [run]);
+    setup({ playbookId: 'competitive-battlecard', runId: 'run-b1' }, [run]);
+    await screen.findByRole('button', {
+      name: 'Back to Competitive battlecard',
+    });
+    expect(screen.queryByRole('button', { name: 'Delete run' })).toBeNull();
   });
 
   it('reads an older run by id, in this Space only', async () => {

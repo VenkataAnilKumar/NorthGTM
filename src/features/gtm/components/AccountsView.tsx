@@ -36,9 +36,11 @@ import type {
   RunRecord,
   UndoImportResult,
 } from '../types';
+import { focusAfterDialogs } from '../useReturnFocus';
 import AddToCampaignDialog, {
   type AddedToCampaign,
 } from './AddToCampaignDialog';
+import DeleteRecordsDialog from './DeleteRecordsDialog';
 import { NotResearchedTag, RunStatusTag, useFormatTime } from './Evidence';
 import HubSpotImportDialog from './HubSpotImportDialog';
 import ImportAccountsDialog from './ImportAccountsDialog';
@@ -87,8 +89,8 @@ interface AccountsViewProps {
   /** The Space's persona and offer, filled in when research starts. */
   researchDefaults?: { persona: string; angle: string };
   /**
-   * Accounts can be ticked and added to a campaign: false without a Space
-   * or in a read-only one (C-14).
+   * Accounts can be ticked, added to a campaign and deleted: false without
+   * a Space or in a read-only one (C-14, D-13).
    */
   canAddToCampaign?: boolean;
   onOpenCampaign?: (id: string) => void;
@@ -197,6 +199,7 @@ export default function AccountsView({
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
   const [spaceTotal, setSpaceTotal] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const headerCheckbox = useRef<HTMLButtonElement>(null);
   const selectionCount = allInSpace
     ? Math.max(0, (spaceTotal ?? 0) - excluded.size)
@@ -472,6 +475,15 @@ export default function AccountsView({
             }}
           >
             {t('layout.gtm-campaign-clear-selection')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            tone="error"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+          >
+            {t('layout.delete')}
           </Button>
           <Button
             type="button"
@@ -789,6 +801,24 @@ export default function AccountsView({
             if (!added.current) return null;
             added.current = false;
             return headerCheckbox.current;
+          }}
+        />
+      ) : null}
+      {selectable && spaceId ? (
+        <DeleteRecordsDialog
+          target={deleteOpen ? { space_id: spaceId, ...campaignChoice } : null}
+          title={t('layout.gtm-delete-accounts-title', {
+            count: selectionCount,
+          })}
+          accounts={selectionCount === 1 ? 'one' : 'many'}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={(counts) => {
+            setDeleteOpen(false);
+            clearSelection();
+            setAnnouncement(
+              t('layout.gtm-deleted-accounts', { count: counts.accounts })
+            );
+            focusAfterDialogs(() => headerCheckbox.current ?? importButton());
           }}
         />
       ) : null}

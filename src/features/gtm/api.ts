@@ -28,6 +28,10 @@ import type {
   DealMapping,
   DealStage,
   DealStages,
+  DeletionCounts,
+  DeletionPage,
+  DeletionPreview,
+  DeletionTarget,
   DraftSaveRecord,
   EditOutput,
   FigureDealPage,
@@ -43,6 +47,7 @@ import type {
   ModelSettings,
   MoveRunsResult,
   Playbook,
+  RetentionDeleted,
   ReviewItem,
   ReviewItemView,
   ReviewStatus,
@@ -51,6 +56,7 @@ import type {
   ScheduleFiring,
   SearchSettings,
   Seniority,
+  SpaceGtmDeleted,
   SpaceSettings,
   SpaceSettingsRecord,
   SpaceSettingsSaved,
@@ -1325,6 +1331,94 @@ export async function markScheduleFiringReported(
   return call(
     () => fetchPost(`${firingPath(executionId)}/reported`),
     asObject<ScheduleFiring>()
+  );
+}
+
+// -- Deleting GTM data (ADR 0013) ------------------------------------------
+
+/** What deleting the target would remove now, its linked Sessions and any block. */
+export async function previewDeletion(
+  target: DeletionTarget
+): Promise<DeletionPreview> {
+  return call(
+    () => fetchPost('/gtm/deletions/preview', target),
+    asObject<DeletionPreview>()
+  );
+}
+
+/**
+ * Delete a run or accounts and log it. 409 with a block's `code` (D-10);
+ * 404 `not_found` for an unknown run.
+ */
+export async function deleteRecords(
+  target: DeletionTarget,
+  deletedBy: string
+): Promise<DeletionCounts> {
+  return call(
+    () => fetchPost('/gtm/deletions', { ...target, deleted_by: deletedBy }),
+    asObject<DeletionCounts>()
+  );
+}
+
+/** A deletion log, newest first: a Space's, or No Space's with null. */
+export async function listDeletions(
+  spaceId: string | null,
+  after: string | null,
+  limit = 100
+): Promise<DeletionPage> {
+  return call(
+    () =>
+      fetchGet('/gtm/deletions', {
+        ...(spaceId ? { space_id: spaceId } : { no_space: true }),
+        limit,
+        ...(after ? { after } : {}),
+      }),
+    asObject<DeletionPage>()
+  );
+}
+
+/** Delete old records: the age in days, or null when off. */
+export async function getRetention(
+  spaceId: string
+): Promise<{ days: number | null }> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/retention`),
+    asObject<{ days: number | null }>()
+  );
+}
+
+/** The runs and drafts a pass with this age would delete now. */
+export async function previewRetention(
+  spaceId: string,
+  days: number
+): Promise<RetentionDeleted> {
+  return call(
+    () => fetchGet(`${spacePath(spaceId)}/retention/preview`, { days }),
+    asObject<RetentionDeleted>()
+  );
+}
+
+/** Save Delete old records (null turns it off); when on, a pass runs at once. */
+export async function saveRetention(
+  spaceId: string,
+  days: number | null
+): Promise<RetentionDeleted & { days: number | null }> {
+  return call(
+    () => fetchPut(`${spacePath(spaceId)}/retention`, { days }),
+    asObject<RetentionDeleted & { days: number | null }>()
+  );
+}
+
+/**
+ * Delete every GTM record of a Space (D-5); the reply names the secrets to
+ * delete. 503 `busy` when its work didn't stop in time.
+ */
+export async function deleteSpaceGtm(
+  spaceId: string
+): Promise<SpaceGtmDeleted> {
+  return call(
+    () => fetchDelete(spacePath(spaceId)),
+    asObject<SpaceGtmDeleted>()
   );
 }
 

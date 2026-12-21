@@ -13,7 +13,8 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
-// The mailbox, suppression list and HubSpot sections have their own tests.
+// The mailbox, suppression list, HubSpot and deletion sections have their
+// own tests.
 vi.mock('./GtmMailboxSettings', () => ({
   default: () => <div data-testid="mailbox-section" />,
 }));
@@ -23,6 +24,13 @@ vi.mock('./GtmSuppressionList', () => ({
 vi.mock('./GtmHubSpotSettings', () => ({
   default: () => <div data-testid="hubspot-section" />,
 }));
+vi.mock('./GtmRetentionSettings', () => ({
+  default: () => <div data-testid="retention-section" />,
+}));
+vi.mock('./GtmDeletionLog', () => ({
+  default: () => <div data-testid="deletions-section" />,
+}));
+vi.mock('../deletionLog', () => ({ useDeletionLog: () => ({}) }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
@@ -348,16 +356,24 @@ describe('GtmSpaceSettings', () => {
     );
   });
 
-  it('shows the mailbox, suppression list and HubSpot in the tab, not in GTM setup', async () => {
+  it('shows the mailbox, suppression list, HubSpot and deletions in the tab, not in GTM setup', async () => {
     api.getSpaceSettings.mockResolvedValue(record());
     const { unmount } = render(<GtmSpaceSettings spaceId="space_a" />);
     expect(await screen.findByTestId('mailbox-section')).toBeInTheDocument();
     expect(screen.getByTestId('suppression-section')).toBeInTheDocument();
-    expect(screen.getByTestId('hubspot-section')).toBeInTheDocument();
+    const hubspot = screen.getByTestId('hubspot-section');
+    // Delete old records and Deleted records follow HubSpot (D-6, D-7).
+    expect(hubspot.nextElementSibling).toBe(
+      screen.getByTestId('retention-section')
+    );
+    expect(screen.getByTestId('retention-section').nextElementSibling).toBe(
+      screen.getByTestId('deletions-section')
+    );
     unmount();
     render(<GtmSpaceSettings spaceId="space_a" variant="basics" />);
     await screen.findByRole('textbox', { name: 'Who to write to' });
     expect(screen.queryByTestId('mailbox-section')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hubspot-section')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('retention-section')).not.toBeInTheDocument();
   });
 });

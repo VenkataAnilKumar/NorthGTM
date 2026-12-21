@@ -39,6 +39,7 @@ import {
 } from '../api';
 import { MAX_CSV_BYTES, NotUtf8Error, readCsv, skipReason } from '../csvFile';
 import type { SuppressionPage, SuppressionsImported } from '../types';
+import { focusAfterDialogs } from '../useReturnFocus';
 import { useFormatTime } from './Evidence';
 
 /** File-level refusals, by the Brain's `detail.code`. */
@@ -58,20 +59,6 @@ function importErrorMessage(error: unknown, t: TFunction): string {
     return t(FILE_ERROR_KEYS[code]);
   }
   return t('layout.gtm-import-failed', { reason: gtmErrorMessage(error) });
-}
-
-/**
- * Focus `element` once no confirm dialog is left on screen: the dialog
- * returns focus to where it opened from as it finishes closing, which is
- * the removed row's button.
- */
-function focusAfterDialogs(element: HTMLElement | null, frames = 60) {
-  if (!element) return;
-  if (document.querySelector('[role="alertdialog"]') && frames > 0) {
-    requestAnimationFrame(() => focusAfterDialogs(element, frames - 1));
-    return;
-  }
-  element.focus();
 }
 
 /**

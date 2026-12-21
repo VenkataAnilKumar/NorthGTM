@@ -9,6 +9,15 @@ import GtmUsage from './GtmUsage';
 const http = vi.hoisted(() => ({ fetchGet: vi.fn() }));
 vi.mock('@/api/http', () => http);
 
+// The log has its own tests; here, only where Usage shows it.
+const log = vi.hoisted(() => ({
+  current: { entries: [] as unknown[], error: null as string | null },
+}));
+vi.mock('../deletionLog', () => ({ useDeletionLog: () => log.current }));
+vi.mock('./GtmDeletionLog', () => ({
+  default: () => <div data-testid="no-space-log" />,
+}));
+
 const spaces = vi.hoisted(() => ({
   list: [] as { id: string; name: string }[],
 }));
@@ -38,6 +47,7 @@ function emptyNoSpace() {
 
 beforeEach(() => {
   http.fetchGet.mockReset();
+  log.current = { entries: [], error: null };
   spaces.list = [
     { id: 'space_a', name: 'Fintech EU' },
     { id: 'space_b', name: 'Logistics US' },
@@ -100,6 +110,7 @@ describe('Settings > Usage', () => {
       )
     ).toBeInTheDocument();
     expect(within(noSpace).getByText('Total: 8')).toBeInTheDocument();
+    expect(within(noSpace).getByTestId('no-space-log')).toBeInTheDocument();
     // After the Spaces.
     const regions = screen.getAllByRole('region');
     expect(regions.at(-1)).toBe(noSpace);
@@ -135,5 +146,14 @@ describe('Settings > Usage', () => {
     expect(within(noSpace).getByText('12')).toBeInTheDocument();
     expect(http.fetchGet).toHaveBeenCalledTimes(1);
     expect(http.fetchGet).toHaveBeenCalledWith(NO_SPACE);
+  });
+
+  it("shows No Space's deletion log when its runs are all deleted", async () => {
+    spaces.list = [];
+    log.current = { entries: [{ id: 'del_1' }], error: null };
+    http.fetchGet.mockResolvedValue(emptyNoSpace());
+    render(<GtmUsage />);
+    const noSpace = await screen.findByRole('region', { name: 'No Space' });
+    expect(within(noSpace).getByTestId('no-space-log')).toBeInTheDocument();
   });
 });

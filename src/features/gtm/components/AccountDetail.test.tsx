@@ -39,6 +39,27 @@ vi.mock('../accountSessions', async (importOriginal) => ({
   useOpenLinkedSession: () => mocks.openLinkedSession,
 }));
 
+// The dialog has its own tests; here, what each control asks it to delete.
+vi.mock('./DeleteRecordsDialog', () => ({
+  default: ({
+    target,
+    title,
+    onDeleted,
+  }: {
+    target: unknown;
+    title: string;
+    onDeleted: (counts: unknown) => void;
+  }) =>
+    target ? (
+      <div role="dialog" aria-label={title}>
+        <span data-testid="delete-target">{JSON.stringify(target)}</span>
+        <button type="button" onClick={() => onDeleted({})}>
+          Confirm delete
+        </button>
+      </div>
+    ) : null,
+}));
+
 beforeEach(() => {
   mocks.sessions = [];
   mocks.openLinkedSession.mockReset();
@@ -577,5 +598,102 @@ describe('AccountDetail quotes', () => {
   it('shows no quote for briefs written before quotes', () => {
     setup({ runs: [sampleRun()] });
     expect(document.querySelector('blockquote')).toBeNull();
+  });
+});
+
+describe('AccountDetail delete (D-1, D-3, D-13)', () => {
+  it('deletes the account from Account actions and leaves the page', async () => {
+    const user = userEvent.setup();
+    const onDeleted = vi.fn();
+    setup({
+      runs: [sampleRun()],
+      spaceId: 'space_a',
+      canDelete: true,
+      onDeleted,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Account actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete account' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete acme.example?',
+    });
+    expect(within(dialog).getByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({ space_id: 'space_a', domains: ['acme.example'] })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm delete' })
+    );
+    expect(onDeleted).toHaveBeenCalledWith('acme.example deleted', true);
+  });
+
+  it('deletes a No Space account by its website', async () => {
+    const user = userEvent.setup();
+    setup({ runs: [sampleRun()], canDelete: true });
+    await user.click(screen.getByRole('button', { name: 'Account actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete account' })
+    );
+    expect(await screen.findByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({ no_space: true, domains: ['acme.example'] })
+    );
+  });
+
+  it('deletes a run from its Activity row and stays while runs remain', async () => {
+    const user = userEvent.setup();
+    const onDeleted = vi.fn();
+    const older = sampleRun({
+      id: 'run-older',
+      created_at: '2026-11-20T09:30:00Z',
+    });
+    setup({
+      runs: [sampleRun({ created_at: '2026-12-01T09:30:00Z' }), older],
+      spaceId: 'space_a',
+      canDelete: true,
+      onDeleted,
+    });
+
+    const buttons = screen.getAllByRole('button', {
+      name: /^Delete run from /,
+    });
+    expect(buttons).toHaveLength(2);
+    await user.click(buttons[1]);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this run?',
+    });
+    expect(within(dialog).getByTestId('delete-target')).toHaveTextContent(
+      JSON.stringify({ run_id: 'run-older' })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm delete' })
+    );
+    expect(onDeleted).toHaveBeenCalledWith('Run deleted', false);
+  });
+
+  it('leaves the page when its last run is deleted', async () => {
+    const user = userEvent.setup();
+    const onDeleted = vi.fn();
+    setup({
+      runs: [sampleRun()],
+      spaceId: 'space_a',
+      canDelete: true,
+      onDeleted,
+    });
+    await user.click(screen.getByRole('button', { name: /^Delete run from / }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Confirm delete' })
+    );
+    expect(onDeleted).toHaveBeenCalledWith('Run deleted', true);
+  });
+
+  it('offers no delete in a read-only Space', () => {
+    setup({ runs: [sampleRun()], spaceId: 'space_a', canDelete: false });
+    expect(
+      screen.queryByRole('button', { name: 'Account actions' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Delete run from / })
+    ).not.toBeInTheDocument();
   });
 });

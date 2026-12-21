@@ -245,6 +245,26 @@ describe('ReviewView editing', () => {
     ).toBeInTheDocument();
   });
 
+  it('says the draft was deleted when Approve or Save edit finds it gone (D-11)', async () => {
+    const user = userEvent.setup();
+    const gone = () =>
+      Promise.reject(
+        new GtmApiError('http', 'review item not found', { status: 404 })
+      );
+    setup(sampleReviewView(), { approve: gone, save: gone });
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(
+      await screen.findByText('This draft was deleted.')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save edit' }));
+    expect(await screen.findAllByText('This draft was deleted.')).toHaveLength(
+      2
+    );
+  });
+
   it('names any other save failure', async () => {
     const user = userEvent.setup();
     setup(sampleReviewView(), {

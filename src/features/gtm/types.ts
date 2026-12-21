@@ -1199,7 +1199,82 @@ export interface ScheduleFiring {
   queued: number | null;
   run_id: string | null;
   review_item_id: string | null;
+  /** When the run this firing started was deleted; its ids are then null. */
+  run_deleted_at: string | null;
   created_at: string;
   ended_at: string | null;
   reported_at: string | null;
+}
+
+// -- Deleting GTM data (ADR 0013) -------------------------------------------
+
+/**
+ * What a delete removes: one run, websites in a Space or in No Space, or
+ * every account of a Space as **Add to campaign** selects them.
+ */
+export type DeletionTarget =
+  | { run_id: string }
+  | { space_id: string; domains: string[] }
+  | { no_space: true; domains: string[] }
+  | {
+      space_id: string;
+      all_in_space: true;
+      q?: string;
+      except_domains?: string[];
+    };
+
+/** Why a delete has to wait (D-10). */
+export type DeletionBlock = 'researching' | 'import_running' | 'saving';
+
+/** What a delete would remove now, and the Sessions linked to it. */
+export interface DeletionPreview {
+  runs: number;
+  drafts: number;
+  contacts: number;
+  /** Linked Sessions (backend Project ids), deleted before the Brain is called. */
+  session_ids: string[];
+  blocked: DeletionBlock | null;
+}
+
+export interface DeletionCounts {
+  accounts: number;
+  runs: number;
+  drafts: number;
+  contacts: number;
+  sessions: number;
+}
+
+/** One line of a deletion log (D-7); it holds no deleted content. */
+export interface DeletionEntry {
+  id: string;
+  space_id: string | null;
+  at: string;
+  /** The typed name; null for Delete old records. */
+  deleted_by: string | null;
+  kind: 'account' | 'run' | 'age';
+  domain: string | null;
+  playbook_id: string | null;
+  run_started_at: string | null;
+  days: number | null;
+  runs: number;
+  drafts: number;
+  contacts: number;
+  sessions: number;
+}
+
+export interface DeletionPage {
+  entries: DeletionEntry[];
+  next_after: string | null;
+}
+
+/** The runs and drafts a Delete old records pass deletes. */
+export interface RetentionDeleted {
+  runs: number;
+  drafts: number;
+}
+
+/** The secrets a deleted Space had stored, for the app to delete. */
+export interface SpaceGtmDeleted {
+  mailbox: { secret_ref: string; account_scope_digest: string } | null;
+  hubspot: { secret_ref: string; account_scope_digest: string } | null;
 }

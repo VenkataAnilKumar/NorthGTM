@@ -116,7 +116,7 @@ describe('Session surface terminology', () => {
     expect(layout['rename-project']).toBe('Rename session');
     expect(layout['delete-project']).toBe('Delete session');
     expect(layout['delete-project-confirmation']).toContain('all its tasks');
-    expect(layout['delete-space-confirmation']).toContain('all its sessions');
+    expect(layout['delete-space-confirmation']).toContain('its Sessions');
   });
 
   it('preserves internal command and persisted tab identifiers', () => {

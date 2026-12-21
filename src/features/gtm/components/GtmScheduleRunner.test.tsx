@@ -72,6 +72,7 @@ vi.mock('sonner', () => ({ toast: toasts }));
 
 import { GtmApiError } from '../api';
 import { NoModelConfiguredError } from '../modelSettings';
+import { holdFirings } from '../spaceFirings';
 import GtmScheduleRunner from './GtmScheduleRunner';
 
 const GTM: GtmScheduleSpec = {
@@ -112,6 +113,7 @@ const firing = (overrides: Partial<ScheduleFiring> = {}): ScheduleFiring => ({
   queued: null,
   run_id: null,
   review_item_id: null,
+  run_deleted_at: null,
   created_at: '2026-12-18T09:00:00Z',
   ended_at: null,
   reported_at: null,
@@ -189,6 +191,28 @@ describe('GtmScheduleRunner', () => {
     expect(
       useTriggerStore.getState().gtmEvents.map((event) => event.executionId)
     ).toEqual(['ex-2']);
+  });
+
+  it('posts no firing for a Space being deleted (D-5)', async () => {
+    const release = await holdFirings('space-1');
+    mount();
+
+    act(() => {
+      useTriggerStore.getState().emitGtmEvent({
+        executionId: 'ex-1',
+        triggerId: 7,
+        triggerName: 'Weekly outreach',
+        gtm: GTM,
+      });
+      useTriggerStore.getState().confirmExecution('ex-1');
+    });
+
+    await waitFor(() => expect(settings.search).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(brain.start).not.toHaveBeenCalled();
+    release();
   });
 
   it('posts no model when none is usable, so the Brain records no_model', async () => {

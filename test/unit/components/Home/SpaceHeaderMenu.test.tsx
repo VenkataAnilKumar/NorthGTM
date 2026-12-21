@@ -79,7 +79,7 @@ describe('SpaceHeaderMenu', () => {
     expect(mocks.deleteSpaceAndSessions).not.toHaveBeenCalled();
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent(
-      'Are you sure you want to delete this space and all its sessions?'
+      'Delete this Space, its Sessions and its GTM data:'
     );
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     expect(mocks.deleteSpaceAndSessions).toHaveBeenCalledWith(

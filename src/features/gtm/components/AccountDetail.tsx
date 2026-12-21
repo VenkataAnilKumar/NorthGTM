@@ -5,10 +5,16 @@ import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, FileSearch } from 'lucide-react';
+import { ArrowLeft, FileSearch, MoreHorizontal } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -23,10 +29,17 @@ import { useAccountReviewDecisions } from '../accountActivity';
 import { gtmErrorMessage, type GtmApiError } from '../api';
 import type { ResearchAccountForm } from '../hooks';
 import { useContacts } from '../hubspot';
-import type { ImportedAccount, ReviewItemView, RunRecord } from '../types';
+import type {
+  DeletionTarget,
+  ImportedAccount,
+  ReviewItemView,
+  RunRecord,
+} from '../types';
+import { focusAfterDialogs } from '../useReturnFocus';
 import { AccountActivitySection } from './AccountActivity';
 import ContactsCard from './ContactsCard';
 import { currentOutput, EditedByLine, SequenceView } from './ContentViews';
+import DeleteRecordsDialog from './DeleteRecordsDialog';
 import {
   BriefView,
   CheckList,
@@ -75,6 +88,13 @@ interface AccountDetailProps {
    * for stories and tests.
    */
   reviewDecisions?: ReviewItemView[];
+  /** Offer Delete account and Delete run: false in a read-only Space (D-13). */
+  canDelete?: boolean;
+  /**
+   * Records were deleted, with what to announce; `leave` when the account
+   * is gone, so the page returns to Accounts.
+   */
+  onDeleted?: (announcement: string, leave: boolean) => void;
 }
 
 /** The latest research brief and draft for one account, with their evidence. */
@@ -97,6 +117,8 @@ export default function AccountDetail({
   onRemoveAccount,
   onAccountRemoved,
   reviewDecisions,
+  canDelete = false,
+  onDeleted,
 }: AccountDetailProps) {
   const { t } = useTranslation();
   const [researchOpen, setResearchOpen] = useState(false);
@@ -155,6 +177,26 @@ export default function AccountDetail({
   const reviewStatus = reviewItem
     ? (decidedView?.item.status ?? reviewItem.status)
     : null;
+  // Delete account opens from the menu once focus is back on its button,
+  // so the dialog gives focus back there when cancelled.
+  const deleteFromMenu = useRef(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deletingRun, setDeletingRun] = useState<RunRecord | null>(null);
+  const activityHeading = useRef<HTMLHeadingElement>(null);
+  const accountTarget: DeletionTarget = spaceId
+    ? { space_id: spaceId, domains: [domain] }
+    : { no_space: true, domains: [domain] };
+  const runDeleted = () => {
+    // The account is gone once its last run goes and it wasn't imported.
+    const leave = runs.length === 1 && moreCount === 0 && !imported;
+    setDeletingRun(null);
+    onDeleted?.(t('layout.gtm-deleted-run'), leave);
+    if (!leave) {
+      focusAfterDialogs(
+        () => activityHeading.current ?? document.getElementById(pageHeadingId)
+      );
+    }
+  };
   const latestState = latest?.state;
   useEffect(() => {
     if (focusCancelled && latestState === 'cancelled') {
@@ -191,7 +233,46 @@ export default function AccountDetail({
             {formatTime(latest.created_at)}
           </DsText>
         ) : null}
-        {sessionAction ? <div className="ms-auto">{sessionAction}</div> : null}
+        {sessionAction || canDelete ? (
+          <div className="ms-auto flex items-center gap-ds-control-gap">
+            {sessionAction}
+            {canDelete ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    buttonContent="icon-only"
+                    aria-label={t('layout.gtm-account-actions')}
+                  >
+                    <DsIcon
+                      icon={MoreHorizontal}
+                      recipe="main-compact"
+                      aria-hidden
+                    />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  onCloseAutoFocus={() => {
+                    if (!deleteFromMenu.current) return;
+                    deleteFromMenu.current = false;
+                    setDeletingAccount(true);
+                  }}
+                >
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      deleteFromMenu.current = true;
+                    }}
+                  >
+                    {t('layout.gtm-delete-account')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <Alert tone="information" role="note">
@@ -353,7 +434,30 @@ export default function AccountDetail({
           decisions={decisions}
           moreCount={moreCount}
           onShowMore={onShowMore}
+          onDeleteRun={canDelete ? setDeletingRun : undefined}
+          headingRef={activityHeading}
         />
+      ) : null}
+
+      {canDelete ? (
+        <>
+          <DeleteRecordsDialog
+            target={deletingAccount ? accountTarget : null}
+            title={t('layout.gtm-delete-account-title', { domain })}
+            accounts="one"
+            onClose={() => setDeletingAccount(false)}
+            onDeleted={() => {
+              setDeletingAccount(false);
+              onDeleted?.(t('layout.gtm-deleted-account', { domain }), true);
+            }}
+          />
+          <DeleteRecordsDialog
+            target={deletingRun ? { run_id: deletingRun.id } : null}
+            title={t('layout.gtm-delete-run-title')}
+            onClose={() => setDeletingRun(null)}
+            onDeleted={runDeleted}
+          />
+        </>
       ) : null}
 
       {onResearch ? (

@@ -235,6 +235,8 @@ export function SaveToDraftsActions({
         message: gtmErrorMessage(caught),
       });
     }
+    // The draft was deleted with its run or account (D-11).
+    if (caught.status === 404) return t('layout.gtm-draft-deleted');
     switch (caught.code) {
       case 'password_unavailable':
         return t('layout.gtm-save-password-read-failed');

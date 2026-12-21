@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 const MESSAGE_KEY: Record<DeleteSpaceFailure, string> = {
   stop: 'layout.delete-space-stop-failed',
   cleanup: 'layout.delete-space-failed',
+  gtm: 'layout.delete-space-gtm-failed',
   'has-sessions': 'layout.delete-space-has-sessions',
   'has-bundles': 'layout.delete-space-has-bundles',
   'bundles-unchecked': 'layout.delete-space-bundles-unchecked',

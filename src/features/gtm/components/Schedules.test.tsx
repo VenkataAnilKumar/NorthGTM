@@ -33,7 +33,10 @@ vi.mock('@/service/triggerApi', async (importOriginal) => ({
   ...triggerApi,
 }));
 
-const api = vi.hoisted(() => ({ previewCampaignRun: vi.fn() }));
+const api = vi.hoisted(() => ({
+  previewCampaignRun: vi.fn(),
+  getScheduleFiring: vi.fn(),
+}));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
@@ -169,6 +172,7 @@ const rowOf = (name: string) =>
   screen.getByRole('cell', { name: new RegExp(`^${name}`) }).closest('tr')!;
 
 beforeEach(() => {
+  api.getScheduleFiring.mockReset().mockRejectedValue(new Error('offline'));
   for (const mock of Object.values(triggerApi)) mock.mockReset();
   api.previewCampaignRun.mockReset().mockResolvedValue({
     total: 2,
@@ -347,6 +351,39 @@ describe('SchedulesSection', () => {
       'More actions for Schedule 3'
     );
     expect(within(cancelled).queryByText('Digest in Review.')).toBeNull();
+  });
+
+  it('says when the run a firing linked was deleted (D-11)', async () => {
+    api.getScheduleFiring.mockResolvedValue({
+      execution_id: 'ex-1',
+      run_id: null,
+      review_item_id: null,
+      run_deleted_at: '2026-12-20T10:00:00Z',
+    });
+    const digest = { timezone: 'UTC', gtm: { kind: 'hubspot_digest' } };
+    section(
+      [
+        {
+          trigger: schedule(1, { config: digest }),
+          last: execution(ExecutionStatus.Completed, {
+            outcome: 'started',
+            run_id: 'run_1',
+            review_item_id: 'item_1',
+          }),
+        },
+      ],
+      { campaign: undefined }
+    );
+
+    const row = rowOf('Schedule 1');
+    expect(
+      await within(row).findByText('Its run was deleted.')
+    ).toBeInTheDocument();
+    expect(within(row).queryByText('Digest in Review.')).toBeNull();
+    expect(
+      within(row).queryByRole('button', { name: 'Open in Review' })
+    ).toBeNull();
+    expect(api.getScheduleFiring).toHaveBeenCalledWith('ex-1');
   });
 
   it('offers History, Edit, Pause and Delete', async () => {

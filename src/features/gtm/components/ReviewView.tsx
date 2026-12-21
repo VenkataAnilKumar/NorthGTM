@@ -479,6 +479,7 @@ function ReviewCard({
       onDecided(item.id, index);
     } catch (caught) {
       if (isConflict(caught)) setConflict(true);
+      else if (isDeleted(caught)) setError(t('layout.gtm-draft-deleted'));
       else
         setError(
           t('layout.gtm-decision-failed', {
@@ -493,6 +494,10 @@ function ReviewCard({
   const editFailed = (caught: unknown) => {
     if (isConflict(caught)) {
       setConflict(true);
+      return;
+    }
+    if (isDeleted(caught)) {
+      setEditError(t('layout.gtm-draft-deleted'));
       return;
     }
     setEditError(
@@ -914,4 +919,9 @@ function blockedReason(id: string, text: string) {
 /** The Brain refused because the item changed after it was loaded. */
 function isConflict(caught: unknown): boolean {
   return caught instanceof GtmApiError && caught.status === 409;
+}
+
+/** The draft was deleted with its run or account (D-11). */
+function isDeleted(caught: unknown): boolean {
+  return caught instanceof GtmApiError && caught.status === 404;
 }

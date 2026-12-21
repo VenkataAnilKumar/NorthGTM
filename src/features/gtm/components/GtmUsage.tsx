@@ -10,9 +10,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDeletionLog } from '../deletionLog';
 import { useSpaceUsages, type SpaceUsage } from '../usage';
+import GtmDeletionLog from './GtmDeletionLog';
 import { useGtmSpaces } from './GtmSpaceSwitcher';
 
 interface Figure {
@@ -131,6 +133,8 @@ interface UsageSectionProps {
   loading: boolean;
   accountsDescription: string;
   onRetry: () => void;
+  /** Shown under the figures: No Space's deletion log (D-7). */
+  children?: ReactNode;
 }
 
 function UsageSection({
@@ -141,6 +145,7 @@ function UsageSection({
   loading,
   accountsDescription,
   onRetry,
+  children,
 }: UsageSectionProps) {
   const { t } = useTranslation();
   return (
@@ -178,6 +183,7 @@ function UsageSection({
           <Skeleton className="h-ds-control-xl w-full" />
         </div>
       )}
+      {children}
     </section>
   );
 }
@@ -194,6 +200,7 @@ export default function GtmUsage() {
   const usage = useSpaceUsages(spaces.map((space) => space.id));
   const retry = () => void usage.reload();
   const noSpace = usage.noSpace;
+  const noSpaceLog = useDeletionLog(null);
 
   return (
     <SettingsSectionPage className="gap-ds-24 py-ds-24">
@@ -218,7 +225,10 @@ export default function GtmUsage() {
           />
         ))
       )}
-      {(noSpace && noSpace.runs.total > 0) || usage.noSpaceError ? (
+      {(noSpace && noSpace.runs.total > 0) ||
+      usage.noSpaceError ||
+      noSpaceLog.entries.length > 0 ||
+      noSpaceLog.error ? (
         <UsageSection
           headingId={`${ids}-no-space`}
           name={t('layout.gtm-no-space-title')}
@@ -229,7 +239,9 @@ export default function GtmUsage() {
             'layout.gtm-usage-no-space-accounts-description'
           )}
           onRetry={retry}
-        />
+        >
+          <GtmDeletionLog log={noSpaceLog} headingLevel="h3" inSpace={false} />
+        </UsageSection>
       ) : null}
     </SettingsSectionPage>
   );

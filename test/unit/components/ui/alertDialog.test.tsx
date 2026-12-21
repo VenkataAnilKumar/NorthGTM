@@ -42,6 +42,24 @@ describe('AlertDialog', () => {
     expect(deleteButton).toHaveClass('!text-ds-text-error-strong-default');
   });
 
+  it('can disable Cancel while the confirmed action runs', () => {
+    render(
+      <AlertDialog
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        title="Delete this run?"
+        confirmText="Deleting..."
+        cancelText="Cancel"
+        confirmDisabled
+        cancelDisabled
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Deleting...' })).toBeDisabled();
+  });
+
   it('keeps the Rename Space form in the same centered shell', () => {
     render(
       <AlertDialog

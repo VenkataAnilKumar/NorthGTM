@@ -29,3 +29,19 @@ export function useReturnFocus() {
     },
   };
 }
+
+/**
+ * Focus `target` once no confirm dialog is left on screen: a closing
+ * confirm dialog gives focus back to where it opened from as it finishes.
+ * A function is asked for the element only then, after the page updated.
+ */
+export function focusAfterDialogs(
+  target: HTMLElement | null | (() => HTMLElement | null),
+  frames = 60
+) {
+  if (document.querySelector('[role="alertdialog"]') && frames > 0) {
+    requestAnimationFrame(() => focusAfterDialogs(target, frames - 1));
+    return;
+  }
+  (typeof target === 'function' ? target() : target)?.focus();
+}

@@ -168,8 +168,13 @@ export default function GtmWorkspace({
     view === 'campaigns' || view === 'review' ? spaceId : null
   );
   // A Space's campaigns can't be changed when the Space is read-only (C-14).
-  const readOnly =
-    !space || isLegacySpace(space) || space.status === 'archived';
+  const spaceReadOnly =
+    space !== null && (isLegacySpace(space) || space.status === 'archived');
+  const readOnly = !space || spaceReadOnly;
+  // Nothing is deleted in a read-only Space (D-13); No Space can delete.
+  const canDelete = !spaceReadOnly;
+  // Outlives the account page, so "{{domain}} deleted" is read on Accounts.
+  const [deleteAnnouncement, setDeleteAnnouncement] = useState('');
   const [focusCampaignHeading, setFocusCampaignHeading] = useState(false);
   const [focusNewCampaign, setFocusNewCampaign] = useState(false);
   // Outlives the campaign page, so "Campaign deleted." is read on the list.
@@ -278,6 +283,9 @@ export default function GtmWorkspace({
           ) : undefined
         }
       />
+      <div role="status" aria-live="polite" className="sr-only">
+        {deleteAnnouncement}
+      </div>
       {view === 'review' || (view === 'accounts' && !account) ? (
         // Scrolls on its own, so a long group leaves the view below room.
         <div className="scrollbar-always-visible max-h-[50%] shrink-0 overflow-y-auto">
@@ -333,6 +341,7 @@ export default function GtmWorkspace({
         <PlaybooksView
           spaceId={spaceId}
           readOnly={readOnly}
+          canDelete={canDelete}
           runs={runs}
           playbookId={playbook}
           runId={run}
@@ -446,6 +455,11 @@ export default function GtmWorkspace({
           onAccountRemoved={() => {
             setFocusImport(true);
             onOpenAccount(null);
+          }}
+          canDelete={canDelete}
+          onDeleted={(announcement, leave) => {
+            setDeleteAnnouncement(announcement);
+            if (leave) onOpenAccount(null);
           }}
         />
       ) : (

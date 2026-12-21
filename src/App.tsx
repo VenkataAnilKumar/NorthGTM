@@ -2,10 +2,12 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { registerGlobalSearchSource } from '@/components/GlobalSearch/globalSearchStore';
+import { deleteSpaceGtmData } from '@/features/gtm/deletion';
 import { gtmGlobalSearchSource } from '@/features/gtm/globalSearch';
 import { useHost } from '@/host';
 import { queryClient } from '@/lib/queryClient';
 import AppRoutes from '@/routers/index';
+import { registerSpaceGtmDeletion } from '@/service/orchestration/spaceDeletion';
 import { stackClientApp } from '@/stack/client';
 import { StackProvider, StackTheme } from '@stackframe/react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -29,6 +31,8 @@ const HAS_STACK_KEYS = hasStackKeys();
 
 // Global search lives below features, so the app adds GTM's rows to it here.
 registerGlobalSearchSource(gtmGlobalSearchSource);
+// Space deletion lives below features too; it deletes the GTM data first.
+registerSpaceGtmDeletion(deleteSpaceGtmData);
 
 /** Work the app starts on its own; only one window runs it. */
 function BackgroundWork({

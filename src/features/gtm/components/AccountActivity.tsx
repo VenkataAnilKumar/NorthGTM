@@ -5,8 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
-import { Check, FileSearch, MessageCircle, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Check, FileSearch, MessageCircle, Trash2, X } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -34,6 +41,10 @@ interface AccountActivityProps {
   rowRef?: (id: string, node: HTMLLIElement | null) => void;
   /** Shown after the list, such as Show more. */
   footer?: ReactNode;
+  /** Offers Delete run on each run row (D-3). */
+  onDeleteRun?: (run: RunRecord) => void;
+  /** The Activity heading, so focus can return to it after a delete. */
+  headingRef?: RefObject<HTMLHeadingElement>;
 }
 
 /**
@@ -74,11 +85,14 @@ function Row({
   icon,
   time,
   rowRef,
+  action,
   children,
 }: {
   icon: typeof Check;
   time: string;
   rowRef?: (node: HTMLLIElement | null) => void;
+  /** A control at the row's end. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const formatTime = useFormatTime();
@@ -99,6 +113,7 @@ function Row({
           <time dateTime={time}>{formatTime(time)}</time>
         </DsText>
       </div>
+      {action}
     </li>
   );
 }
@@ -114,8 +129,11 @@ export default function AccountActivity({
   canOpenSessions = false,
   rowRef,
   footer,
+  onDeleteRun,
+  headingRef,
 }: AccountActivityProps) {
   const { t } = useTranslation();
+  const formatTime = useFormatTime();
   if (entries.length === 0 && !decisionsError) return null;
 
   return (
@@ -123,9 +141,12 @@ export default function AccountActivity({
       aria-label={t('layout.gtm-activity-title')}
       className="flex flex-col gap-ds-12"
     >
-      <DsText as="h3" role="section" weight="semibold" className="m-0">
-        {t('layout.gtm-activity-title')}
-      </DsText>
+      {/* DsText does not forward refs, so the focusable heading wraps it. */}
+      <h3 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
+        <DsText as="span" role="section" weight="semibold">
+          {t('layout.gtm-activity-title')}
+        </DsText>
+      </h3>
       <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
         {decisionsError ? (
           <div className="flex flex-wrap items-center gap-ds-8">
@@ -159,6 +180,26 @@ export default function AccountActivity({
                   icon={FileSearch}
                   time={entry.time}
                   rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+                  action={
+                    onDeleteRun ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        buttonContent="icon-only"
+                        aria-label={t('layout.gtm-delete-run-for', {
+                          time: formatTime(entry.run.created_at),
+                        })}
+                        onClick={() => onDeleteRun(entry.run)}
+                      >
+                        <DsIcon
+                          icon={Trash2}
+                          recipe="main-compact"
+                          aria-hidden
+                        />
+                      </Button>
+                    ) : null
+                  }
                 >
                   <div className="flex flex-wrap items-center gap-ds-8">
                     <DsText role="base" weight="medium" className="m-0">
@@ -243,6 +284,8 @@ export function AccountActivitySection({
   decisions,
   moreCount = 0,
   onShowMore,
+  onDeleteRun,
+  headingRef,
 }: {
   domain: string;
   /** The runs shown, newest first; Show more adds older ones at the end. */
@@ -251,6 +294,8 @@ export function AccountActivitySection({
   /** Runs the next Show more adds; 0 hides it. */
   moreCount?: number;
   onShowMore?: () => void;
+  onDeleteRun?: (run: RunRecord) => void;
+  headingRef?: RefObject<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation();
   const sessions = useAccountSessions(domain);
@@ -288,6 +333,8 @@ export function AccountActivitySection({
       onRetryDecisions={() => void refresh()}
       canOpenSessions
       rowRef={rowRef}
+      onDeleteRun={onDeleteRun}
+      headingRef={headingRef}
       footer={
         moreCount > 0 && onShowMore ? (
           <Button

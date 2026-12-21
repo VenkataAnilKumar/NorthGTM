@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ArrowLeft, BookOpen } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountReviewDecisions } from '../accountActivity';
 import { runTarget } from '../accounts';
@@ -43,7 +43,9 @@ import {
   type ReviewStatus,
   type RunRecord,
 } from '../types';
+import { focusAfterDialogs } from '../useReturnFocus';
 import { currentOutput, EditedByLine, OutputView } from './ContentViews';
+import DeleteRecordsDialog from './DeleteRecordsDialog';
 import DigestView from './DigestView';
 import {
   BriefView,
@@ -87,6 +89,8 @@ interface PlaybooksViewProps {
   spaceId: string | null;
   /** The Space can't be changed; a digest can't be run in it. */
   readOnly?: boolean;
+  /** A run's page offers Delete run: false in a read-only Space (D-13). */
+  canDelete?: boolean;
   runs: GtmRunsState;
   playbookId: string | null;
   runId: string | null;
@@ -114,6 +118,7 @@ function runFor(run: RunRecord, exports: readonly DealExport[]): string {
 export default function PlaybooksView({
   spaceId,
   readOnly = false,
+  canDelete = false,
   runs,
   playbookId,
   runId,
@@ -139,6 +144,9 @@ export default function PlaybooksView({
     : null;
   // Kept here, so runs added with Show more stay when a run's page opens.
   const list = usePlaybookRunPages(playbookId, spaceId);
+  // Outlives the run's page, so "Run deleted" is read on the playbook's.
+  const [announcement, setAnnouncement] = useState('');
+  const playbookHeading = useRef<HTMLHeadingElement>(null);
 
   let body;
   if (playbooks.loading && playbooks.data.length === 0) {
@@ -183,6 +191,12 @@ export default function PlaybooksView({
         list={list}
         onBack={() => onOpenPlaybook(playbook.id)}
         onOpenReview={onOpenReview}
+        canDelete={canDelete}
+        onDeleted={() => {
+          setAnnouncement(t('layout.gtm-deleted-run'));
+          onOpenPlaybook(playbook.id);
+          focusAfterDialogs(() => playbookHeading.current);
+        }}
       />
     );
   } else if (playbook) {
@@ -191,6 +205,7 @@ export default function PlaybooksView({
         playbook={playbook}
         spaceId={spaceId}
         list={list}
+        headingRef={playbookHeading}
         unavailableReason={unavailable(playbook)}
         onStart={() => start(playbook)}
         onBack={() => onOpenPlaybook(null)}
@@ -235,6 +250,9 @@ export default function PlaybooksView({
 
   return (
     <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       {body}
       <ResearchAccountDialog
         // A new Space starts the form afresh with its defaults.
@@ -360,6 +378,7 @@ function PlaybookPage({
   playbook,
   spaceId,
   list,
+  headingRef,
   unavailableReason,
   onStart,
   onBack,
@@ -368,6 +387,8 @@ function PlaybookPage({
   playbook: Playbook;
   spaceId: string | null;
   list: RunPagesState;
+  /** Takes focus after a run of this playbook is deleted. */
+  headingRef: RefObject<HTMLHeadingElement>;
   unavailableReason: string | null;
   onStart: () => void;
   onBack: () => void;
@@ -405,9 +426,12 @@ function PlaybookPage({
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-ds-12">
-        <DsText as="h2" role="title" weight="semibold" className="m-0">
-          {playbook.name}
-        </DsText>
+        {/* DsText does not forward refs, so the focusable heading wraps it. */}
+        <h2 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
+          <DsText as="span" role="title" weight="semibold">
+            {playbook.name}
+          </DsText>
+        </h2>
         <StartOrReason reason={unavailableReason} onStart={onStart} />
       </div>
       <DsText role="base" className="m-0 text-ds-ink-muted-default">
@@ -527,6 +551,8 @@ function RunPage({
   list,
   onBack,
   onOpenReview,
+  canDelete,
+  onDeleted,
 }: {
   playbook: Playbook;
   runId: string;
@@ -535,8 +561,11 @@ function RunPage({
   list: RunPagesState;
   onBack: () => void;
   onOpenReview: () => void;
+  canDelete: boolean;
+  onDeleted: () => void;
 }) {
   const { t } = useTranslation();
+  const [deleting, setDeleting] = useState(false);
   const listed =
     runs.data.find((item) => item.id === runId) ??
     list.runs.find((item) => item.id === runId) ??
@@ -590,9 +619,31 @@ function RunPage({
         )
       ) : (
         <>
-          <DsText as="h2" role="title" weight="semibold" className="m-0">
-            {runFor(run, exports.exports)}
-          </DsText>
+          <div className="flex flex-wrap items-center justify-between gap-ds-12">
+            <DsText as="h2" role="title" weight="semibold" className="m-0">
+              {runFor(run, exports.exports)}
+            </DsText>
+            {canDelete ? (
+              <Button
+                type="button"
+                variant="outline"
+                tone="error"
+                size="sm"
+                onClick={() => setDeleting(true)}
+              >
+                {t('layout.gtm-delete-run')}
+              </Button>
+            ) : null}
+          </div>
+          <DeleteRecordsDialog
+            target={deleting ? { run_id: run.id } : null}
+            title={t('layout.gtm-delete-run-title')}
+            onClose={() => setDeleting(false)}
+            onDeleted={() => {
+              setDeleting(false);
+              onDeleted();
+            }}
+          />
           <RunStateCard
             run={run}
             cancellation={cancellation}

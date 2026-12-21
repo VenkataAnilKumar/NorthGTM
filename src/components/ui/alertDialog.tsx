@@ -30,6 +30,7 @@ interface ConfirmModalProps {
   confirmVariant?: ConfirmVariant;
   confirmTone?: ButtonTone;
   hideCancel?: boolean;
+  cancelDisabled?: boolean;
   confirmDisabled?: boolean;
   /** Let the owner close the dialog after an asynchronous confirmation. */
   closeOnConfirm?: boolean;
@@ -47,6 +48,7 @@ export default function ConfirmModal({
   confirmVariant,
   confirmTone,
   hideCancel = false,
+  cancelDisabled = false,
   confirmDisabled = false,
   closeOnConfirm = true,
   children,
@@ -152,7 +154,11 @@ export default function ConfirmModal({
 
                     <div className="flex justify-end gap-3">
                       {!hideCancel && (
-                        <Button variant="ghost" onClick={onClose}>
+                        <Button
+                          variant="ghost"
+                          disabled={cancelDisabled}
+                          onClick={onClose}
+                        >
                           {cancelText}
                         </Button>
                       )}
