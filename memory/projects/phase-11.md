@@ -30,3 +30,4 @@ PRD FR-15 and open issue 31
   deletion waits for the schedule runner's firing requests in flight.
   Waiting for owner approval.
 - Architecture approved by the owner 2026-12-21.
+- Implementation built 2026-12-21: Brain a157ab5, app 8dda996, Gtm.test mock fix 760ee51. Test stage next (D-2 timing script, real app run in both themes, 200% zoom, keyboard, German).

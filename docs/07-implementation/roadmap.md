@@ -24,7 +24,7 @@ No dates are set. Nothing has been released.
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
 | 9     | Scheduled runs                | Accepted 2026-12-20                  |
 | 10    | Long lists                    | Accepted 2026-12-21                  |
-| 11    | Deleting GTM data             | Architecture approved                |
+| 11    | Deleting GTM data             | Implementation built                 |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -301,7 +301,7 @@ not the newest 200. **Status:** Accepted by the owner 2026-12-21:
 **Goal:** delete an account, selected accounts, a run, a Space's GTM data,
 and records past an age, from the app, with a deletion log. **Status:**
 Requirements, design and architecture approved 2026-12-21; implementation
-next:
+built 2026-12-21; test stage next:
 [phase 11 plan](./phases/phase-11.md).
 
 **Exit criteria**

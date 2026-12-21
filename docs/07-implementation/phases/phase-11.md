@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements, design and architecture approved 2026-12-21; implementation next · Updated: 2026-12-21
+Status: Requirements, design and architecture approved 2026-12-21; implementation built 2026-12-21; test stage next · Updated: 2026-12-21
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
@@ -416,3 +416,34 @@ Checked against the requirements, the design and the code:
 - **Not changed:** review item actions already answer 404 for a missing
   item (`ReviewItemNotFoundError`), which the app turns into "This draft was
   deleted."
+
+## 4. Implementation
+
+Built 2026-12-21 on `claude/happy-hawking-in70cq`: Brain, then app.
+
+- **Brain** (a157ab5): `app/gtm/deletion.py` and
+  `app/controller/gtm_deletions_controller.py`; `gtm_deletions`,
+  `gtm_retention` and `gtm_schedule_firings.run_deleted_at`;
+  `secure_delete` on every connection, a `TRUNCATE` checkpoint after each
+  delete and at each start, and one `VACUUM` of an older file; the
+  retention loop started from `main.py`. `test_deletion.py` 19 tests. The
+  GTM and scripted suites: 443 passed, 2 skipped.
+- **App** (8dda996): `deletion.ts`, `deletionLog.ts`, `spaceFirings.ts`;
+  `DeleteRecordsDialog`, `DeletionCounts`, `GtmRetentionSettings`,
+  `GtmDeletionLog`; `deleteSessions()` taken out of
+  `deleteSpaceAndSessions`, with the new failure `gtm`; strings in 11
+  languages. 667 tests in the touched areas pass.
+- `ConfirmModal` gained `cancelDisabled`, so both buttons are disabled while
+  deleting, as the design says.
+- `spaceDeletion.ts` can't import GTM code (`check:boundaries`), so the app
+  registers the GTM part in `App.tsx`, as it registers global search. The
+  web build registers nothing and deletes Spaces as before.
+- Where §2 has no copy: read-only **Delete old records** shows "Older than
+  (days): N" or "Off"; a failed load or save reuses `gtm-space-load-error`
+  and `gtm-save-failed`. The **Delete old records** confirmation also shows
+  `gtm-delete-stays`.
+- The log has no total; the app reads the next page ahead to fill in "Show
+  {{count}} more records".
+- `test/unit/pages/Gtm.test.tsx` still mocked Phase 10's removed
+  `useReviewItems`, and all 8 of its tests failed before this phase; fixed
+  in 760ee51.
