@@ -120,9 +120,9 @@ export default function GtmDeletionLog({
             {entries.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{formatTime(entry.at)}</TableCell>
-                <TableCell className="break-all">{what(entry)}</TableCell>
+                <TableCell className="wrap-anywhere">{what(entry)}</TableCell>
                 <TableCell>{deletedCounts(entry, t)}</TableCell>
-                <TableCell className="break-all">
+                <TableCell className="wrap-anywhere">
                   {entry.deleted_by ?? t('layout.gtm-retention')}
                 </TableCell>
               </TableRow>
