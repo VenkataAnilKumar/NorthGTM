@@ -23,7 +23,7 @@ No dates are set. Nothing has been released.
 | 7     | Campaigns                     | Accepted 2026-12-17                  |
 | 8     | Analyst role                  | Accepted 2026-12-17                  |
 | 9     | Scheduled runs                | Accepted 2026-12-20                  |
-| 10    | Long lists                    | Approved; building                   |
+| 10    | Long lists                    | Accepted 2026-12-21                  |
 | —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
 
 ## Phase 0: Base platform
@@ -286,9 +286,7 @@ with a real HubSpot account.
 ## Phase 10: Long lists
 
 **Goal:** every GTM list, count and search covers every record in a Space,
-not the newest 200. **Status:** Requirements, design and architecture approved
-2026-12-20; built and tested 2026-12-20, reviewed 2026-12-21, acceptance
-next:
+not the newest 200. **Status:** Accepted by the owner 2026-12-21:
 [phase 10 plan](./phases/phase-10.md).
 
 **Exit criteria**
@@ -305,7 +303,7 @@ next:
 | Reviewer from the signed-in user                      | —              | Planned                                                        |
 | GTM run cancel, timeout and concurrency cap           | Before Phase 7 | Built                                                          |
 | Data retention and deletion for GTM records           | —              | Planned                                                        |
-| Server-side query for Accounts and Review (200 items) | —              | Phase 10 ([plan](./phases/phase-10.md))                        |
+| Server-side query for Accounts and Review (200 items) | —              | Phase 10: accepted 2026-12-21 ([plan](./phases/phase-10.md))   |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
 | Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
 | MCP server                                            | After Phase 6  | Planned                                                        |

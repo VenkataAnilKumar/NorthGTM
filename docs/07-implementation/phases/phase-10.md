@@ -1,6 +1,6 @@
 # Phase 10 plan: long lists
 
-Status: Requirements, design and architecture approved 2026-12-20; built and tested 2026-12-20; reviewed and fixed 2026-12-21, acceptance next · Updated: 2026-12-21
+Status: Requirements, design and architecture approved 2026-12-20; built and tested 2026-12-20; reviewed 2026-12-21; accepted by the owner 2026-12-21 · Updated: 2026-12-21
 
 Phase 10 makes **Accounts**, **Review**, the account page, **Playbooks**,
 **Home** and global search show every record in a Space, not the newest 200.

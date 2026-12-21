@@ -37,4 +37,5 @@ request, so the architecture needs it stored on its own.
   list queue and 1,000-row refresh, every-Space account rows, Move all via
   temp table, search one row per account and empty query, run page reads
   by id, imported-account poll). Brain 424 passed, 2 skipped; app 578
-  passed. Acceptance next.
+  passed.
+- Accepted by the owner 2026-12-21.
