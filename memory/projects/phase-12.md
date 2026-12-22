@@ -1,0 +1,17 @@
+# Phase 12: MCP server
+
+An outside agent on the same computer (Claude Desktop, Claude Code, Cursor)
+reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
+[phase-12.md](../../docs/07-implementation/phases/phase-12.md).
+
+- Picked by the owner 2026-12-22 over cost per run, enrichment providers and
+  reviewer from sign-in.
+- Owner answers 2026-12-22: read + start runs (no approve, reject, edit,
+  delete, save to drafts); local Streamable HTTP URL on 127.0.0.1 with a
+  token, Settings section off by default; only ticked Spaces; contacts in
+  full, emails included; model selected in the app when the run starts;
+  daily run limit (default 20, 1 to 500); runs marked "Started by an MCP
+  agent"; call log of the newest 500 calls, no returned data.
+- `mcp` 1.27.0 (MIT) is already in backend/uv.lock through camel-ai,
+  mcp-server-fetch and mcp-simple-arxiv; FastMCP has streamable_http_app.
+- Requirements X-1 to X-12 written 2026-12-22, waiting for owner review.

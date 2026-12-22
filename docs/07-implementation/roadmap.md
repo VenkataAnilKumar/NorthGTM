@@ -8,24 +8,24 @@ review: see [how a phase is built](./phase-process.md). Requirements are in the
 decisions that block a phase are in [open decisions](./open-decisions.md).
 No dates are set. Nothing has been released.
 
-| Phase | Name                          | Status                               |
-| ----- | ----------------------------- | ------------------------------------ |
-| 0     | Base platform                 | Partial                              |
-| 1     | GTM core                      | Built, unreleased                    |
-| 2     | GTM-first UI (first release)  | Built, exit criteria to verify       |
-| 3     | Research depth                | Accepted; search check open          |
-| 3.5   | Quoted claims                 | Accepted 2026-12-11                  |
-| 3.6   | Large pages                   | Accepted 2026-12-11                  |
-| 4     | More playbooks                | Accepted 2026-12-15                  |
-| 4.5   | Edit before approving         | Accepted 2026-12-15                  |
-| 5     | Sending and automations       | Save to drafts: accepted             |
-| 6     | CRM and enrichment connectors | HubSpot import: accepted             |
-| 7     | Campaigns                     | Accepted 2026-12-17                  |
-| 8     | Analyst role                  | Accepted 2026-12-17                  |
-| 9     | Scheduled runs                | Accepted 2026-12-20                  |
-| 10    | Long lists                    | Accepted 2026-12-21                  |
-| 11    | Deleting GTM data             | Accepted 2026-12-22                  |
-| —     | MCP server                    | Planned, after Phase 6 (unscheduled) |
+| Phase | Name                          | Status                         |
+| ----- | ----------------------------- | ------------------------------ |
+| 0     | Base platform                 | Partial                        |
+| 1     | GTM core                      | Built, unreleased              |
+| 2     | GTM-first UI (first release)  | Built, exit criteria to verify |
+| 3     | Research depth                | Accepted; search check open    |
+| 3.5   | Quoted claims                 | Accepted 2026-12-11            |
+| 3.6   | Large pages                   | Accepted 2026-12-11            |
+| 4     | More playbooks                | Accepted 2026-12-15            |
+| 4.5   | Edit before approving         | Accepted 2026-12-15            |
+| 5     | Sending and automations       | Save to drafts: accepted       |
+| 6     | CRM and enrichment connectors | HubSpot import: accepted       |
+| 7     | Campaigns                     | Accepted 2026-12-17            |
+| 8     | Analyst role                  | Accepted 2026-12-17            |
+| 9     | Scheduled runs                | Accepted 2026-12-20            |
+| 10    | Long lists                    | Accepted 2026-12-21            |
+| 11    | Deleting GTM data             | Accepted 2026-12-22            |
+| 12    | MCP server                    | Requirements written           |
 
 ## Phase 0: Base platform
 
@@ -307,6 +307,20 @@ Accepted by the owner 2026-12-22: [phase 11 plan](./phases/phase-11.md).
 - Deleted records leave no row and no readable text in the GTM database.
 - Each deletion is in the Space's deletion log, without content.
 
+## Phase 12: MCP server
+
+**Goal:** an outside agent on the same computer reads a Space's GTM records
+and starts runs over MCP; it can't approve, send or delete. **Status:**
+Requirements written 2026-12-22, waiting for owner review:
+[phase 12 plan](./phases/phase-12.md).
+
+**Exit criteria**
+
+- An MCP client connects to the running app with the URL and token from
+  **Settings**, reads an account's brief and starts research that reaches
+  **Review**.
+- Only ticked Spaces are reachable; no tool decides, deletes or sends.
+
 ## Not yet in a phase
 
 | Item                                                  | Constraint     | Status                                                         |
@@ -318,7 +332,7 @@ Accepted by the owner 2026-12-22: [phase 11 plan](./phases/phase-11.md).
 | Server-side query for Accounts and Review (200 items) | —              | Phase 10: accepted 2026-12-21 ([plan](./phases/phase-10.md))   |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
 | Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
-| MCP server                                            | After Phase 6  | Planned                                                        |
+| MCP server                                            | After Phase 6  | Phase 12 ([plan](./phases/phase-12.md))                        |
 
 ## Structure track (ADR 0001)
 
