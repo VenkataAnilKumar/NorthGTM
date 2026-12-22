@@ -133,7 +133,10 @@ wrapper on every tool:
   check NorthGTM."
 
 `FastMCP` puts "Error executing tool …" before a tool's error; a subclass
-of it returns the error text as written, as the design requires.
+of it returns the error text as written, as the design requires. Arguments
+that don't match a tool's schema, which `FastMCP` refuses before the tool
+runs, come back as "Invalid input: {field}: {message}." and get a refused
+call-log line with no Space.
 
 Start tools build a `StartRunRequest` with the runtime's `model` and
 `search`, map `website`, `offer`, `competitor_website` and `export_id` to

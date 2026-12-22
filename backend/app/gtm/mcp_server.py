@@ -16,7 +16,7 @@ import json
 import logging
 import socket
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -25,6 +25,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, TextContent
+from pydantic import ValidationError
 
 from app.gtm.mcp_store import McpStore
 from app.gtm.search_tool import SearchSettings
@@ -46,20 +47,37 @@ class ToolMessage(Exception):
     """A tool's error, returned to the agent word for word."""
 
 
+def invalid_input(error: ValidationError) -> str:
+    """A tool's argument errors, without Pydantic's links."""
+    fields = "; ".join(
+        f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}"
+        for item in error.errors()
+    )
+    return f"Invalid input: {fields}."[:500]
+
+
 class _Mcp(FastMCP):
     """FastMCP prefixes a tool's error with "Error executing tool"; the
-    design's errors reach the agent as written."""
+    design's errors reach the agent as written. Arguments FastMCP refuses
+    before the tool runs are refused, and logged, like any other."""
+
+    on_invalid: Callable[[str, str], Awaitable[None]] | None = None
 
     async def call_tool(self, name, arguments):
         try:
             return await super().call_tool(name, arguments)
         except ToolError as error:
-            if isinstance(error.__cause__, ToolMessage):
+            cause = error.__cause__
+            if isinstance(cause, ValidationError) and cause.title.endswith(
+                "Arguments"
+            ):
+                cause = ToolMessage(invalid_input(cause))
+                if self.on_invalid is not None:
+                    await self.on_invalid(name, str(cause))
+            if isinstance(cause, ToolMessage):
                 return CallToolResult(
                     isError=True,
-                    content=[
-                        TextContent(type="text", text=str(error.__cause__))
-                    ],
+                    content=[TextContent(type="text", text=str(cause))],
                 )
             raise
 

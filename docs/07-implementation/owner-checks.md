@@ -1,10 +1,10 @@
 # Owner checks on a real machine
 
-Status: Open · Updated: 2026-12-20
+Status: Open · Updated: 2026-12-22
 
-Phases 2, 3, 6, 8 and 9 each have exit criteria that need a local model of
-7B or larger running at normal speed, a real HubSpot account, or both. They
-can't be run in a container. This list covers all of them in one sitting,
+Phases 2, 3, 6, 8, 9 and 12 each have exit criteria that need a local model
+of 7B or larger running at normal speed, a real HubSpot account, a desktop
+agent, or a mix. They can't be run in a container. This list covers all of them in one sitting,
 in an order where each step sets up the next. Fill in the results table at the
 end and send it back; each item is then closed or opened as an issue in its
 phase plan.
@@ -26,6 +26,7 @@ phase plan.
   `crm.objects.companies.read`, `crm.objects.contacts.read` and
   `crm.objects.deals.read`. Don't add other scopes: check 6 finds out
   whether these are enough.
+- For check 10: Claude Code installed on the same computer.
 
 ## Checks
 
@@ -132,6 +133,23 @@ and the drafts reach **Review**. Record how many drafts reached **Review**.
 **Passes when:** **Last run** shows **Missed** and no digest started after
 you reopened. Record the detail it shows.
 
+### 10. An outside agent connects (Phase 12)
+
+1. Open **Settings** > **MCP server**. Turn it on, select **Create token**,
+   copy the token and tick the Space from checks 1 to 9.
+2. In a terminal, replacing `TOKEN` with the copied token:
+
+   ```bash
+   claude mcp add --transport http northgtm http://127.0.0.1:5100/mcp --header "Authorization: Bearer TOKEN"
+   ```
+
+3. Start `claude` and ask it to list the accounts in that Space, then to
+   research one more account and tell you when the draft is in Review.
+
+**Passes when:** Claude lists the accounts; the draft reaches **Review**
+marked "Started by an MCP agent."; and **Calls** in the MCP server settings
+lists each call. Record anything Claude says it couldn't do.
+
 ## Results
 
 | #   | Check                   | Result | Notes |
@@ -145,6 +163,7 @@ you reopened. Record the detail it shows.
 | 7   | Scheduled digest fires  |        |       |
 | 8   | Scheduled campaign run  |        |       |
 | 9   | Missed time recorded    |        |       |
+| 10  | Outside agent connects  |        |       |
 
 Also note the computer (CPU, memory, GPU), the operating system, and the
 NorthGTM commit (`git log --oneline -1`).

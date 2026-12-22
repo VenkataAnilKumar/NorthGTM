@@ -405,6 +405,20 @@ async def test_start_tools_validate_as_the_app_does(env, svc):
     )
     assert "persona" in message
     assert env.store.used_today(ACCOUNT) == 0
+    # Arguments FastMCP refuses before the tool runs: short and logged.
+    message = await env.refused(
+        "start_account_run",
+        playbook="account-outreach",
+        contact={"name": "Ana"},
+        **common,
+    )
+    assert message == "Invalid input: contact.seniority: Field required."
+    line = env.calls()[0]
+    assert (line.tool, line.result, line.reason) == (
+        "start_account_run",
+        "refused",
+        message,
+    )
 
 
 @pytest.mark.asyncio

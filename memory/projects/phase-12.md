@@ -35,3 +35,7 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   App (subagent): GtmMcpSettings, GtmMcpRuntime, StartedByAgentLine, 46
   strings. Call log has campaign_id. Signed out: server keeps answering 403.
   Next: test stage (real app with the mcp client, themes, zoom, keyboard, de).
+- Tested 2026-12-22 in the real app with the mcp client: connect, 14 tools,
+  brief, research to Review (8 min, qwen2.5 3B), limit, port, restart 503.
+  Fixes: invalid input logged and short; call log fits at 200%; focus to
+  Copy after Create token. Owner check 10: Claude Code connects. Next: review.

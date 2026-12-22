@@ -1,6 +1,6 @@
 # Phase 12 plan: MCP server
 
-Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22, test next · Updated: 2026-12-22
+Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22; tested 2026-12-22, review next · Updated: 2026-12-22
 
 Phase 12 lets an outside agent, such as Claude Desktop, Claude Code or
 Cursor on the same computer, read a Space's GTM records and start runs in
@@ -376,3 +376,99 @@ Built 2026-12-22 on `claude/happy-hawking-in70cq`: Brain, then app.
   changed event so a new search provider reaches the Brain.
 - `ConfirmModal` drops `message` when it has children; the **New token**
   dialog puts its text in the body.
+
+## 5. Test
+
+Run 2026-12-22 in this container: the local server with Postgres 16 and
+Redis; the desktop app with Ollama serving qwen2.5 3B on a CPU, on a copy
+of the Phase 9 demo file (6 runs, 129 accounts and 252 HubSpot contacts),
+moved into a new Space **Northwind outbound**. The client was the `mcp`
+package's own (`streamablehttp_client` and `ClientSession`, protocol
+2025-11-25), run from the Brain's environment.
+
+| Criterion                                                                    | Result                           | Evidence                                                                              |
+| ---------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------- |
+| Brain: X-2, X-3, X-4, X-5, X-6, X-7, X-9, X-11, X-13                         | Passed, after fix 1              | `test_mcp.py` 21 tests                                                                |
+| App tests: switch, token, Spaces, daily limit, call log, marking             | Passed, after fixes 2 and 3      | `GtmMcpSettings.test.tsx` 22 tests; the app's GTM tests 654 passed                    |
+| In the app: the client connects, lists tools, reads a brief, starts research | Passed                           | Below                                                                                 |
+| The research reaches **Review**                                              | Passed                           | Run `ee7915d770b9`, 03:20 to 03:28                                                    |
+| Light and dark, 200% zoom, keyboard, German                                  | Passed, after fix 2              | Below                                                                                 |
+| Claude Desktop or Claude Code connects with the copied URL and token         | **Open until the owner runs it** | No desktop client here                                                                |
+| Earlier phases' tests pass unchanged                                         | Passed                           | Brain GTM and scripted end-to-end 471 passed, 2 skipped; the app's GTM tests as above |
+
+**In the desktop app:**
+
+- **Off.** With the switch off, nothing listened on 5100. Space on the
+  focused switch turned it on: "Agents can connect." and
+  `http://127.0.0.1:5100/mcp`. The server listened on `127.0.0.1` only; the
+  container's other address got no connection.
+- **Refusals.** No token and a wrong token: 401 "Send the token from
+  NorthGTM's MCP server settings." A web page's `Origin`: 403. A `Host` of
+  `evil.example:5100`: 421.
+- **Token.** **Create token** showed the 43-character token once with "Copy
+  it now. NorthGTM won't show it again." **New token** asked "Replace the
+  token?"; after **Replace token** the old token got 401 and the new one 200. Neither token was in `gtm.sqlite3`, its `-wal` file or the app and
+  server logs.
+- **Spaces.** With nothing ticked, `list_spaces` returned none. Space on the
+  focused **Northwind outbound** checkbox ticked it; `list_spaces` then
+  returned it and `list_accounts` its 129 accounts, earlier runs with
+  `started_by_agent: false`.
+- **Tools and a brief.** `tools/list` returned the 14 tools. `get_account`
+  on `cal.com` returned its brief: 8 claims with quotes and sources, the
+  signal and the unknowns, as the account page shows them.
+- **Research to Review.** `start_account_run` for `cal.com` with a contact
+  returned a run id; the Space's persona and offer filled in. `get_run`
+  showed it running until 03:28, then completed. The app's notice read
+  "Draft ready for review: cal.com / Started by an MCP agent."
+  `list_review_items` returned it as Pending with `started_by_agent: true`;
+  **Review** and the account page showed "Started by an MCP agent.". Two
+  checks failed (the 3B model drafted from unknowns, and a VP is
+  human-owned), so **Approve** stayed blocked.
+- **Daily limit.** 0 showed "Enter a number from 1 to 500."; 1 and Enter
+  showed "1 of 1 started today.", and `start_battlecard` was refused with
+  "Today's limit of 1 agent runs is reached. It resets at midnight on this
+  computer." Set back to 20.
+- **Port.** 5101 moved the server: 5100 refused, 5101 answered. With
+  another program on 5101: "Port 5101 is in use by another program. Choose
+  another port."; once it stopped, the next runtime started the server.
+  Back to 5100.
+- **Call log.** Each call showed with its time, tool, Space and result:
+  "OK, run started" with **Open run**, and "Refused: Today's limit of 1
+  agent runs is reached. …". **Open run** from the keyboard opened the
+  `cal.com` account page with focus on its heading.
+- **Brain restart.** Restarting the app, the Brain started the server on
+  5100 from the stored settings and answered 503 "NorthGTM is still
+  starting. Try again in a minute." for 6 seconds, until the app's first
+  runtime; then 200.
+- **Off again.** Space on the switch turned it off; 5100 refused
+  connections, and still did after the next runtime.
+- Light and dark at 1440×900 and at 720×450 (200% zoom), and German at 200%
+  in dark: no horizontal overflow, the **Replace the token?** dialog fit,
+  Escape returned focus to **New token**, no page errors. The screenshots
+  of the call log at 200%, the German page and the dialog were looked at;
+  the rest were checked by measurement.
+
+**Fixes from this run:**
+
+1. FastMCP refuses arguments that don't match a tool's schema before the
+   tool runs. The agent read "Error executing tool start_account_run: 1
+   validation error for start_account_runArguments …" with a Pydantic
+   link, and the call log had no line for it. Now the agent reads "Invalid
+   input: contact.seniority: Field required." and the log shows "Refused:
+   …" with Space "—". Checked in the app after the restart.
+2. At 200% zoom the call log was 5 pixels wider than its box: the tool name
+   in code text and **Open run** couldn't wrap, so the Space column shrank
+   and "Northwind outbound" broke between letters. Tool names now wrap after
+   an underscore and other cells between words; the table fits its 326
+   pixels.
+3. **Create token** is replaced by **New token** once a token exists, so
+   focus was lost after creating one. Focus now moves to the new token's
+   **Copy**. After **Replace token** the dialog returns focus to **New
+   token**, as before.
+
+**Not checked here:** signing out in the app (the Brain tests cover the 403
+for a signed-out or other account); a campaign run, battlecard, launch kit
+and digest started through the client (the Brain tests cover their inputs,
+the limit and the marking); "Started by an MCP agent." in dark, at 200% and
+in German (it was seen in light at 100% on **Review**, the account page and
+the run notice).

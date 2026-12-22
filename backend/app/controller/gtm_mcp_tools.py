@@ -222,6 +222,23 @@ def register(server: McpServer, mcp: FastMCP) -> None:
 
         return mcp.tool(name=fn.__name__, description=fn.__doc__)(logged)
 
+    async def log_invalid(name: str, reason: str) -> None:
+        current = server.runtimes.current()
+        if current is not None:
+            await run_in_threadpool(
+                store.log_call,
+                current.account,
+                name,
+                None,
+                "refused",
+                reason,
+                None,
+                None,
+                None,
+            )
+
+    mcp.on_invalid = log_invalid
+
     def model():
         current = runtime()
         if current.model is None:

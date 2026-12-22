@@ -253,6 +253,13 @@ describe('Settings > MCP server', () => {
     expect(
       screen.getByText("Copy it now. NorthGTM won't show it again.")
     ).toBeInTheDocument();
+    // Create token is replaced, so focus moves to the new token's Copy.
+    expect(
+      screen.getByRole('button', {
+        name: 'Copy',
+        description: 'tok_secret_value_abcd',
+      })
+    ).toHaveFocus();
     expect(
       screen.getByText(/^Token ending in abcd, created /)
     ).toBeInTheDocument();

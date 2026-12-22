@@ -24,7 +24,14 @@ import {
 } from '@/components/ui/table';
 import { useAuthStore } from '@/store/authStore';
 import { CircleCheck, Copy } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountDomain } from '../accounts';
 import { getRun, gtmErrorMessage } from '../api';
@@ -390,6 +397,16 @@ function TokenSection({
   const tokenId = `${useId()}-token`;
   // Shown until the person leaves the page; the Brain never returns it again.
   const [created, setCreated] = useState<string | null>(null);
+  // Create token is gone once a token exists, so focus moves to its Copy;
+  // after New token, the dialog returns focus to New token.
+  const tokenRow = useRef<HTMLDivElement>(null);
+  const focusCopy = useRef(false);
+  useEffect(() => {
+    if (created && focusCopy.current) {
+      focusCopy.current = false;
+      tokenRow.current?.querySelector('button')?.focus();
+    }
+  }, [created]);
   const [replacing, setReplacing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -399,6 +416,7 @@ function TokenSection({
     setError(null);
     try {
       const made = await createMcpToken(digest);
+      focusCopy.current = !replacing;
       setCreated(made.token);
       onSaved({
         ...settings,
@@ -423,7 +441,10 @@ function TokenSection({
       {created ? (
         <Alert tone="information" role="note">
           <AlertDescription className="flex flex-col gap-ds-8">
-            <div className="flex flex-wrap items-center gap-ds-control-gap">
+            <div
+              ref={tokenRow}
+              className="flex flex-wrap items-center gap-ds-control-gap"
+            >
               <DsText
                 channel="code"
                 role="base"
@@ -665,6 +686,20 @@ function LoadError({
   );
 }
 
+/** A tool name that can wrap after each underscore, never mid-word. */
+function breakAfterUnderscores(name: string) {
+  return name.split('_').map((part, index, parts) => (
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 ? (
+        <>
+          _<wbr />
+        </>
+      ) : null}
+    </Fragment>
+  ));
+}
+
 function CallsSection({ log }: { log: McpCallsState }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
@@ -782,13 +817,13 @@ function CallsSection({ log }: { log: McpCallsState }) {
                 </TableCell>
                 <TableCell>
                   <DsText channel="code" role="small">
-                    {call.tool}
+                    {breakAfterUnderscores(call.tool)}
                   </DsText>
                 </TableCell>
-                <TableCell className="wrap-anywhere">
+                <TableCell className="break-words">
                   {spaceName(call.space_id)}
                 </TableCell>
-                <TableCell className="wrap-anywhere">{result(call)}</TableCell>
+                <TableCell className="break-words">{result(call)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
