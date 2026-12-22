@@ -14,7 +14,7 @@ import logging
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -30,11 +30,15 @@ from app.controller import (
     gtm_lists_controller,
 )
 from app.gtm import StartRunRequest, get_gtm_service
-from app.gtm.campaigns import Campaign, CampaignAccountPage
+from app.gtm.campaigns import (
+    Campaign,
+    CampaignAccountPage,
+    CampaignRunStateError,
+)
 from app.gtm.hubspot_store import StoredContact
 from app.gtm.lists import AccountRow, SearchResults
 from app.gtm.mcp_server import SIGN_IN_DETAIL, McpServer, ToolMessage
-from app.gtm.mcp_store import DailyLimitError
+from app.gtm.mcp_store import CallResult, DailyLimitError
 from app.gtm.store import RunNotFoundError, RunRecord, RunState
 
 logger = logging.getLogger("gtm.mcp")
@@ -64,6 +68,15 @@ class _Call:
     run_id: str | None = None
     campaign_run_id: str | None = None
     campaign_id: str | None = None
+
+
+class Reservation(NamedTuple):
+    """Runs counted for an account on a day. Kept from the reserving call:
+    by the time they're given back the runtime may have lapsed, or midnight
+    passed."""
+
+    account: str
+    day: str
 
 
 _call: ContextVar[_Call] = ContextVar("gtm_mcp_call")
@@ -185,6 +198,29 @@ def register(server: McpServer, mcp: FastMCP) -> None:
         _call.get().space_id = space_id
         return space_id
 
+    async def log(
+        name: str, call: _Call, result: CallResult, reason: str | None
+    ) -> None:
+        """A line that can't be written is lost: the agent still gets the
+        tool's answer, or it would start the same run again."""
+        current = server.runtimes.current()
+        if current is None:
+            return
+        try:
+            await run_in_threadpool(
+                store.log_call,
+                current.account,
+                name,
+                call.space_id,
+                result,
+                reason,
+                call.run_id,
+                call.campaign_run_id,
+                call.campaign_id,
+            )
+        except Exception:
+            logger.exception("MCP call to %s not logged", name)
+
     def tool(fn):
         @functools.wraps(fn)
         async def logged(*args, **kwargs):
@@ -206,36 +242,12 @@ def register(server: McpServer, mcp: FastMCP) -> None:
                 raise ToolMessage(FAILED) from None
             finally:
                 _call.reset(reset)
-                current = server.runtimes.current()
-                if current is not None:
-                    await run_in_threadpool(
-                        store.log_call,
-                        current.account,
-                        fn.__name__,
-                        call.space_id,
-                        result,
-                        reason,
-                        call.run_id,
-                        call.campaign_run_id,
-                        call.campaign_id,
-                    )
+                await log(fn.__name__, call, result, reason)
 
         return mcp.tool(name=fn.__name__, description=fn.__doc__)(logged)
 
     async def log_invalid(name: str, reason: str) -> None:
-        current = server.runtimes.current()
-        if current is not None:
-            await run_in_threadpool(
-                store.log_call,
-                current.account,
-                name,
-                None,
-                "refused",
-                reason,
-                None,
-                None,
-                None,
-            )
+        await log(name, _Call(), "refused", reason)
 
     mcp.on_invalid = log_invalid
 
@@ -245,11 +257,11 @@ def register(server: McpServer, mcp: FastMCP) -> None:
             raise Refusal(NO_MODEL)
         return current.model, current.search
 
-    async def reserve(count: int) -> str:
+    async def reserve(count: int) -> Reservation:
+        account = runtime().account
         try:
-            return await run_in_threadpool(
-                store.reserve, runtime().account, count
-            )
+            day = await run_in_threadpool(store.reserve, account, count)
+            return Reservation(account, day)
         except DailyLimitError as error:
             if error.left == 0:
                 raise Refusal(
@@ -261,10 +273,10 @@ def register(server: McpServer, mcp: FastMCP) -> None:
                 f"{error.left} are left today."
             ) from None
 
-    async def release(day: str, count: int) -> None:
+    async def release(held: Reservation, count: int) -> None:
         if count > 0:
             await run_in_threadpool(
-                store.release, runtime().account, day, count
+                store.release, held.account, held.day, count
             )
 
     async def start(
@@ -282,14 +294,18 @@ def register(server: McpServer, mcp: FastMCP) -> None:
             model=settings,
             search=search,
         )
-        day = await reserve(1)
+        held = await reserve(1)
         try:
             record = await get_gtm_service().start_run_async(
                 request, started_by_agent=True
             )
-        except BaseException as error:
-            await release(day, 1)
-            raise gtm_controller.run_start_error(error) from None
+        except Exception as error:
+            refusal = gtm_controller.run_start_error(error)
+            # Any other error may come after the run was stored, which then
+            # counts.
+            if isinstance(refusal, HTTPException):
+                await release(held, 1)
+            raise refusal from None
         _call.get().run_id = record.id
         return StartedRun(run_id=record.id)
 
@@ -334,10 +350,10 @@ def register(server: McpServer, mcp: FastMCP) -> None:
         )
         contacts = await gtm_hubspot_controller.list_contacts(sid, domain)
         if not page.runs and not contacts:
-            rows = await gtm_lists_controller.account_rows(
-                space_id=sid, no_space=False, q=domain, after=None, limit=PAGE
+            imported = await run_in_threadpool(
+                get_gtm_service().store.list_accounts, sid, domain
             )
-            if not any(row.domain == domain for row in rows.rows):
+            if not imported:
                 raise Refusal("Account not found.")
         with_brief = next(
             (r for r in page.runs if r.result and r.result.brief), None
@@ -570,7 +586,7 @@ def register(server: McpServer, mcp: FastMCP) -> None:
         )
         if preview.matched == 0:
             raise Refusal("No account has a matching contact")
-        day = await reserve(preview.matched)
+        held = await reserve(preview.matched)
         try:
             run = await gtm_campaigns_controller.campaign_queue().start(
                 campaign.id,
@@ -580,13 +596,17 @@ def register(server: McpServer, mcp: FastMCP) -> None:
                 settings,
                 search,
                 started_by_agent=True,
+                at_most=preview.matched,
             )
-        except BaseException as error:
-            await release(day, preview.matched)
-            raise gtm_campaigns_controller.campaign_start_error(
-                error
-            ) from None
-        await release(day, preview.matched - run.total)
+        except Exception as error:
+            refusal = gtm_campaigns_controller.campaign_start_error(error)
+            # As in start(); a state error comes from the stored run.
+            if isinstance(refusal, HTTPException) and not isinstance(
+                error, CampaignRunStateError
+            ):
+                await release(held, preview.matched)
+            raise refusal from None
+        await release(held, preview.matched - run.total)
         _call.get().campaign_run_id = run.id
         _call.get().campaign_id = campaign.id
         return StartedCampaignRun(

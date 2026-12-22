@@ -81,7 +81,8 @@ class SpacesBody(BaseModel):
 
 class RuntimeSpace(BaseModel):
     id: SpaceId
-    name: Annotated[str, StringConstraints(max_length=200)]
+    # As long as the platform server's Space names.
+    name: Annotated[str, StringConstraints(max_length=255)]
 
 
 class RuntimeBody(BaseModel):

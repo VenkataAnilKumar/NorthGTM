@@ -27,6 +27,7 @@ from app.gtm import service as service_module
 from app.gtm.deletion import _space_tables
 from app.gtm.mcp_server import Runtime, _Guard
 from app.gtm.mcp_store import CALLS_KEPT, McpStore
+from app.gtm.store import TooManyRunsError
 from tests.app.gtm.test_campaigns import (
     KEY,
     MODEL,
@@ -43,6 +44,12 @@ ACCOUNT = "a" * 64
 OTHER_ACCOUNT = "b" * 64
 OTHER_SPACE = "space_b"
 ARCHIVED = "space_archived"
+CAMPAIGN_RUN = {
+    "playbook": "account-outreach",
+    "title_words": "RevOps",
+    "persona": "RevOps",
+    "accounts": "all",
+}
 TOOLS = {
     "list_spaces",
     "list_accounts",
@@ -264,6 +271,33 @@ async def test_a_port_in_use_is_reported(env):
     assert env.server.status(port, True) == "running"
 
 
+@pytest.mark.asyncio
+async def test_it_restarts_on_a_port_with_connections_closing(env):
+    async with httpx.AsyncClient(trust_env=False) as agent:
+        await agent.post(env.url, json={})  # kept open: the server closes it
+        env.store.save_settings(ACCOUNT, False, env.port, 20)
+        await env.server.apply()
+    env.store.save_settings(ACCOUNT, True, env.port, 20)
+    await env.server.apply()
+    assert env.server.status(env.port, True) == "running"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_startup_is_tried_again(env, monkeypatch):
+    async def fails(scope, receive, send):
+        await receive()
+        await send({"type": "lifespan.startup.failed", "message": "no"})
+
+    port = free_port()
+    env.store.save_settings(ACCOUNT, True, port, 20)
+    with monkeypatch.context() as patch:
+        patch.setattr(env.server, "_app", lambda port: fails)
+        await env.server.apply()
+        assert env.server.status(port, True) == "starting"
+    await env.server.apply()
+    assert env.server.status(port, True) == "running"
+
+
 # -- X-3, X-9: what an agent sees -----------------------------------------
 @pytest.mark.asyncio
 async def test_the_tools_are_the_fourteen_and_none_decides(env):
@@ -295,7 +329,7 @@ async def test_unticked_on_runtime_when_no_longer_active(env, svc):
             "/gtm/mcp/runtime",
             json={
                 "account_scope_digest": ACCOUNT,
-                "spaces": [{"id": OTHER_SPACE, "name": "US"}],
+                "spaces": [{"id": OTHER_SPACE, "name": "U" * 255}],
                 "model": None,
             },
         )
@@ -304,6 +338,14 @@ async def test_unticked_on_runtime_when_no_longer_active(env, svc):
 
 
 # -- X-4: read tools --------------------------------------------------------
+@pytest.mark.asyncio
+async def test_get_account_finds_one_among_many_like_it(env, svc):
+    seed(svc, ["ai.example"])
+    seed(svc, [f"a{i}.ai.example" for i in range(101)])
+    account = await env.ok("get_account", space_id=SPACE, website="ai.example")
+    assert account["runs"] == [] and account["contacts"] == []
+
+
 @pytest.mark.asyncio
 async def test_read_tools_return_what_the_app_shows(env, svc):
     seed(svc, list(THREE), THREE)
@@ -501,13 +543,7 @@ async def test_start_tools_map_inputs_to_playbooks(env, svc, monkeypatch):
 async def test_a_campaign_run_counts_each_account(env, svc):
     seed(svc, list(THREE), THREE)
     campaign, _, _ = svc.campaigns.store.create(SPACE, "Q1", list(THREE))
-    args = {
-        "campaign_id": campaign.id,
-        "playbook": "account-outreach",
-        "title_words": "RevOps",
-        "persona": "RevOps",
-        "accounts": "all",
-    }
+    args = {"campaign_id": campaign.id, **CAMPAIGN_RUN}
     env.store.save_settings(ACCOUNT, True, env.port, 2)
     assert (await env.refused("start_campaign_run", **args)) == (
         "This campaign run would start 3 runs; 2 are left today."
@@ -526,7 +562,79 @@ async def test_a_campaign_run_counts_each_account(env, svc):
     assert line.campaign_id == campaign.id
 
 
+@pytest.mark.asyncio
+async def test_a_campaign_run_never_starts_more_than_it_counted(
+    env, svc, monkeypatch
+):
+    seed(svc, list(THREE), THREE)
+    campaign, _, _ = svc.campaigns.store.create(SPACE, "Q1", list(THREE))
+    preview = svc.campaigns.store.preview
+
+    def before_an_import(*args):
+        return preview(*args).model_copy(update={"matched": 2})
+
+    monkeypatch.setattr(svc.campaigns.store, "preview", before_an_import)
+    message = await env.refused(
+        "start_campaign_run", campaign_id=campaign.id, **CAMPAIGN_RUN
+    )
+    assert message == (
+        "More accounts match now than a moment ago. Start the run again."
+    )
+    assert env.store.used_today(ACCOUNT) == 0
+    assert svc.campaigns.store.active_run_id(campaign.id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_refused_start_is_given_back_after_sign_out(
+    env, svc, monkeypatch
+):
+    async def start_run_async(request, started_by_agent=False):
+        assert env.store.used_today(ACCOUNT) == 1
+        env.server.runtimes.clear()
+        raise TooManyRunsError
+
+    monkeypatch.setattr(svc, "start_run_async", start_run_async)
+    message = await env.refused(
+        "start_battlecard", space_id=SPACE, competitor_website="rival.example"
+    )
+    assert message == gtm_controller.TOO_MANY_RUNS_DETAIL
+    assert env.store.used_today(ACCOUNT) == 0
+
+
+@pytest.mark.asyncio
+async def test_runs_stored_before_an_error_still_count(env, svc, monkeypatch):
+    seed(svc, list(THREE), THREE)
+    campaign, _, _ = svc.campaigns.store.create(SPACE, "Q1", list(THREE))
+
+    async def locked(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(svc.campaigns, "pump", locked)
+        message = await env.refused(
+            "start_campaign_run", campaign_id=campaign.id, **CAMPAIGN_RUN
+        )
+    assert message == "The tool failed. Try again, or check NorthGTM."
+    assert svc.campaigns.store.active_run_id(campaign.id) is not None
+    assert env.store.used_today(ACCOUNT) == 3
+
+    monkeypatch.setattr(svc, "start_run_async", locked)
+    await env.refused(
+        "start_battlecard", space_id=SPACE, competitor_website="rival.example"
+    )
+    assert env.store.used_today(ACCOUNT) == 4
+
+
 # -- X-2, X-9, X-11: the token and the call log -------------------------------
+@pytest.mark.asyncio
+async def test_a_call_that_cant_be_logged_still_answers(env, monkeypatch):
+    def locked(*args):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(env.store, "log_call", locked)
+    assert (await env.ok("list_spaces"))["spaces"]
+
+
 @pytest.mark.asyncio
 async def test_the_token_and_model_key_are_never_kept(
     env, svc, caplog, tmp_path

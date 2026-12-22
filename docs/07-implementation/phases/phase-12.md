@@ -1,6 +1,6 @@
 # Phase 12 plan: MCP server
 
-Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22; tested 2026-12-22, review next · Updated: 2026-12-22
+Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22; tested 2026-12-22; reviewed 2026-12-22, acceptance next · Updated: 2026-12-22
 
 Phase 12 lets an outside agent, such as Claude Desktop, Claude Code or
 Cursor on the same computer, read a Space's GTM records and start runs in
@@ -275,6 +275,8 @@ Errors a start tool returns, word for word:
 - "Today's limit of {n} agent runs is reached. It resets at midnight on
   this computer."
 - "This campaign run would start {n} runs; {m} are left today."
+- "More accounts match now than a moment ago. Start the run again." (added
+  in review)
 - The Brain's own refusals, word for word, such as "Too many runs in
   progress. Wait for one to finish or cancel it."
 
@@ -472,3 +474,46 @@ and digest started through the client (the Brain tests cover their inputs,
 the limit and the marking); "Started by an MCP agent." in dark, at 200% and
 in German (it was seen in light at 100% on **Review**, the account page and
 the run notice).
+
+## 6. Review
+
+Code review of the Phase 12 change (0d378eb..8f9363e), 2026-12-22: 9
+findings. Eight fixed, each with a test that fails without the fix:
+
+1. A Space with a name longer than 200 characters made the Brain refuse
+   every runtime, so no agent could connect. The limit is now 255, as in the
+   platform server.
+2. If a contact import finished between a campaign run's preview and its
+   start, the run could start more accounts than were counted against the
+   daily limit. The Brain now stores nothing then, and the agent reads "More
+   accounts match now than a moment ago. Start the run again."
+3. After a refused start, giving the run back read the signed-in account
+   again. If the person had signed out, the agent read the wrong message and
+   the run stayed counted. The account and day are now kept from when the run
+   was counted.
+4. `get_account` searched for websites containing the domain and read the
+   first 100, so it could miss an imported account when many websites contain
+   its domain. It now looks up the exact domain.
+5. If the MCP server ended during startup, it was never started again and the
+   page stayed on **Starting.** The next runtime now starts it again.
+6. Turning the switch off and on within about a minute of an agent's call
+   could show the port as used by another program. The socket now sets
+   `SO_REUSEADDR`, except on Windows, where that would let two programs share
+   the port.
+7. An error after a run was stored gave its count back, so its accounts ran
+   outside the daily limit. Only a refused start is given back now.
+8. If the call-log line couldn't be written, the agent read an error for a
+   run that had started, and could start it twice. The agent now gets the
+   tool's answer, and the Brain logs the error.
+
+No change needed for the ninth: it said the app never sends a runtime when
+the signed-in user has no `user_id`. The platform server puts the id in every
+access token, and `src/store/authStore.ts` reads it from there at sign-in and
+when it upgrades a session saved without one.
+
+Checked after the fixes: Brain GTM and scripted end-to-end tests 478 passed,
+2 skipped; Ruff and import contracts; Ruff format on the changed files. The
+app code didn't change, so its tests weren't run again.
+
+**Not checked:** the fixes in the running app; the port reuse on macOS and
+Windows.

@@ -44,7 +44,9 @@ restarts on a port change; each start builds a new `FastMCP` app with
 `stateless_http=True` and `json_response=True`, path `/mcp`. It binds the
 socket itself and hands it to uvicorn, so a port in use (`OSError` on
 bind) sets its status to `port_in_use`; `starting` and `running` are the
-other states. The next runtime tries the port again.
+other states. The next runtime tries the port again, also when the server
+ended by itself. The socket has `SO_REUSEADDR` except on Windows, so a
+restart isn't refused for connections still closing.
 
 ### Who may call
 
@@ -146,11 +148,16 @@ new `started_by_agent=True` argument. The error mapping of
 `run_start_error` and `campaign_start_error`, shared by the endpoints and
 the tools. `start_campaign_run` also takes `persona` (required), `offer`
 and `seniority` (director by default), as **Run campaign** does; its
-accounts to start are the campaign preview's matches, and any reserved
-beyond the run's total are given back. With no runtime model they refuse
+accounts to start are the campaign preview's matches. Any reserved beyond
+the run's total are given back, and if more match by the time the run is
+stored, nothing starts and the agent reads "More accounts match now than a
+moment ago. Start the run again." With no runtime model they refuse
 before anything else. The daily limit is checked and reserved in one
 `BEGIN IMMEDIATE` on `gtm_mcp_usage` (one run, or the campaign run's
-accounts to start) and given back if the start fails.
+accounts to start), and given back to the same account and day if the start
+is refused. After any other error it stays counted, because the run may
+already be stored. A call-log line that can't be written is only logged in
+the Brain; the agent still gets the tool's answer.
 
 ### Endpoints for the app
 

@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-21
+Status: Current · Updated: 2026-12-22
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -888,3 +888,20 @@ Ruff, Ruff format, import contracts; app GTM, Space deletion and Space
 sidebar tests 640 passed; type check, ESLint, Prettier.
 
 **Not checked.** The fixes in the running app.
+
+## 2026-12-22: Phase 12, MCP server
+
+Code review of 0d378eb..8f9363e found 9 issues. Eight are fixed with tests: a
+long Space name blocked every agent; a campaign run could pass the daily
+limit in two ways; a refused start after sign-out stayed counted;
+`get_account` could miss an imported account; a server that ended during
+startup wasn't started again; a quick off and on could report the port in
+use; a failed call-log write hid a started run from the agent. The ninth, a
+session without a user id, can't happen. Details in the
+[Phase 12 plan](phases/phase-12.md#6-review).
+
+**Checked.** Brain GTM and scripted end-to-end tests 478 passed, 2 skipped;
+Ruff, Ruff format on the changed files, import contracts.
+
+**Not checked.** The fixes in the running app; the port reuse on macOS and
+Windows.

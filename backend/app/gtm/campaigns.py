@@ -111,6 +111,15 @@ class NoMatchingContactError(ValueError):
     """No account in the run's scope has a matching contact."""
 
 
+class MoreAccountsMatchError(ValueError):
+    """More accounts match than the caller allowed for."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "More accounts match now than a moment ago. Start the run again."
+        )
+
+
 class CampaignCounts(BaseModel):
     waiting: int = 0
     researching: int = 0
@@ -751,9 +760,11 @@ class CampaignStore:
         model_type: str,
         schedule_name: str | None = None,
         started_by_agent: bool = False,
+        at_most: int | None = None,
     ) -> str:
         """Store a running campaign run with every account in its scope:
-        waiting with its matched contact, or no matching contact."""
+        waiting with its matched contact, or no matching contact. Stores
+        nothing when more than ``at_most`` accounts match."""
         run_id = uuid.uuid4().hex[:12]
         now = _now()
         with self._write() as db:
@@ -766,8 +777,11 @@ class CampaignStore:
                 settings.title_words,
                 settings.seniority,
             )
-            if not any(matched.values()):
+            hits = sum(contact is not None for contact in matched.values())
+            if hits == 0:
                 raise NoMatchingContactError(campaign_id)
+            if at_most is not None and hits > at_most:
+                raise MoreAccountsMatchError
             try:
                 db.execute(
                     "INSERT INTO gtm_campaign_runs(id, campaign_id, space_id,"
@@ -1011,6 +1025,7 @@ class CampaignQueue:
         search: SearchSettings | None,
         schedule_name: str | None = None,
         started_by_agent: bool = False,
+        at_most: int | None = None,
     ) -> CampaignRun:
         if settings.playbook_id not in CAMPAIGN_PLAYBOOKS:
             raise ValueError(
@@ -1029,6 +1044,7 @@ class CampaignQueue:
                 model.model_type,
                 schedule_name,
                 started_by_agent,
+                at_most,
             )
             self._settings[run_id] = (model, search)
         await self.pump()
@@ -1218,6 +1234,7 @@ __all__ = [
     "CampaignRunNotFoundError",
     "CampaignRunStateError",
     "CampaignStore",
+    "MoreAccountsMatchError",
     "NoMatchingContactError",
     "NotInSpaceError",
     "Preview",

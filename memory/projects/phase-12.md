@@ -39,3 +39,7 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   brief, research to Review (8 min, qwen2.5 3B), limit, port, restart 503.
   Fixes: invalid input logged and short; call log fits at 200%; focus to
   Copy after Create token. Owner check 10: Claude Code connects. Next: review.
+- Reviewed 2026-12-22: 9 findings, 8 fixed with tests, 1 needed no change
+  (phase plan section 6). A campaign start that matches more accounts than
+  counted is refused; only refused starts are given back to the daily limit.
+  Fixes not checked in the running app. Next: acceptance.

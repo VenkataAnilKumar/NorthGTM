@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import ipaddress
 import json
 import logging
+import os
 import socket
 import time
 from collections.abc import Awaitable, Callable, Iterator
@@ -262,6 +264,10 @@ class McpServer:
 
     async def _start(self, port: int) -> None:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if os.name == "posix":
+            # Lets a restart bind while old connections are in TIME_WAIT. On
+            # Windows it would let two programs share the port.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(("127.0.0.1", port))
         except OSError:
@@ -283,16 +289,21 @@ class McpServer:
         )
         self._server = server
         self._task = asyncio.create_task(server.serve(sockets=[sock]))
-        self._task.add_done_callback(self._ended)
+        self._task.add_done_callback(functools.partial(self._ended, sock))
         # The socket is bound, so startup is quick; the settings reply then
         # reads "running" rather than "starting".
         deadline = time.monotonic() + STOP_GRACE_SECONDS
-        while not server.started and not self._task.done():
+        while not server.started and self._server is server:
             if time.monotonic() > deadline:
                 break
             await asyncio.sleep(0.01)
 
-    def _ended(self, task: asyncio.Task) -> None:
+    def _ended(self, sock: socket.socket, task: asyncio.Task) -> None:
+        sock.close()
+        if self._task is task:  # not _stop: the next apply() starts it again
+            self._server = self._task = None
+            self.port = None
+            logger.error("MCP server ended without being stopped")
         if not task.cancelled() and task.exception() is not None:
             logger.error("MCP server stopped", exc_info=task.exception())
 
