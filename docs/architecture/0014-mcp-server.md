@@ -1,6 +1,6 @@
 # ADR 0014: MCP server
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-22)
 - **Date:** 2026-12-22
 - **Deciders:** project owner
 - **Scope:** an MCP server in the Brain for outside agents on the same

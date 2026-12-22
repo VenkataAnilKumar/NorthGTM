@@ -1,6 +1,6 @@
 # Phase 12 plan: MCP server
 
-Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture written, waiting for owner approval · Updated: 2026-12-22
+Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; implementation next · Updated: 2026-12-22
 
 Phase 12 lets an outside agent, such as Claude Desktop, Claude Code or
 Cursor on the same computer, read a Space's GTM records and start runs in

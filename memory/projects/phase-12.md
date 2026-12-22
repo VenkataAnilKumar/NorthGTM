@@ -29,3 +29,4 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   SHA-256, app pushes runtime (account digest, active Spaces, model, search)
   every 30 s, lapses at 90 s. Spike in scratchpad mcp-spike/spike.py passed.
   Waiting for owner approval.
+- Architecture approved by the owner 2026-12-22.
