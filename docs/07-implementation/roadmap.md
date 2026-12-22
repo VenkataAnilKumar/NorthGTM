@@ -25,7 +25,7 @@ No dates are set. Nothing has been released.
 | 9     | Scheduled runs                | Accepted 2026-12-20            |
 | 10    | Long lists                    | Accepted 2026-12-21            |
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
-| 12    | MCP server                    | Requirements written           |
+| 12    | MCP server                    | Requirements reviewed          |
 
 ## Phase 0: Base platform
 
