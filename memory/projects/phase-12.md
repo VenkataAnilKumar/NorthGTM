@@ -18,3 +18,4 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   (Brain port moves 5001-5050), Host/Origin check, model and search from the
   app (Brain has no channel to ask it yet), settings per signed-in account.
   Waiting for owner approval.
+- Requirements approved by the owner 2026-12-22.
