@@ -7,6 +7,7 @@ import { lazy } from 'react';
 
 const GtmSettingsSpace = lazy(() => import('./components/GtmSettingsSpace'));
 const GtmUsage = lazy(() => import('./components/GtmUsage'));
+const GtmMcpSettings = lazy(() => import('./components/GtmMcpSettings'));
 const GtmSpaceDefaultsSettings = lazy(
   () => import('./components/GtmSpaceDefaultsSettings')
 );
@@ -14,6 +15,7 @@ const GtmSpaceDefaultsSettings = lazy(
 const SECTIONS: SettingsGtmSections = {
   spaceSettings: () => <GtmSettingsSpace />,
   usage: () => <GtmUsage />,
+  mcp: () => <GtmMcpSettings />,
   spaceDefaults: () => <GtmSpaceDefaultsSettings />,
 };
 

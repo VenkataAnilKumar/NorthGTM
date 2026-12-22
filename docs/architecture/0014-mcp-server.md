@@ -39,11 +39,12 @@ The Brain serves MCP itself, on a second `uvicorn.Server` in its own event
 loop, bound to `127.0.0.1` on the port from the settings (default 5100,
 outside the Brain's 5001 to 5050 and the app's other ports). A subclass
 makes `capture_signals` a no-op so the Brain keeps its own signal handling.
-`app/gtm/mcp/server.py` holds one `McpServer` that starts, stops and
+`app/gtm/mcp_server.py` holds one `McpServer` that starts, stops and
 restarts on a port change; each start builds a new `FastMCP` app with
-`stateless_http=True` and `json_response=True`, path `/mcp`. A bind error
-(`OSError` with `EADDRINUSE`) sets its status to `port_in_use`; `starting`
-and `running` are the other states.
+`stateless_http=True` and `json_response=True`, path `/mcp`. It binds the
+socket itself and hands it to uvicorn, so a port in use (`OSError` on
+bind) sets its status to `port_in_use`; `starting` and `running` are the
+other states. The next runtime tries the port again.
 
 ### Who may call
 
@@ -81,23 +82,26 @@ desktop-only component, `GtmMcpRuntime`, mounted beside
 
 It sends at sign-in, when the model, search or Spaces change, and every 30
 seconds. The Brain holds it in memory only; a runtime older than 90 seconds
-counts as none. Signing out sends `DELETE /gtm/mcp/runtime`. At Brain
+counts as none. On each runtime the Brain unticks Spaces missing from its
+list, so an archived Space comes back unticked. Signing out sends
+`DELETE /gtm/mcp/runtime`. At Brain
 start, before any runtime, the server starts on the port of the most
 recently updated settings row that is on, so an agent's URL keeps working
 and gets the 503 above rather than a refused connection. After that it
 follows the runtime's account: it runs while that account's settings are on
-and stops otherwise.
+and stops when they're off. Without a runtime (signed out, or lapsed) it
+keeps running, so agents get the 403 above.
 
 ### Store
 
-New tables in `gtm.sqlite3`:
+New tables in `gtm.sqlite3`, read and written by `app/gtm/mcp_store.py`:
 
-| Table              | Columns                                                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gtm_mcp_settings` | `account_scope_digest` (key), `enabled`, `port`, `daily_limit`, `token_sha256`, `token_last4`, `token_created_at`, `updated_at`                                     |
-| `gtm_mcp_spaces`   | `account_scope_digest`, `space_id`; key on both                                                                                                                     |
-| `gtm_mcp_calls`    | `id`, `account_scope_digest`, `at`, `tool`, `space_id` (null when the call names none), `result` (`ok`, `refused`, `failed`), `reason`, `run_id`, `campaign_run_id` |
-| `gtm_mcp_usage`    | `account_scope_digest`, `day` (`YYYY-MM-DD` in this computer's time zone), `runs`; key on both                                                                      |
+| Table              | Columns                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gtm_mcp_settings` | `account_scope_digest` (key), `enabled`, `port`, `daily_limit`, `token_sha256`, `token_last4`, `token_created_at`, `updated_at`                                                    |
+| `gtm_mcp_spaces`   | `account_scope_digest`, `space_id`; key on both                                                                                                                                    |
+| `gtm_mcp_calls`    | `id`, `account_scope_digest`, `at`, `tool`, `space_id` (null when the call names none), `result` (`ok`, `refused`, `failed`), `reason`, `run_id`, `campaign_run_id`, `campaign_id` |
+| `gtm_mcp_usage`    | `account_scope_digest`, `day` (`YYYY-MM-DD` in this computer's time zone), `runs`; key on both                                                                                     |
 
 `playbook_runs` and `gtm_campaign_runs` gain `started_by_agent INTEGER NOT
 NULL DEFAULT 0`, added as Phase 9 added `schedule_name`. A campaign run's
@@ -111,32 +115,44 @@ account's lines past the newest 500 in the same transaction.
 
 ### Tools
 
-`app/gtm/mcp/tools.py` registers the 14 tools of the design on each new
-`FastMCP` app. Each runs its store or service call in a thread and returns
-the models the app's endpoints return (`AccountRowsPage`, `RunRecord`,
-`ReviewPage`, `SearchResults`, campaign and deal export models), so an agent
-sees what the app shows (X-4). A wrapper on every tool:
+`app/controller/gtm_mcp_tools.py` registers the 14 tools of the design on
+each new `FastMCP` app. Each calls the `/gtm` handler the app uses and
+returns its models (`AccountRow`, `RunRecord`, `ReviewItemView`,
+`SearchResults`, campaign and deal export models), so an agent sees what
+the app shows (X-4) and gets the Brain's own refusals word for word. A
+wrapper on every tool:
 
 - resolves `space_id` against the ticked Spaces that are in the runtime's
   active list; a run, campaign or export is resolved through its own
   `space_id`; anything else is "Space not found.";
-- writes one call-log line with the result and, for a start, the run or
-  campaign run id; inputs other than ids aren't kept;
-- turns the Brain's own errors (`TooManyRunsError`, validation) into tool
-  errors with their messages.
+- writes one call-log line with the result and, for a start, the run id,
+  or the campaign run and campaign ids; inputs other than ids aren't kept;
+- turns the handlers' `HTTPException`s into tool errors with their
+  messages: refused below 500, failed otherwise. An unexpected error is
+  logged in the Brain and the agent reads "The tool failed. Try again, or
+  check NorthGTM."
+
+`FastMCP` puts "Error executing tool …" before a tool's error; a subclass
+of it returns the error text as written, as the design requires.
 
 Start tools build a `StartRunRequest` with the runtime's `model` and
 `search`, map `website`, `offer`, `competitor_website` and `export_id` to
 the playbook inputs, and call `start_run_async` or `campaigns.start` with a
-new `started_by_agent=True` argument. With no runtime model they refuse
+new `started_by_agent=True` argument. The error mapping of
+`POST /gtm/playbook-runs` and of a campaign run start moved into
+`run_start_error` and `campaign_start_error`, shared by the endpoints and
+the tools. `start_campaign_run` also takes `persona` (required), `offer`
+and `seniority` (director by default), as **Run campaign** does; its
+accounts to start are the campaign preview's matches, and any reserved
+beyond the run's total are given back. With no runtime model they refuse
 before anything else. The daily limit is checked and reserved in one
 `BEGIN IMMEDIATE` on `gtm_mcp_usage` (one run, or the campaign run's
 accounts to start) and given back if the start fails.
 
 ### Endpoints for the app
 
-Under the existing local-control capability, each taking the signed-in
-account's digest:
+In `app/controller/gtm_mcp_controller.py`, under the existing
+local-control capability, each taking the signed-in account's digest:
 
 | Endpoint               | Does                                                                                 |
 | ---------------------- | ------------------------------------------------------------------------------------ |
@@ -149,11 +165,15 @@ account's digest:
 
 ### The app
 
-- **`src/features/gtm/mcp.ts`:** the API calls and types.
+- **`src/features/gtm/mcp.ts`:** the API calls, the call-log hook and a
+  settings-changed event.
 - **`GtmMcpSettings.tsx`:** the page of the design, a new
   `SettingsGtmSections.mcp` and Settings section id `gtm-mcp` after
   **Usage**.
-- **`GtmMcpRuntime.tsx`:** the runtime sender above, desktop only.
+- **`GtmMcpRuntime.tsx`:** the runtime sender above, desktop only. It sends
+  nothing until the Space store has loaded the account's Spaces
+  (`hydratedOwnerId`), since the Brain unticks Spaces missing from the
+  list. Search settings fire a changed event so it sends again.
 - **Marking:** the account page, Activity, run page, campaign page, Review
   and run notices read `started_by_agent`.
 

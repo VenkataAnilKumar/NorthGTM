@@ -55,7 +55,7 @@ import {
   useFormatTime,
 } from './Evidence';
 import ResearchAccountDialog from './ResearchAccountDialog';
-import { RunStateCard, useRunCancel } from './RunActivity';
+import { RunStateCard, StartedByAgentLine, useRunCancel } from './RunActivity';
 import StartPlaybookDialog from './StartPlaybookDialog';
 
 const OUTPUT_KEYS: Record<string, string> = {
@@ -649,6 +649,7 @@ function RunPage({
             cancellation={cancellation}
             cancelledHeading={cancelledHeading}
           />
+          <StartedByAgentLine startedByAgent={run.started_by_agent} />
           {result && digest ? (
             <section
               aria-label={t('layout.gtm-kind-pipeline_digest')}

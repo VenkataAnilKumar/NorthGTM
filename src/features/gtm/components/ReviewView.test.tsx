@@ -496,3 +496,21 @@ describe('ReviewView kinds', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('ReviewView MCP marking', () => {
+  it('says an MCP agent started the run under the time', () => {
+    setup({ ...sampleReviewView(), started_by_agent: true });
+    expect(screen.getByText('Started by an MCP agent.')).toBeInTheDocument();
+  });
+
+  it('says nothing for a run a person started, or from an older Brain', () => {
+    setup({ ...sampleReviewView(), started_by_agent: false });
+    expect(
+      screen.queryByText('Started by an MCP agent.')
+    ).not.toBeInTheDocument();
+    setup();
+    expect(
+      screen.queryByText('Started by an MCP agent.')
+    ).not.toBeInTheDocument();
+  });
+});

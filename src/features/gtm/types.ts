@@ -539,6 +539,8 @@ export interface RunRecord {
   export_name: string | null;
   /** The schedule that started it; null when a person or campaign did. */
   schedule_name?: string | null;
+  /** An MCP agent started it (X-8); absent from a Brain older than Phase 12. */
+  started_by_agent?: boolean;
 }
 
 export interface ReviewItemView {
@@ -566,6 +568,8 @@ export interface ReviewItemView {
   contact_email: string | null;
   /** Whether the latest save's address is on the suppression list. */
   recipient_suppressed: boolean;
+  /** An MCP agent started its run (X-8); absent from a Brain older than Phase 12. */
+  started_by_agent?: boolean;
 }
 
 export type MailboxSecurity = 'tls' | 'starttls';
@@ -1068,6 +1072,8 @@ export interface CampaignRun {
   total: number;
   /** The schedule that started it; null when a person did. */
   schedule_name?: string | null;
+  /** An MCP agent started it (X-8); absent from a Brain older than Phase 12. */
+  started_by_agent?: boolean;
 }
 
 export interface Campaign {
@@ -1127,6 +1133,8 @@ export interface RunSummary {
   sources: number;
   claims: number;
   unknowns: number;
+  /** An MCP agent started it (X-8); absent from a Brain older than Phase 12. */
+  started_by_agent?: boolean;
 }
 
 /** One account in a Space or No Space: researched, imported, or both. */
@@ -1277,4 +1285,57 @@ export interface RetentionDeleted {
 export interface SpaceGtmDeleted {
   mailbox: { secret_ref: string; account_scope_digest: string } | null;
   hubspot: { secret_ref: string; account_scope_digest: string } | null;
+}
+
+// -- MCP server (ADR 0014) -------------------------------------------------
+
+export type McpServerStatus = 'off' | 'starting' | 'running' | 'port_in_use';
+
+/** The signed-in account's MCP server settings; never the token itself. */
+export interface McpSettings {
+  enabled: boolean;
+  port: number;
+  daily_limit: number;
+  /** Ticked Spaces (X-3). */
+  space_ids: string[];
+  token: { last4: string; created_at: string } | null;
+  /** Runs agents started today, counted from local midnight. */
+  used_today: number;
+  status: McpServerStatus;
+}
+
+/** The only reply that holds the full token (X-2). */
+export interface McpTokenCreated {
+  token: string;
+  last4: string;
+  created_at: string;
+}
+
+/** What the app tells the Brain every 30 seconds (ADR 0014). */
+export interface McpRuntime {
+  account_scope_digest: string;
+  /** Active Spaces; archived and legacy ones are left out. */
+  spaces: { id: string; name: string }[];
+  /** Null while this account's MCP server is off. */
+  model: ModelSettings | null;
+  search: SearchSettings | null;
+}
+
+/** One call-log line (X-11); it holds no data the tool returned. */
+export interface McpCall {
+  id: string;
+  at: string;
+  tool: string;
+  space_id: string | null;
+  result: 'ok' | 'refused' | 'failed';
+  reason: string | null;
+  run_id: string | null;
+  campaign_run_id: string | null;
+  /** The campaign of a started campaign run; null otherwise. */
+  campaign_id: string | null;
+}
+
+export interface McpCallPage {
+  calls: McpCall[];
+  next_after: string | null;
 }

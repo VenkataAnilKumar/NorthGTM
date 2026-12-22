@@ -49,6 +49,11 @@ function actorId(): string {
   return userId == null ? email || 'local-user' : String(userId);
 }
 
+/** The signed-in account's digest, which scopes its secrets and MCP settings. */
+export function accountScopeDigest(): Promise<string> {
+  return workspaceBundleAccountScopeDigest(actorId());
+}
+
 /** Store a secret; returns its reference and account scope. */
 export async function storeSecret(
   kind: SpaceSecret,
@@ -57,7 +62,7 @@ export async function storeSecret(
 ): Promise<StoredSecret> {
   const api = secretApi();
   if (!api?.workspaceSecretPut) throw new Error('No secret store');
-  const digest = await workspaceBundleAccountScopeDigest(actorId());
+  const digest = await accountScopeDigest();
   const stored = await api.workspaceSecretPut({
     account_scope_digest: digest,
     space_id: spaceId,

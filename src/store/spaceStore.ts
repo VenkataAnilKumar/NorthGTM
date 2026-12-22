@@ -129,6 +129,12 @@ interface SpaceStore {
   projectsBySpaceId: Record<string, Record<string, SpaceProjectMeta>>;
   projectIdIndex: Record<string, string>;
   projectsSyncedAt: Record<string, number>;
+  /**
+   * The account whose Spaces the last hydration read from the server; null
+   * until then, and after a reset. Not persisted: Spaces left from an
+   * earlier start may be out of date.
+   */
+  hydratedOwnerId: string | null;
   resetForUser: (userId?: string | number | null) => void;
   ensureLegacySpace: (userId?: string | number | null) => string;
   hydrateFromServer: (userId?: string | number | null) => Promise<void>;
@@ -779,6 +785,7 @@ export const useSpaceStore = create<SpaceStore>()(
       projectsBySpaceId: {},
       projectIdIndex: {},
       projectsSyncedAt: {},
+      hydratedOwnerId: null,
 
       resetForUser: (userId) =>
         set((state) => {
@@ -846,6 +853,7 @@ export const useSpaceStore = create<SpaceStore>()(
             projectsBySpaceId: nextProjectsBySpaceId,
             projectIdIndex: nextProjectIdIndex,
             projectsSyncedAt: nextProjectsSyncedAt,
+            hydratedOwnerId: null,
           };
         }),
 
@@ -1051,6 +1059,7 @@ export const useSpaceStore = create<SpaceStore>()(
                   ? null
                   : state.lastActiveSpaceIdByUser[ownerId]
               ),
+              hydratedOwnerId: ownerId,
             };
           });
           if (keptScratchRootSpaceIds.length > 0) {

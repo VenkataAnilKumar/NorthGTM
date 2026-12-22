@@ -43,6 +43,7 @@ import type { CampaignAccount, CampaignCounts, CampaignRun } from '../types';
 import CampaignNameDialog from './CampaignNameDialog';
 import CampaignRunDialog from './CampaignRunDialog';
 import { useFormatTime } from './Evidence';
+import { StartedByAgentLine } from './RunActivity';
 import SchedulesSection from './SchedulesSection';
 
 /** The eight counts of a run, in the order the summary lists them (C-11). */
@@ -495,6 +496,7 @@ export default function CampaignPage({
               })}
             </DsText>
           ) : null}
+          <StartedByAgentLine startedByAgent={run.started_by_agent} />
           <dl className="m-0 flex flex-wrap gap-x-ds-24 gap-y-ds-8">
             {COUNT_KEYS.map((key) => (
               <div key={key} className="flex min-w-0 flex-col">

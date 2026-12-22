@@ -28,6 +28,7 @@ import {
 } from '../accountSessions';
 import type { RunRecord } from '../types';
 import { ReviewStatusTag, RunStatusTag, useFormatTime } from './Evidence';
+import { StartedByAgentLine } from './RunActivity';
 
 interface AccountActivityProps {
   /** Newest first, from `buildAccountActivity`. */
@@ -209,6 +210,9 @@ export default function AccountActivity({
                     </DsText>
                     <RunStatusTag state={entry.run.state} />
                   </div>
+                  <StartedByAgentLine
+                    startedByAgent={entry.run.started_by_agent}
+                  />
                 </Row>
               );
             }

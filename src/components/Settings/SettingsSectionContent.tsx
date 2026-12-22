@@ -83,6 +83,8 @@ function SettingsSection({ section }: { section: SettingsSectionId }) {
       return gtm ? gtm.spaceSettings() : <GtmUnavailable />;
     case 'usage':
       return gtm ? gtm.usage() : <GtmUnavailable />;
+    case 'gtm-mcp':
+      return gtm ? gtm.mcp() : <GtmUnavailable />;
     case 'models':
       return <Models />;
     case 'sub-agents':

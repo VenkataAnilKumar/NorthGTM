@@ -40,7 +40,14 @@ describe('runNotice', () => {
       spaceId: 's1',
       reason: null,
       scheduleName: null,
+      startedByAgent: false,
     });
+  });
+
+  it('says when an MCP agent started the run', () => {
+    expect(
+      runNotice(sampleRun({ id: 'r1', started_by_agent: true }))
+    ).toMatchObject({ startedByAgent: true });
   });
 
   it('gives a failure with its reason, from the run or its result', () => {
@@ -98,6 +105,7 @@ describe('runNoticeTarget', () => {
     spaceId: 's1',
     reason: null,
     scheduleName: null,
+    startedByAgent: false,
     ...overrides,
   });
 

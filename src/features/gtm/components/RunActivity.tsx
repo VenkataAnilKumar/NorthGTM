@@ -72,6 +72,21 @@ export function RunStateAnnouncer({
   );
 }
 
+/** "Started by an MCP agent." on a run, draft or campaign run (X-8). */
+export function StartedByAgentLine({
+  startedByAgent,
+}: {
+  /** Absent from a Brain older than Phase 12. */
+  startedByAgent: boolean | undefined;
+}) {
+  const { t } = useTranslation();
+  return startedByAgent ? (
+    <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+      {t('layout.gtm-mcp-started-by')}
+    </DsText>
+  ) : null;
+}
+
 /**
  * Cancel for a running run: which runs are being cancelled, and the
  * translated error of the last cancel that failed. `onCancelled` runs after

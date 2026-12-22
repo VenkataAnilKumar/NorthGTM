@@ -251,6 +251,27 @@ describe('GtmRunNotifications', () => {
     ).toBeInTheDocument();
   });
 
+  it('says an MCP agent started a run on its second line', () => {
+    const { rerender } = renderNotifier();
+    const run = sampleDigestRun({
+      id: 'd1',
+      state: 'running',
+      result: null,
+      created_at: '2026-01-01T00:00:00Z',
+      started_by_agent: true,
+    });
+    setRuns({ loading: false, data: [run] });
+    rerender();
+    setRuns({
+      data: [sampleDigestRun({ id: 'd1', started_by_agent: true })],
+    });
+    rerender();
+
+    expect(toasts.success.mock.calls[0][1].description).toBe(
+      'Started by an MCP agent.'
+    );
+  });
+
   it('treats a failed poll as no change', () => {
     const { rerender } = renderNotifier();
     setRuns({ loading: false, data: [runningRun('r1')] });

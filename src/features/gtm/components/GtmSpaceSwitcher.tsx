@@ -13,6 +13,7 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
 import { isLegacySpace } from '@/service/orchestration/spaceLabel';
+import { useAuthStore } from '@/store/authStore';
 import {
   isUnconfiguredPlaceholderSpace,
   useSpaceStore,
@@ -42,6 +43,17 @@ export function useGtmSpaces(): Space[] {
         )
         .sort((a, b) => a.name.localeCompare(b.name)),
     [spaces, projectsBySpaceId]
+  );
+}
+
+/**
+ * Whether the Space store holds the signed-in account's Spaces as the
+ * server last listed them; false while they load, and after a sign-out.
+ */
+export function useGtmSpacesLoaded(): boolean {
+  const userId = useAuthStore((state) => state.user_id);
+  return useSpaceStore(
+    (state) => userId != null && state.hydratedOwnerId === String(userId)
   );
 }
 

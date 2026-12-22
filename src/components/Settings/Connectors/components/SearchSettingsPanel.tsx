@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import {
   GOOGLE_API_KEY,
   isQueritSearchEnabled,
+  notifySearchConfigurationsChanged,
   QUERIT_API_KEY,
   QUERIT_ENABLED,
   SEARCH_ENGINE_ID,
@@ -215,6 +216,7 @@ export function SearchSettingsPanel({
       }
       await Promise.all(writes);
       saved = true;
+      notifySearchConfigurationsChanged();
       queritSelectionTouched.current = false;
       onConfigured?.();
       toast.success(t('setting.configuration-saved-successfully'));

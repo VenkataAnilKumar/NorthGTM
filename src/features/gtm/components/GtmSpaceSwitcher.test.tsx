@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+// Load the HTTP client first, as the app does at boot, so the auth store
+// and i18n settle their import cycle in the same order.
+import '@/api/http';
+
 import { registerWorkspaceConfigurationNavigationGuard } from '@/lib/workspaceConfigurationNavigationGuard';
+import { useAuthStore } from '@/store/authStore';
 import { useSpaceStore, type Space } from '@/store/spaceStore';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import GtmSpaceSwitcher from './GtmSpaceSwitcher';
+import GtmSpaceSwitcher, { useGtmSpacesLoaded } from './GtmSpaceSwitcher';
 
 function space(id: string, name: string): Space {
   return {
@@ -104,5 +115,26 @@ describe('GtmSpaceSwitcher', () => {
     );
     expect(flushSave).not.toHaveBeenCalled();
     expect(setActiveSpace).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGtmSpacesLoaded', () => {
+  it("is true only once the signed-in account's Spaces were read from the server", () => {
+    useAuthStore.setState({ user_id: 7 });
+    useSpaceStore.setState({ hydratedOwnerId: null });
+    const { result, rerender } = renderHook(() => useGtmSpacesLoaded());
+    expect(result.current).toBe(false);
+
+    act(() => useSpaceStore.setState({ hydratedOwnerId: '8' }));
+    rerender();
+    expect(result.current).toBe(false);
+
+    act(() => useSpaceStore.setState({ hydratedOwnerId: '7' }));
+    rerender();
+    expect(result.current).toBe(true);
+
+    act(() => useSpaceStore.getState().resetForUser(7));
+    rerender();
+    expect(result.current).toBe(false);
   });
 });

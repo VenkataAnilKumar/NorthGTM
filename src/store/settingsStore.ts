@@ -12,6 +12,7 @@ export const SETTINGS_SECTIONS = [
   'memory',
   'gtm-space',
   'usage',
+  'gtm-mcp',
   'browser-connections',
   'browser-plugins',
   'cookies',

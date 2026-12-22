@@ -37,7 +37,10 @@ function shortReason(reason: string | null): string | undefined {
     : text;
 }
 
-/** A notice's description, one line each: the reason, then the schedule. */
+/**
+ * A notice's description, one line each: the reason, then the schedule or
+ * the MCP agent that started it.
+ */
 function noticeLines(...lines: (string | undefined)[]): ReactNode | undefined {
   const shown = lines.filter((line): line is string => Boolean(line));
   if (shown.length < 2) return shown[0];
@@ -88,7 +91,8 @@ function RunNotifier() {
             ? t('layout.gtm-schedule-started-by', {
                 schedule: notice.scheduleName,
               })
-            : undefined
+            : undefined,
+          notice.startedByAgent ? t('layout.gtm-mcp-started-by') : undefined
         ),
         action: {
           label: runNoticeOpensReview(notice)
@@ -146,7 +150,9 @@ function CampaignNotifier() {
           ? t('layout.gtm-schedule-started-by', {
               schedule: run.schedule_name,
             })
-          : undefined,
+          : run.started_by_agent
+            ? t('layout.gtm-mcp-started-by')
+            : undefined,
         action: {
           label: t('layout.gtm-campaign-open'),
           onClick: () =>

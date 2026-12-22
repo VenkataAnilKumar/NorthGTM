@@ -344,7 +344,7 @@ function toApiError(error: unknown): GtmApiError {
   });
 }
 
-async function call<T>(
+export async function call<T>(
   request: () => Promise<unknown>,
   accept: (data: unknown) => data is T
 ): Promise<T> {
@@ -366,7 +366,7 @@ const asList =
   <T>() =>
   (data: unknown): data is T[] =>
     Array.isArray(data);
-const asObject =
+export const asObject =
   <T>() =>
   (data: unknown): data is T =>
     isRecord(data);

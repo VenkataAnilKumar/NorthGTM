@@ -51,7 +51,12 @@ import {
 } from './Evidence';
 import RemoveAccountConfirm from './RemoveAccountConfirm';
 import ResearchAccountDialog from './ResearchAccountDialog';
-import { RunStateAnnouncer, RunStateCard, useRunCancel } from './RunActivity';
+import {
+  RunStateAnnouncer,
+  RunStateCard,
+  StartedByAgentLine,
+  useRunCancel,
+} from './RunActivity';
 import { DraftSavesLine } from './SaveToDrafts';
 
 interface AccountDetailProps {
@@ -233,6 +238,7 @@ export default function AccountDetail({
             {formatTime(latest.created_at)}
           </DsText>
         ) : null}
+        <StartedByAgentLine startedByAgent={latest?.started_by_agent} />
         {sessionAction || canDelete ? (
           <div className="ms-auto flex items-center gap-ds-control-gap">
             {sessionAction}

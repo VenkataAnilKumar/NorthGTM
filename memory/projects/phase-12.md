@@ -30,3 +30,8 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   every 30 s, lapses at 90 s. Spike in scratchpad mcp-spike/spike.py passed.
   Waiting for owner approval.
 - Architecture approved by the owner 2026-12-22.
+- Built 2026-12-22. Brain: mcp_store.py, mcp_server.py, gtm_mcp_controller.py,
+  gtm_mcp_tools.py (tools call the /gtm handlers); test_mcp.py 21 tests.
+  App (subagent): GtmMcpSettings, GtmMcpRuntime, StartedByAgentLine, 46
+  strings. Call log has campaign_id. Signed out: server keeps answering 403.
+  Next: test stage (real app with the mcp client, themes, zoom, keyboard, de).

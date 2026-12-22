@@ -42,6 +42,7 @@ import {
   useFormatTime,
   useQualifiedCheckLabel,
 } from './Evidence';
+import { StartedByAgentLine } from './RunActivity';
 
 /** Unfiltered, Review lists the newest this many items of a status. */
 export const REVIEW_LIST_LIMIT = 200;
@@ -613,6 +614,7 @@ function ReviewCard({
             {campaignLine}
           </DsText>
         ) : null}
+        <StartedByAgentLine startedByAgent={view.started_by_agent} />
       </div>
       {edited ? (
         <DsText role="meta" className="m-0 text-ds-ink-muted-default">

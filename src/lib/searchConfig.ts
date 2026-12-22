@@ -5,6 +5,12 @@ export const SEARCH_ENGINE_ID = 'SEARCH_ENGINE_ID';
 /** The address of a SearXNG instance the user runs; GTM research only. */
 export const SEARXNG_URL = 'SEARXNG_URL';
 
+export const SEARCH_CONFIGURATIONS_CHANGED =
+  'northgtm:search-configurations-changed';
+export function notifySearchConfigurationsChanged() {
+  window.dispatchEvent(new Event(SEARCH_CONFIGURATIONS_CHANGED));
+}
+
 export interface StoredSearchConfig {
   config_name?: string;
   config_value?: unknown;

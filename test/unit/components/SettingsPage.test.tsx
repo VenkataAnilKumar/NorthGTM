@@ -464,8 +464,13 @@ describe('SettingsPage', () => {
     expect(
       spaceGtm.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+    const mcp = within(sidebar).getByRole('button', { name: 'MCP server' });
     expect(
-      usage.compareDocumentPosition(screen.getByText('Browser')) &
+      usage.compareDocumentPosition(mcp) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(mcp.querySelector('svg')).toHaveClass('lucide-plug');
+    expect(
+      mcp.compareDocumentPosition(screen.getByText('Browser')) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(

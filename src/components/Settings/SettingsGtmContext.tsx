@@ -12,6 +12,8 @@ export interface SettingsGtmSections {
   spaceSettings: () => ReactNode;
   /** Settings > GTM > Usage. */
   usage: () => ReactNode;
+  /** Settings > GTM > MCP server. */
+  mcp: () => ReactNode;
   /** The GTM defaults for new Spaces, in Settings > General. */
   spaceDefaults: () => ReactNode;
 }

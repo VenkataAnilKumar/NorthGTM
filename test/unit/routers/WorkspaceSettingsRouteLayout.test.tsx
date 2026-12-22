@@ -9,7 +9,11 @@ import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-const notifier = vi.hoisted(() => ({ mounts: 0, runnerMounts: 0 }));
+const notifier = vi.hoisted(() => ({
+  mounts: 0,
+  runnerMounts: 0,
+  runtimeMounts: 0,
+}));
 // Run notices have their own tests; here, only where they are mounted.
 vi.mock('@/features/gtm/components/GtmRunNotifications', async () => {
   const { useEffect } = await import('react');
@@ -32,6 +36,19 @@ vi.mock('@/features/gtm/components/GtmScheduleRunner', async () => {
         notifier.runnerMounts += 1;
       }, []);
       return <span data-testid="gtm-schedule-runner" />;
+    },
+  };
+});
+
+// The MCP runtime sender has its own tests; here, only where it is mounted.
+vi.mock('@/features/gtm/components/GtmMcpRuntime', async () => {
+  const { useEffect } = await import('react');
+  return {
+    default: function GtmMcpRuntimeProbe() {
+      useEffect(() => {
+        notifier.runtimeMounts += 1;
+      }, []);
+      return <span data-testid="gtm-mcp-runtime" />;
     },
   };
 });
@@ -106,9 +123,10 @@ describe('WorkspaceSettingsRouteLayout', () => {
     expect(screen.getByLabelText('Draft')).toHaveValue('Keep this prompt');
   });
 
-  it('keeps GTM run notices and the schedule runner mounted while the shell pages change', async () => {
+  it('keeps GTM run notices, the schedule runner and the MCP runtime mounted while the shell pages change', async () => {
     notifier.mounts = 0;
     notifier.runnerMounts = 0;
+    notifier.runtimeMounts = 0;
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -133,6 +151,8 @@ describe('WorkspaceSettingsRouteLayout', () => {
     expect(notifier.mounts).toBe(1);
     expect(screen.getByTestId('gtm-schedule-runner')).toBeInTheDocument();
     expect(notifier.runnerMounts).toBe(1);
+    expect(screen.getByTestId('gtm-mcp-runtime')).toBeInTheDocument();
+    expect(notifier.runtimeMounts).toBe(1);
   });
 
   it('does not initialize Workspace for a direct Settings load', () => {

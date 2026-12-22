@@ -1,6 +1,6 @@
 # Phase 12 plan: MCP server
 
-Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; implementation next · Updated: 2026-12-22
+Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22, test next · Updated: 2026-12-22
 
 Phase 12 lets an outside agent, such as Claude Desktop, Claude Code or
 Cursor on the same computer, read a Space's GTM records and start runs in
@@ -340,3 +340,39 @@ Checked against the requirements and the code:
 - **Campaign runs (X-5, X-7):** `CampaignRuns.start` already takes
   `schedule_name`; `started_by_agent` goes beside it, and the accounts to
   start are known before the run is stored, so the limit is reserved first.
+
+## 4. Implementation
+
+Built 2026-12-22 on `claude/happy-hawking-in70cq`: Brain, then app.
+
+- **Brain:** `app/gtm/mcp_store.py`, `app/gtm/mcp_server.py`,
+  `app/controller/gtm_mcp_controller.py` and
+  `app/controller/gtm_mcp_tools.py`; the four `gtm_mcp_*` tables;
+  `started_by_agent` on runs and campaign runs, returned by runs, review
+  views, account rows and campaign runs; the server started and stopped
+  from `main.py`. `test_mcp.py` 21 tests, through the `mcp` package's
+  client over HTTP. The GTM and scripted suites: 471 passed, 2 skipped.
+- **App:** `mcp.ts`, `GtmMcpSettings`, `GtmMcpRuntime`,
+  `StartedByAgentLine`, the **MCP server** Settings item, the marking in
+  six places, and 46 strings in 11 languages. 3,974 tests in
+  `src/features/gtm`, `test/unit/components`, `test/unit/routers` and
+  `test/unit/lib` pass.
+- The tools call the `/gtm` handlers the app uses, so the Brain's
+  refusals reach the agent word for word; the start error mapping moved
+  into `run_start_error` and `campaign_start_error`. `FastMCP` prefixes
+  tool errors, so a subclass returns them as written.
+- `start_campaign_run` takes `persona`, `offer` and `seniority` as well
+  as §2's inputs: **Run campaign** needs a persona, and seniority defaults
+  to director there. `start_account_run` with `contact_id` uses director
+  too, the **Research account** default. `get_campaign` takes `after`, as
+  §2's lists do.
+- The call log has `campaign_id`, so **Open run** for a campaign run opens
+  its campaign page without a lookup.
+- Without a runtime (signed out or lapsed) the server keeps answering, so
+  agents get 403 "Sign in to NorthGTM on this computer." rather than a
+  refused connection; it stops when the account turns it off.
+- The Space store had no loaded signal; `hydratedOwnerId` was added so the
+  runtime isn't sent with a partial Space list. Search settings fire a
+  changed event so a new search provider reaches the Brain.
+- `ConfirmModal` drops `message` when it has children; the **New token**
+  dialog puts its text in the body.

@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { HomeSidebarHost } from '@/components/Home/HomeSidebarHost';
+import GtmMcpRuntime from '@/features/gtm/components/GtmMcpRuntime';
 import GtmRunNotifications from '@/features/gtm/components/GtmRunNotifications';
 import GtmScheduleRunner from '@/features/gtm/components/GtmScheduleRunner';
 import {
@@ -50,9 +51,11 @@ export default function WorkspaceSettingsRouteLayout({
       workspaceOnScreen={!settingsActive}
     >
       {/* Mounted with the main shell's pages, so GTM run notices keep
-          coming and schedules keep running while any of them is open. */}
+          coming, schedules keep running and MCP calls get the model while
+          any of them is open. */}
       <GtmRunNotifications />
       <GtmScheduleRunner />
+      <GtmMcpRuntime />
       {shouldMountWorkspace ? (
         <div
           ref={workspaceRef}

@@ -24,6 +24,8 @@ export interface RunNotice {
   reason: string | null;
   /** The schedule that started the run, if one did. */
   scheduleName: string | null;
+  /** An MCP agent started the run (X-8). */
+  startedByAgent: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function runNotice(run: RunRecord): RunNotice | null {
     spaceId: run.space_id,
     reason: null,
     scheduleName: run.schedule_name ?? null,
+    startedByAgent: run.started_by_agent === true,
   };
   if (run.state === 'cancelled') return { ...base, kind: 'cancelled' };
   if (run.state === 'failed' || run.result?.status === 'failed') {
