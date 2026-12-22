@@ -311,7 +311,7 @@ Accepted by the owner 2026-12-22: [phase 11 plan](./phases/phase-11.md).
 
 **Goal:** an outside agent on the same computer reads a Space's GTM records
 and starts runs over MCP; it can't approve, send or delete. **Status:**
-Requirements written 2026-12-22, waiting for owner review:
+Requirements written and reviewed 2026-12-22, waiting for owner approval:
 [phase 12 plan](./phases/phase-12.md).
 
 **Exit criteria**

@@ -14,4 +14,7 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   agent"; call log of the newest 500 calls, no returned data.
 - `mcp` 1.27.0 (MIT) is already in backend/uv.lock through camel-ai,
   mcp-server-fetch and mcp-simple-arxiv; FastMCP has streamable_http_app.
-- Requirements X-1 to X-12 written 2026-12-22, waiting for owner review.
+- Requirements X-1 to X-13 written and reviewed 2026-12-22: fixed MCP port
+  (Brain port moves 5001-5050), Host/Origin check, model and search from the
+  app (Brain has no channel to ask it yet), settings per signed-in account.
+  Waiting for owner approval.
