@@ -40,3 +40,8 @@ PRD FR-15 and open issue 31
   daily retention pass. Archived Session rows keep their title on the
   server. Test IMAP cert and CA re-issued for 30 days (expired Dec 17).
   Review stage next.
+- Review 2026-12-22 (phase plan §6): 5 fixed. Delete Space refuses new runs
+  in the Space (`store.closing`), stops import and load first, waits for
+  digest firings and drafts-folder saves, 503 if not within 30 s; campaign
+  runs start only accounts still waiting; bundle check before GTM delete
+  with no Sessions. Waiting for owner acceptance.

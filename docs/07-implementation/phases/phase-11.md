@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements, design and architecture approved 2026-12-21; implementation built and tested 2026-12-21; review stage next · Updated: 2026-12-21
+Status: Requirements, design and architecture approved 2026-12-21; implementation built and tested 2026-12-21; reviewed 2026-12-22, waiting for owner acceptance · Updated: 2026-12-22
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
@@ -565,3 +565,44 @@ each during the delete):
   remove them.
 - **Delete old records** at Brain start and once a day was checked by
   Brain tests, not by restarting the app.
+
+## 6. Review
+
+Code review of the Phase 11 change (dbbda1e..74560e0), 2026-12-22. Fixed,
+each with a test that fails without the fix unless noted:
+
+1. Delete Space read the Space's running runs once, before it stopped the
+   deals load and schedule firings, so a digest run started in between was
+   never cancelled. The Brain now refuses to start a run in a Space being
+   deleted (`SpaceClosingError`, checked in `create_run`'s transaction),
+   stops the HubSpot import and deals load first, then cancels campaign
+   runs and runs, and `delete_space_rows` refuses while a run is still
+   going. Not checked against the old code as a race; the refusal and the
+   check each have a test.
+2. Delete Space cancelled digest firings that waited for a deals load; a
+   cancelled firing never ended, so after a 503 it showed Running for good.
+   It now waits for them (`wait_space`) without cancelling: each ends by
+   itself once the load and runs are cancelled.
+3. Delete Space didn't wait for a save to a drafts folder; the save then
+   failed after the email was in the mailbox. It now waits up to 30 seconds
+   for the Space's saves and answers 503 "The save to a drafts folder in
+   this Space didn't stop in time." if one is still going.
+4. A running campaign could research an account deleted between reading it
+   from the queue and storing its run, which brought the account back.
+   `create_run` now stores a campaign's run only if the account still waits
+   in the campaign run (`CampaignAccountGoneError`), and the queue moves to
+   the next account.
+5. A Space with no Sessions skipped the Workspace Bundle check, so its GTM
+   data and secrets were deleted before the server refused to delete the
+   Space. The check now runs whenever GTM data will be deleted.
+
+After a 503, the Space can start runs again and campaign runs that stopped
+starting runs go on.
+
+Checked after the fixes: Brain GTM and scripted end-to-end tests 450
+passed, 2 skipped; Ruff (the same 5 UP042 errors in files this phase
+doesn't touch), Ruff format and import contracts; app tests for GTM,
+Space deletion and the Space sidebar 640 passed; type check, ESLint and
+Prettier on the changed files.
+
+**Not checked:** the fixes in the running app.

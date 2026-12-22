@@ -871,3 +871,19 @@ tokens.
 
 **Not checked.** The fixes in the running app; L-10 (a record made elsewhere
 appears within 15 seconds).
+
+## 2026-12-22: Phase 11, deleting GTM data
+
+Code review of dbbda1e..74560e0 found 5 issues, all fixed with tests: Delete
+Space could miss a run started while it stopped the Space's work; it
+cancelled digest firings that then never ended after a 503; it didn't wait
+for a save to a drafts folder; a running campaign could research an account
+just deleted; a Space with no Sessions lost its GTM data before the server
+refused the delete for a Workspace Bundle. Details in the
+[Phase 11 plan](phases/phase-11.md#6-review).
+
+**Checked.** Brain GTM and scripted end-to-end tests 450 passed, 2 skipped;
+Ruff, Ruff format, import contracts; app GTM, Space deletion and Space
+sidebar tests 640 passed; type check, ESLint, Prettier.
+
+**Not checked.** The fixes in the running app.
