@@ -19,3 +19,7 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   app (Brain has no channel to ask it yet), settings per signed-in account.
   Waiting for owner approval.
 - Requirements approved by the owner 2026-12-22.
+- Design written and reviewed 2026-12-22: Settings > GTM > MCP server page
+  (switch, address and port, token, Spaces, daily limit, call log); "Started
+  by an MCP agent." meta line; 14 tools (9 read, 5 start) with word-for-word
+  errors. Waiting for owner approval.

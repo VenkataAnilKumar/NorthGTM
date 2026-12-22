@@ -25,7 +25,7 @@ No dates are set. Nothing has been released.
 | 9     | Scheduled runs                | Accepted 2026-12-20            |
 | 10    | Long lists                    | Accepted 2026-12-21            |
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
-| 12    | MCP server                    | Requirements approved          |
+| 12    | MCP server                    | Design reviewed                |
 
 ## Phase 0: Base platform
 
@@ -311,7 +311,7 @@ Accepted by the owner 2026-12-22: [phase 11 plan](./phases/phase-11.md).
 
 **Goal:** an outside agent on the same computer reads a Space's GTM records
 and starts runs over MCP; it can't approve, send or delete. **Status:**
-Requirements approved 2026-12-22; design next:
+Requirements approved 2026-12-22; design written and reviewed, waiting for owner approval:
 [phase 12 plan](./phases/phase-12.md).
 
 **Exit criteria**
