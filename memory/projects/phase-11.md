@@ -44,4 +44,5 @@ PRD FR-15 and open issue 31
   in the Space (`store.closing`), stops import and load first, waits for
   digest firings and drafts-folder saves, 503 if not within 30 s; campaign
   runs start only accounts still waiting; bundle check before GTM delete
-  with no Sessions. Waiting for owner acceptance.
+  with no Sessions.
+- Accepted by the owner 2026-12-22; issue 31 closed. Docs step next.

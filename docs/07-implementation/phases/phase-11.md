@@ -1,6 +1,6 @@
 # Phase 11 plan: deleting GTM data
 
-Status: Requirements, design and architecture approved 2026-12-21; implementation built and tested 2026-12-21; reviewed 2026-12-22, waiting for owner acceptance · Updated: 2026-12-22
+Status: Requirements, design and architecture approved 2026-12-21; implementation built and tested 2026-12-21; reviewed 2026-12-22; accepted by the owner 2026-12-22 · Updated: 2026-12-22
 
 Phase 11 lets a person delete GTM data from the app: one account, a run,
 selected accounts, a Space's GTM data with the Space, and records past an
