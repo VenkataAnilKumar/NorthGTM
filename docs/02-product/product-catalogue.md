@@ -154,6 +154,19 @@ state and drafts by review status, counted on this device. Model calls and
 tokens aren't counted. **All Spaces** shows each Space's accounts and pending
 drafts.
 
+### Deleting GTM data
+
+**Delete account** on an account page, **Delete** for ticked accounts on
+**Accounts**, and **Delete run** on a run delete them with their briefs,
+drafts, decisions, contacts and linked Sessions, after showing counts and
+taking a typed name. **Delete old records** in a Space's settings deletes runs
+older than 30 to 3,650 days, once a day while NorthGTM is open; it's off by
+default. **Delete Space** also deletes the Space's GTM data and the mailbox
+password and HubSpot key stored for it. **Deleted records** lists each
+deletion with counts, the name and the time, without content. Deleted text
+can't be read back from the database file. See
+[Delete GTM data](../guides/deleting-gtm-data.md).
+
 ## Agent workspace
 
 Open-ended agent work, organised as **Spaces** that hold **Sessions**. A
@@ -237,8 +250,6 @@ chat history. See [Getting started](../guides/getting-started.md).
 These are on the [roadmap](../07-implementation/roadmap.md):
 
 - Sending approved drafts from NorthGTM.
-- CRM connections.
+- CRM connections other than importing from HubSpot.
 - Buying signals.
-- Campaigns.
-- Playbooks other than account research and outreach.
 - GTM research in the web build.

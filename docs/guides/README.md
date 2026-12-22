@@ -20,6 +20,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   and fix failing checks.
 - [Outreach compliance](outreach-compliance.md): what to check before you send
   an approved draft yourself.
+- [Delete GTM data](deleting-gtm-data.md): delete accounts, runs or a
+  Space's GTM data, delete records past an age, and see what was deleted.
 - [Security and privacy](security-and-privacy.md): what stays on your machine,
   what your model provider sees, and how to delete your data.
 - [Troubleshooting](troubleshooting.md): error messages and how to fix them.

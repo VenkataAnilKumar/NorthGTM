@@ -605,6 +605,34 @@ composer.
 **Fix:** check that NorthGTM is running, then start the Session again from the
 account page with **New session**.
 
+## Deletion problems
+
+### "Nothing was deleted: …"
+
+**Cause:** the Brain refused or didn't receive the delete, for example
+because NorthGTM's Brain stopped.
+
+**Fix:** check that NorthGTM is running, then select **Retry**.
+
+### "The Session … couldn't be deleted, so nothing was deleted."
+
+**Cause:** a Session linked to the account couldn't be stopped or deleted,
+so the account and its records were kept. Sessions deleted before it stay
+deleted.
+
+**Fix:** check that the local server is running, then select **Retry**.
+
+### "This Space's GTM data couldn't be deleted, so the Space wasn't deleted. Retry to finish deleting."
+
+**Cause:** the Brain didn't receive the delete, or the Space's HubSpot
+import, deals load, a run or a save to a drafts folder didn't stop within 30
+seconds.
+
+**Fix:** wait for the run or save to end, then select **Retry**.
+
+For the messages a delete shows while a run, save or import goes on, see
+[When a delete has to wait](deleting-gtm-data.md#when-a-delete-has-to-wait).
+
 ## Connection problems
 
 ### "Couldn’t load accounts" or "Couldn’t load review items"

@@ -1,44 +1,52 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-21
+Status: Reference · Updated: 2026-12-22
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
 GTM settings and deal exports, runs the firings of GTM schedules, counts the
-usage of each Space and of No Space, and links Sessions to the accounts they
-are about. It has no
+usage of each Space and of No Space, links Sessions to the accounts they
+are about, and deletes runs, accounts and a Space's GTM data. It has no
 send endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`,
 `backend/app/controller/gtm_deals_controller.py`,
-`backend/app/controller/gtm_schedules_controller.py`, `backend/app/gtm/`,
+`backend/app/controller/gtm_schedules_controller.py`,
+`backend/app/controller/gtm_deletions_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
 models with `uv run northgtm-contracts` (run in `libs/`). The Brain also
 serves its OpenAPI document at `/docs`.
 
-| Method | Path                                                            |
-| ------ | --------------------------------------------------------------- |
-| `GET`  | [`/gtm/playbooks`](#list-playbooks)                             |
-| `POST` | [`/gtm/playbook-runs`](#start-a-playbook-run)                   |
-| `GET`  | [`/gtm/playbook-runs`](#list-playbook-runs)                     |
-| `GET`  | [`/gtm/playbook-runs/{run_id}`](#get-a-playbook-run)            |
-| `POST` | [`/gtm/playbook-runs/{run_id}/cancel`](#cancel-a-playbook-run)  |
-| `GET`  | [`/gtm/review-items`](#list-review-items)                       |
-| `GET`  | [`/gtm/playbook-runs/page`](#pages-of-runs-and-review-items)    |
-| `GET`  | [`/gtm/review-items/page`](#pages-of-runs-and-review-items)     |
-| `GET`  | [`/gtm/account-rows`](#account-rows)                            |
-| `GET`  | [`/gtm/search`](#search)                                        |
-| `POST` | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
-| `POST` | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
-| `GET`  | [`/gtm/review-items/{item_id}/export`](#export-a-review-item)   |
-| `GET`  | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
-| `PUT`  | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
-| `GET`  | [`/gtm/spaces/{space_id}/usage`](#get-space-usage)              |
-| `GET`  | [`/gtm/usage/no-space`](#get-no-space-usage)                    |
-| `POST` | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
-| `POST` | [`/gtm/session-links`](#link-a-session-to-an-account)           |
-| `GET`  | [`/gtm/session-links`](#list-session-links)                     |
-| `POST` | [`/gtm/session-links/delete`](#delete-a-session-link)           |
+| Method   | Path                                                            |
+| -------- | --------------------------------------------------------------- |
+| `GET`    | [`/gtm/playbooks`](#list-playbooks)                             |
+| `POST`   | [`/gtm/playbook-runs`](#start-a-playbook-run)                   |
+| `GET`    | [`/gtm/playbook-runs`](#list-playbook-runs)                     |
+| `GET`    | [`/gtm/playbook-runs/{run_id}`](#get-a-playbook-run)            |
+| `POST`   | [`/gtm/playbook-runs/{run_id}/cancel`](#cancel-a-playbook-run)  |
+| `GET`    | [`/gtm/review-items`](#list-review-items)                       |
+| `GET`    | [`/gtm/playbook-runs/page`](#pages-of-runs-and-review-items)    |
+| `GET`    | [`/gtm/review-items/page`](#pages-of-runs-and-review-items)     |
+| `GET`    | [`/gtm/account-rows`](#account-rows)                            |
+| `GET`    | [`/gtm/search`](#search)                                        |
+| `POST`   | [`/gtm/review-items/{item_id}/approve`](#approve-a-review-item) |
+| `POST`   | [`/gtm/review-items/{item_id}/reject`](#reject-a-review-item)   |
+| `GET`    | [`/gtm/review-items/{item_id}/export`](#export-a-review-item)   |
+| `GET`    | [`/gtm/spaces/{space_id}/settings`](#get-space-gtm-settings)    |
+| `PUT`    | [`/gtm/spaces/{space_id}/settings`](#save-space-gtm-settings)   |
+| `GET`    | [`/gtm/spaces/{space_id}/usage`](#get-space-usage)              |
+| `GET`    | [`/gtm/usage/no-space`](#get-no-space-usage)                    |
+| `POST`   | [`/gtm/spaces/{space_id}/runs/move`](#move-runs-into-a-space)   |
+| `POST`   | [`/gtm/session-links`](#link-a-session-to-an-account)           |
+| `GET`    | [`/gtm/session-links`](#list-session-links)                     |
+| `POST`   | [`/gtm/session-links/delete`](#delete-a-session-link)           |
+| `POST`   | [`/gtm/deletions/preview`](#delete-gtm-data)                    |
+| `POST`   | [`/gtm/deletions`](#delete-gtm-data)                            |
+| `GET`    | [`/gtm/deletions`](#delete-gtm-data)                            |
+| `GET`    | [`/gtm/spaces/{space_id}/retention`](#delete-gtm-data)          |
+| `PUT`    | [`/gtm/spaces/{space_id}/retention`](#delete-gtm-data)          |
+| `GET`    | [`/gtm/spaces/{space_id}/retention/preview`](#delete-gtm-data)  |
+| `DELETE` | [`/gtm/spaces/{space_id}`](#delete-gtm-data)                    |
 
 ## Base URL
 
@@ -241,6 +249,7 @@ the Space's policy as saved when the run finishes.
 | 422                  | `playbook '<id>' needs a contact` or `playbook '<id>' takes no contact`                           |
 | 422                  | `unknown model_platform '<value>'`                                                                |
 | 422                  | `playbook 'pipeline-digest' runs in a Space` or `export '<id>' is not in this Space`              |
+| 422                  | `This Space is being deleted.` while [a Space delete](#delete-a-spaces-gtm-data) runs             |
 | 429                  | `Too many runs in progress. Wait for one to finish or cancel it.`                                 |
 
 ## List playbook runs
@@ -872,7 +881,9 @@ outcome to the server with `PUT /api/v1/execution/{execution_id}`.
 
 A firing has `execution_id`, `trigger_id`, `schedule_name`, `space_id`,
 `kind`, `state`, `reason`, `params`, `campaign_run_id`, `queued`, `run_id`,
-`review_item_id`, `created_at`, `ended_at` and `reported_at`. Its `state`:
+`review_item_id`, `run_deleted_at`, `created_at`, `ended_at` and
+`reported_at`. `run_deleted_at` is when the run the firing started was
+deleted; `run_id` and `review_item_id` are then `null`. Its `state`:
 
 | `state`       | `reason`                                                                                                                                                                                             | Server status |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -890,6 +901,183 @@ Playbook runs and campaign runs carry `schedule_name`, the schedule that
 started them, or `null`. On the server, `missed` (NorthGTM closed at the
 time, or the firing not acknowledged within 60 seconds) and `cancelled`
 don't count toward the 3 failures that turn a GTM schedule off.
+
+## Delete GTM data
+
+Deletes a run, accounts, a Space's old runs or all of a Space's GTM data.
+Deleted text is gone from `gtm.sqlite3` and its `-wal` file; see
+[storage](#storage). The deletion log keeps counts, never content. Errors
+are `{"detail": {"code", "message", …}}`, except the log's 422.
+
+| Request                                        | Does                                                                                                                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /gtm/deletions/preview`                  | Body: a target. Returns `runs`, `drafts`, `contacts`, `session_ids` and `blocked`, the block a delete would meet now or `null`. Nothing is deleted                      |
+| `POST /gtm/deletions`                          | Body: a target and `deleted_by`. Deletes the target and logs it; returns `accounts`, `runs`, `drafts`, `contacts` and `sessions` deleted                                |
+| `GET /gtm/deletions`                           | A Space's or No Space's [deletion log](#deletion-log), newest first                                                                                                     |
+| `GET /gtm/spaces/{space_id}/retention`         | `{"days"}`: the age after which [Delete old records](#delete-old-records) deletes runs, or `null` when it's off                                                         |
+| `PUT /gtm/spaces/{space_id}/retention`         | Body `{"days"}`: 30 to 3,650, or `null` to turn it off; `days` is required. When on, a pass runs at once. Returns `days`, and the `runs` and `drafts` that pass deleted |
+| `GET /gtm/spaces/{space_id}/retention/preview` | Query `days`, 30 to 3,650, required. Returns the `runs` and `drafts` a pass with that age would delete now                                                              |
+| `DELETE /gtm/spaces/{space_id}`                | Stops the Space's work, deletes all its GTM data and returns its secret references; see [delete a Space's GTM data](#delete-a-spaces-gtm-data)                          |
+
+A target is one of:
+
+| Target                   | Body                                                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One run                  | `{"run_id": "3f9c2a1b7d4e"}`, with no other target field                                                                                                                                                             |
+| Listed accounts          | `space_id`, or `no_space: true`, with `domains`: up to 20,000 websites, each 1 to 253 characters                                                                                                                     |
+| Every account of a Space | `space_id` and `all_in_space: true`, as [campaigns](#campaigns) take them: optional `q` (up to 200 characters) keeps the accounts the **Accounts** search finds; `except_domains` (up to 20,000) leaves accounts out |
+
+Websites are reduced to their lower-case host without `www.`; a repeat
+counts once. Any other combination returns 200 with `code: 100`.
+`deleted_by` is 1 to 200 characters, surrounding whitespace stripped, and is
+stored in the log.
+
+```json
+{
+  "space_id": "space_a",
+  "domains": ["acme.example", "globex.example"],
+  "deleted_by": "Ana Reviewer"
+}
+```
+
+**Response 200:**
+
+```json
+{ "accounts": 2, "runs": 3, "drafts": 3, "contacts": 7, "sessions": 1 }
+```
+
+For accounts in a Space, the preview's `contacts` counts their stored
+HubSpot contacts and `session_ids` lists the Sessions (backend: Projects)
+linked to them. A run, or accounts in No Space, give `contacts` 0 and no
+`session_ids`. The desktop app deletes the listed Sessions before it calls
+the delete.
+
+| Deleted    | What goes                                                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run      | Its review items, saves to a drafts folder, digest deals and draft search rows, then the run. Campaign run accounts and schedule firings that name it keep their row without the id; a firing gets `run_deleted_at`. The account's claim search rows are rebuilt from its newest remaining run |
+| An account | Every run of that website in the scope, as above, and its search rows. In a Space, also its imported account, stored company name, contacts, places in the Space's campaigns and campaign runs, and its account Session links (`sessions`)                                                     |
+
+`accounts` counts the websites that had something to delete; one with
+nothing isn't counted or logged. A run delete writes one log line, an
+account delete one per account. Accounts are deleted 500 per transaction. No save to a drafts
+folder starts while a delete's transaction is open.
+
+| Status               | `code`                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| 200 with `code: 100` | A body that isn't one target, a `deleted_by` missing, blank or too long, or too many websites |
+| 404                  | `not_found`, message `Run not found`: an unknown `run_id`, on preview and delete              |
+| 409                  | A block, below; delete only. The preview returns the same code in `blocked`                   |
+
+| Block            | `message`                                    | When                                                    |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------- |
+| `researching`    | `A run here is still researching.`           | A run of the target is `running`                        |
+| `import_running` | `A HubSpot import is running in this Space.` | Accounts only: a HubSpot import of the Space is running |
+| `saving`         | `A draft here is being saved to a mailbox.`  | A draft of the target is being saved to a drafts folder |
+
+Every account is checked before the first batch, and each batch checks its
+own accounts again. The 409 body carries `deleted`, what earlier batches
+removed before a later batch met the block; that stays deleted and is in the
+log. A block met before the first batch deletes nothing, and `deleted` is
+all zeros.
+
+```json
+{
+  "detail": {
+    "code": "researching",
+    "message": "A run here is still researching.",
+    "deleted": {
+      "accounts": 500,
+      "runs": 512,
+      "drafts": 498,
+      "contacts": 1460,
+      "sessions": 3
+    }
+  }
+}
+```
+
+### Deletion log
+
+`GET /gtm/deletions`
+
+| Query      | Type                                                  | Default |
+| ---------- | ----------------------------------------------------- | ------- |
+| `space_id` | Space id                                              | None    |
+| `no_space` | boolean                                               | `false` |
+| `after`    | `next_after` of the page before, up to 300 characters | None    |
+| `limit`    | 1–100                                                 | 100     |
+
+Send `space_id` or `no_space=true`; neither or both returns 422
+`{"detail": "send space_id or no_space=true"}`.
+
+**Response 200:** `{"entries": [...], "next_after"}`. `next_after` is the
+last line's `at|id`, or `null` on the last page. Lines are ordered by `at`,
+then `id`.
+
+| Field                                    | Notes                                          |
+| ---------------------------------------- | ---------------------------------------------- |
+| `id`, `space_id`, `at`                   | `space_id` is `null` in No Space's log         |
+| `deleted_by`                             | The name typed; `null` for Delete old records  |
+| `kind`                                   | `account`, `run` or `age` (Delete old records) |
+| `domain`                                 | The website, for `account` and `run`           |
+| `playbook_id`, `run_started_at`          | For `run`                                      |
+| `days`                                   | The age setting, for `age`                     |
+| `runs`, `drafts`, `contacts`, `sessions` | Counts deleted                                 |
+
+### Delete old records
+
+A pass deletes the Space's runs started more than `days` days ago that are
+not `running`, have no `pending` review item, aren't in a `running` or
+`paused` campaign run, and have no draft being saved to a drafts folder.
+Each run goes as in a run delete, 500 runs per transaction. A pass writes one
+log line of `kind` `age` with the totals, and none when it deletes nothing.
+Passes run for every Space with the setting on at Brain start and every 24
+hours; a failed pass is logged and tried again 24 hours later. No Space has
+no setting.
+
+### Delete a Space's GTM data
+
+`DELETE /gtm/spaces/{space_id}`
+
+No run starts in the Space from the call until it returns; starting one
+returns 422 `This Space is being deleted.` The Brain then:
+
+1. Cancels the Space's running HubSpot import and waits up to 30 seconds
+   for it to stop.
+2. Stops its HubSpot deals load and waits up to 30 seconds.
+3. Cancels its `running` and `paused` campaign runs and its `running` runs,
+   and waits for the runs' tasks to end.
+4. Waits up to 30 seconds for its scheduled digest firings to end.
+5. Waits up to 30 seconds for its saves to a drafts folder to end.
+6. Deletes every row with the Space's `space_id` in every table that has
+   that column, the digest deals of its runs, and its campaign and deal rows.
+   That includes its GTM settings, mailbox, HubSpot connection, suppression
+   list, schedule firings, Session links, Delete old records setting and
+   deletion log.
+
+The desktop app deletes the Space's Sessions and the returned secrets.
+
+**Response 200:** `{"mailbox", "hubspot"}`, each `{"secret_ref",
+"account_scope_digest"}` or `null`. A Space with no GTM data returns both
+`null`.
+
+```json
+{
+  "mailbox": {
+    "secret_ref": "...",
+    "account_scope_digest": "..."
+  },
+  "hubspot": null
+}
+```
+
+| Status               | `code`                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200 with `code: 100` | `space_id` isn't a valid Space id                                                                                                                                |
+| 503                  | `busy`, message `The {thing} in this Space didn't stop in time.`: `HubSpot import`, `HubSpot deals load`, `scheduled digest`, `run` or `save to a drafts folder` |
+
+After a 503 nothing is deleted and the Space can start runs again. Runs and
+campaign runs it cancelled stay cancelled.
 
 ## Get Space GTM settings
 
@@ -1111,10 +1299,11 @@ harmless.
 
 ## Storage
 
-| Item      | Value                                                                                                                                                                                                                                          |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                      |
-| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`, `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings`, `gtm_deal_stages`, `gtm_digest_deals`; WAL journal |
-| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                                                                                                             |
-| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                                                                                                                 |
-| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                                                                                                               |
+| Item      | Value                                                                                                                                                                                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                                                                                                 |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`, `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings`, `gtm_deal_stages`, `gtm_digest_deals`, `gtm_deletions`, `gtm_retention`; WAL journal                                          |
+| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                                                                                                                                                                                        |
+| Deletes   | Every connection sets `PRAGMA secure_delete=ON`, so freed space is zeroed. Each delete commits, then runs `PRAGMA wal_checkpoint(TRUNCATE)` to empty the `-wal` file; the store runs it again each time it opens. A file with `PRAGMA user_version` below 1 gets one `VACUUM` when the store opens, then `user_version` 1 |
+| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                                                                                                                                                                                            |
+| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                                                                                                                                                                                          |

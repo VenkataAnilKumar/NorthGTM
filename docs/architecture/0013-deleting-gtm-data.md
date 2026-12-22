@@ -51,7 +51,8 @@
 3. **`gtm_schedule_firings.run_deleted_at`**, set when the run a firing
    started is deleted; its `run_id` and `review_item_id` are cleared.
 4. **Deletes are explicit,** per table, in `app/gtm/deletion.py`, in one
-   `BEGIN IMMEDIATE` transaction per call. The tables gain no new foreign
+   `BEGIN IMMEDIATE` transaction per call, or per batch of 500 for many
+   accounts. The tables gain no new foreign
    keys: SQLite can't add them without rebuilding each table.
    - **A run** (D-3, D-6): its `gtm_draft_saves`, `review_items`,
      `gtm_digest_deals`, search rows (`ref` = item id, and claim rows of
@@ -98,13 +99,14 @@ campaign rows; the campaign queue skips it as it does after **Remove** (C-3).
 
 ### Delete old records (D-6)
 
-`app/gtm/retention.py` deletes, per Space with a `gtm_retention` row, runs
+`app/gtm/deletion.py` deletes, per Space with a `gtm_retention` row, runs
 with `created_at` before now minus `days` days that are not `running`, have
 no `pending` review item, and whose `campaign_run_id` is null or names a
-campaign run not `running` or `paused`. It deletes 500 runs per transaction
+campaign run not `running` or `paused`, and that have no draft being saved
+to a drafts folder. It deletes 500 runs per transaction
 and writes one log line per pass with the totals (none when 0). A loop
-started from the Brain's startup hook (`main.py`) creates the GTM service in
-a thread, runs a pass, then sleeps 24 hours. Saving the setting runs a pass
+started from the Brain's startup hook (`main.py`) reaches the store through
+the drafts-folder service, so a pass shares its save lock, runs a pass, then sleeps 24 hours. Saving the setting runs a pass
 at once (design addition to D-6).
 
 ### Endpoints
@@ -112,7 +114,7 @@ at once (design addition to D-6).
 | Endpoint                                 | Answer                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /gtm/deletions/preview`            | Body: a target, `{"run_id"}` or `{"space_id" or "no_space": true, "domains"}` or `{"space_id", "all_in_space": true, "q", "except_domains"}` (as campaigns take them). `{runs, drafts, contacts, session_ids, blocked}`; `blocked` is null or a 409 code above.                                                                                                                                                   |
-| `POST /gtm/deletions`                    | The same body with `deleted_by` (1 to 200 characters). Deletes; `{runs, drafts, contacts, sessions, accounts}`. 409 with a block's code; nothing is deleted.                                                                                                                                                                                                                                                      |
+| `POST /gtm/deletions`                    | The same body with `deleted_by` (1 to 200 characters). Deletes; `{runs, drafts, contacts, sessions, accounts}`. 409 with a block's code and `deleted`, the counts from batches already deleted, which stay deleted.                                                                                                                                                                                               |
 | `GET /gtm/deletions`                     | The log: `space_id` or `no_space=true`, `after`, `limit` 1 to 100. `{entries, next_after}`, newest first.                                                                                                                                                                                                                                                                                                         |
 | `GET /gtm/spaces/{id}/retention`         | `{days}`, null when off.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `GET /gtm/spaces/{id}/retention/preview` | `?days=` 30 to 3,650: `{runs, drafts}` a pass would delete now.                                                                                                                                                                                                                                                                                                                                                   |

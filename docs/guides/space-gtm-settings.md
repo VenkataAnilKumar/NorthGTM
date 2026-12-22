@@ -197,6 +197,12 @@ The account's runs and drafts join the current Space. Its pending drafts are
 checked against the Space's send policy and appear in **Review** and on
 **Home**.
 
+## Delete old records
+
+A Space can delete runs older than a set number of days, and lists every
+deletion under **Deleted records**. See
+[Delete GTM data](deleting-gtm-data.md#delete-old-records).
+
 ## Next steps
 
 - [Research an account](researching-accounts.md)

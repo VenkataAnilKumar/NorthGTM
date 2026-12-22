@@ -46,3 +46,9 @@ PRD FR-15 and open issue 31
   runs start only accounts still waiting; bundle check before GTM delete
   with no Sessions.
 - Accepted by the owner 2026-12-22; issue 31 closed. Docs step next.
+- Docs step 2026-12-22: new guide docs/guides/deleting-gtm-data.md; API
+  reference section Delete GTM data; links from guides README, researching
+  accounts, outreach compliance, security and privacy, Space settings;
+  troubleshooting Deletion problems; release notes; catalogue, PRD FR-15,
+  glossary. ADR 0013 brought in line with the code (409 keeps earlier
+  batches, transaction per batch, retention in deletion.py).

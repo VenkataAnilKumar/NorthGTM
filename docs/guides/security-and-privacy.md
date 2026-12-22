@@ -101,11 +101,10 @@ given to research or search.
 2. Delete `~/.northgtm/gtm.sqlite3`, `~/.northgtm/gtm.sqlite3-wal` and
    `~/.northgtm/gtm.sqlite3-shm`.
 
-The `-wal` and `-shm` files can hold recent data, so delete all three. You
-can't delete a single run from the app. You can remove an account that was
-never researched, delete any account's HubSpot contacts from its page, and
-delete a deal export on **Deals**; digests made from it keep their figures
-and deals.
+The `-wal` and `-shm` files can hold recent data, so delete all three. To
+delete an account, a run or a Space's GTM data from the app, or to delete
+records past an age, see [Delete GTM data](deleting-gtm-data.md). Deleted
+records' text can't be read back from these files.
 
 **Model settings, API keys and chat history:** from the `server` folder, run:
 
@@ -171,8 +170,8 @@ a quote can be on the page while the claim says something else. Read the sources
   `gtm.sqlite3`, which holds contact names, titles and emails, and deal
   names and amounts, unencrypted. Use
   disk encryption.
-- **Reviewing as** is a typed name. Anyone using the app on this device can
-  enter any name.
+- **Reviewing as** and **Deleting as** are typed names. Anyone using the app
+  on this device can enter any name.
 - Connectors you enable in a Session, such as Gmail, Slack or LinkedIn, can
   send messages for you. In a Session started from an account page, each such
   message waits for your approval. GTM runs never use them.

@@ -113,8 +113,10 @@ To delete them:
 
 - **One account:** **Delete contacts** on the account page. Importing again
   brings them back, so also remove them in HubSpot if the person objected.
-- **An account you remove**, or one an **Undo import** removes: its contacts
-  are deleted with it.
+- **An account you remove or delete**, or one an **Undo import** removes: its
+  contacts are deleted with it; see
+  [Delete GTM data](deleting-gtm-data.md).
+- **A Space's:** delete the Space.
 - **All of them:** delete NorthGTM's GTM database; see
   [Delete your data](security-and-privacy.md#delete-your-data).
 

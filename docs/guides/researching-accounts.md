@@ -149,7 +149,8 @@ To take an import back, select **Undo import** on the result. It removes the
 accounts the import added, except any you've started researching. It's
 offered only until you close the result. After that, remove an account that
 was never researched with the remove button on its row, or **Remove account**
-on its page. Researched accounts can't be removed.
+on its page. To delete a researched account with its runs and drafts, see
+[Delete GTM data](deleting-gtm-data.md#delete-an-account).
 
 ## Import accounts from HubSpot
 

@@ -4,6 +4,19 @@
 
 ### Added
 
+- **Delete GTM data.** **Delete account** on an account page, **Delete** for
+  ticked accounts on **Accounts** (or **Select all**), and **Delete run** on
+  an account's **Activity** or a run's page delete runs, briefs, drafts,
+  decisions, contacts and linked Sessions. The dialog counts what goes and
+  asks for your name. **Delete Space** also deletes the Space's GTM data and
+  its stored mailbox password and HubSpot key. Deleted text can't be read back
+  from the database file; the Brain's first start with this version compacts
+  the file once. [Delete GTM data](deleting-gtm-data.md)
+- **Delete old records.** A Space can delete runs older than 30 to 3,650
+  days, with their drafts, when NorthGTM starts and once a day while it's
+  open. Off by default.
+- **Deleted records** in a Space's settings list each deletion with counts,
+  the name entered and the time.
 - **Every account, draft and run, not the newest 200.** **Accounts**,
   **No Space**, **Review**, an account's **Activity** and a playbook's
   **Runs** list 100 at a time with **Show more**; counts on **Home**, the
@@ -183,6 +196,8 @@
 
 ### Changed
 
+- **Delete Space deletes the Space's GTM data.** Before, its accounts, runs,
+  drafts, contacts, deals and settings stayed in the Brain.
 - **Home on the app rail opens GTM Home** in the desktop app, as does
   Cmd/Ctrl+Shift+H.
 - **The Session sidebar is now Agents.** **Sessions** in the GTM sidebar is
