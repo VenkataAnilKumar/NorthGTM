@@ -568,13 +568,19 @@ class GtmService:
         launch()
         return record
 
-    async def start_run_async(self, request: StartRunRequest) -> RunRecord:
+    async def start_run_async(
+        self, request: StartRunRequest, started_by_agent: bool = False
+    ) -> RunRecord:
         """Like start_run, but the blocking work (playbook files, SQLite)
         runs in a thread; only the launch happens on the loop.
 
         Raises TooManyRunsError, storing nothing, when
         NORTHGTM_GTM_MAX_CONCURRENT_RUNS runs are already in progress."""
-        record, launch = await asyncio.to_thread(self._prepare_run, request)
+        record, launch = await asyncio.to_thread(
+            partial(
+                self._prepare_run, request, started_by_agent=started_by_agent
+            )
+        )
         launch()
         return record
 
@@ -621,11 +627,13 @@ class GtmService:
         request: StartRunRequest,
         campaign: tuple[str, str] | None = None,
         schedule_name: str | None = None,
+        started_by_agent: bool = False,
     ):
         """Blocking half of start_run: returns the stored record and a
         ``launch`` callable that must run on the event loop. ``campaign`` is
         the campaign and campaign run starting it, and ``schedule_name`` the
-        schedule, when one is."""
+        schedule, when one is; ``started_by_agent`` marks a run an agent
+        started over MCP, directly or through a campaign run."""
         from northgtm_gtm.runner import validate_inputs
 
         playbook = self.playbook(request.playbook_id)
@@ -676,6 +684,7 @@ class GtmService:
             digest_deals=digest_deals,
             export_name=export_name,
             schedule_name=schedule_name,
+            started_by_agent=started_by_agent,
         )  # TooManyRunsError, nothing stored
 
         def launch() -> None:

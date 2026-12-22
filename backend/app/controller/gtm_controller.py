@@ -114,6 +114,10 @@ class ReviewItemView(BaseModel):
         description="The campaign whose run wrote it; null when a person "
         "started the run.",
     )
+    started_by_agent: bool = Field(
+        default=False,
+        description="True when an agent started the run over MCP.",
+    )
     item: ReviewItem
     draft: Draft | None = None
     sequence: Sequence | None = None
@@ -246,16 +250,22 @@ async def list_playbooks():
 async def start_playbook_run(body: StartRunRequest):
     try:
         return await get_gtm_service().start_run_async(body)
-    except UnknownPlaybookError as error:
-        raise HTTPException(
-            404, f"unknown playbook {error.args[0]!r}"
-        ) from error
-    except TooManyRunsError as error:
-        raise HTTPException(429, TOO_MANY_RUNS_DETAIL) from error
-    except InvalidPlaybookError as error:
-        raise HTTPException(422, str(error)) from error
-    except (PlaybookInputError, ValueError) as error:
-        raise HTTPException(422, str(error)) from error
+    except Exception as error:
+        raise run_start_error(error) from error
+
+
+def run_start_error(error: BaseException) -> BaseException:
+    """The HTTP refusal for a run that couldn't start; other errors as
+    they are. The MCP start tools share it (ADR 0014)."""
+    if isinstance(error, UnknownPlaybookError):
+        return HTTPException(404, f"unknown playbook {error.args[0]!r}")
+    if isinstance(error, TooManyRunsError):
+        return HTTPException(429, TOO_MANY_RUNS_DETAIL)
+    if isinstance(
+        error, (InvalidPlaybookError, PlaybookInputError, ValueError)
+    ):
+        return HTTPException(422, str(error))
+    return error
 
 
 @router.get("/playbook-runs", response_model=list[RunRecord])
@@ -383,6 +393,7 @@ async def build_review_views(
             update={
                 "contact_email": emails.get(record.run_id),
                 "campaign_id": record.campaign_id,
+                "started_by_agent": record.started_by_agent,
                 "recipient_suppressed": _last_recipient_suppressed(
                     saves.get(record.item.id, []), suppressed
                 ),
@@ -778,7 +789,9 @@ async def run_search_test(body: SearchTestBody) -> dict:
 from app.controller import (  # noqa: E402
     gtm_campaigns_controller,
     gtm_lists_controller,
+    gtm_mcp_controller,
 )
 
 router.include_router(gtm_campaigns_controller.router)
 router.include_router(gtm_lists_controller.router)
+router.include_router(gtm_mcp_controller.router)

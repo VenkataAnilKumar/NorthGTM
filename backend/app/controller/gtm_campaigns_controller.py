@@ -162,6 +162,48 @@ def _queue():
     return get_gtm_service().campaigns
 
 
+def campaign_queue():
+    return _queue()
+
+
+def campaign_store():
+    return _queue().store
+
+
+def run_settings(
+    playbook_id: str,
+    persona: str,
+    angle: str,
+    title_words: str,
+    seniority: Seniority,
+    scope: Scope,
+) -> RunSettings:
+    return RunSettings(
+        playbook_id=playbook_id,
+        persona=persona,
+        angle=angle,
+        title_words=parse_title_words(title_words),
+        seniority=seniority,
+        scope=scope,
+    )
+
+
+def campaign_start_error(error: BaseException) -> BaseException:
+    """The HTTP refusal for a campaign run that couldn't start; other
+    errors as they are. The MCP tool shares it (ADR 0014)."""
+    if isinstance(error, CampaignNotFoundError):
+        return _not_found()
+    if isinstance(error, CampaignRunActiveError):
+        return _error(409, "run_active", "This campaign already has a run")
+    if isinstance(error, NoMatchingContactError):
+        return _error(
+            422, "no_matching_contact", "No account has a matching contact"
+        )
+    if isinstance(error, ValueError):
+        return _error(422, "invalid", str(error))
+    return error
+
+
 @router.get("/spaces/{space_id}/campaigns", response_model=list[Campaign])
 async def list_campaigns(space_id: SpacePath):
     return await run_in_threadpool(_queue().store.list, space_id)
@@ -312,30 +354,20 @@ async def preview_campaign_run(campaign_id: str, body: PreviewBody):
     response_model=CampaignRun,
 )
 async def start_campaign_run(campaign_id: str, body: StartBody):
-    settings = RunSettings(
-        playbook_id=body.playbook_id,
-        persona=body.persona,
-        angle=body.angle,
-        title_words=parse_title_words(body.title_words),
-        seniority=body.seniority,
-        scope=body.scope,
+    settings = run_settings(
+        body.playbook_id,
+        body.persona,
+        body.angle,
+        body.title_words,
+        body.seniority,
+        body.scope,
     )
     try:
         return await _queue().start(
             campaign_id, settings, body.model, body.search
         )
-    except CampaignNotFoundError as error:
-        raise _not_found() from error
-    except CampaignRunActiveError as error:
-        raise _error(
-            409, "run_active", "This campaign already has a run"
-        ) from error
-    except NoMatchingContactError as error:
-        raise _error(
-            422, "no_matching_contact", "No account has a matching contact"
-        ) from error
-    except ValueError as error:
-        raise _error(422, "invalid", str(error)) from error
+    except Exception as error:
+        raise campaign_start_error(error) from error
 
 
 @router.get("/campaign-runs", response_model=list[CampaignRun])

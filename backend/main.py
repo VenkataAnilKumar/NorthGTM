@@ -288,6 +288,14 @@ async def startup_event():
 
     global gtm_retention_task
     gtm_retention_task = asyncio.create_task(retention_loop())
+    # GTM MCP server (ADR 0014): on the last enabled port until the app's
+    # first runtime.
+    try:
+        from app.controller.gtm_mcp_controller import start_at_boot
+    except ModuleNotFoundError:
+        app_logger.warning("GTM MCP server disabled: GTM is not installed")
+    else:
+        await start_at_boot()
 
 
 @api.on_event("shutdown")
@@ -306,6 +314,12 @@ async def cleanup_resources():
     if retention_task is not None:
         retention_task.cancel()
         await asyncio.gather(retention_task, return_exceptions=True)
+    try:
+        from app.controller.gtm_mcp_controller import stop as stop_mcp
+    except ModuleNotFoundError:
+        pass
+    else:
+        await stop_mcp()
     app_logger.info("Starting graceful shutdown process")
 
     from app.run_runtime.runtime import mark_process_shutting_down

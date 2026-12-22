@@ -501,10 +501,10 @@ async def test_one_failure_does_not_stop_the_others(svc, monkeypatch):
     GatedRunner.fail = {"b.example"}
     real = svc._prepare_run
 
-    def prepare(request, campaign=None):
+    def prepare(request, campaign=None, **kwargs):
         if request.inputs["company_domain"] == "c.example":
             raise ValueError("could not start")
-        return real(request, campaign)
+        return real(request, campaign, **kwargs)
 
     monkeypatch.setattr(svc, "_prepare_run", prepare)
     store = svc.campaigns.store

@@ -145,6 +145,10 @@ class CampaignRun(BaseModel):
         description="The schedule that started the run; null when a person "
         "started it.",
     )
+    started_by_agent: bool = Field(
+        default=False,
+        description="True when an agent started the run over MCP.",
+    )
 
 
 class Campaign(BaseModel):
@@ -561,7 +565,7 @@ class CampaignStore:
             (total,) = db.execute("SELECT COUNT(*)" + base, args).fetchone()
             query = (
                 "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
-                " r.result_json, r.campaign_id" + base
+                " r.result_json, r.campaign_id, r.started_by_agent" + base
             )
             if after is not None:
                 query += " AND (i.created_at < ? OR (i.created_at = ? AND i.id < ?))"
@@ -617,6 +621,7 @@ class CampaignStore:
             done=done,
             total=total,
             schedule_name=row["schedule_name"],
+            started_by_agent=bool(row["started_by_agent"]),
         )
 
     def get_run(self, run_id: str) -> CampaignRun:
@@ -745,6 +750,7 @@ class CampaignStore:
         model_platform: str,
         model_type: str,
         schedule_name: str | None = None,
+        started_by_agent: bool = False,
     ) -> str:
         """Store a running campaign run with every account in its scope:
         waiting with its matched contact, or no matching contact."""
@@ -767,8 +773,8 @@ class CampaignStore:
                     "INSERT INTO gtm_campaign_runs(id, campaign_id, space_id,"
                     " playbook_id, state, persona, angle, title_words_json,"
                     " seniority, scope, model_platform, model_type,"
-                    " created_at, updated_at, schedule_name)"
-                    " VALUES (?,?,?,?,'running',?,?,?,?,?,?,?,?,?,?)",
+                    " created_at, updated_at, schedule_name, started_by_agent)"
+                    " VALUES (?,?,?,?,'running',?,?,?,?,?,?,?,?,?,?,?)",
                     (
                         run_id,
                         campaign_id,
@@ -784,6 +790,7 @@ class CampaignStore:
                         now,
                         now,
                         schedule_name,
+                        int(started_by_agent),
                     ),
                 )
             except sqlite3.IntegrityError as error:
@@ -824,6 +831,14 @@ class CampaignStore:
                 scope=row["scope"],
             ),
         )
+
+    def started_by_agent(self, run_id: str) -> bool:
+        with self._store._connect() as db:
+            row = db.execute(
+                "SELECT started_by_agent FROM gtm_campaign_runs WHERE id=?",
+                (run_id,),
+            ).fetchone()
+        return bool(row and row["started_by_agent"])
 
     def active_run_id(self, campaign_id: str) -> str | None:
         with self._store._connect() as db:
@@ -995,6 +1010,7 @@ class CampaignQueue:
         model: ModelSettings,
         search: SearchSettings | None,
         schedule_name: str | None = None,
+        started_by_agent: bool = False,
     ) -> CampaignRun:
         if settings.playbook_id not in CAMPAIGN_PLAYBOOKS:
             raise ValueError(
@@ -1012,6 +1028,7 @@ class CampaignQueue:
                 model.model_platform,
                 model.model_type,
                 schedule_name,
+                started_by_agent,
             )
             self._settings[run_id] = (model, search)
         await self.pump()
@@ -1097,6 +1114,9 @@ class CampaignQueue:
                 campaign_id, space_id, settings = await asyncio.to_thread(
                     self.store.run_settings, run_id
                 )
+                by_agent = await asyncio.to_thread(
+                    self.store.started_by_agent, run_id
+                )
                 while True:
                     going = await asyncio.to_thread(self.store.going, run_id)
                     # The limit is for all campaign runs together, so one
@@ -1153,6 +1173,7 @@ class CampaignQueue:
                             self._service._prepare_run,
                             request,
                             campaign=(campaign_id, run_id),
+                            started_by_agent=by_agent,
                         )
                     except TooManyRunsError:
                         return  # every slot is taken; a run ending pumps again

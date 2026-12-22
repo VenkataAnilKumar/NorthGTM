@@ -294,6 +294,48 @@ SCHEDULE_NAME_COLUMN = "schedule_name"
 # Added in Phase 10: the run's normalised company domain, so lists and counts
 # by account don't parse each request (ADR 0012). Null without one.
 ACCOUNT_DOMAIN_COLUMN = "account_domain"
+# Added in Phase 12 (ADR 0014): 1 when an agent started the run or campaign
+# run over MCP.
+STARTED_BY_AGENT_COLUMN = "started_by_agent"
+# Added in Phase 12 (ADR 0014): MCP server settings per signed-in account,
+# the Spaces each lets agents use, the call log and the daily run count.
+MCP_SCHEMA = """
+CREATE TABLE IF NOT EXISTS gtm_mcp_settings (
+    account_scope_digest TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    port INTEGER NOT NULL,
+    daily_limit INTEGER NOT NULL,
+    token_sha256 TEXT,
+    token_last4 TEXT,
+    token_created_at TEXT,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gtm_mcp_spaces (
+    account_scope_digest TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    PRIMARY KEY (account_scope_digest, space_id)
+);
+CREATE TABLE IF NOT EXISTS gtm_mcp_calls (
+    id TEXT PRIMARY KEY,
+    account_scope_digest TEXT NOT NULL,
+    at TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    space_id TEXT,
+    result TEXT NOT NULL,
+    reason TEXT,
+    run_id TEXT,
+    campaign_run_id TEXT,
+    campaign_id TEXT
+);
+CREATE INDEX IF NOT EXISTS gtm_mcp_calls_account
+    ON gtm_mcp_calls(account_scope_digest, at);
+CREATE TABLE IF NOT EXISTS gtm_mcp_usage (
+    account_scope_digest TEXT NOT NULL,
+    day TEXT NOT NULL,
+    runs INTEGER NOT NULL,
+    PRIMARY KEY (account_scope_digest, day)
+);
+"""
 # Added in Phase 11 (ADR 0013): the deletion log, Delete old records, and
 # when the run a schedule firing started was deleted.
 DELETION_SCHEMA = """
@@ -389,6 +431,11 @@ class RunRecord(BaseModel):
         description="The schedule that started the run; null when a person "
         "or a campaign started it.",
     )
+    started_by_agent: bool = Field(
+        default=False,
+        description="True when an agent started the run over MCP, directly "
+        "or through a campaign run.",
+    )
 
 
 class ReviewItemRecord(BaseModel):
@@ -397,6 +444,7 @@ class ReviewItemRecord(BaseModel):
     item: ReviewItem
     created_at: datetime
     campaign_id: str | None = None
+    started_by_agent: bool = False
 
 
 class ReviewItemNotFoundError(KeyError):
@@ -540,9 +588,17 @@ class GtmStore:
             self._add_column(db, "playbook_runs", EXPORT_NAME_COLUMN, "TEXT")
             for table in ("playbook_runs", "gtm_campaign_runs"):
                 self._add_column(db, table, SCHEDULE_NAME_COLUMN, "TEXT")
+                self._add_column(
+                    db,
+                    table,
+                    STARTED_BY_AGENT_COLUMN,
+                    "INTEGER NOT NULL DEFAULT 0",
+                )
             db.executescript(SPACE_INDEXES)
             self._add_long_lists(db)
-            db.executescript(DELETION_SCHEMA + session_links.SCHEMA)
+            db.executescript(
+                DELETION_SCHEMA + session_links.SCHEMA + MCP_SCHEMA
+            )
             self._add_column(
                 db, "gtm_schedule_firings", RUN_DELETED_COLUMN, "TEXT"
             )
@@ -645,6 +701,7 @@ class GtmStore:
         digest_deals: list[list[str]] | None = None,
         export_name: str | None = None,
         schedule_name: str | None = None,
+        started_by_agent: bool = False,
     ) -> RunRecord:
         """Store a new running run. With ``max_running``, the count and the
         insert happen in one transaction, so two concurrent starts cannot
@@ -685,7 +742,8 @@ class GtmStore:
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
                 " request_json, created_at, updated_at, space_id,"
                 " campaign_id, campaign_run_id, export_name, schedule_name,"
-                " account_domain) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                " account_domain, started_by_agent)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     playbook_id,
@@ -699,6 +757,7 @@ class GtmStore:
                     export_name,
                     schedule_name,
                     domain,
+                    int(started_by_agent),
                 ),
             )
             if domain is not None:
@@ -871,6 +930,7 @@ class GtmStore:
             campaign_id=row["campaign_id"],
             export_name=row["export_name"],
             schedule_name=row["schedule_name"],
+            started_by_agent=bool(row["started_by_agent"]),
         )
 
     def get_run(self, run_id: str) -> RunRecord:
@@ -915,6 +975,9 @@ class GtmStore:
             created_at=datetime.fromisoformat(row["created_at"]),
             campaign_id=(
                 row["campaign_id"] if "campaign_id" in row.keys() else None
+            ),
+            started_by_agent=bool(
+                "started_by_agent" in row.keys() and row["started_by_agent"]
             ),
         )
 
@@ -964,7 +1027,8 @@ class GtmStore:
         apply."""
         query = (
             "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
-            " r.result_json, r.campaign_id FROM review_items i"
+            " r.result_json, r.campaign_id, r.started_by_agent"
+            " FROM review_items i"
             " LEFT JOIN playbook_runs r ON r.id = i.run_id WHERE 1=1"
         )
         args: list[object] = []

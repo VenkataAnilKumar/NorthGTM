@@ -39,6 +39,7 @@ class RunSummary(BaseModel):
     state: RunState
     playbook_id: str
     campaign_id: str | None = None
+    started_by_agent: bool = False
     created_at: datetime
     error: str | None = None
     signals: int = 0
@@ -228,7 +229,8 @@ class ListStore:
             else ("space_id IS ?", (space_id, domain))
         )
         run = db.execute(
-            "SELECT id, state, playbook_id, campaign_id, created_at, error,"
+            "SELECT id, state, playbook_id, campaign_id, started_by_agent,"
+            " created_at, error,"
             " json_array_length(result_json, '$.brief.signals') AS signals,"
             " json_array_length(result_json, '$.brief.sources') AS sources,"
             " json_array_length(result_json, '$.brief.claims') AS claims,"
@@ -244,6 +246,7 @@ class ListStore:
             state=RunState(run["state"]),
             playbook_id=run["playbook_id"],
             campaign_id=run["campaign_id"],
+            started_by_agent=bool(run["started_by_agent"]),
             created_at=datetime.fromisoformat(run["created_at"]),
             error=run["error"],
             signals=run["signals"] or 0,
@@ -313,7 +316,7 @@ class ListStore:
                 ).fetchone()
                 rows = db.execute(
                     "SELECT i.run_id, i.space_id, i.item_json, i.created_at,"
-                    " r.result_json, r.campaign_id"
+                    " r.result_json, r.campaign_id, r.started_by_agent"
                     + base
                     + page_where
                     + " ORDER BY i.created_at DESC, i.id DESC LIMIT ?",
