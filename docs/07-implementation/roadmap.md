@@ -25,7 +25,7 @@ No dates are set. Nothing has been released.
 | 9     | Scheduled runs                | Accepted 2026-12-20            |
 | 10    | Long lists                    | Accepted 2026-12-21            |
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
-| 12    | MCP server                    | Reviewed; acceptance next      |
+| 12    | MCP server                    | Accepted 2026-12-22            |
 
 ## Phase 0: Base platform
 
@@ -311,7 +311,7 @@ Accepted by the owner 2026-12-22: [phase 11 plan](./phases/phase-11.md).
 
 **Goal:** an outside agent on the same computer reads a Space's GTM records
 and starts runs over MCP; it can't approve, send or delete. **Status:**
-Requirements approved 2026-12-22; design approved 2026-12-22; architecture approved 2026-12-22; built 2026-12-22; tested 2026-12-22; reviewed 2026-12-22, acceptance next:
+Accepted by the owner 2026-12-22:
 [phase 12 plan](./phases/phase-12.md).
 
 **Exit criteria**
@@ -332,7 +332,7 @@ Requirements approved 2026-12-22; design approved 2026-12-22; architecture appro
 | Server-side query for Accounts and Review (200 items) | —              | Phase 10: accepted 2026-12-21 ([plan](./phases/phase-10.md))   |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
 | Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
-| MCP server                                            | After Phase 6  | Phase 12 ([plan](./phases/phase-12.md))                        |
+| MCP server                                            | After Phase 6  | Phase 12: accepted 2026-12-22 ([plan](./phases/phase-12.md))   |
 
 ## Structure track (ADR 0001)
 

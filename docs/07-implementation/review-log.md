@@ -898,7 +898,8 @@ limit in two ways; a refused start after sign-out stayed counted;
 startup wasn't started again; a quick off and on could report the port in
 use; a failed call-log write hid a started run from the agent. The ninth, a
 session without a user id, can't happen. Details in the
-[Phase 12 plan](phases/phase-12.md#6-review).
+[Phase 12 plan](phases/phase-12.md#6-review). Accepted by the owner
+2026-12-22.
 
 **Checked.** Brain GTM and scripted end-to-end tests 478 passed, 2 skipped;
 Ruff, Ruff format on the changed files, import contracts.

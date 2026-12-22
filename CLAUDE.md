@@ -131,8 +131,9 @@ Phase 10, long lists: accepted by the owner 2026-12-21
 ([memory/projects/phase-10.md](memory/projects/phase-10.md)).
 Phase 11, deleting GTM data: accepted by the owner 2026-12-22
 ([memory/projects/phase-11.md](memory/projects/phase-11.md)).
-Phase 12, MCP server: requirements approved 2026-12-22; design
-approved 2026-12-22; architecture approved 2026-12-22; tested 2026-12-22; reviewed 2026-12-22, acceptance next ([memory/projects/phase-12.md](memory/projects/phase-12.md)).
+Phase 12, MCP server: accepted by the owner 2026-12-22; a connection from an
+outside agent on a real machine is open
+([memory/projects/phase-12.md](memory/projects/phase-12.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8, 9 and 12 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

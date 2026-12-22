@@ -42,4 +42,5 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
 - Reviewed 2026-12-22: 9 findings, 8 fixed with tests, 1 needed no change
   (phase plan section 6). A campaign start that matches more accounts than
   counted is refused; only refused starts are given back to the daily limit.
-  Fixes not checked in the running app. Next: acceptance.
+  Fixes not checked in the running app.
+- Accepted by the owner 2026-12-22. Docs step next.
