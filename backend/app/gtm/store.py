@@ -419,6 +419,18 @@ class RunInOtherSpaceError(ValueError):
     """A run to move already belongs to another Space; nothing was moved."""
 
 
+class SpaceClosingError(ValueError):
+    """The run's Space is being deleted (D-5); nothing was stored."""
+
+    def __init__(self) -> None:
+        super().__init__("This Space is being deleted.")
+
+
+class CampaignAccountGoneError(RuntimeError):
+    """The account is no longer waiting in the campaign run: it was deleted
+    or taken out, or the campaign run was cancelled. Nothing was stored."""
+
+
 class SpaceSettingsRecord(SpaceSettings):
     """A Space's saved settings, or the defaults when nothing is saved."""
 
@@ -516,6 +528,8 @@ def _now() -> datetime:
 class GtmStore:
     def __init__(self, path: Path) -> None:
         self._path = path
+        # Spaces being deleted: no run starts in them (ADR 0013, D-5).
+        self.closing: set[str] = set()
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.executescript(SCHEMA)
@@ -636,10 +650,29 @@ class GtmStore:
         insert happen in one transaction, so two concurrent starts cannot
         both slip under the limit; at the limit TooManyRunsError is raised
         and nothing is stored. ``digest_deals`` holds, for each figure of a
-        pipeline digest, every deal that makes it as JSON (ADR 0010)."""
+        pipeline digest, every deal that makes it as JSON (ADR 0010).
+        Raises SpaceClosingError in a Space being deleted, and, for a
+        campaign run, CampaignAccountGoneError when the account no longer
+        waits in it; both checks share the insert's transaction, so a
+        delete committed first is always seen."""
         now = _now().isoformat()
+        request_json = json.dumps(request)
+        domain = search_index.account_domain(request_json)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if space_id is not None and space_id in self.closing:
+                db.execute("ROLLBACK")
+                raise SpaceClosingError()
+            if (
+                campaign_run_id is not None
+                and not db.execute(
+                    "SELECT 1 FROM gtm_campaign_run_accounts WHERE"
+                    " campaign_run_id=? AND domain=? AND state='waiting'",
+                    (campaign_run_id, domain),
+                ).fetchone()
+            ):
+                db.execute("ROLLBACK")
+                raise CampaignAccountGoneError(domain)
             if max_running is not None:
                 (running,) = db.execute(
                     "SELECT COUNT(*) FROM playbook_runs WHERE state=?",
@@ -648,8 +681,6 @@ class GtmStore:
                 if running >= max_running:
                     db.execute("ROLLBACK")
                     raise TooManyRunsError(running)
-            request_json = json.dumps(request)
-            domain = search_index.account_domain(request_json)
             db.execute(
                 "INSERT INTO playbook_runs(id, playbook_id, state,"
                 " request_json, created_at, updated_at, space_id,"

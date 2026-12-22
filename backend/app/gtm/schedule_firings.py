@@ -269,13 +269,16 @@ class ScheduleFirings:
         # Each digest firing's waiting task, with its Space.
         self._tasks: dict[asyncio.Task, str] = {}
 
-    async def stop_space(self, space_id: str) -> None:
-        """Cancel the Space's digest firings that wait for a deals load and
-        wait for them to end, before the Space is deleted (D-5)."""
+    async def wait_space(self, space_id: str, timeout: float) -> bool:
+        """Wait for the Space's digest firings to end; False when one is
+        still going after ``timeout`` seconds. Each ends by itself, and
+        records how, once the Space's deals load and runs are cancelled
+        and no run can start in it (D-5)."""
         tasks = [t for t, space in self._tasks.items() if space == space_id]
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        if not tasks:
+            return True
+        _done, pending = await asyncio.wait(tasks, timeout=timeout)
+        return not pending
 
     async def fire(
         self,

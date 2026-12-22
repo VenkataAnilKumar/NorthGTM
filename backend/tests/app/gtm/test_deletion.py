@@ -2,6 +2,7 @@
 # Copyright 2026 NorthGTM contributors
 """Phase 11: deleting GTM data (ADR 0013)."""
 
+import asyncio
 import json
 import sqlite3
 import threading
@@ -18,17 +19,23 @@ from app.controller import gtm_controller
 from app.exception.handler import register_exception_handlers
 from app.gtm import deletion as deletion_module, service as service_module
 from app.gtm.campaigns import CampaignStore
-from app.gtm.deletion import Accounts, DeletionBlockedError, GtmDeletions
+from app.gtm.deletion import (
+    Accounts,
+    DeletionBlockedError,
+    GtmDeletions,
+    SpaceBusyError,
+)
+from app.gtm.drafts_folder import get_drafts_folder_service
 from app.gtm.hubspot_store import HubSpotStore, NewContact
 from app.gtm.lists import ListStore
 from app.gtm.mail_store import MailboxSettings, MailStore
-from app.gtm.schedule_firings import FiringStore
+from app.gtm.schedule_firings import FiringStore, ScheduleFirings
 from app.gtm.service import GtmService, default_playbooks_dir
 from app.gtm.session_links import (
     CreateSessionLinkRequest,
     SessionLinkStore,
 )
-from app.gtm.store import GtmStore
+from app.gtm.store import GtmStore, RunNotFoundError, SpaceClosingError
 from tests.app.gtm.test_lists import research
 
 SPACE = "space_a"
@@ -509,6 +516,66 @@ def test_deleting_a_space_leaves_no_row_of_it(store, deletions):
     }
 
 
+def test_no_run_starts_in_a_space_being_deleted(store):
+    store.closing.add(SPACE)
+    with pytest.raises(SpaceClosingError):
+        store.create_run(
+            "late",
+            "account-outreach",
+            {"inputs": {"company_domain": "acme.example"}},
+            space_id=SPACE,
+        )
+    assert store.create_run(
+        "elsewhere",
+        "account-outreach",
+        {"inputs": {"company_domain": "acme.example"}},
+        space_id=OTHER,
+    )
+    with pytest.raises(RunNotFoundError):
+        store.get_run("late")
+
+
+def test_a_space_with_a_run_or_a_save_going_is_not_deleted(
+    store, deletions, saves
+):
+    run_id = seed(store, "acme.example", "zq9b")
+    saves.saving.add(store.get_run(run_id).result.review_item.id)
+    with pytest.raises(SpaceBusyError, match="save to a drafts folder"):
+        deletions.wait_for_saves(SPACE, 0)
+    with pytest.raises(SpaceBusyError, match="save to a drafts folder"):
+        deletions.delete_space_rows(SPACE)
+    saves.saving.clear()
+    store.create_run(
+        "running",
+        "account-outreach",
+        {"inputs": {"company_domain": "beta.example"}},
+        space_id=SPACE,
+    )
+    deletions.wait_for_saves(SPACE, 0)
+    with pytest.raises(SpaceBusyError, match="run"):
+        deletions.delete_space_rows(SPACE)
+    assert rows_with(store, "zq9b")
+    # A save in another Space doesn't hold this one.
+    other = seed(store, "acme.example", "zq9c", space_id=OTHER)
+    saves.saving.add(store.get_run(other).result.review_item.id)
+    store.cancel_run("running")
+    assert deletions.delete_space_rows(SPACE)
+    assert rows_with(store, "zq9b") == {}
+
+
+@pytest.mark.asyncio
+async def test_waiting_for_a_spaces_digest_firings_cancels_none(store):
+    firings = ScheduleFirings(GtmService(store, default_playbooks_dir()))
+    gate = asyncio.Event()
+    task = asyncio.create_task(gate.wait())
+    firings._tasks[task] = SPACE
+    assert not await firings.wait_space(SPACE, 0.01)
+    assert not task.cancelled()
+    assert await firings.wait_space(OTHER, 0)
+    gate.set()
+    assert await firings.wait_space(SPACE, 1)
+
+
 # -- D-6 -------------------------------------------------------------------
 
 
@@ -687,3 +754,27 @@ def test_api_deletes_a_space_and_stops_its_runs(client):
     assert answer.status_code == 200
     assert answer.json() == {"mailbox": None, "hubspot": None}
     assert rows_with(store, SPACE) == {}
+    assert store.closing == set()
+
+
+def test_api_keeps_a_space_whose_save_does_not_end(client, monkeypatch):
+    store = client.store
+    run_id = seed(store, "acme.example", "zq13")
+    monkeypatch.setattr(deletion_module, "STOP_TIMEOUT_SECONDS", 0.05)
+    drafts = get_drafts_folder_service()
+    drafts._saving.add(store.get_run(run_id).result.review_item.id)
+    try:
+        answer = client.delete(f"/gtm/spaces/{SPACE}")
+    finally:
+        drafts._saving.clear()
+    assert answer.status_code == 503
+    assert "save to a drafts folder" in answer.json()["detail"]["message"]
+    assert rows_with(store, "zq13")
+    # Runs start in the Space again.
+    assert store.closing == set()
+    assert store.create_run(
+        "after",
+        "account-outreach",
+        {"inputs": {"company_domain": "beta.example"}},
+        space_id=SPACE,
+    )

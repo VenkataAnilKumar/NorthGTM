@@ -38,10 +38,12 @@ from pydantic import BaseModel, Field
 from app.gtm import search_index
 from app.gtm.hubspot_store import StoredContact
 from app.gtm.store import (
+    CampaignAccountGoneError,
     GtmStore,
     ReviewItemRecord,
     RunNotRunningError,
     RunState,
+    SpaceClosingError,
     TooManyRunsError,
 )
 
@@ -1154,6 +1156,12 @@ class CampaignQueue:
                         )
                     except TooManyRunsError:
                         return  # every slot is taken; a run ending pumps again
+                    except CampaignAccountGoneError:
+                        continue  # deleted since next_waiting read it
+                    except SpaceClosingError:
+                        # The Space is being deleted; if that fails, the
+                        # delete pumps again (ADR 0013).
+                        break
                     except Exception as error:  # this account only (C-10)
                         await asyncio.to_thread(
                             self.store.mark,

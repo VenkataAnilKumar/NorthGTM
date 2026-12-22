@@ -304,8 +304,11 @@ export async function deleteSpaceAndSessions(
   assertSessionCleanupIdentity(identity);
   onPhase?.('stopping');
   const sessionIds = await sessionsToDelete(spaceId);
-  // With no Session to clean up first, the server's own refusal is enough.
-  if (sessionIds.length) await assertNoSourceBundles(spaceId);
+  // With nothing to clean up first, the server's own refusal is enough;
+  // Sessions and GTM data are deleted before it can refuse.
+  if (sessionIds.length || deleteSpaceGtmData) {
+    await assertNoSourceBundles(spaceId);
+  }
   assertSessionCleanupIdentity(identity);
   let release: () => void = () => undefined;
   try {

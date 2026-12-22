@@ -11,6 +11,7 @@ import re
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime
 
 import pytest
@@ -32,6 +33,7 @@ from app.gtm.campaigns import (
     NotInSpaceError,
     RunSettings,
 )
+from app.gtm.deletion import Accounts, GtmDeletions
 from app.gtm.hubspot_store import HubSpotStore
 from app.gtm.service import (
     GtmService,
@@ -178,6 +180,12 @@ def settings(**overrides) -> RunSettings:
     }
     data.update(overrides)
     return RunSettings(**data)
+
+
+@contextmanager
+def svc_saves():
+    """No save to a drafts folder is going in these tests."""
+    yield frozenset()
 
 
 async def _until(condition, timeout=10.0):
@@ -511,6 +519,37 @@ async def test_one_failure_does_not_stop_the_others(svc, monkeypatch):
     }
     assert reasons["c.example"] == "could not start"
     assert "model failed for b.example" in reasons["b.example"]
+
+
+@pytest.mark.asyncio
+async def test_an_account_deleted_as_it_is_reached_is_not_run(
+    svc, monkeypatch
+):
+    """The pump reads the next account, then the account is deleted before
+    its run is stored (ADR 0013): no run starts for it."""
+    seed(svc, list(THREE), THREE)
+    store = svc.campaigns.store
+    deletions = GtmDeletions(svc.store, svc_saves)
+    real = store.next_waiting
+
+    def next_then_delete(run_id):
+        waiting = real(run_id)
+        if waiting is not None and waiting[0] == "b.example":
+            deletions.delete_accounts(
+                Accounts(space_id=SPACE, domains=["b.example"]), "Sam"
+            )
+        return waiting
+
+    monkeypatch.setattr(store, "next_waiting", next_then_delete)
+    campaign, _, _ = store.create(SPACE, "Q1", list(THREE))
+    run = await svc.campaigns.start(campaign.id, settings(), MODEL, None)
+    await _until(lambda: store.get_run(run.id).state == "finished")
+    await _idle(svc)
+    assert GatedRunner.started == ["a.example", "c.example"]
+    assert {
+        r.request["inputs"]["company_domain"]
+        for r in svc.store.list_runs(space_id=SPACE)
+    } == {"a.example", "c.example"}
 
 
 @pytest.mark.asyncio

@@ -466,4 +466,19 @@ describe('deleteSpaceAndSessions with GTM data (D-5)', () => {
 
     expect(mocks.calls).toEqual(['gtm:space-a', 'delete-space:space-a']);
   });
+
+  it('keeps the GTM data of a Space with no Session that a Bundle came from', async () => {
+    mocks.proxyFetchSpaceProjects.mockResolvedValue([]);
+    mocks.listOwnedWorkspaceBundles.mockResolvedValue([
+      { id: 'bundle-a', workspace_id: 'space-a' },
+    ]);
+
+    const failure = await deleteSpaceAndSessions('space-a', {
+      identity,
+    }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(SpaceHasBundlesError);
+    expect(gtm).not.toHaveBeenCalled();
+    expect(mocks.deleteSpaceOnServer).not.toHaveBeenCalled();
+  });
 });

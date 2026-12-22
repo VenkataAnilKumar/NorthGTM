@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
+import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
@@ -634,13 +635,51 @@ class GtmDeletions:
         )
 
     # -- a Space (D-5) -------------------------------------------------
+    @staticmethod
+    def _space_busy(
+        db: sqlite3.Connection, space_id: str, saving: frozenset[str]
+    ) -> str | None:
+        """What of the Space is still going: a run, or a save to a drafts
+        folder; None when nothing is."""
+        if db.execute(
+            "SELECT 1 FROM playbook_runs WHERE space_id=? AND state='running'"
+            " LIMIT 1",
+            (space_id,),
+        ).fetchone():
+            return "run"
+        if saving and any(
+            row["id"] in saving
+            for row in db.execute(
+                "SELECT id FROM review_items WHERE space_id=?", (space_id,)
+            )
+        ):
+            return "save to a drafts folder"
+        return None
+
+    def wait_for_saves(self, space_id: str, timeout: float) -> None:
+        """Wait for saves of the Space's drafts to a drafts folder to end.
+        Raises SpaceBusyError when one is still going after ``timeout``."""
+        deadline = time.monotonic() + timeout
+        while True:
+            with self._saves() as saving, self._store._connect() as db:
+                busy = self._space_busy(db, space_id, saving)
+            if busy != "save to a drafts folder":
+                return
+            if time.monotonic() >= deadline:
+                raise SpaceBusyError(busy)
+            time.sleep(SAVE_POLL_SECONDS)
+
     def delete_space_rows(self, space_id: str) -> SpaceDeleted:
         """Delete every row of the Space in every table with a
         ``space_id`` column, found from ``sqlite_master``, plus its runs'
         digest deals; campaign and deal rows go by cascade. The caller has
-        stopped the Space's work first. Returns the secret references the
-        app deletes from the secret store."""
-        with self._write() as (db, _saving):
+        stopped the Space's work first; a run or a save still going raises
+        SpaceBusyError and nothing is deleted. Returns the secret
+        references the app deletes from the secret store."""
+        with self._write() as (db, saving):
+            busy = self._space_busy(db, space_id, saving)
+            if busy is not None:
+                raise SpaceBusyError(busy)
             secrets = {
                 table: db.execute(
                     f"SELECT secret_ref, account_scope_digest FROM {table}"
@@ -702,17 +741,29 @@ def _secret(row: sqlite3.Row | None) -> SpaceSecretRef | None:
 
 
 STOP_TIMEOUT_SECONDS = 30.0
+SAVE_POLL_SECONDS = 0.2
 
 
 class SpaceBusyError(RuntimeError):
-    """An import or deals load of the Space didn't stop in time."""
+    """Work of the Space didn't stop in time: an import, a deals load, a
+    scheduled digest, a run or a save to a drafts folder."""
+
+
+def _space_ids(store: GtmStore, query: str, space_id: str) -> list[str]:
+    with store._connect() as db:
+        return [row["id"] for row in db.execute(query, (space_id,))]
 
 
 async def delete_space(space_id: str) -> SpaceDeleted:
-    """D-5: stop the Space's campaign runs, runs, HubSpot import, deals load
-    and digest firings, wait for them to end, then delete every GTM row of
-    the Space. Raises SpaceBusyError when a thread doesn't stop in time;
-    nothing is deleted then."""
+    """D-5: no run starts in the Space from here on. Stop its HubSpot import
+    and deals load, then its campaign runs and runs, wait for its digest
+    firings and its saves to a drafts folder to end, then delete every GTM
+    row of the Space. Raises SpaceBusyError when something doesn't stop in
+    time; nothing is deleted then, and the Space can start runs again."""
+    from app.gtm.campaigns import (
+        CampaignRunNotFoundError,
+        CampaignRunStateError,
+    )
     from app.gtm.deals_load import get_deal_load_service
     from app.gtm.hubspot_import import get_hubspot_service
     from app.gtm.schedule_firings import get_schedule_firings
@@ -721,56 +772,71 @@ async def delete_space(space_id: str) -> SpaceDeleted:
 
     service = get_gtm_service()
     deletions = get_gtm_deletions()
+    # Checked by create_run in its transaction, so a run that slipped in
+    # before this is seen by delete_space_rows and nothing after it starts.
+    service.store.closing.add(space_id)
+    try:
+        hubspot = get_hubspot_service()
+        running = await asyncio.to_thread(
+            hubspot.hubspot.last_import, space_id
+        )
+        if running is not None and running.state == "running":
+            hubspot.cancel(running.id)
+            await asyncio.to_thread(
+                hubspot.wait, running.id, STOP_TIMEOUT_SECONDS
+            )
+            if hubspot.hubspot.get_import(running.id).state == "running":
+                raise SpaceBusyError("HubSpot import")
+        loads = get_deal_load_service()
+        if loads.cancel(space_id) is not None:
+            await asyncio.to_thread(loads.wait, space_id, STOP_TIMEOUT_SECONDS)
+            load = loads.get(space_id)
+            if load is not None and load.state == "running":
+                raise SpaceBusyError("HubSpot deals load")
 
-    def going() -> tuple[list[str], list[str]]:
-        with service.store._connect() as db:
-            campaign_runs = [
-                row["id"]
-                for row in db.execute(
-                    "SELECT id FROM gtm_campaign_runs WHERE space_id=?"
-                    " AND state IN ('running', 'paused')",
-                    (space_id,),
-                )
-            ]
-            runs = [
-                row["id"]
-                for row in db.execute(
-                    "SELECT id FROM playbook_runs WHERE space_id=?"
-                    " AND state='running'",
-                    (space_id,),
-                )
-            ]
-        return campaign_runs, runs
-
-    campaign_runs, runs = await asyncio.to_thread(going)
-    for campaign_run in campaign_runs:
-        await service.campaigns.cancel(campaign_run)
-    tasks = []
-    for run_id in runs:
-        try:
-            await service.cancel_run(run_id)
-        except (RunNotFoundError, RunNotRunningError):
-            pass
-        task = service._run_tasks.get(run_id)
-        if task is not None:
-            tasks.append(task)
-    await asyncio.gather(*tasks, return_exceptions=True)
-    await get_schedule_firings().stop_space(space_id)
-
-    hubspot = get_hubspot_service()
-    running = await asyncio.to_thread(hubspot.hubspot.last_import, space_id)
-    if running is not None and running.state == "running":
-        hubspot.cancel(running.id)
-        await asyncio.to_thread(hubspot.wait, running.id, STOP_TIMEOUT_SECONDS)
-        if hubspot.hubspot.get_import(running.id).state == "running":
-            raise SpaceBusyError("HubSpot import")
-    loads = get_deal_load_service()
-    if loads.cancel(space_id) is not None:
-        await asyncio.to_thread(loads.wait, space_id, STOP_TIMEOUT_SECONDS)
-        load = loads.get(space_id)
-        if load is not None and load.state == "running":
-            raise SpaceBusyError("HubSpot deals load")
-    return await asyncio.to_thread(deletions.delete_space_rows, space_id)
+        for campaign_run in await asyncio.to_thread(
+            _space_ids,
+            service.store,
+            "SELECT id FROM gtm_campaign_runs WHERE space_id=?"
+            " AND state IN ('running', 'paused')",
+            space_id,
+        ):
+            try:
+                await service.campaigns.cancel(campaign_run)
+            except (CampaignRunNotFoundError, CampaignRunStateError):
+                pass  # it ended first
+        tasks = []
+        for run_id in await asyncio.to_thread(
+            _space_ids,
+            service.store,
+            "SELECT id FROM playbook_runs WHERE space_id=? AND state='running'",
+            space_id,
+        ):
+            try:
+                await service.cancel_run(run_id)
+            except (RunNotFoundError, RunNotRunningError):
+                pass
+            task = service._run_tasks.get(run_id)
+            if task is not None:
+                tasks.append(task)
+        await asyncio.gather(*tasks, return_exceptions=True)
+        if not await get_schedule_firings().wait_space(
+            space_id, STOP_TIMEOUT_SECONDS
+        ):
+            raise SpaceBusyError("scheduled digest")
+        await asyncio.to_thread(
+            deletions.wait_for_saves, space_id, STOP_TIMEOUT_SECONDS
+        )
+        deleted = await asyncio.to_thread(
+            deletions.delete_space_rows, space_id
+        )
+    except BaseException:
+        service.store.closing.discard(space_id)
+        # Campaign runs that stopped starting runs here go on (ADR 0013).
+        service.campaigns.schedule_pump()
+        raise
+    service.store.closing.discard(space_id)
+    return deleted
 
 
 RETENTION_INTERVAL_SECONDS = 24 * 60 * 60
