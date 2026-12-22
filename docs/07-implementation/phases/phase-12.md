@@ -1,6 +1,6 @@
 # Phase 12 plan: MCP server
 
-Status: Requirements approved 2026-12-22; design written and reviewed, waiting for owner approval · Updated: 2026-12-22
+Status: Requirements approved 2026-12-22; design approved 2026-12-22; architecture written, waiting for owner approval · Updated: 2026-12-22
 
 Phase 12 lets an outside agent, such as Claude Desktop, Claude Code or
 Cursor on the same computer, read a Space's GTM records and start runs in
@@ -305,3 +305,38 @@ Checked against the requirements and the code:
   `persona`; `pipeline-digest` takes `export` (`content/playbooks`). The
   tools name them `website`, `offer`, `competitor_website` and `export_id`
   for the agent and map them back.
+
+## 3. Architecture
+
+[ADR 0014](../../architecture/0014-mcp-server.md). In short:
+
+- The Brain serves MCP itself, on a second uvicorn server bound to
+  `127.0.0.1` on its own port (default 5100), because the Brain's port
+  moves between starts. Each start builds a new `FastMCP` Streamable HTTP
+  app; stateless calls.
+- A middleware checks loopback, a fresh runtime for an account with the
+  server on, and the bearer token's SHA-256; the `mcp` package's transport
+  security checks `Host` and `Origin`. A scratchpad spike confirmed the
+  second server, a tool call, 403 for a foreign `Origin` and 421 for a
+  foreign `Host`.
+- The app sends the Brain a runtime every 30 seconds: the signed-in
+  account's digest, active Spaces with names, and the model and search
+  selected now. It lives in Brain memory only and lapses after 90 seconds.
+- New tables `gtm_mcp_settings`, `gtm_mcp_spaces`, `gtm_mcp_calls`,
+  `gtm_mcp_usage`; `started_by_agent` on runs and campaign runs. Phase 11's
+  Space delete covers the two tables with `space_id` unchanged.
+- 14 tools call the stores and services in threads and return the models
+  the app's endpoints return; a wrapper resolves Spaces, logs the call and
+  reserves the daily limit.
+
+### Review of the architecture (2026-12-22)
+
+- **"Still starting" (X-6)** was unreachable when the server waited for the
+  app's first runtime; the server now starts at Brain start on the last
+  enabled port and answers 503 until the runtime arrives.
+- **Space delete (Phase 11, X-11):** `deletion.py` deletes from every table
+  with `space_id`, found in `sqlite_master`; `gtm_mcp_spaces` and
+  `gtm_mcp_calls` carry it, so no change there.
+- **Campaign runs (X-5, X-7):** `CampaignRuns.start` already takes
+  `schedule_name`; `started_by_agent` goes beside it, and the accounts to
+  start are known before the run is stored, so the limit is reserved first.

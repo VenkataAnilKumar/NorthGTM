@@ -23,3 +23,9 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   (switch, address and port, token, Spaces, daily limit, call log); "Started
   by an MCP agent." meta line; 14 tools (9 read, 5 start) with word-for-word
   errors. Waiting for owner approval.
+- Design approved by the owner 2026-12-22.
+- Architecture: ADR 0014 written 2026-12-22. MCP on a second uvicorn server
+  in the Brain (port 5100 default; capture_signals no-op), bearer token
+  SHA-256, app pushes runtime (account digest, active Spaces, model, search)
+  every 30 s, lapses at 90 s. Spike in scratchpad mcp-spike/spike.py passed.
+  Waiting for owner approval.
