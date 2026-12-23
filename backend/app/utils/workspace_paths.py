@@ -8,7 +8,9 @@ from app.component.environment import env
 
 
 def get_workspace_root() -> Path:
-    return Path(env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")).expanduser()
+    return Path(
+        env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")
+    ).expanduser()
 
 
 def get_northgtm_root() -> Path:
@@ -101,7 +103,10 @@ def legacy_camel_log_root(
 
 def runtime_owner_root(email: str, user_id: str | int | None = None) -> Path:
     return (
-        Path.home() / ".northgtm" / runtime_owner_key(email, user_id) / "runtime"
+        Path.home()
+        / ".northgtm"
+        / runtime_owner_key(email, user_id)
+        / "runtime"
     )
 
 

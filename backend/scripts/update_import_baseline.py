@@ -39,7 +39,9 @@ def with_baseline(text: str, found: list[str]) -> str:
     """Insert the baseline right after the layers array of the contract."""
     match = LAYERS.search(text)
     if match is None:
-        raise ValueError("could not find the `layers = [...]` array in pyproject.toml")
+        raise ValueError(
+            "could not find the `layers = [...]` array in pyproject.toml"
+        )
     block = [BEGIN, "ignore_imports = ["]
     block += [f'    "{v}",' for v in found]
     block += ["]", END, ""]
@@ -57,7 +59,9 @@ def main() -> int:
         return 2
 
     with tempfile.NamedTemporaryFile(
-        "w", suffix=".toml", delete=False  # system temp dir: nothing to commit
+        "w",
+        suffix=".toml",
+        delete=False,  # system temp dir: nothing to commit
     ) as handle:
         handle.write(bare)
         probe = Path(handle.name)
@@ -75,13 +79,19 @@ def main() -> int:
     found = violations(output)
     if out.returncode not in (0, 1) or "Contracts:" not in output:
         print(output, file=sys.stderr)
-        print("error: import-linter did not report a contract result; "
-              "pyproject.toml unchanged", file=sys.stderr)
+        print(
+            "error: import-linter did not report a contract result; "
+            "pyproject.toml unchanged",
+            file=sys.stderr,
+        )
         return out.returncode or 2
     if out.returncode == 1 and not found:
         print(output, file=sys.stderr)
-        print("error: import-linter failed but no violations were parsed; "
-              "pyproject.toml unchanged", file=sys.stderr)
+        print(
+            "error: import-linter failed but no violations were parsed; "
+            "pyproject.toml unchanged",
+            file=sys.stderr,
+        )
         return 1
 
     added = sorted(set(found) - set(violations(original)))

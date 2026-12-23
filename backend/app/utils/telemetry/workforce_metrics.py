@@ -519,7 +519,9 @@ class WorkforceMetricsCallback(WorkforceMetrics):
             if event.token_usage:
                 # Store all token usage as custom attributes
                 for key, value in event.token_usage.items():
-                    span.set_attribute(f"northgtm.task.token_usage.{key}", value)
+                    span.set_attribute(
+                        f"northgtm.task.token_usage.{key}", value
+                    )
 
             span.set_status(Status(StatusCode.OK))
             span.end()

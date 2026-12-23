@@ -1,6 +1,20 @@
 # Release notes
 
-## Unreleased
+## 1.0.0
+
+The first release. It runs from source; there are no installers yet.
+**Added** lists what NorthGTM does. **Changed**, **Fixed** and **Security**
+are for people who ran it from source before the release.
+
+### Known limits
+
+- Tested on Linux. macOS and Windows haven't been tested for this release.
+- HubSpot imports, deal loads and saving to a mailbox were tested against
+  stand-in services, not real accounts.
+- Local models smaller than 7B write weak briefs and drafts. A 7B or larger
+  local model hasn't been tested at normal speed.
+- An agent was connected over MCP with Claude Code; Claude Desktop hasn't been
+  tried.
 
 ### Added
 
@@ -320,6 +334,9 @@
 - The research agent refuses any web address that contains **Who to write
   to** or **Offer**, so a page can't make it send them elsewhere.
   [Security and privacy](security-and-privacy.md)
+- Updated the Python and Node packages with published security fixes. Still
+  open: `datasets`, `fsspec` and `pillow` in the Brain, and minor issues in the
+  sign-in and export packages, which have no compatible fix yet.
 - The local server's API, PostgreSQL and Redis listen on `127.0.0.1` only. Set
   `NORTHGTM_API_BIND` to change the API address.
 - Set the database password with `POSTGRES_PASSWORD` (default `123456`;

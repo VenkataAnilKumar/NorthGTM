@@ -549,7 +549,9 @@ async def _assemble_single_agent_toolkits(
             search_tools = message_integration.register_functions(search_tools)
             assembly.add_tools(search_tools, SearchToolkit.toolkit_name())
 
-    electron_runtime = env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    electron_runtime = (
+        env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    )
     has_owned_electron_target = any(
         browser.get("managedBy") == "electron" and browser.get("targetUrl")
         for browser in options.cdp_browsers

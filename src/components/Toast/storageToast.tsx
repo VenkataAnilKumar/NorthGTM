@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import i18n from '@/i18n';
 import { SITE_URL } from '@/lib';
+import i18n from 'i18next';
 import { toast } from 'sonner';
 
 export function showStorageToast() {

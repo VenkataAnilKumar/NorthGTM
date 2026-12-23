@@ -921,3 +921,19 @@ upgrades on a running server, with and without `websockets`; every locked
 package installs prebuilt on Linux x86_64 and arm64.
 
 **Not checked.** Building the Docker image; a real Slack webhook.
+
+## 2026-12-23: release 1.0.0 preparation
+
+CI on `main` had been failing since at least 2026-12-20 while local checks
+passed. Four causes, all fixed: the server tests needed settings that only a
+local `server/.env` had; an import loop from the sign-in store through the
+storage toast to the translations stopped two GTM page tests from loading;
+two test mocks were incomplete; 17 Python files weren't formatted. Bandit also
+flagged 47 GTM queries as possible SQL injection. Each was read: what is
+interpolated is fixed text, `?` marks, or table and column names from the code
+or schema, so they're marked one by one and the check stays on.
+
+An installer can't work yet: a packaged app has no server address, the macOS
+jobs need self-hosted runners, and the local server still needs the source and
+Docker. 1.0.0 is a source release (owner, 2026-12-23), and pushing a `v*` tag
+no longer starts the installer build.

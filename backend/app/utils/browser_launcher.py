@@ -27,7 +27,9 @@ DEFAULT_CDP_PORT = 9222
 FALLBACK_CDP_PORT_START = 9223
 FALLBACK_CDP_PORT_END = 9299
 LOCAL_CDP_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
-NORTHGTM_EMBEDDED_BROWSER_TARGET_PREFIX = "about:blank#northgtm-browser-toolkit="
+NORTHGTM_EMBEDDED_BROWSER_TARGET_PREFIX = (
+    "about:blank#northgtm-browser-toolkit="
+)
 _embedded_target_claim_lock = threading.Lock()
 
 
@@ -153,9 +155,7 @@ def claim_northgtm_embedded_browser_target(
     if not target_url.startswith(NORTHGTM_EMBEDDED_BROWSER_TARGET_PREFIX):
         raise RuntimeError("Invalid Electron embedded browser target marker")
 
-    claimed_url = (
-        f"about:blank?northgtm_browser_session={quote(str(session_id), safe='')}"
-    )
+    claimed_url = f"about:blank?northgtm_browser_session={quote(str(session_id), safe='')}"
     with _embedded_target_claim_lock:
         targets = _embedded_browser_targets(normalized)
         target = next(

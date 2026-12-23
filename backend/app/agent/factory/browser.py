@@ -202,7 +202,9 @@ def browser_agent(
         ).send_message_to_user
     )
 
-    electron_runtime = env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    electron_runtime = (
+        env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    )
     has_owned_electron_target = any(
         browser.get("managedBy") == "electron" and browser.get("targetUrl")
         for browser in options.cdp_browsers

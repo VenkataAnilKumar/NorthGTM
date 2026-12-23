@@ -14,7 +14,9 @@ from urllib.parse import urlsplit, urlunsplit
 
 from app.workspace_config import canonical_digest
 
-MCP_DESTINATION_ATTESTATION_PREFIX = "__northgtm_mcp_destination_attestation_v1:"
+MCP_DESTINATION_ATTESTATION_PREFIX = (
+    "__northgtm_mcp_destination_attestation_v1:"
+)
 MCP_SECRET_BINDING_ATTESTATION_PREFIX = "__northgtm_mcp_secret_bindings_v1:"
 MAX_MCP_ARGUMENTS = 64
 MAX_MCP_ARGUMENT_CHARS = 512

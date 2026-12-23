@@ -68,9 +68,8 @@ from app.workspace_git import (
 
 logger = logging.getLogger("terminal_toolkit")
 
-# App version - should match electron app version
-# TODO: Consider getting this from a shared config
-APP_VERSION = "1.0.8"
+# The version in package.json; a test keeps the two equal.
+APP_VERSION = "1.0.0"
 
 
 _SECRET_BROKER_ENVIRONMENT_KEY = re.compile(

@@ -127,12 +127,12 @@ def write_old_file(path: Path) -> None:
         db.executemany(
             "INSERT INTO playbook_runs(id, playbook_id, state, request_json,"
             " result_json, created_at, updated_at, space_id) VALUES"
-            f" (?, 'account-outreach', 'completed', ?, ?, ?, ?, '{SPACE}')",
+            f" (?, 'account-outreach', 'completed', ?, ?, ?, ?, '{SPACE}')",  # nosec B608
             [(r, q, res, at, at) for r, q, res, at in runs],
         )
         db.executemany(
             "INSERT INTO review_items(id, run_id, status, item_json,"
-            f" created_at, space_id) VALUES (?, ?, 'pending', ?, ?, '{SPACE}')",
+            f" created_at, space_id) VALUES (?, ?, 'pending', ?, ?, '{SPACE}')",  # nosec B608
             items,
         )
         # 2,000 more accounts imported and never researched.

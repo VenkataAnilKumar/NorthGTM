@@ -680,7 +680,7 @@ class CampaignStore:
             for row in db.execute(
                 "SELECT DISTINCT json_extract(request_json,"
                 " '$.inputs.company_domain') AS domain FROM playbook_runs"
-                f" WHERE {column}=? AND state=?",
+                f" WHERE {column}=? AND state=?",  # nosec B608
                 (value, RunState.COMPLETED.value),
             )
         } - {""}

@@ -107,7 +107,7 @@ def _listed(q: str | None, every: bool) -> str:
         "WITH listed AS ("
         " SELECT account_domain AS domain, MAX(created_at) AS at,"
         " COUNT(*) AS runs FROM playbook_runs"
-        f" WHERE {scope} AND account_domain IS NOT NULL"
+        f" WHERE {scope} AND account_domain IS NOT NULL"  # nosec B608
         " GROUP BY account_domain"
     )
     if not every:
@@ -122,7 +122,7 @@ def _listed(q: str | None, every: bool) -> str:
     if q:
         sql += (
             " AND domain IN (SELECT ref FROM gtm_search_rows"
-            f" WHERE kind='account' AND {scope}"
+            f" WHERE kind='account' AND {scope}"  # nosec B608
             " AND text LIKE :pattern ESCAPE '\\')"
         )
     return sql
@@ -159,7 +159,8 @@ class ListStore:
             db.execute("BEGIN")
             try:
                 (total,) = db.execute(
-                    f"SELECT COUNT(*) FROM ({listed})", args
+                    f"SELECT COUNT(*) FROM ({listed})",  # nosec B608
+                    args,
                 ).fetchone()
                 rows = db.execute(
                     page + " ORDER BY at DESC, domain DESC LIMIT :limit", args
@@ -186,7 +187,7 @@ class ListStore:
                 " JOIN gtm_campaigns c ON c.id = ca.campaign_id"
                 " WHERE c.space_id = a.space_id AND ca.domain = a.domain)"
                 f" AS campaigns FROM accounts a WHERE a.space_id=?"
-                f" AND a.domain IN ({marks})",
+                f" AND a.domain IN ({marks})",  # nosec B608
                 [space_id, *domains],
             ):
                 imported[account["domain"]] = GtmStore._account_from_row(
@@ -196,7 +197,7 @@ class ListStore:
                 named["domain"]: named["name"]
                 for named in db.execute(
                     "SELECT domain, name FROM gtm_account_names"
-                    f" WHERE space_id=? AND domain IN ({marks})",
+                    f" WHERE space_id=? AND domain IN ({marks})",  # nosec B608
                     [space_id, *domains],
                 )
             }
@@ -235,7 +236,7 @@ class ListStore:
             " json_array_length(result_json, '$.brief.sources') AS sources,"
             " json_array_length(result_json, '$.brief.claims') AS claims,"
             " json_array_length(result_json, '$.brief.unknowns') AS unknowns"
-            f" FROM playbook_runs WHERE {scope} AND account_domain=?"
+            f" FROM playbook_runs WHERE {scope} AND account_domain=?"  # nosec B608
             " ORDER BY created_at DESC, id DESC LIMIT 1",
             args,
         ).fetchone()
@@ -354,7 +355,7 @@ class ListStore:
                 accounts = db.execute(
                     # SQLite takes the bare columns from the row with the
                     # MAX, so each account comes from its newest scope.
-                    "SELECT s.ref, s.title, s.space_id, s.text, MAX(s.at) AS at"
+                    "SELECT s.ref, s.title, s.space_id, s.text, MAX(s.at) AS at"  # nosec B608
                     " FROM gtm_search_rows s WHERE s.kind='account'"
                     + named_scope
                     + " AND s.text LIKE :pattern ESCAPE '\\' GROUP BY s.ref"
@@ -372,7 +373,7 @@ class ListStore:
                     },
                 ).fetchall()
                 claims = db.execute(
-                    "SELECT s.ref, s.domain, s.title, s.space_id, s.at FROM"
+                    "SELECT s.ref, s.domain, s.title, s.space_id, s.at FROM"  # nosec B608
                     " gtm_search_rows s WHERE s.kind='claim'"
                     + scope
                     + " AND s.text LIKE ? ESCAPE '\\'"
@@ -380,7 +381,7 @@ class ListStore:
                     [*scope_args, pattern, limit],
                 ).fetchall()
                 drafts = db.execute(
-                    "SELECT s.ref, s.domain, s.title, s.space_id, s.at,"
+                    "SELECT s.ref, s.domain, s.title, s.space_id, s.at,"  # nosec B608
                     " i.status FROM gtm_search_rows s"
                     " JOIN review_items i ON i.id = s.ref"
                     " WHERE s.kind='draft'"

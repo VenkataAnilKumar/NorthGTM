@@ -1329,7 +1329,9 @@ async def _prepare_chat_run(
     # Electron is restricted to its owned WebContentsView target. A standalone
     # Brain used by the Web client may reuse RemoteHands or provision an
     # external Chrome/Chromium endpoint.
-    electron_runtime = env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    electron_runtime = (
+        env("NORTHGTM_RUNTIME", "").lower().strip() == "electron"
+    )
     embedded_target_url = next(
         (
             str(browser.get("targetUrl"))

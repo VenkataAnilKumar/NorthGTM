@@ -23,6 +23,10 @@ afterAll(() => {
   Element.prototype.matches = nativeElementMatches;
 });
 
+// jsdom has no element scrolling. A component's scroll timer that fires after
+// its test ends would otherwise fail the whole run.
+Element.prototype.scrollTo ??= () => {};
+
 void i18next.init({
   resources: { 'en-US': { translation: enUs } },
   fallbackLng: 'en-US',

@@ -11,8 +11,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: What version of northgtm are you using?
-      placeholder: E.g., 1.0.8
+      label: What version of NorthGTM are you using?
+      placeholder: E.g., 1.0.0
     validations:
       required: true
 

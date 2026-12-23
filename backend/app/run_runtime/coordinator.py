@@ -451,7 +451,9 @@ class RunCoordinator:
                 self._require_dormant_owner(existing, attempt_id, generation)
                 return existing
             if run_id in self._handles:
-                raise RunAlreadyActiveError("Run already has another runtime owner")
+                raise RunAlreadyActiveError(
+                    "Run already has another runtime owner"
+                )
             handle = RuntimeHandle(run_id=run_id)
             handle._dormant = _DormantExecution(attempt_id, generation, runner)
             self._dormant_handles[run_id] = handle

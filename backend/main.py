@@ -273,7 +273,9 @@ async def startup_event():
         start_default_execution_service,
     )
 
-    initialize_execution_service(env("NORTHGTM_MANAGED_EXECUTION_MANIFEST", ""))
+    initialize_execution_service(
+        env("NORTHGTM_MANAGED_EXECUTION_MANIFEST", "")
+    )
     await start_default_execution_service()
     from app.utils.runtime_environment_cleanup import (
         runtime_environment_gc_loop,
@@ -450,7 +452,11 @@ def run_standalone():
     # Exposing Brain is an explicit deployment choice. Desktop and local dev
     # default to loopback so LAN peers cannot reach mutable Chat/Run APIs.
     host = env("NORTHGTM_BRAIN_HOST", DEFAULT_BRAIN_HOST)
-    reload = os.environ.get("NORTHGTM_DEBUG", "").lower() in ("1", "true", "yes")
+    reload = os.environ.get("NORTHGTM_DEBUG", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
 
     app_logger.info(
         f"Starting Brain in standalone mode: {host}:{port} (reload={reload})"

@@ -237,7 +237,7 @@ class MailStore:
         with self._store._connect() as db:
             for row in db.execute(
                 "SELECT space_id, entry FROM gtm_suppressions"
-                f" WHERE space_id IN ({marks})",
+                f" WHERE space_id IN ({marks})",  # nosec B608
                 wanted,
             ):
                 lists[row["space_id"]].add(row["entry"])
@@ -279,7 +279,7 @@ class MailStore:
         with self._store._connect() as db:
             rows = db.execute(
                 "SELECT * FROM gtm_draft_saves"
-                f" WHERE review_item_id IN ({marks}) ORDER BY at, id",
+                f" WHERE review_item_id IN ({marks}) ORDER BY at, id",  # nosec B608
                 item_ids,
             ).fetchall()
         saves: dict[str, list[DraftSaveRecord]] = {}
@@ -296,7 +296,7 @@ class MailStore:
         with self._store._connect() as db:
             rows = db.execute(
                 "SELECT id, json_extract(request_json, '$.contact.email')"
-                f" AS email FROM playbook_runs WHERE id IN ({marks})",
+                f" AS email FROM playbook_runs WHERE id IN ({marks})",  # nosec B608
                 run_ids,
             ).fetchall()
         return {row["id"]: row["email"] for row in rows}

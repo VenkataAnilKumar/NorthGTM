@@ -178,9 +178,7 @@ def parse_account_csv(text: str) -> ParsedAccounts:
             skipped.append(SkippedRow(row=row, reason=reason))
         elif domain is None:
             skipped.append(
-                SkippedRow(
-                    row=row, reason=reason, value=value[:MAX_SHOWN_VALUE_CHARS]
-                )
+                SkippedRow(row=row, reason=reason, value=value[:MAX_SHOWN_VALUE_CHARS])
             )
         elif domain in first_row:
             skipped.append(

@@ -22,7 +22,11 @@ def _app_data_roots(home: Path) -> list[Path]:
     # get_northgtm_root() picks ~/northgtm when it exists, else ~/.northgtm, so
     # either folder can hold the journal and per-Run runtime storage.
     roots: list[Path] = []
-    for candidate in (home / "northgtm", home / ".northgtm", get_northgtm_root()):
+    for candidate in (
+        home / "northgtm",
+        home / ".northgtm",
+        get_northgtm_root(),
+    ):
         try:
             resolved = candidate.expanduser().resolve()
         except (OSError, RuntimeError):

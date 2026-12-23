@@ -1,19 +1,9 @@
 name: Build
 
+# Started by hand, on a tag: releases are source-only until the installers are
+# ready, so pushing a v* tag doesn't build them.
 on:
-  push:
-    tags:
-      - 'v*'
-    paths-ignore:
-      - '**.md'
-      - '**.spec.js'
-      - '.idea'
-      - '.vscode'
-      - '.dockerignore'
-      - 'Dockerfile'
-      - '.gitignore'
-      - '.github/**'
-      - '!.github/workflows/build.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write

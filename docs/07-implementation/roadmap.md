@@ -6,7 +6,8 @@ The order of work. Each phase is built in six stages, from requirements to
 review: see [how a phase is built](./phase-process.md). Requirements are in the
 [PRD](../04-specs/prd.md);
 decisions that block a phase are in [open decisions](./open-decisions.md).
-No dates are set. Nothing has been released.
+No dates are set. The first release, 1.0.0, runs from source; installers
+follow in a later release.
 
 | Phase | Name                          | Status                         |
 | ----- | ----------------------------- | ------------------------------ |

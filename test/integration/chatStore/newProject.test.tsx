@@ -172,7 +172,11 @@ describe('Integration Test: Case 1 - New Project', () => {
       mockFetchEventSource.mockImplementation((url: string, options: any) => {
         // Call onopen
         if (options.onopen) {
-          options.onopen({ ok: true, status: 200 });
+          options.onopen({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'text/event-stream' }),
+          });
         }
         return Promise.resolve();
       });

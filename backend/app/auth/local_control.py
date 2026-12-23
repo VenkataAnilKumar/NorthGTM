@@ -28,7 +28,10 @@ def capture_local_control_capability() -> None:
     if _process_local_control_capability is not _CAPABILITY_UNSET:
         return
     candidate = os.environ.pop(LOCAL_CONTROL_CAPABILITY_ENV, "")
-    if candidate or os.environ.get("NORTHGTM_RUNTIME", "").lower() == "electron":
+    if (
+        candidate
+        or os.environ.get("NORTHGTM_RUNTIME", "").lower() == "electron"
+    ):
         _process_local_control_capability = candidate
 
 

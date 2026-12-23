@@ -736,7 +736,9 @@ class LockedDependency(_StrictFrozenModel):
 
 
 class WorkspaceLock(_StrictFrozenModel):
-    api_version: Literal["northgtm.ai/lock/v1alpha1"] = Field(alias="apiVersion")
+    api_version: Literal["northgtm.ai/lock/v1alpha1"] = Field(
+        alias="apiVersion"
+    )
     bundle_revision: str = Field(min_length=1, alias="bundleRevision")
     manifest_digest: str = Field(
         pattern=r"^[0-9a-f]{64}$",

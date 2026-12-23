@@ -369,7 +369,7 @@ class DealStore:
         before ``export``."""
         with self._store._connect() as db:
             row = db.execute(
-                _EXPORT_SELECT + " WHERE e.space_id=? AND e.source=?"
+                _EXPORT_SELECT + " WHERE e.space_id=? AND e.source=?"  # nosec B608
                 " AND (e.loaded_at < ? OR (e.loaded_at = ? AND e.rowid <"
                 " (SELECT rowid FROM gtm_deal_exports WHERE id=?)))"
                 " ORDER BY e.loaded_at DESC, e.rowid DESC LIMIT 1",

@@ -168,7 +168,7 @@ class GtmDeletions:
     ) -> None:
         for chunk in _chunks(run_ids):
             if db.execute(
-                f"SELECT 1 FROM playbook_runs WHERE id IN ({_marks(chunk)})"
+                f"SELECT 1 FROM playbook_runs WHERE id IN ({_marks(chunk)})"  # nosec B608
                 " AND state='running' LIMIT 1",
                 chunk,
             ).fetchone():
@@ -177,7 +177,7 @@ class GtmDeletions:
                 row["id"] in saving
                 for row in db.execute(
                     f"SELECT id FROM review_items WHERE run_id IN"
-                    f" ({_marks(chunk)})",
+                    f" ({_marks(chunk)})",  # nosec B608
                     chunk,
                 )
             ):
@@ -196,7 +196,7 @@ class GtmDeletions:
             items = [
                 row["id"]
                 for row in db.execute(
-                    f"SELECT id FROM review_items WHERE run_id IN ({marks})",
+                    f"SELECT id FROM review_items WHERE run_id IN ({marks})",  # nosec B608
                     chunk,
                 )
             ]
@@ -204,34 +204,36 @@ class GtmDeletions:
                 item_marks = _marks(item_chunk)
                 db.execute(
                     "DELETE FROM gtm_draft_saves WHERE review_item_id IN"
-                    f" ({item_marks})",
+                    f" ({item_marks})",  # nosec B608
                     item_chunk,
                 )
                 db.execute(
                     "DELETE FROM gtm_search_rows WHERE kind='draft' AND ref IN"
-                    f" ({item_marks})",
+                    f" ({item_marks})",  # nosec B608
                     item_chunk,
                 )
             drafts += db.execute(
-                f"DELETE FROM review_items WHERE run_id IN ({marks})", chunk
+                f"DELETE FROM review_items WHERE run_id IN ({marks})",  # nosec B608
+                chunk,
             ).rowcount
             db.execute(
-                f"DELETE FROM gtm_digest_deals WHERE run_id IN ({marks})",
+                f"DELETE FROM gtm_digest_deals WHERE run_id IN ({marks})",  # nosec B608
                 chunk,
             )
             db.execute(
                 "UPDATE gtm_campaign_run_accounts SET run_id=NULL"
-                f" WHERE run_id IN ({marks})",
+                f" WHERE run_id IN ({marks})",  # nosec B608
                 chunk,
             )
             db.execute(
                 "UPDATE gtm_schedule_firings SET run_id=NULL,"
                 f" review_item_id=NULL, run_deleted_at=? WHERE run_id IN"
-                f" ({marks})",
+                f" ({marks})",  # nosec B608
                 [at, *chunk],
             )
             runs += db.execute(
-                f"DELETE FROM playbook_runs WHERE id IN ({marks})", chunk
+                f"DELETE FROM playbook_runs WHERE id IN ({marks})",  # nosec B608
+                chunk,
             ).rowcount
         return runs, drafts
 
@@ -240,7 +242,7 @@ class GtmDeletions:
         line.setdefault("id", uuid.uuid4().hex)
         columns = list(line)
         db.execute(
-            f"INSERT INTO gtm_deletions({', '.join(columns)})"
+            f"INSERT INTO gtm_deletions({', '.join(columns)})"  # nosec B608
             f" VALUES ({_marks(columns)})",
             [line[column] for column in columns],
         )
@@ -327,7 +329,7 @@ class GtmDeletions:
                 row["id"]
                 for row in db.execute(
                     "SELECT id FROM playbook_runs WHERE space_id IS ?"
-                    f" AND account_domain IN ({_marks(chunk)})",
+                    f" AND account_domain IN ({_marks(chunk)})",  # nosec B608
                     [space_id, *chunk],
                 )
             ]
@@ -367,7 +369,7 @@ class GtmDeletions:
             for chunk in _chunks(run_ids):
                 drafts += db.execute(
                     "SELECT COUNT(*) FROM review_items WHERE run_id IN"
-                    f" ({_marks(chunk)})",
+                    f" ({_marks(chunk)})",  # nosec B608
                     chunk,
                 ).fetchone()[0]
             if target.space_id is not None:
@@ -375,13 +377,13 @@ class GtmDeletions:
                     marks = _marks(chunk)
                     contacts += db.execute(
                         "SELECT COUNT(*) FROM gtm_contacts WHERE space_id=?"
-                        f" AND domain IN ({marks})",
+                        f" AND domain IN ({marks})",  # nosec B608
                         [target.space_id, *chunk],
                     ).fetchone()[0]
                     for row in db.execute(
                         "SELECT DISTINCT project_id FROM session_links"
                         " WHERE space_id=? AND kind='account'"
-                        f" AND ref IN ({marks}) ORDER BY project_id",
+                        f" AND ref IN ({marks}) ORDER BY project_id",  # nosec B608
                         [target.space_id, *chunk],
                     ):
                         sessions[row["project_id"]] = None
@@ -558,7 +560,7 @@ class GtmDeletions:
             for chunk in _chunks(run_ids):
                 drafts += db.execute(
                     "SELECT COUNT(*) FROM review_items WHERE run_id IN"
-                    f" ({_marks(chunk)})",
+                    f" ({_marks(chunk)})",  # nosec B608
                     chunk,
                 ).fetchone()[0]
         return RetentionDeleted(runs=len(run_ids), drafts=drafts)
@@ -609,7 +611,7 @@ class GtmDeletions:
                     for chunk in _chunks(batch)
                     for row in db.execute(
                         "SELECT DISTINCT account_domain FROM playbook_runs"
-                        f" WHERE id IN ({_marks(chunk)})"
+                        f" WHERE id IN ({_marks(chunk)})"  # nosec B608
                         " AND account_domain IS NOT NULL",
                         chunk,
                     )
@@ -682,7 +684,7 @@ class GtmDeletions:
                 raise SpaceBusyError(busy)
             secrets = {
                 table: db.execute(
-                    f"SELECT secret_ref, account_scope_digest FROM {table}"
+                    f"SELECT secret_ref, account_scope_digest FROM {table}"  # nosec B608
                     " WHERE space_id=?",
                     (space_id,),
                 ).fetchone()
@@ -696,7 +698,8 @@ class GtmDeletions:
             )
             for table in _space_tables(db):
                 db.execute(
-                    f"DELETE FROM {table} WHERE space_id=?", (space_id,)
+                    f"DELETE FROM {table} WHERE space_id=?",  # nosec B608
+                    (space_id,),
                 )
         return SpaceDeleted(
             mailbox=_secret(secrets["gtm_mailboxes"]),

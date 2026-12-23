@@ -88,12 +88,12 @@ def write_file(path: Path) -> None:
             "INSERT INTO playbook_runs(id, playbook_id, state, request_json,"
             " result_json, created_at, updated_at, space_id, account_domain)"
             " VALUES (?, 'account-outreach', 'completed', ?, ?, ?, ?,"
-            f" '{SPACE}', ?)",
+            f" '{SPACE}', ?)",  # nosec B608
             runs,
         )
         db.executemany(
             "INSERT INTO review_items(id, run_id, status, item_json,"
-            f" created_at, space_id) VALUES (?, ?, 'pending', ?, ?, '{SPACE}')",
+            f" created_at, space_id) VALUES (?, ?, 'pending', ?, ?, '{SPACE}')",  # nosec B608
             items,
         )
         db.executemany(

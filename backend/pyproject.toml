@@ -47,7 +47,7 @@ dependencies = [
     "websockets<15.1,>=13.0",
     "wikipedia<2,>=1",
     "xls2xlsx>=0.2.0",
-    "yt-dlp<2025,>=2024.11.4",
+    "yt-dlp>=2026.7.4",
     "fastapi>=0.115.12",
     "fastapi-babel>=1.0.0",
     "uvicorn[standard]>=0.34.2",
@@ -132,6 +132,9 @@ skips = [
     "B603",  # subprocess_without_shell - shell=False is safer
     "B607",  # start_process_with_partial_path - acceptable for system cmds
 ]
+# B608 (SQL built from strings) stays on. Mark a query `# nosec B608` only when
+# everything interpolated is fixed text, "?" marks, or a table or column name
+# from the code or schema; values are always parameters.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

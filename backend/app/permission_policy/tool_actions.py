@@ -599,7 +599,8 @@ def _is_control_plane_sequence(words: tuple[str, ...]) -> bool:
     in_northgtm_directory = False
     for segment in expanded_segments:
         segment_mentions_northgtm = any(
-            ".northgtm" in word.lower().replace(chr(92), "/") for word in segment
+            ".northgtm" in word.lower().replace(chr(92), "/")
+            for word in segment
         )
         executable = (
             segment[0].lstrip("(").replace(chr(92), "/").rsplit("/", 1)[-1]

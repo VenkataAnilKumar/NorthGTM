@@ -119,7 +119,9 @@ def project_attempt_span(attempt: RunAttemptRecord) -> OtelSpanProjection:
             attributes, "northgtm.workload.pairing_key", profile.pairing_key
         )
         _set_optional(
-            attributes, "northgtm.workload.experiment.id", profile.experiment_id
+            attributes,
+            "northgtm.workload.experiment.id",
+            profile.experiment_id,
         )
         _set_optional(
             attributes,
