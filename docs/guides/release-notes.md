@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-The first release. It runs from source; there are no installers yet.
+Released 2026-12-23. The first release. It runs from source; there are no installers yet.
 **Added** lists what NorthGTM does. **Changed**, **Fixed** and **Security**
 are for people who ran it from source before the release.
 

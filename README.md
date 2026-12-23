@@ -77,9 +77,10 @@ Git, and a model: Ollama on your computer, or your own key for one of 23 cloud
 providers.
 
 ```bash
-git clone https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
+This gets [release 1.0.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.0.0).
 Then follow [getting started](./docs/guides/getting-started.md). It takes you
 from two secrets and `docker compose up` to your first researched account.
 

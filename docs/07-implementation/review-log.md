@@ -948,3 +948,7 @@ opened on **Set up GTM**, created a Space, and opened every GTM page.
 **Not checked.** `docker compose` (PostgreSQL and Redis ran without it);
 macOS and Windows; research with a model after the package updates (scripted
 end-to-end tests only); the [owner checks](owner-checks.md).
+
+**Published 2026-12-23** by the owner as `v1.0.0`, on `6cab179`. Cloning the tag
+gives version 1.0.0, and the links in the release text open. Private
+vulnerability reporting is on.

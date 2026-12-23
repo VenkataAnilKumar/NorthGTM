@@ -1,6 +1,6 @@
 # GTM core (Phase 1)
 
-**Status:** Built, unreleased.
+**Status:** Released in 1.0.0 (2026-12-23).
 
 ## Built
 
