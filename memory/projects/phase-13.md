@@ -12,4 +12,6 @@ One download per system, no Docker, terminal or source code. Plan:
   GTM records are in `~/.northgtm` for every way of running, so the installed
   app needs its own folder; Electron 33.4.11 no longer gets security fixes;
   macOS apps can't update themselves unsigned.
-- Waiting for owner approval.
+- Requirements approved by the owner 2026-12-23.
+- Design written 2026-12-23, waiting for owner approval. Finding: Windows 11's
+  Smart App Control, where it's on, blocks the unsigned installer.

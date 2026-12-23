@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements written and reviewed 2026-12-23, waiting for owner approval · Updated: 2026-12-23
+Status: Requirements approved 2026-12-23; design written and reviewed, waiting for owner approval · Updated: 2026-12-23
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the
@@ -120,3 +120,254 @@ Checked against the code and the vendors' pages:
   1.0.0 has the same old version.
 - **Not provable here.** No certificate exists, so I-12's signing can only be
   checked up to the point where the workflow asks for one.
+
+## 2. Design
+
+Read first: [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). Phase 13 changes the
+start-up screen, the update button and step 1 of **Set up GTM**, and adds one
+**Settings** row. It reuses `Card`, `Alert`, `Button`, `Select`, `Tag`,
+`SettingsRow`, `DsText`, `DsIcon` and the app's toast. It adds one component,
+`StartupPanel`; no new primitive, token or exception.
+
+### Files to download (I-1, I-14)
+
+| System                       | File                                 | Kind                                                           |
+| ---------------------------- | ------------------------------------ | -------------------------------------------------------------- |
+| Windows 11 (x64)             | `NorthGTM-{version}-windows-x64.exe` | Setup program                                                  |
+| macOS 15+, Apple silicon     | `NorthGTM-{version}-mac-arm64.dmg`   | Disk image                                                     |
+| macOS 15+, Intel             | `NorthGTM-{version}-mac-x64.dmg`     | Disk image                                                     |
+| Ubuntu 22.04 and 24.04 (x64) | `NorthGTM-{version}-ubuntu-x64.deb`  | Package, so Ubuntu's sandbox rule for the app can come with it |
+| All                          | `SHA256SUMS.txt`                     | Checksums                                                      |
+
+The release also holds the small files the updater reads. The release text
+starts with this table's first two columns, so nobody has to guess.
+
+### Installing (I-2)
+
+- **Windows:** the setup program asks for a folder, installs for the current
+  user, and ends with **Run NorthGTM** ticked. It adds a Start menu entry and
+  a desktop shortcut.
+- **macOS:** the disk image shows NorthGTM beside **Applications**, as
+  `electron-builder.json` lays it out today. The person drags it across.
+- **Ubuntu:** the person opens the package with **App Center** and installs
+  it, which asks for their password. NorthGTM is then in the app list.
+
+These are each system's own screens; NorthGTM adds no page to them.
+
+### Start-up panel (I-3, I-4, I-9)
+
+`StartupPanel` replaces `InstallDependencies` and `InstallationErrorDialog`.
+Today's screen shows a percentage made of fixed steps (20, 80, 100), "System
+Installing…" and a raw log line, and its failure dialog has only **Retry**.
+None of that says which part is starting or failed.
+
+It shows before sign-in, in the frame `InstallDependencies` uses: a heading, a
+line of text and one row per part.
+
+- **Heading** (`h1`, `DsText role="title"`): "Starting NorthGTM".
+- **Text** (`role="base"`, muted), one of:
+  - First launch: "First launch takes up to 2 minutes."
+  - First launch of a newer version: "Updating your data for version
+    {{version}}. Don't turn off the computer."
+  - Otherwise none.
+- **Rows**, in starting order. The source version starts only its own parts,
+  so it shows only those:
+
+  | Row             | Installed app | Source version              |
+  | --------------- | ------------- | --------------------------- |
+  | Python packages | No            | When packages are installed |
+  | Database        | Yes           | No                          |
+  | Local server    | Yes           | No                          |
+  | Scheduler       | Yes           | No                          |
+  | Brain           | Yes           | Yes                         |
+
+- **Each row's state** is an icon and a word:
+
+  | Word                 | Icon                                               |
+  | -------------------- | -------------------------------------------------- |
+  | Waiting              | `Circle`, muted                                    |
+  | Starting             | `LoaderCircle`, turning; still with reduced motion |
+  | Backing up, Updating | As Starting; **Database** only, after an update    |
+  | Ready                | `CircleCheck`, `success`                           |
+  | Didn't start         | `CircleAlert`, `error`                             |
+
+- When every row is **Ready**, the app signs in and opens **Home**. There's
+  no "Installation complete" step.
+- State changes are announced in a polite live region: "Database ready."
+- The window's own close and minimize buttons work the whole time. On Ubuntu
+  they don't today, because the top bar ignores clicks while this screen
+  shows.
+
+**Slow start.** 2 minutes after the panel opens, if a part still isn't ready:
+`Alert tone="warning"` "{{part}} is taking longer than 2 minutes. NorthGTM is
+still trying." with **Try again** and **Open logs**
+(`Button variant="outline" size="sm"`). Starting goes on behind it.
+
+**A part stops while NorthGTM is open.** The app starts it again by itself.
+If it stops 3 times within 10 minutes, the panel takes over the window with
+the failure below.
+
+### When a part doesn't start (I-9)
+
+The heading becomes "NorthGTM couldn't start", focus moves to it, and an
+`Alert tone="error"` under the rows says "{{part}}: {{reason}}". Under it are
+**Try again** (`primary`) and **Open logs** (`outline`). **Try again** starts
+the failed part and the ones after it. **Open logs** opens the logs folder in
+the system's file manager.
+
+| Cause                           | Reason shown                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Disk full                       | "The disk is full. Free some space on {{drive}}, then try again."                                                   |
+| Folder not writable             | "NorthGTM can't write to {{folder}}. Check that your user account can change it, then try again."                   |
+| A program file missing/blocked  | "{{file}} is missing or was blocked. Antivirus software can cause this. Install NorthGTM again; your data is kept." |
+| No free port                    | "No free port from {{from}} to {{to}}. Close another program, then try again."                                      |
+| Stopped for any other reason    | "It stopped while starting (exit code {{code}}). The logs say why."                                                 |
+| Package install, source version | "Couldn't install the Python packages. The logs say why."                                                           |
+
+**Data from a newer version.** Nothing starts. Heading "This data is from a
+newer version"; text "NorthGTM {{newer}} last used your data. This is
+{{current}}, which can't open it. Nothing was changed. Install {{newer}} or
+later." with **Open download page** (`primary`) and **Quit** (`outline`).
+
+### Updates (I-10)
+
+The button in the top bar and the **Version** row in **Settings** > **General**
+stay where they are and share one state, as today. What changes:
+
+- **Asks first.** Today the app downloads a new version by itself once per
+  session. That goes: the download starts only when the person selects
+  **Update**. Its tooltip says "Download NorthGTM {{version}} ({{size}})".
+- **Restart to update** replaces "Launch new version", because the button
+  closes the app. Tooltip: "Closes NorthGTM, installs {{version}} and opens
+  it again." On Ubuntu it adds "Ubuntu asks for your password."
+- **Running work.** Today this button skips the question that quitting asks.
+  With work running, it asks the same question, with **Restart to update** as
+  the confirm button.
+- **macOS, not signed:** the button is **Update** with the `ExternalLink`
+  icon. It opens the release page, and its tooltip says "Opens the download
+  page for NorthGTM {{version}}". A signed build works as on Windows.
+- **Checks** run at start and every 24 hours while the app is open, so an app
+  left open for schedules hears of updates.
+- **A failed download** shows "Update failed — click to retry", as today.
+
+**Updating the data.** On the first start of a newer version, the **Database**
+row shows "Backing up", then "Updating". If that works, the backup is deleted
+once **Home** opens, so an account deleted later isn't still in a backup. If it
+fails, the backup is put back and the panel shows:
+
+- Heading "NorthGTM couldn't update your data". Text "Your data is back as it
+  was before the update. Try again, or install version {{previous}} again."
+  Buttons **Try again** (`primary`), **Open download page** and **Open logs**
+  (`outline`).
+- If the backup can't be put back either: "The update failed and the backup
+  couldn't be put back. Don't delete {{folder}}: it holds the backup." with
+  **Open logs** and **Open folder**.
+
+### Step 1 of Set up GTM: Ollama (I-13)
+
+With **Ollama (local)** chosen, one block shows under **Model provider** in
+place of **Set up model**. Other providers keep **Set up model** and its
+dialog.
+
+| State           | What shows                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checking        | "Checking for Ollama…", first check only                                                                                                                                                                                                                                                                                                                                                  |
+| Not running     | "Ollama isn't running on this computer. If you have it, open it. If not, download it: it's free and needs no key." **Download Ollama** (`primary`, `ExternalLink`) opens `ollama.com/download`. On Ubuntu it adds "On Ubuntu, that page gives a command to run in a terminal. A cloud provider needs no terminal."                                                                        |
+| Without a model | "Ollama is running, but has no model yet. Get **qwen2.5:7b**, a 4.7 GB download." On Windows and macOS: "In the Ollama app, choose qwen2.5:7b and send it a message; it downloads first. Or run this in a terminal:" On Ubuntu: "Run this in a terminal:" Then `ollama pull qwen2.5:7b` in code text with **Copy**                                                                        |
+| With models     | "Ollama is running." A `Select` labelled **Model** lists its models, with qwen2.5:7b chosen first if it's there. **Use this model** (`primary`) checks and saves it as **Set up model** does. While it checks: "Checking the model. The first time can take a few minutes." If the check fails: `Alert tone="error"` "{{model}} didn't pass the check: {{message}} Choose another model." |
+
+- NorthGTM checks when the step shows, when the window gets focus and every 5
+  seconds while the block is open, so it moves on by itself. A change of state
+  is announced politely, and never moves focus or closes an open list.
+- **Use another address** (`text`, `sm`) opens today's Ollama dialog, for
+  Ollama on another computer or port.
+- Once a model is saved, the step shows "Using Ollama · {{model}}." as today.
+
+### Local server port changed (I-4)
+
+When the saved port is taken at start, the server uses another. If the person
+has webhook automations, a toast stays until closed: "Port {{old}} is in use,
+so webhook addresses now use port {{new}}. Copy the new address from each
+webhook automation." The automation dialog shows and copies the port in use.
+
+### Quitting (I-8)
+
+The window closes at once and the parts stop behind it. Opening NorthGTM again
+in those seconds waits for the old one to finish, then starts as usual. The
+question about running work is unchanged.
+
+### Licenses (I-17)
+
+**Settings** > **General** gets a row after **Version**: **Open source
+licenses**, "Licenses of the software NorthGTM includes.", with **Open**
+(`outline`, `sm`), which opens the text file that comes with the app.
+
+### Release text and guide (I-11, I-12)
+
+The release text, and getting started's new first section **Install the app**,
+say the same steps. Running from source moves below it.
+
+- **Windows.** "NorthGTM isn't signed yet, so Windows warns about it. In
+  **Windows protected your PC**, select **More info**, then **Run anyway**.
+  If **Smart App Control** blocks it, this installer can't be used on that
+  computer: Windows has no way to allow one app."
+- **macOS.** "NorthGTM isn't signed yet, so macOS blocks it the first time.
+  Open it once and close the message. Within an hour, go to **System
+  Settings** > **Privacy & Security**, scroll to **Security** and select
+  **Open Anyway**, then enter your login password. Do this again after each
+  update."
+- **Ubuntu.** "Open the file with **App Center** and select **Install**. Or
+  run `sudo apt install ./NorthGTM-{version}-ubuntu-x64.deb` in its folder."
+- **Checking a download.** One command per system that prints the file's
+  SHA-256, to compare with `SHA256SUMS.txt`.
+- **Uninstall.** Windows: **Settings** > **Apps** > **Installed apps**. macOS:
+  drag NorthGTM from **Applications** to the Trash. Ubuntu: **App Center**.
+  Then: "Your data stays on the computer, contacts included. To delete it,
+  delete this folder:" and the folder for each system.
+
+### Languages
+
+New strings are translated into the app's 11 languages. The start-up panel
+uses the system's language until the person picks one, since it shows before
+sign-in.
+
+### Review of the design (2026-12-23)
+
+Checked against the requirements, the code and the vendors' pages:
+
+- **Every requirement has a place:** I-1, I-2, I-11, I-12 and I-14 in the
+  files, installing and release text; I-3, I-4, I-8, I-9 and I-10 in the
+  panel, updates, port and quitting sections; I-13 in step 1; I-17 in
+  Licenses. I-5, I-6, I-7, I-15 and I-16 have no screen; the architecture
+  covers them.
+- **Smart App Control blocks the unsigned installer.** Where it's on, Windows
+  11 blocks unsigned apps it doesn't know, and "there is currently no way to
+  bypass Smart App Control protection for individual apps"
+  ([Microsoft](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003)).
+  I-2 can't hold on those computers until the app is signed. The guide says
+  so and doesn't suggest turning it off (I-12).
+- **Sign-in comes before the server is up.** `src/routers/index.tsx` signs in
+  as soon as the window opens and goes to the login page when that fails. With
+  the app starting its own server, that would be every first launch, so the
+  panel sits in front of it.
+- **First-launch questions.** Getting started says the app asks for language,
+  profile and appearance. In local mode the automatic sign-in sets
+  `isFirstLaunch` to false, so they don't show. The installed app does the
+  same and opens **Home**; all three are in **Settings**. The docs step
+  corrects the guide.
+- **macOS steps** are Apple's: **Open Anyway** stays for "about an hour" and
+  asks for the login password
+  ([Apple](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac)).
+- **Ollama's address check.** Ollama accepts web pages from `127.0.0.1` and
+  `0.0.0.0` by default ([Ollama](https://docs.ollama.com/faq)). The installed
+  app's page is a local file, so the architecture has the check made outside
+  the page, for today's model dialog too.
+- **qwen2.5:7b** is 4.7 GB and Apache 2.0
+  ([Ollama](https://ollama.com/library/qwen2.5:7b)), and is the size
+  Phase 3's exit criterion names.
+- **Not confirmed:** Ollama's pages say its app downloads models but give no
+  steps, and Ubuntu's 24.04 notes don't say whether **App Center** opens a
+  downloaded package. The test stage checks Ubuntu's by hand; the owner check
+  covers Ollama's app on Windows and macOS. If either differs, the wording
+  changes.
