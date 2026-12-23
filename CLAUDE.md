@@ -134,6 +134,9 @@ Phase 11, deleting GTM data: accepted by the owner 2026-12-22
 Phase 12, MCP server: accepted by the owner 2026-12-22; a connection from an
 outside agent on a real machine is open
 ([memory/projects/phase-12.md](memory/projects/phase-12.md)).
+Release 1.0.0: prepared 2026-12-23, not tagged or published. Source only (owner,
+2026-12-23); installers come in a later release
+([review log](docs/07-implementation/review-log.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8, 9 and 12 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

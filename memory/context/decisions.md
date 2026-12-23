@@ -52,6 +52,12 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
   local-only builds (commit 387f6c3); the code stays and the card becomes
   local **Usage** in phase 2.5.
 
+## Release decisions
+
+- The first release is 1.0.0 and runs from source; installers come in a later
+  release (owner, 2026-12-23). `build.yml` is started by hand, so a `v*` tag
+  doesn't build installers.
+
 ## Engineering decisions
 
 - Platform server API, Postgres and Redis bind to `127.0.0.1`
