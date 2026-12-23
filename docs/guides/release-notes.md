@@ -204,6 +204,9 @@
 
 ### Changed
 
+- **Smaller local server.** The server no longer installs CAMEL-AI or the 25
+  packages that came only with it, and its Docker image no longer installs
+  Rust or a C compiler. Slack triggers check signatures as before.
 - **Delete Space deletes the Space's GTM data.** Before, its accounts, runs,
   drafts, contacts, deals and settings stayed in the Brain.
 - **Home on the app rail opens GTM Home** in the desktop app, as does

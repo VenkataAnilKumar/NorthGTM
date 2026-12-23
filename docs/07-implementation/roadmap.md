@@ -1,6 +1,6 @@
 # NorthGTM roadmap
 
-Status: Plan · Updated: 2026-12-07
+Status: Plan · Updated: 2026-12-23
 
 The order of work. Each phase is built in six stages, from requirements to
 review: see [how a phase is built](./phase-process.md). Requirements are in the
@@ -331,7 +331,7 @@ Accepted by the owner 2026-12-22:
 | Data retention and deletion for GTM records           | —              | Phase 11: accepted 2026-12-22 ([plan](./phases/phase-11.md))   |
 | Server-side query for Accounts and Review (200 items) | —              | Phase 10: accepted 2026-12-21 ([plan](./phases/phase-10.md))   |
 | GTM in the web build (`/gtm` hidden; API returns 503) | —              | Planned                                                        |
-| Remove `camel-ai` from `server/`                      | —              | Planned                                                        |
+| Remove `camel-ai` from `server/`                      | —              | Built 2026-12-23                                               |
 | MCP server                                            | After Phase 6  | Phase 12: accepted 2026-12-22 ([plan](./phases/phase-12.md))   |
 
 ## Structure track (ADR 0001)

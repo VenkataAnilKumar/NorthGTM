@@ -8,7 +8,6 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.15.2",
     "openai>=1.99.3,<2",
-    "camel-ai==0.2.90a6",
     "pydantic[email]>=2.11.1",
     "click>=8.1.8",
     "fastapi>=0.115.12",
@@ -27,6 +26,7 @@ dependencies = [
     "fastapi-filter>=2.0.1",
     "psycopg2-binary>=2.9.10",
     "convert-case>=1.2.3",
+    "croniter>=6.0.0",
     "python-multipart>=0.0.20",
     "httpx>=0.28.1",
     "pydash>=8.0.5",
@@ -40,6 +40,7 @@ dependencies = [
     "celery>=5.6.2",
     "redis>=7.2.1",
     "loguru>=0.7.3",
+    "websockets>=15.0.1",
 ]
 
 [project.optional-dependencies]
@@ -97,6 +98,3 @@ combine-as-imports = true
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
-
-[tool.uv.sources]
-camel-ai = { git = "https://github.com/camel-ai/camel.git", rev = "feat-trigger" }

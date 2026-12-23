@@ -8,12 +8,15 @@ Modular service for handling app-specific webhook authentication,
 filtering, and payload normalization based on trigger_type.
 """
 
+import json
+import os
 import re
 from typing import Optional
 from dataclasses import dataclass
 from fastapi import Request
 from sqlmodel import Session, select, and_
 from loguru import logger
+from slack_sdk.signature import SignatureVerifier
 
 from app.model.trigger.trigger import Trigger
 from app.model.config.config import Config
@@ -86,6 +89,29 @@ class BaseAppHandler:
         return payload
 
 
+def _slack_challenge(body: bytes) -> Optional[dict]:
+    """The reply to Slack's URL verification request, or None for any other body."""
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+    if isinstance(payload, dict) and payload.get("type") == "url_verification":
+        return {"challenge": payload.get("challenge")}
+    return None
+
+
+def _slack_signature_valid(signing_secret: Optional[str], request: Request, body: bytes) -> bool:
+    if not signing_secret:
+        logger.warning("No Slack signing secret configured")
+        return False
+    try:
+        return SignatureVerifier(signing_secret).is_valid_request(body, dict(request.headers))
+    except (TypeError, ValueError):
+        # The verifier raises on a non-numeric timestamp, a body that isn't
+        # UTF-8 and a signature that isn't ASCII.
+        return False
+
+
 class SlackAppHandler(BaseAppHandler):
     """Handler for Slack triggers."""
     
@@ -101,25 +127,17 @@ class SlackAppHandler(BaseAppHandler):
         session: Session
     ) -> AppHandlerResult:
         """Handle Slack authentication and URL verification."""
-        from camel.auth.slack_auth import SlackAuth
-        
-        credentials = await self.get_credentials(session, trigger.user_id)
-        
-        slack_auth = SlackAuth(
-            signing_secret=credentials.get("SLACK_SIGNING_SECRET"),
-            bot_token=credentials.get("SLACK_BOT_TOKEN"),
-            api_token=credentials.get("SLACK_API_TOKEN"),
-        )
-        
         # Check for URL verification challenge
-        challenge_response = slack_auth.get_verification_response(request, body)
+        challenge_response = _slack_challenge(body)
         if challenge_response:
             # Return the challenge response (already in correct format: {"challenge": "..."})
             logger.info(f"Slack URL verification - challenge_response: {challenge_response}")
             return AppHandlerResult(success=True, data=challenge_response)
         
         # Verify webhook signature
-        if not slack_auth.verify_webhook_request(request, body):
+        credentials = await self.get_credentials(session, trigger.user_id)
+        signing_secret = credentials.get("SLACK_SIGNING_SECRET") or os.environ.get("SLACK_SIGNING_SECRET")
+        if not _slack_signature_valid(signing_secret, request, body):
             logger.warning("Invalid Slack webhook signature", extra={
                 "trigger_id": trigger.id
             })

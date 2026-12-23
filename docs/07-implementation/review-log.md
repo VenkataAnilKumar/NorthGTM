@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-22
+Status: Current · Updated: 2026-12-23
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -906,3 +906,18 @@ Ruff, Ruff format on the changed files, import contracts.
 
 **Not checked.** The fixes in the running app; the port reuse on macOS and
 Windows.
+
+## 2026-12-23: camel-ai removed from the server
+
+The server used CAMEL only to check Slack webhook signatures; `slack-sdk`,
+already a dependency, does it now (FR-12). Two packages the server needs came
+only through CAMEL and are now declared: `croniter`, and `websockets`, without
+which uvicorn stops answering the remote-control and automation WebSockets
+while every test still passes. A test now covers that.
+
+**Checked.** 14 signature tests written against the CAMEL version, passing on
+both; server tests 284 passed; WebSocket
+upgrades on a running server, with and without `websockets`; every locked
+package installs prebuilt on Linux x86_64 and arm64.
+
+**Not checked.** Building the Docker image; a real Slack webhook.

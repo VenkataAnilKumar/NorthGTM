@@ -4,18 +4,9 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 # Install the project into `/app`
 WORKDIR /app
 
-# Install Git and build dependencies (required for git-based dependencies and Rust packages like tiktoken)
-RUN apt-get update -o Acquire::Retries=3 && apt-get install -y --no-install-recommends \
-    git \
-    curl \
-    build-essential \
-    gcc \
-    python3-dev \
-    && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
+# Git reads the server commit baked into the image below
+RUN apt-get update -o Acquire::Retries=3 && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
-
-# Add Rust to PATH
-ENV PATH="/root/.cargo/bin:$PATH"
 
 # Disable bytecode transfer during compilation to avoid EMFILE during build on low nofile limits
 ENV UV_COMPILE_BYTECODE=0
