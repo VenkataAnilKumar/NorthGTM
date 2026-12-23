@@ -3,7 +3,6 @@
 
 """Redis utilities for managing WebSocket sessions and real-time data."""
 
-import redis
 from redis import Redis
 from typing import Optional, Dict, Any, Set, Callable
 from datetime import datetime, timezone
@@ -11,6 +10,8 @@ import json
 import logging
 import os
 import asyncio
+
+from app.core.redis_client import connect
 
 logger = logging.getLogger("server_redis_utils")
 
@@ -48,9 +49,8 @@ class RedisSessionManager:
         """Get or create Redis client."""
         if self._client is None:
             try:
-                self._client = redis.from_url(
+                self._client = connect(
                     self.redis_url,
-                    decode_responses=True,
                     socket_connect_timeout=5,
                     socket_timeout=5
                 )
@@ -432,9 +432,8 @@ class RedisSessionManager:
         try:
             # Create separate Redis client for pub/sub (can't use the same one)
             if self._pubsub_client is None:
-                self._pubsub_client = redis.from_url(
+                self._pubsub_client = connect(
                     self.redis_url,
-                    decode_responses=True,
                     socket_connect_timeout=5,
                     socket_timeout=5
                 )

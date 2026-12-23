@@ -12,6 +12,7 @@ import json
 import os
 
 from app.core.environment import env_or_fail
+from app.core.redis_client import connect_async
 from redis import asyncio as aioredis
 
 _redis: aioredis.Redis | None = None
@@ -23,7 +24,7 @@ BLACKLIST_PUBSUB_CHANNEL = f"{BLACKLIST_PUBSUB_PREFIX}revoked"
 def _get_redis() -> aioredis.Redis:
     global _redis
     if _redis is None:
-        _redis = aioredis.from_url(env_or_fail("redis_url"), encoding="utf-8", decode_responses=True)
+        _redis = connect_async(env_or_fail("redis_url"))
     return _redis
 
 
@@ -66,7 +67,7 @@ async def _publish_to_session_redis_if_needed(payload: str) -> None:
     if not session_redis_url or not auth_redis_url or session_redis_url == auth_redis_url:
         return
 
-    session_redis = aioredis.from_url(session_redis_url, encoding="utf-8", decode_responses=True)
+    session_redis = connect_async(session_redis_url)
     try:
         await session_redis.publish(BLACKLIST_PUBSUB_CHANNEL, payload)
     finally:

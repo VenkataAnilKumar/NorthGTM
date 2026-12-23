@@ -18,11 +18,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi_pagination import add_pagination
 from loguru import logger as loguru_logger
+from sqlalchemy import text
 
 from fastapi_babel import BabelMiddleware
 
 from app import api, router
+from app.core import in_process_scheduler
 from app.core.babel import babel_configs
+from app.core.database import engine
 from app.core.environment import auto_include_routers, env
 from app.core.secret_check import weak_secret_reason
 from app.shared.exception.handlers import register_exception_handlers
@@ -98,6 +101,20 @@ async def health_check():
         "server_hash": SERVER_CODE_HASH,
     }
 
+
+@api.get("/health/parts", tags=["Health"])
+def health_parts():
+    """What the installed app's start-up panel waits for."""
+    scheduler = in_process_scheduler.scheduler
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return {
+        "database": "ok",
+        "scheduler_running": scheduler is not None and scheduler.is_running(),
+        "scheduler_last_pass_at": scheduler.last_pass_at if scheduler else None,
+    }
+
+
 # Backward-compatible webhook route (/api/webhook/...)
 from app.domains.trigger.api.webhook_controller import router as webhook_router
 api.include_router(webhook_router, prefix=prefix)
@@ -114,7 +131,7 @@ loguru_logger.configure(extra={"trace_id": "-"})
 loguru_logger.remove()
 loguru_logger.add(sys.stderr, level="DEBUG", filter=trace_filter, format=LOG_FORMAT)
 loguru_logger.add(
-    "runtime/log/app.log",
+    os.path.join(os.environ.get("NORTHGTM_SERVER_LOG_DIR", "runtime/log"), "app.log"),
     rotation="10 MB",
     retention="10 days",
     level="DEBUG",

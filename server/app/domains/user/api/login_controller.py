@@ -17,6 +17,7 @@ from app.core.encrypt import password_verify
 from app.core.environment import env
 from app.model.user.user import LoginByPasswordIn, LoginResponse, Status, User
 from app.shared.auth import create_access_token, create_refresh_token
+from app.shared.auth.local_capability import require_local_capability
 from app.shared.auth.token_blacklist import blacklist_token
 from app.shared.auth.user_auth import decode_refresh_token
 from app.shared.exception import TokenException, UserException
@@ -33,7 +34,7 @@ async def dev_login(username: str | None = Form(default=None), password: str | N
     return {"access_token": create_access_token(1), "token_type": "bearer"}
 
 
-@router.post("/auto-login", name="auto login for local mode")
+@router.post("/auto-login", name="auto login for local mode", dependencies=[Depends(require_local_capability)])
 async def auto_login(db_session: Session = Depends(session)) -> LoginResponse:
     """Auto login for fully local mode. Returns most recently active user or creates default."""
     user = User.by(

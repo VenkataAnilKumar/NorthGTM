@@ -721,7 +721,7 @@ async def test_blacklist_token_publishes_to_session_redis_when_distinct(monkeypa
     auth_client = FakeRedisClient()
     session_client = FakeRedisClient()
     monkeypatch.setattr(token_blacklist, "_get_redis", lambda: auth_client)
-    monkeypatch.setattr(token_blacklist.aioredis, "from_url", lambda *args, **kwargs: session_client)
+    monkeypatch.setattr(token_blacklist, "connect_async", lambda url: session_client)
     monkeypatch.setenv("redis_url", "redis://localhost:6379/0")
     monkeypatch.setenv("SESSION_REDIS_URL", "redis://localhost:6379/1")
 

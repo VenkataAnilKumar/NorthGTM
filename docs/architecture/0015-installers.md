@@ -1,6 +1,6 @@
 # ADR 0015: installers
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-23)
 - **Date:** 2026-12-23
 - **Deciders:** project owner
 - **Scope:** what the installed app contains, how it starts, stops, updates
@@ -152,6 +152,9 @@ installed app and a source version can be open at the same time. A
   database password and the two chat-share secrets, each from
   `crypto.randomBytes(32)`, made on first launch. Parts get them through their
   environment, never on a command line. The log writer replaces their values.
+- The app sets `TOKEN_ISSUER`. Without it the server derives the issuer from
+  the database's address, whose port changes at each start, and every start
+  would sign the person out.
 - `auto-login` requires the capability the app makes at each start, sent as
   `X-NorthGTM-Local-Capability`, as the Brain's API does. From source, where
   no capability is set, it works as now.
@@ -253,7 +256,8 @@ the attach job can write to the repository.
 
 - One download of an estimated 500 to 600 MB: the 465 MB measured, plus the
   terminal and browser tools, not measured. GitHub's limit is 2 GiB.
-- The server has two ways to run. Its tests run in both modes in CI.
+- The server has two ways to run. Its tests cover the in-memory one; the
+  workflow's test runs the whole server that way.
 - Security fixes in PostgreSQL, Python or Electron reach people only through a
   new NorthGTM release.
 - The app takes about 2 GB on disk, before any data.

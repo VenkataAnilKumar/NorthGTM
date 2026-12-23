@@ -13,13 +13,13 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
-import redis
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from loguru import logger
 from sqlmodel import Session, select
 
 from app.core.database import session, session_make
 from app.core.environment import env
+from app.core.redis_client import connect
 from app.core.redis_utils import get_redis_manager
 from app.domains.remote_control.schema import (
     CommandStateOut,
@@ -1475,9 +1475,8 @@ async def _run_pubsub_listener() -> None:
         pubsub_client = None
         pubsub = None
         try:
-            pubsub_client = redis.from_url(
+            pubsub_client = connect(
                 redis_url,
-                decode_responses=True,
                 socket_connect_timeout=5,
                 socket_timeout=5,
             )

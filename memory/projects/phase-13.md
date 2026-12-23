@@ -15,7 +15,7 @@ One download per system, no Docker, terminal or source code. Plan:
 - Requirements approved by the owner 2026-12-23.
 - Design approved by the owner 2026-12-23. Finding: Windows 11's
   Smart App Control, where it's on, blocks the unsigned installer.
-- Architecture: ADR 0015 written 2026-12-23, waiting for owner approval.
+- Architecture: ADR 0015 approved by the owner 2026-12-23.
   PostgreSQL 18.7 built from source, one server process with in-memory Redis
   and its own scheduler, two Pythons run in place, data in
   `~/.northgtm-desktop`, one workflow. Prototyped on Linux only.
