@@ -28,8 +28,9 @@ provider. Briefs, drafts and decisions stay in a database on your computer.
 
 ## What it looks like
 
-Screens from a test run on 2026-12-17 with Qwen2.5 3B and 7B models served by
-Ollama on a 4-core CPU with no GPU. The deal exports are example data.
+Results of test runs on 2026-12-17 with Qwen2.5 3B and 7B models served by
+Ollama on a 4-core CPU with no GPU, shown in the app as of 2026-12-23. The deal
+exports are example data.
 
 ### A brief where every claim shows its source
 
@@ -61,7 +62,7 @@ Each figure lists the deals behind it.
 
 ### Five playbooks
 
-![Playbooks page listing account outreach, battlecard and launch kit](./docs/assets/demo-playbooks.png)
+![Playbooks page listing account outreach, battlecard, launch kit, sequence and pipeline digest](./docs/assets/demo-playbooks.png)
 
 ## What you can do
 
