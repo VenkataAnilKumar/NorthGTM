@@ -65,19 +65,21 @@ Each figure lists the deals behind it.
 
 ## What you can do
 
-| Task                         | What NorthGTM does                                                                                                            |
-| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| **Account research + email** | Opens up to 12 pages and runs 5 searches per account, writes a brief with quoted claims, drafts an email from them.           |
-| **Outbound sequence**        | Three emails for days 1, 4 and 8. Each follow-up must add a cited claim the earlier emails didn't use.                        |
-| **Competitive battlecard**   | Cited claims from a competitor's own pages, set against your offer. Download as Markdown.                                     |
-| **Launch kit**               | From your launch page: an announcement email, a one-pager and 5 to 8 slides. Download the slides as `.pptx`.                  |
-| **Pipeline digest**          | Compares a deals export (CSV or HubSpot) with the previous one; each number in the summary must match a computed figure.      |
-| **Review**                   | Approve, reject or edit. Approve needs every check to pass and your name. Each decision is recorded.                          |
-| **Save to drafts**           | Puts an approved email in your mailbox's drafts folder over IMAP, with an unsubscribe line. Suppressed addresses are refused. |
-| **HubSpot import**           | Read-only: up to 10,000 companies and 50,000 contacts become accounts and contacts. Nothing is written back.                  |
-| **Campaigns**                | Run a playbook over up to 1,000 accounts. Accounts queue and run one at a time by default; every draft goes to Review.        |
-| **MCP server**               | Your own agent, such as Claude Code, reads the Spaces you tick and starts runs. It can't approve, delete or send.             |
-| **Sessions**                 | Open-ended agent work with Researcher, Writer and Analyst roles, a browser, a terminal and files.                             |
+| Task                         | What NorthGTM does                                                                                                             |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **Account research + email** | Opens up to 12 pages, writes a brief with quoted claims, drafts an email from them. With search set up, runs up to 5 searches. |
+| **Outbound sequence**        | Three emails for days 1, 4 and 8. Each follow-up must add a cited claim the earlier emails didn't use.                         |
+| **Competitive battlecard**   | Cited claims from a competitor's own pages, set against your offer. Download as Markdown.                                      |
+| **Launch kit**               | From your launch page: an announcement email, a one-pager and 5 to 8 slides. Download the slides as `.pptx`.                   |
+| **Pipeline digest**          | Compares a deals export (CSV or HubSpot) with the previous one; each number in the summary must match a computed figure.       |
+| **Review**                   | Approve, reject or edit. Approve needs every check to pass and your name. Each decision is recorded.                           |
+| **Save to drafts**           | Puts an approved email in your mailbox's drafts folder over IMAP, with an unsubscribe line. Suppressed addresses are refused.  |
+| **Account import**           | A CSV of up to 1,000 websites, or HubSpot, read-only: up to 10,000 companies and 50,000 contacts.                              |
+| **Campaigns**                | Run a playbook over up to 1,000 accounts. Accounts queue and run one at a time by default; every draft goes to Review.         |
+| **Scheduled runs**           | Starts a campaign run or a HubSpot pipeline digest once, daily, weekly or monthly, while NorthGTM is open.                     |
+| **MCP server**               | Your own agent, such as Claude Code, reads the Spaces you tick and starts runs. It can't approve, delete or send.              |
+| **Deleting data**            | Delete an account, a run or a Space's GTM data, or have a Space delete records past an age you set. Each deletion is logged.   |
+| **Sessions**                 | Open-ended agent work with Researcher, Writer and Analyst roles, a browser, a terminal and files.                              |
 
 Every outreach draft runs six checks: **Claims cited**, **No banned phrases**,
 **Merge fields filled**, **Recipient not human-owned** (VP and C-level contacts
@@ -87,7 +89,7 @@ are left to a person by default), **Recipient not suppressed** and **Length**
 ## Models
 
 - **Local:** Ollama, vLLM, SGLang, LM Studio or llama.cpp. With a local model a
-  run opens up to 5 pages and has 30 minutes.
+  run opens up to 5 pages, runs up to 2 searches and has 30 minutes.
 - **Cloud:** 23 providers, with your own API key.
 
 The model must call tools. Small local models write weaker briefs and drafts,
@@ -96,7 +98,7 @@ but they don't make it good.
 
 ## Get started
 
-NorthGTM 1.0.0 runs from source; there are no installers yet. You need
+NorthGTM runs from source; there are no installers yet. You need
 Node.js 18 to 22, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
@@ -108,25 +110,33 @@ app. The [getting started guide](./docs/guides/getting-started.md) has every
 step, then walks you through choosing a model, creating a Space and
 researching your first account.
 
+Not tested yet:
+
+- macOS and Windows. NorthGTM has been tested on Linux.
+- Real HubSpot accounts and mailbox providers. Both were tested against
+  stand-in services.
+
 ## How it's built
 
-| Part            | Folder                                     | Runs                                                                          |
-| :-------------- | :----------------------------------------- | :---------------------------------------------------------------------------- |
-| Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React. Accounts, Review, Deals, Campaigns, Sessions.             |
-| Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1:5001`. Runs playbooks, opens pages.        |
-| GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI.     |
-| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`. Accounts, models, history. |
+| Part            | Folder                                     | Runs                                                                                         |
+| :-------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------- |
+| Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React. Accounts, Review, Deals, Campaigns, Sessions.                            |
+| Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1`, first free port from 5001. Runs playbooks, opens pages. |
+| GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI.                    |
+| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`. Accounts, models, history.                |
 
 Everything listens on `127.0.0.1` only. What leaves your machine: requests to
 the pages a run opens, to your search server, to your model provider if you
-use a cloud model, and to HubSpot or your mailbox if you connect them. If you
-turn on the MCP server, what your agent reads goes to its own provider. See
+use a cloud model, to HubSpot or your mailbox if you connect them, and to
+GitHub to check for updates when the app starts. If you turn on the MCP
+server, what your agent reads goes to its own provider. See
 [Security and privacy](./docs/guides/security-and-privacy.md).
 
 ## Documentation
 
 - [Guides](./docs/guides/README.md): research, playbooks, review, campaigns,
-  pipeline digest, connecting an agent over MCP, troubleshooting.
+  scheduled runs, pipeline digest, connecting an agent over MCP, deleting
+  data, troubleshooting.
 - [Documentation index](./docs/README.md): product, specs, architecture and
   roadmap.
 - [Contributing](./CONTRIBUTING.md) and [Security policy](./SECURITY.md).
