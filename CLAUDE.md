@@ -137,6 +137,8 @@ outside agent on a real machine is open
 Release 1.0.0: published by the owner 2026-12-23 as tag `v1.0.0` (`6cab179`).
 Source only (owner, 2026-12-23); installers come in a later release
 ([review log](docs/07-implementation/review-log.md)).
+Phase 13, installers: requirements written 2026-12-23, waiting for owner
+approval ([phase-13.md](docs/07-implementation/phases/phase-13.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8, 9 and 12 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

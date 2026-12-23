@@ -27,6 +27,7 @@ from source; installers follow in a later release.
 | 10    | Long lists                    | Accepted 2026-12-21            |
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
 | 12    | MCP server                    | Accepted 2026-12-22            |
+| 13    | Installers                    | Requirements written           |
 
 ## Phase 0: Base platform
 
@@ -321,6 +322,19 @@ Accepted by the owner 2026-12-22:
   **Settings**, reads an account's brief and starts research that reaches
   **Review**.
 - Only ticked Spaces are reachable; no tool decides, deletes or sends.
+
+## Phase 13: installers
+
+**Goal:** a person downloads one file, installs NorthGTM and uses it on
+Windows, macOS or Ubuntu, with no Docker, terminal or source code.
+**Status:** Requirements written 2026-12-23, waiting for owner approval:
+[phase 13 plan](./phases/phase-13.md).
+
+**Exit criteria**
+
+- Each installer installs, opens and runs `account-outreach` to **Review** on
+  its own system in the release workflow.
+- A person does the same on a real Windows computer and a real Mac.
 
 ## Not yet in a phase
 
