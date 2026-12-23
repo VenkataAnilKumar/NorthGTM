@@ -21,12 +21,9 @@ You need:
 ## Get the code
 
 ```bash
-git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone https://github.com/VenkataAnilKumar/NorthGTM.git
 cd NorthGTM
 ```
-
-This gets release 1.0.0. Leave out `--branch v1.0.0` for the current
-development version.
 
 ## Configure the local server
 

@@ -100,7 +100,7 @@ NorthGTM 1.0.0 runs from source; there are no installers yet. You need
 Node.js 18 to 22, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
-git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
 Then set two secrets for the local server, start it with Docker and start the
