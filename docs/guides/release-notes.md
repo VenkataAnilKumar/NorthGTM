@@ -335,8 +335,8 @@ are for people who ran it from source before the release.
   to** or **Offer**, so a page can't make it send them elsewhere.
   [Security and privacy](security-and-privacy.md)
 - Updated the Python and Node packages with published security fixes. Still
-  open: `datasets`, `fsspec` and `pillow` in the Brain, and minor issues in the
-  sign-in and export packages, which have no compatible fix yet.
+  open: `datasets` and `fsspec`, which CAMEL-AI holds back; `pillow`, which has
+  no fix yet; and 12 low or moderate issues in Node packages.
 - The local server's API, PostgreSQL and Redis listen on `127.0.0.1` only. Set
   `NORTHGTM_API_BIND` to change the API address.
 - Set the database password with `POSTGRES_PASSWORD` (default `123456`;

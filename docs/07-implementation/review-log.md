@@ -937,3 +937,14 @@ An installer can't work yet: a packaged app has no server address, the macOS
 jobs need self-hosted runners, and the local server still needs the source and
 Docker. 1.0.0 is a source release (owner, 2026-12-23), and pushing a `v*` tag
 no longer starts the installer build.
+
+**Checked in a new clone, without local settings.** Server tests 284 passed;
+library tests 328; app tests 6,764; type check, lint, translations,
+boundaries, design tokens, formatting, pre-commit hooks and Bandit. Brain
+tests 5,147 passed in the working copy, with the updated packages. First
+launch from an empty home folder and database: the app installed its runtime,
+opened on **Set up GTM**, created a Space, and opened every GTM page.
+
+**Not checked.** `docker compose` (PostgreSQL and Redis ran without it);
+macOS and Windows; research with a model after the package updates (scripted
+end-to-end tests only); the [owner checks](owner-checks.md).
