@@ -126,7 +126,7 @@ approved; they don't make it good.
 
 </details>
 
-______________________________________________________________________
+---
 
 [Documentation](./docs/README.md) · [Contributing](./CONTRIBUTING.md) ·
 [Security policy](./SECURITY.md) · [Apache License 2.0](./LICENSE)
