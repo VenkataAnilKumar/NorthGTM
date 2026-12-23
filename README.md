@@ -1,147 +1,132 @@
 <div align="center">
 
-![NorthGTM](./docs/assets/readme-header.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-hero-dark.svg">
+  <img alt="NorthGTM: AI outreach, with receipts. A model wrote 14 open deals worth 243,700; the computed figures are 12 and 244,500, so approval is blocked." src="./docs/assets/readme-hero-light.svg" width="100%">
+</picture>
 
-**Research accounts, draft outreach and summarize your pipeline with AI agents
-that run on your machine. Every claim cites a page the agent opened. A person
-approves every draft. NorthGTM never sends anything.**
-
-[Getting started](./docs/guides/getting-started.md) ·
+**[Get started](#get-started)** ·
+[See it catch a mistake](#it-catches-its-own-model) ·
 [Guides](./docs/guides/README.md) ·
-[Product overview](./docs/02-product/product-overview.md) ·
-[Roadmap](./docs/07-implementation/roadmap.md) ·
-[License](./LICENSE)
+[Roadmap](./docs/07-implementation/roadmap.md)
 
 </div>
 
----
-
 NorthGTM is an open-source desktop app for founders and small B2B sales teams.
-Give it a company's website: it opens the company's pages, writes a research
-brief in which each claim quotes the page it came from, and drafts a short
-email from those claims. The draft waits in Review until a person approves it
-with their typed name. To send, you copy the text or save it to your mailbox's
-drafts folder and send it yourself.
+Give it a company's website. You get a research brief and a short email written
+from it, with a quote from the page behind each claim or a **No source** mark.
+You read it, approve it and send it.
 
-It runs with a local model through Ollama, or with your own key for a cloud
-provider. Briefs, drafts and decisions stay in a database on your computer.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-steps-dark.svg">
+  <img alt="Research: opens up to 12 pages. Quote: asks for the exact words behind each claim. Check: blocks a draft that uses a claim without a source. You decide: approve with your name, then send it yourself." src="./docs/assets/readme-steps-light.svg" width="100%">
+</picture>
 
-## What it looks like
+## It catches its own model
 
-Results of test runs on 2026-12-17 with Qwen2.5 3B and 7B models served by
-Ollama on a 4-core CPU with no GPU, shown in the app as of 2026-12-23. The deal
-exports are example data.
+AI gets things wrong. What matters is whether you find out before your customer
+does.
 
-### A brief where every claim shows its source
+On 17 December 2026 a local 7B model, on a 4-core CPU with no GPU, summarized a
+pipeline of example deals. It wrote "14 deals" and "243,700". NorthGTM had
+worked out the real figures from the rows: 12 and 244,500. It named both wrong
+numbers and blocked approval.
 
-The agent opened cal.com. Each **Supported** claim quotes the page it came from,
-with the URL and when it was read. A claim without a quote on an opened page is
-marked **No source**: it can't go into a draft.
+![Pipeline digest with the Figures traced check failed and Approve blocked](./docs/assets/readme-caught.png)
 
-![Research brief for cal.com with quoted, sourced claims](./docs/assets/demo-account-brief.png)
+Outreach works the same way. Each claim shows its page, its quote and when it
+was read. A claim with no quote is marked **No source**, and a draft that uses
+it can't be approved.
 
-### Checks that block a bad draft
+![Research brief for cal.com: claims marked Supported with a quote, or No source](./docs/assets/readme-claims.png)
 
-The 3B model's draft relied on a claim with no source. **Claims cited** failed,
-so Approve stays blocked until a person edits the draft or rejects it.
+## What you can do with it
 
-![Review showing a draft with the Claims cited check failed](./docs/assets/demo-review-draft.png)
+<table>
+<tr>
+<td width="50%" valign="top"><b>Know the account before you write</b><br>A brief with quoted claims, plus a list of what the agent couldn't find.</td>
+<td width="50%" valign="top"><b>Write one email or three</b><br>A short email, or a sequence for days 1, 4 and 8. Each follow-up has to add something new.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Work through a list</b><br>Run up to 1,000 accounts as a campaign, now or on a schedule. Every draft still waits for you.</td>
+<td width="50%" valign="top"><b>Prepare for a competitor or a launch</b><br>A battlecard from a competitor's own pages. An announcement, a one-pager and slides.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>See what changed in your pipeline</b><br>New, won, lost and slipped deals from a CSV file or HubSpot, with the deals behind each figure.</td>
+<td width="50%" valign="top"><b>Bring your own agent</b><br>Claude Code and other MCP clients can read the Spaces you pick and start runs. They can't approve or send.</td>
+</tr>
+</table>
 
-### A pipeline digest with numbers worked out in code
+[All features](./docs/02-product/product-catalogue.md)
 
-Load two deal exports. NorthGTM computes open, new, won, lost, slipped and
-closing deals from the rows, and the Analyst writes the summary. In this run
-the 7B model wrote "14 deals" and "243,700"; the computed figures are 12 and
-244,500. **Figures traced** caught both numbers.
+## Is it for you?
 
-![Pipeline digest in Review with the Figures traced check failed](./docs/assets/demo-digest-review.png)
+| A good fit if                                           | Not a fit if                                     |
+| :------------------------------------------------------ | :----------------------------------------------- |
+| You want to check what AI writes before anyone reads it | You want emails sent without a person            |
+| You'd rather keep prospect data on your own computer    | You need a built-in contact database             |
+| You're comfortable with Docker and a terminal           | You need an installer today; there isn't one yet |
 
-Each figure lists the deals behind it.
-
-![Pipeline digest figures: open deals, deals by stage, new, won](./docs/assets/demo-digest-figures.png)
-
-### Five playbooks
-
-![Playbooks page listing account outreach, battlecard, launch kit, sequence and pipeline digest](./docs/assets/demo-playbooks.png)
-
-## What you can do
-
-| Task                         | What NorthGTM does                                                                                                             |
-| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| **Account research + email** | Opens up to 12 pages, writes a brief with quoted claims, drafts an email from them. With search set up, runs up to 5 searches. |
-| **Outbound sequence**        | Three emails for days 1, 4 and 8. Each follow-up must add a cited claim the earlier emails didn't use.                         |
-| **Competitive battlecard**   | Cited claims from a competitor's own pages, set against your offer. Download as Markdown.                                      |
-| **Launch kit**               | From your launch page: an announcement email, a one-pager and 5 to 8 slides. Download the slides as `.pptx`.                   |
-| **Pipeline digest**          | Compares a deals export (CSV or HubSpot) with the previous one; each number in the summary must match a computed figure.       |
-| **Review**                   | Approve, reject or edit. Approve needs every check to pass and your name. Each decision is recorded.                           |
-| **Save to drafts**           | Puts an approved email in your mailbox's drafts folder over IMAP, with an unsubscribe line. Suppressed addresses are refused.  |
-| **Account import**           | A CSV of up to 1,000 websites, or HubSpot, read-only: up to 10,000 companies and 50,000 contacts.                              |
-| **Campaigns**                | Run a playbook over up to 1,000 accounts. Accounts queue and run one at a time by default; every draft goes to Review.         |
-| **Scheduled runs**           | Starts a campaign run or a HubSpot pipeline digest once, daily, weekly or monthly, while NorthGTM is open.                     |
-| **MCP server**               | Your own agent, such as Claude Code, reads the Spaces you tick and starts runs. It can't approve, delete or send.              |
-| **Deleting data**            | Delete an account, a run or a Space's GTM data, or have a Space delete records past an age you set. Each deletion is logged.   |
-| **Sessions**                 | Open-ended agent work with Researcher, Writer and Analyst roles, a browser, a terminal and files.                              |
-
-Every outreach draft runs six checks: **Claims cited**, **No banned phrases**,
-**Merge fields filled**, **Recipient not human-owned** (VP and C-level contacts
-are left to a person by default), **Recipient not suppressed** and **Length**
-(90 words by default).
-
-## Models
-
-- **Local:** Ollama, vLLM, SGLang, LM Studio or llama.cpp. With a local model a
-  run opens up to 5 pages, runs up to 2 searches and has 30 minutes.
-- **Cloud:** 23 providers, with your own API key.
-
-The model must call tools. Small local models write weaker briefs and drafts,
-as the screens above show; the checks stop a weak draft from being approved,
-but they don't make it good.
+There's no account to buy and no per-seat price. You pay your model provider if
+you use one, or nothing with a local model.
 
 ## Get started
 
-NorthGTM runs from source; there are no installers yet. You need
-Node.js 18 to 22, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
+You need Node.js 18 to 22, [uv](https://docs.astral.sh/uv/), Docker Desktop,
+Git, and a model: Ollama on your computer, or your own key for one of 23 cloud
+providers.
 
 ```bash
 git clone https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
-Then set two secrets for the local server, start it with Docker and start the
-app. The [getting started guide](./docs/guides/getting-started.md) has every
-step, then walks you through choosing a model, creating a Space and
-researching your first account.
+Then follow [getting started](./docs/guides/getting-started.md). It takes you
+from two secrets and `docker compose up` to your first researched account.
 
-Not tested yet:
+NorthGTM has been tested on Linux. It hasn't been tested on macOS or Windows,
+or with real HubSpot accounts and mailbox providers.
 
-- macOS and Windows. NorthGTM has been tested on Linux.
-- Real HubSpot accounts and mailbox providers. Both were tested against
-  stand-in services.
+<details>
+<summary><b>Where your data goes</b></summary>
+<br>
 
-## How it's built
+Briefs, drafts and decisions stay in a database on your computer, and everything
+listens on `127.0.0.1` only. These requests leave it: the pages a run opens, your
+search server, your model provider if you use a cloud model, HubSpot or your
+mailbox if you connect them, and GitHub to check for updates. If you turn on the
+MCP server, what your agent reads goes to its own provider.
 
-| Part            | Folder                                     | Runs                                                                                         |
-| :-------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------- |
-| Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React. Accounts, Review, Deals, Campaigns, Sessions.                            |
-| Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1`, first free port from 5001. Runs playbooks, opens pages. |
-| GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI.                    |
-| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`. Accounts, models, history.                |
+[Security and privacy](./docs/guides/security-and-privacy.md)
 
-Everything listens on `127.0.0.1` only. What leaves your machine: requests to
-the pages a run opens, to your search server, to your model provider if you
-use a cloud model, to HubSpot or your mailbox if you connect them, and to
-GitHub to check for updates when the app starts. If you turn on the MCP
-server, what your agent reads goes to its own provider. See
-[Security and privacy](./docs/guides/security-and-privacy.md).
+</details>
 
-## Documentation
+<details>
+<summary><b>The checks every outreach draft has to pass</b></summary>
+<br>
 
-- [Guides](./docs/guides/README.md): research, playbooks, review, campaigns,
-  scheduled runs, pipeline digest, connecting an agent over MCP, deleting
-  data, troubleshooting.
-- [Documentation index](./docs/README.md): product, specs, architecture and
-  roadmap.
-- [Contributing](./CONTRIBUTING.md) and [Security policy](./SECURITY.md).
+**Claims cited**, **No banned phrases**, **Merge fields filled**, **Recipient not
+human-owned** (VP and C-level contacts are left to a person by default),
+**Recipient not suppressed** and **Length** (90 words by default).
 
-## License
+Small local models write weaker drafts. The checks stop a bad one from being
+approved; they don't make it good.
 
-[Apache License 2.0](./LICENSE).
+</details>
+
+<details>
+<summary><b>How it's built</b></summary>
+<br>
+
+| Part            | Folder                                     | What it is                                                                |
+| :-------------- | :----------------------------------------- | :------------------------------------------------------------------------ |
+| Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React                                                        |
+| Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1`, first free port from 5001            |
+| GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI. |
+| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`                         |
+
+</details>
+
+______________________________________________________________________
+
+[Documentation](./docs/README.md) · [Contributing](./CONTRIBUTING.md) ·
+[Security policy](./SECURITY.md) · [Apache License 2.0](./LICENSE)
