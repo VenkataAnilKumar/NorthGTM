@@ -76,6 +76,7 @@ Each figure lists the deals behind it.
 | **Save to drafts**           | Puts an approved email in your mailbox's drafts folder over IMAP, with an unsubscribe line. Suppressed addresses are refused. |
 | **HubSpot import**           | Read-only: up to 10,000 companies and 50,000 contacts become accounts and contacts. Nothing is written back.                  |
 | **Campaigns**                | Run a playbook over up to 1,000 accounts. Accounts queue and run one at a time by default; every draft goes to Review.        |
+| **MCP server**               | Your own agent, such as Claude Code, reads the Spaces you tick and starts runs. It can't approve, delete or send.             |
 | **Sessions**                 | Open-ended agent work with Researcher, Writer and Analyst roles, a browser, a terminal and files.                             |
 
 Every outreach draft runs six checks: **Claims cited**, **No banned phrases**,
@@ -118,13 +119,14 @@ researching your first account.
 
 Everything listens on `127.0.0.1` only. What leaves your machine: requests to
 the pages a run opens, to your search server, to your model provider if you
-use a cloud model, and to HubSpot or your mailbox if you connect them. See
+use a cloud model, and to HubSpot or your mailbox if you connect them. If you
+turn on the MCP server, what your agent reads goes to its own provider. See
 [Security and privacy](./docs/guides/security-and-privacy.md).
 
 ## Documentation
 
 - [Guides](./docs/guides/README.md): research, playbooks, review, campaigns,
-  pipeline digest, troubleshooting.
+  pipeline digest, connecting an agent over MCP, troubleshooting.
 - [Documentation index](./docs/README.md): product, specs, architecture and
   roadmap.
 - [Contributing](./CONTRIBUTING.md) and [Security policy](./SECURITY.md).

@@ -551,6 +551,78 @@ then select **Run playbook**.
 **Fix:** pause or delete one, in its **More actions** menu or the Space's
 automations list.
 
+## MCP problems
+
+What an agent did, and why a call was refused, is listed under **Settings** >
+**MCP server** > **Calls**. A call refused for its token or sign-in isn't
+listed.
+
+### "Port {port} is in use by another program. Choose another port."
+
+**Cause:** another program on this computer uses the MCP server's port.
+
+**Fix:** enter another **Port** and select **Save**, then use the new address
+in your agent. Or quit the other program; NorthGTM tries the port again within
+30 seconds.
+
+### The agent can't connect
+
+**Cause:** NorthGTM is closed, the MCP server is off, or the agent has an old
+address.
+
+**Fix:** open NorthGTM, check that **Status** shows "Agents can connect.", and
+compare the agent's address with **Address**.
+
+### "Send the token from NorthGTM's MCP server settings." or error 401
+
+**Cause:** the agent sends no token, or one that was replaced.
+
+**Fix:** under **Token**, select **New token**, then **Replace token**, and put
+the new token in the agent's settings after `Bearer` and a space.
+
+### "Sign in to NorthGTM on this computer." or error 403
+
+**Cause:** you're signed out, or signed in with an account that has the MCP
+server off.
+
+**Fix:** sign in with the account you turned it on for.
+
+### "NorthGTM is still starting. Try again in a minute." or error 503
+
+**Cause:** NorthGTM has just opened and hasn't loaded your Spaces yet.
+
+**Fix:** wait a minute, then ask the agent again. If it goes on, check that the
+local server is running.
+
+### "Space not found." or the agent sees no Spaces
+
+**Cause:** the Space isn't ticked. An archived Space is unticked and stays so
+when it's unarchived.
+
+**Fix:** tick it under **Spaces agents can use**.
+
+### "No model is selected in NorthGTM. Add one under Settings > Models."
+
+**Cause:** an agent's run uses the model selected in NorthGTM, and none that
+GTM can use is selected.
+
+**Fix:** set one up; see
+[getting started](getting-started.md).
+
+### "Today's limit of {n} agent runs is reached." or "This campaign run would start {n} runs; {m} are left today."
+
+**Cause:** agents have used the day's runs, or a campaign run needs more than
+are left.
+
+**Fix:** raise **Runs per day** under **Daily limit**, or wait until midnight.
+
+### "More accounts match now than a moment ago. Start the run again."
+
+**Cause:** contacts changed, for example through a HubSpot import, while the
+agent's campaign run was starting. Nothing started.
+
+**Fix:** ask the agent to start the campaign run again.
+
 ## Space and Session problems
 
 ### "Couldn’t save GTM settings: …"

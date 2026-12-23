@@ -4,6 +4,14 @@
 
 ### Added
 
+- **MCP server for your own agent.** Turn it on under **Settings** > **MCP
+  server** to let an agent on this computer, such as Claude Code, read the
+  Spaces you tick, HubSpot contacts included, and start research, battlecards,
+  launch kits, pipeline digests and campaign runs. Drafts go to **Review**
+  marked "Started by an MCP agent."; an agent can't approve, delete or send.
+  It connects with a local address and a token, up to 20 runs a day by
+  default, and **Calls** lists what it did. Off by default.
+  [Connect an agent over MCP](connecting-agents.md)
 - **Delete GTM data.** **Delete account** on an account page, **Delete** for
   ticked accounts on **Accounts** (or **Select all**), and **Delete run** on
   an account's **Activity** or a run's page delete runs, briefs, drafts,

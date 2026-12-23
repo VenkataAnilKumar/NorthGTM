@@ -8,12 +8,12 @@ Desktop app only. An archived or legacy Space has no delete controls.
 
 ## What a delete removes
 
-| You delete  | What goes                                                                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An account  | Every run for its website in the Space, with briefs, drafts, decisions and records of saves to a drafts folder; its import, company name, HubSpot contacts and campaign places; Sessions linked to it; its search entries |
-| A run       | The run, its brief, its draft and decision, and records of saves to a drafts folder. A pipeline digest's deals go with it                                                                                                 |
-| A Space     | All of the above for every account in the Space, its campaigns, deal exports, schedules and their history, settings, suppression list and deletion log, and the mailbox password and HubSpot key stored for it            |
-| Old records | Runs that started more than the set number of days ago, with their drafts                                                                                                                                                 |
+| You delete  | What goes                                                                                                                                                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An account  | Every run for its website in the Space, with briefs, drafts, decisions and records of saves to a drafts folder; its import, company name, HubSpot contacts and campaign places; Sessions linked to it; its search entries               |
+| A run       | The run, its brief, its draft and decision, and records of saves to a drafts folder. A pipeline digest's deals go with it                                                                                                               |
+| A Space     | All of the above for every account in the Space, its campaigns, deal exports, schedules and their history, settings, suppression list and deletion log, the mailbox password and HubSpot key stored for it, and MCP calls that named it |
+| Old records | Runs that started more than the set number of days ago, with their drafts                                                                                                                                                               |
 
 These stay:
 

@@ -1,6 +1,6 @@
 # NorthGTM user stories
 
-Status: Draft · Updated: 2026-12-21
+Status: Draft · Updated: 2026-12-23
 
 Requirements are in the [PRD](./prd.md); phases in the
 [roadmap](../07-implementation/roadmap.md). Priority: **P0** blocks the first
@@ -95,4 +95,4 @@ Personas are in the [PRD](./prd.md#personas).
 | US-36 | As an SDR, I run the research playbook over a list of accounts.               | A campaign belongs to one Space ([open decision 4](../07-implementation/open-decisions.md#4-what-a-campaign-is)). Each account gets its own run and review item. Progress shows researching, in Review, decided. One failure doesn't stop the others. | P1       | 7     | Planned |
 | US-37 | As a RevOps analyst, I get a weekly pipeline digest from a CSV or CRM export. | Every figure traces to rows in the export. The digest goes to Review before it's shared.                                                                                                                                                              | P2       | 8     | Planned |
 | US-38 | As an admin, playbook runs start on a schedule or a signal.                   | Automations start runs through the existing triggers. Their drafts go to Review like any other run.                                                                                                                                                   | P2       | 5     | Planned |
-| US-39 | As a founder, my own agent reads my accounts and starts research in NorthGTM. | Over MCP with a local URL and token, in Spaces I allow. Runs use the model selected in NorthGTM, count toward a daily limit and are marked; drafts go to Review. No tool approves, deletes or sends.                                                  | P2       | 12    | Planned |
+| US-39 | As a founder, my own agent reads my accounts and starts research in NorthGTM. | Over MCP with a local URL and token, in Spaces I allow. Runs use the model selected in NorthGTM, count toward a daily limit and are marked; drafts go to Review. No tool approves, deletes or sends.                                                  | P2       | 12    | Built   |

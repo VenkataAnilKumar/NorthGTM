@@ -167,6 +167,17 @@ deletion with counts, the name and the time, without content. Deleted text
 can't be read back from the database file. See
 [Delete GTM data](../guides/deleting-gtm-data.md).
 
+### MCP server
+
+An agent on the same computer, such as Claude Code, reads the Spaces you allow
+and starts runs through 14 tools. It connects with a local address and a
+token. Its runs use the model selected in NorthGTM, count toward a daily limit
+of 20 by default, and say "Started by an MCP agent."; the drafts go to
+**Review**. It can't approve, delete or send. **Calls** lists the newest 500
+calls. Off by default. See
+[Connect an agent over MCP](../guides/connecting-agents.md) and the
+[MCP server reference](../06-technical/mcp-server-reference.md).
+
 ## Agent workspace
 
 Open-ended agent work, organised as **Spaces** that hold **Sessions**. A

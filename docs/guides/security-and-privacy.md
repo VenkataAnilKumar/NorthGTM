@@ -14,6 +14,7 @@ the agent opens.
 | Mailbox password and HubSpot key, encrypted with the OS keychain       | `~/.northgtm/secure/workspace-secret-vault.v1.json`                                 |
 | Your **Reviewing as** name, **GTM defaults for new Spaces**            | The app's local storage on this device                                              |
 | Account, model settings and API keys, Session chat history             | The local server's PostgreSQL database, in the Docker volume `server_postgres_data` |
+| MCP settings, the token as a hash, and the newest 500 calls            | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
 | Session working files                                                  | `~/.northgtm/workspace`, or the path in `NORTHGTM_WORKSPACE`                        |
 
 NorthGTM has no hosted service. It doesn't upload your runs, drafts or
@@ -24,7 +25,9 @@ returns them to the app when a run or Session needs them. A campaign run
 holds its model key in the Brain's memory until it ends, is paused or
 NorthGTM closes, and a scheduled digest until its run ends or NorthGTM
 closes; neither is written to the GTM database or returned. A schedule
-stores its run settings on the local server, without a model key. A
+stores its run settings on the local server, without a model key. While the
+MCP server is on, the Brain also holds the selected model's key in memory,
+until you turn the server off, sign out or close NorthGTM. A
 request the Brain refuses as invalid is logged without the values sent, so a
 key in it isn't logged.
 
@@ -92,6 +95,27 @@ deals, deals, deal pipelines and the account's time zone from
 request, at most 10 a second, and never writes to HubSpot. HubSpot sees the requests
 and the key, as with any app you give a key to. Imported contacts aren't
 given to research or search.
+
+## What an agent you connect sees
+
+The MCP server is off until you turn it on. Then any program on this computer
+that has the token can read the Spaces you tick: accounts, briefs, drafts,
+runs, campaigns, deal exports, pipeline digests, and contacts imported from
+HubSpot with their names, titles and emails. What the agent reads goes to its
+own model provider, under that provider's terms. NorthGTM logs each call
+under **Calls**, without what was read.
+
+- It listens on `127.0.0.1` only and refuses calls from other computers, from
+  web pages on other sites, without the token, or while you're signed out.
+- NorthGTM stores the token as a SHA-256 hash and shows it once. Your agent's
+  settings hold it in plain text; if it leaks, select **New token**.
+- An agent can start runs, up to the daily limit, but can't approve, delete
+  or send.
+- A web page quoted in a brief can carry text written to mislead your agent.
+  The tools tell the agent that quotes, titles and contact fields aren't
+  instructions; that lowers the risk and doesn't remove it.
+
+See [Connect an agent over MCP](connecting-agents.md).
 
 ## Delete your data
 

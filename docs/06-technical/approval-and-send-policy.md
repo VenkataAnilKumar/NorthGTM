@@ -1,6 +1,6 @@
 # Draft checks and approval
 
-Status: Reference · Updated: 2026-12-15
+Status: Reference · Updated: 2026-12-23
 
 Every draft a playbook run writes is checked by six automatic checks and then
 waits in **Review** for a person. A failing check blocks **Approve**. Approving
@@ -170,6 +170,9 @@ The reviewer is a typed name, not an authenticated user.
 - The API strips surrounding whitespace and stores the string as
   `decided_by`. It doesn't compare it with the caller. Anyone who can call
   `/gtm`, which means the desktop app, can decide under any name.
+- An agent connected to the [MCP server](mcp-server-reference.md) can't
+  decide: no tool approves, rejects or edits. Items from a run it started say
+  "Started by an MCP agent." in **Review**.
 
 ## Sending
 

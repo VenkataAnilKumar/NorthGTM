@@ -18,6 +18,8 @@ Install NorthGTM, research an account, and review the draft it writes.
   digest at set times while NorthGTM is open.
 - [Review and approve drafts](reviewing-drafts.md): approve or reject drafts
   and fix failing checks.
+- [Connect an agent over MCP](connecting-agents.md): let Claude Code, Claude
+  Desktop or another agent read your accounts and start runs.
 - [Outreach compliance](outreach-compliance.md): what to check before you send
   an approved draft yourself.
 - [Delete GTM data](deleting-gtm-data.md): delete accounts, runs or a

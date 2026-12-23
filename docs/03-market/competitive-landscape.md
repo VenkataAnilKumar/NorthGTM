@@ -1,6 +1,6 @@
 # Competitive landscape
 
-Status: Draft · Updated: 2026-12-06
+Status: Draft · Updated: 2026-12-23
 
 Products a NorthGTM buyer is likely to compare it with, grouped by category.
 Vendor claims (database sizes, customer counts) are the vendors' own figures.
@@ -86,7 +86,7 @@ Last checked: 2026-12
   to reps in Slack or email, so a rep sends.
   [Common Room blog](https://www.commonroom.io/blog/roomieai-spark-zero-prep-prospecting/)
 - **NorthGTM wins** on enforced citations and price for a small team.
-  **Loses** on signals, person-level data and an MCP server.
+  **Loses** on signals and person-level data.
 
 ### Rox
 

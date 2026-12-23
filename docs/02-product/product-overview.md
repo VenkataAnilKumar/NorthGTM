@@ -14,7 +14,7 @@ claim in the brief cites a page the agent opened during the run. Anything it
 couldn't establish is listed as an unknown, not guessed.
 
 A second agent writes a short email from the brief, using only cited claims.
-NorthGTM then runs five checks on the draft. A draft that fails any check can't
+NorthGTM then runs six checks on the draft. A draft that fails any check can't
 be approved.
 
 Each Space holds its own GTM settings: who you write to, your offer, your
@@ -26,7 +26,9 @@ The decision is recorded with the reviewer's name and time, and it is final.
 NorthGTM doesn't send email: copy the approved draft into your own mail client.
 
 Your runs, briefs, drafts and decisions are stored on your machine. Model calls
-go to the provider you choose, or stay local if you run a local model.
+go to the provider you choose, or stay local if you run a local model. Your own
+agent can read your accounts and start runs through a
+[local MCP server](../guides/connecting-agents.md); it can't approve or send.
 
 ## How it works
 

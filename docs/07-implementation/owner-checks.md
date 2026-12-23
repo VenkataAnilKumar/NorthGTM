@@ -140,7 +140,7 @@ you reopened. Record the detail it shows.
 2. In a terminal, replacing `TOKEN` with the copied token:
 
    ```bash
-   claude mcp add --transport http northgtm http://127.0.0.1:5100/mcp --header "Authorization: Bearer TOKEN"
+   claude mcp add --scope user --transport http northgtm http://127.0.0.1:5100/mcp --header "Authorization: Bearer TOKEN"
    ```
 
 3. Start `claude` and ask it to list the accounts in that Space, then to

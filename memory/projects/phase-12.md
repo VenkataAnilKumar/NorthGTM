@@ -43,4 +43,9 @@ reads a Space's GTM records and starts runs in NorthGTM over MCP. Plan:
   (phase plan section 6). A campaign start that matches more accounts than
   counted is refused; only refused starts are given back to the daily limit.
   Fixes not checked in the running app.
-- Accepted by the owner 2026-12-22. Docs step next.
+- Accepted by the owner 2026-12-22.
+- Docs step 2026-12-23: guide connecting-agents.md, mcp-server-reference.md,
+  API reference, troubleshooting MCP problems, security, release notes,
+  catalogue, PRD FR-19, US-39. Claude Desktop needs `mcp-remote` (its
+  connectors open from Anthropic's servers). Cursor's config wasn't checked,
+  so the guide gives generic settings.

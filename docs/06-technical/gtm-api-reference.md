@@ -1,18 +1,20 @@
 # GTM API reference
 
-Status: Reference · Updated: 2026-12-22
+Status: Reference · Updated: 2026-12-23
 
 The `/gtm` API on the local Brain lists playbooks, starts and reads playbook
 runs, cancels running runs, records review decisions, keeps each Space's
 GTM settings and deal exports, runs the firings of GTM schedules, counts the
 usage of each Space and of No Space, links Sessions to the accounts they
-are about, and deletes runs, accounts and a Space's GTM data. It has no
-send endpoint. Desktop app only.
+are about, deletes runs, accounts and a Space's GTM data, and holds the
+settings of the [MCP server](mcp-server-reference.md). It has no send
+endpoint. Desktop app only.
 
 Code: `backend/app/controller/gtm_controller.py`,
 `backend/app/controller/gtm_deals_controller.py`,
 `backend/app/controller/gtm_schedules_controller.py`,
-`backend/app/controller/gtm_deletions_controller.py`, `backend/app/gtm/`,
+`backend/app/controller/gtm_deletions_controller.py`,
+`backend/app/controller/gtm_mcp_controller.py`, `backend/app/gtm/`,
 `libs/gtm`. Schemas: `libs/contracts/schemas/`, generated from the `libs/gtm`
 models with `uv run northgtm-contracts` (run in `libs/`). The Brain also
 serves its OpenAPI document at `/docs`.
@@ -47,6 +49,13 @@ serves its OpenAPI document at `/docs`.
 | `PUT`    | [`/gtm/spaces/{space_id}/retention`](#delete-gtm-data)          |
 | `GET`    | [`/gtm/spaces/{space_id}/retention/preview`](#delete-gtm-data)  |
 | `DELETE` | [`/gtm/spaces/{space_id}`](#delete-gtm-data)                    |
+| `GET`    | [`/gtm/mcp`](#mcp-server-settings)                              |
+| `PUT`    | [`/gtm/mcp`](#mcp-server-settings)                              |
+| `POST`   | [`/gtm/mcp/token`](#mcp-server-settings)                        |
+| `PUT`    | [`/gtm/mcp/spaces`](#mcp-server-settings)                       |
+| `PUT`    | [`/gtm/mcp/runtime`](#mcp-server-settings)                      |
+| `DELETE` | [`/gtm/mcp/runtime`](#mcp-server-settings)                      |
+| `GET`    | [`/gtm/mcp/calls`](#mcp-server-settings)                        |
 
 ## Base URL
 
@@ -58,7 +67,7 @@ change it; a `url_prefix` setting is put in front of every path.
 Send the desktop control capability in `X-NorthGTM-Local-Capability`. The
 desktop app generates it at start-up, passes it to the Brain, and gives it
 only to its own renderer, so the API is usable only from inside the desktop
-app.
+app. Other programs use the [MCP server](mcp-server-reference.md) instead.
 
 | Status | `detail.code`                           | When                                                            |
 | ------ | --------------------------------------- | --------------------------------------------------------------- |
@@ -898,7 +907,8 @@ post when the Brain has no firing for it. The model key is held in memory by
 the task that waits for a digest's load and run, never stored or returned.
 A digest firing that finds every run slot taken tries again every 5 seconds.
 Playbook runs and campaign runs carry `schedule_name`, the schedule that
-started them, or `null`. On the server, `missed` (NorthGTM closed at the
+started them, or `null`; both, and review items, carry `started_by_agent`,
+true when an agent started the run over MCP. On the server, `missed` (NorthGTM closed at the
 time, or the firing not acknowledged within 60 seconds) and `cancelled`
 don't count toward the 3 failures that turn a GTM schedule off.
 
@@ -1078,6 +1088,31 @@ The desktop app deletes the Space's Sessions and the returned secrets.
 
 After a 503 nothing is deleted and the Space can start runs again. Runs and
 campaign runs it cancelled stay cancelled.
+
+## MCP server settings
+
+Settings of the [MCP server](mcp-server-reference.md), kept per signed-in
+account. Every request except `DELETE /gtm/mcp/runtime` takes
+`account_scope_digest`, 64 lower-case hex characters that stand for the
+account: in the query of a `GET`, in the body of the rest.
+
+| Request                   | Does                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /gtm/mcp`            | The settings: `enabled`, `port`, `daily_limit`, `space_ids`, `token` (`last4`, `created_at`, or `null`), `used_today`, `status`                         |
+| `PUT /gtm/mcp`            | Body `enabled`, `port` (1024 to 65535), `daily_limit` (1 to 500). Saves, then starts, moves or stops the server; returns the settings                   |
+| `POST /gtm/mcp/token`     | Creates the token, or replaces it. Returns `token`, only in this reply, with `last4` and `created_at`                                                   |
+| `PUT /gtm/mcp/spaces`     | Body `space_ids`, at most 1,000: the Spaces agents can use. Returns the settings                                                                        |
+| `PUT /gtm/mcp/runtime`    | Body `spaces` (`id`, `name`: the account's active Spaces), `model` and `search` (both `null` while the server is off). Unticks Spaces not listed; `204` |
+| `DELETE /gtm/mcp/runtime` | Forgets the runtime, at sign-out; `204`                                                                                                                 |
+| `GET /gtm/mcp/calls`      | The newest 500 calls, newest first; `limit` 1 to 100, `after` is the previous page's `next_after`                                                       |
+
+`status` is `off`, `starting`, `running` or `port_in_use`. The app sends the
+runtime every 30 seconds; it's held in memory, model key included, never
+returned, and not used after 90 seconds without an update.
+
+A call has `id`, `at`, `tool`, `space_id`, `result` (`ok`, `refused` or
+`failed`), `reason`, `run_id`, `campaign_run_id` and `campaign_id`. What it
+returned isn't stored.
 
 ## Get Space GTM settings
 
@@ -1299,11 +1334,11 @@ harmless.
 
 ## Storage
 
-| Item      | Value                                                                                                                                                                                                                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                                                                                                 |
-| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`, `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings`, `gtm_deal_stages`, `gtm_digest_deals`, `gtm_deletions`, `gtm_retention`; WAL journal                                          |
-| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                                                                                                                                                                                        |
-| Deletes   | Every connection sets `PRAGMA secure_delete=ON`, so freed space is zeroed. Each delete commits, then runs `PRAGMA wal_checkpoint(TRUNCATE)` to empty the `-wal` file; the store runs it again each time it opens. A file with `PRAGMA user_version` below 1 gets one `VACUUM` when the store opens, then `user_version` 1 |
-| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                                                                                                                                                                                            |
-| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                                                                                                                                                                                          |
+| Item      | Value                                                                                                                                                                                                                                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database  | SQLite at `~/.northgtm/gtm.sqlite3`; override with `NORTHGTM_GTM_DB_PATH`                                                                                                                                                                                                                                                                                |
+| Tables    | `playbook_runs`, `review_items`, `space_settings`, `session_links`, `gtm_hubspot_connections`, `gtm_hubspot_imports`, `gtm_contacts`, `gtm_deal_exports`, `gtm_deals`, `gtm_deal_settings`, `gtm_deal_stages`, `gtm_digest_deals`, `gtm_deletions`, `gtm_retention`, `gtm_mcp_settings`, `gtm_mcp_spaces`, `gtm_mcp_usage`, `gtm_mcp_calls`; WAL journal |
+| Decisions | One `BEGIN IMMEDIATE` transaction per decision, so only one decision per item wins                                                                                                                                                                                                                                                                       |
+| Deletes   | Every connection sets `PRAGMA secure_delete=ON`, so freed space is zeroed. Each delete commits, then runs `PRAGMA wal_checkpoint(TRUNCATE)` to empty the `-wal` file; the store runs it again each time it opens. A file with `PRAGMA user_version` below 1 gets one `VACUUM` when the store opens, then `user_version` 1                                |
+| Restart   | Runs still `running` at Brain start are marked `failed`; `cancelled` runs stay                                                                                                                                                                                                                                                                           |
+| Scope     | Runs and review items have a nullable `space_id`; rows from before it are `NULL`                                                                                                                                                                                                                                                                         |

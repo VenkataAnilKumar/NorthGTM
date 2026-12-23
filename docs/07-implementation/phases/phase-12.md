@@ -515,5 +515,11 @@ Checked after the fixes: Brain GTM and scripted end-to-end tests 478 passed,
 2 skipped; Ruff and import contracts; Ruff format on the changed files. The
 app code didn't change, so its tests weren't run again.
 
-**Not checked:** the fixes in the running app; the port reuse on macOS and
-Windows.
+Checked in the running app 2026-12-23, with the documented steps: turning the
+switch off and on twice right after a call, on a connection kept open;
+`get_account` on an imported account with no runs or contacts, and on one
+that doesn't exist. Claude Code 2.1.356 connected with the guide's command,
+and `mcp-remote` listed the tools and returned accounts.
+
+**Not checked:** the other fixes in the running app; the port reuse on macOS
+and Windows; Claude Desktop itself.
