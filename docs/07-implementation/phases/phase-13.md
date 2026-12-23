@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements approved 2026-12-23; design written and reviewed, waiting for owner approval · Updated: 2026-12-23
+Status: Requirements and design approved 2026-12-23; architecture written, waiting for owner approval · Updated: 2026-12-23
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the
@@ -371,3 +371,63 @@ Checked against the requirements, the code and the vendors' pages:
   downloaded package. The test stage checks Ubuntu's by hand; the owner check
   covers Ollama's app on Windows and macOS. If either differs, the wording
   changes.
+
+## 3. Architecture
+
+[ADR 0015](../../architecture/0015-installers.md), with its measurements. In
+short:
+
+- The installer contains everything: the app, PostgreSQL 18.7 built from the
+  official source, the server with Python 3.12, and the Brain with Python 3.11.
+  They run where they're installed; nothing is copied or downloaded at first
+  launch.
+- Redis and Celery aren't in it. The installed server is one process that
+  keeps Redis's data in memory and runs the two scheduled jobs itself.
+  Configuration selects this; from source, Redis and Celery stay.
+- A supervisor in the app starts Database, Local server, Scheduler and Brain in
+  that order, restarts them, and stops only processes it started.
+- All data is in `.northgtm-desktop` in the home folder. The source version's
+  folders aren't touched.
+- The page asks the app for the server's address instead of having it built in.
+- An update copies the databases before changing them, and puts the copy back
+  if the change fails.
+- One workflow builds on four systems, tests on five, and attaches the files to
+  a draft release only if every test passes.
+
+| Requirement     | Where in ADR 0015                                         |
+| --------------- | --------------------------------------------------------- |
+| I-1, I-12, I-14 | Packaging; Workflow                                       |
+| I-2, I-3        | What the app contains; Measured in a prototype            |
+| I-4, I-8, I-9   | Starting and stopping; The page's server address          |
+| I-5             | One server process; What the app contains; tested by I-15 |
+| I-6             | Secrets and access                                        |
+| I-7, I-11       | Data folder                                               |
+| I-10            | Updates and backups                                       |
+| I-13            | Ollama check                                              |
+| I-15            | Workflow                                                  |
+| I-16            | Packaging                                                 |
+| I-17            | What the app contains; Consequences                       |
+
+### Review of the architecture (2026-12-23)
+
+Parts of it ran in a prototype on Linux; the ADR lists the numbers and what
+isn't tested yet. What the prototype and review changed:
+
+- **First launch (I-3)** has room: creating the database, migrating, and the
+  first starts of the server and Brain took 16.5 seconds one after another on
+  4 cores. The app's own start isn't in that number.
+- **PostgreSQL has to be built with relative paths.** The first build looked
+  for its library in the folder it was built in. Rebuilt, it ran from a moved
+  folder with a space in its name.
+- **After a forced quit (I-8),** starting PostgreSQL at once failed while its
+  old processes were leaving. After a wait of 2.0 seconds it started, with its
+  data intact.
+- **No new page address.** A page on its own protocol was planned, so the
+  server could allow it. A local file reached the server without that in
+  Electron 33 and 45, so the change was dropped.
+- **No `Host` check.** It would have refused webhooks that reach the server
+  through a tunnel. The capability on `auto-login` closes the gap it was for.
+- **Stopping programs by name (I-7, I-8).** The packaged app's repair step
+  stops every `python` on the computer. It goes.
+- **GPL parts (I-17).** The Brain's video package contains x264 and x265. They
+  are open source; the licence list has to link to their source.

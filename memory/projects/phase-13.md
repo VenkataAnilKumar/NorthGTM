@@ -13,5 +13,11 @@ One download per system, no Docker, terminal or source code. Plan:
   app needs its own folder; Electron 33.4.11 no longer gets security fixes;
   macOS apps can't update themselves unsigned.
 - Requirements approved by the owner 2026-12-23.
-- Design written 2026-12-23, waiting for owner approval. Finding: Windows 11's
+- Design approved by the owner 2026-12-23. Finding: Windows 11's
   Smart App Control, where it's on, blocks the unsigned installer.
+- Architecture: ADR 0015 written 2026-12-23, waiting for owner approval.
+  PostgreSQL 18.7 built from source, one server process with in-memory Redis
+  and its own scheduler, two Pythons run in place, data in
+  `~/.northgtm-desktop`, one workflow. Prototyped on Linux only.
+- Free signing (SignPath Foundation) can be applied for after the first
+  unsigned release; Windows would show their name as publisher.
