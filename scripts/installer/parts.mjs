@@ -22,7 +22,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { download, PARTS, ROOT, run, WINDOWS } from './common.mjs';
+import { download, MAC, PARTS, ROOT, run, WINDOWS } from './common.mjs';
 import { writeLicenses } from './licenses.mjs';
 
 const UV_VERSION = '0.11.32';
@@ -97,6 +97,7 @@ copySource(
 );
 compileMessages(brainPython, 'brain/source/backend');
 buildBrowserTools();
+if (MAC) raiseFlacVersion();
 
 installPython(
   '3.12',
@@ -209,6 +210,16 @@ function buildBrowserTools() {
   npm('prune', '--omit=dev', '--no-audit', '--no-fund');
   // Without this file the tools try to download browsers at first use.
   writeFileSync(path.join(folder, '.playwright_installed'), 'installed\n');
+}
+
+/** Apple doesn't notarize a program that says it's for macOS before 10.9. */
+function raiseFlacVersion() {
+  const flac = path.join(
+    sitePackages(path.join(PARTS, 'brain/python')),
+    'speech_recognition/flac-mac'
+  );
+  const version = ['-set-version-min', 'macos', '10.9', '10.9'];
+  run('xcrun', ['vtool', ...version, '-replace', '-output', flac, flac]);
 }
 
 function sitePackages(python) {

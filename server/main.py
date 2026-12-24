@@ -109,6 +109,7 @@ def health_parts():
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
     return {
+        "process_id": os.getpid(),
         "database": "ok",
         "scheduler_running": scheduler is not None and scheduler.is_running(),
         "scheduler_last_pass_at": scheduler.last_pass_at if scheduler else None,

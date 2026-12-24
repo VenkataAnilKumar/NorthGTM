@@ -30,6 +30,7 @@ export interface LocalServerOptions {
 }
 
 interface HealthParts {
+  process_id: number;
   scheduler_running: boolean;
   scheduler_last_pass_at: string | null;
 }
@@ -111,7 +112,8 @@ export class LocalServer {
     for (;;) {
       if (this.failure) throw this.failure;
       const parts = await getJson<HealthParts>(`${this.url}/health/parts`);
-      if (parts && done(parts)) return;
+      // Another NorthGTM can take the port just before this server does.
+      if (parts?.process_id === this.pid && done(parts)) return;
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }

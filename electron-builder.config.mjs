@@ -10,6 +10,13 @@ const LANGUAGES = {
 // Set by the workflow once a certificate is saved in the repository.
 const signsForMac = Boolean(process.env.CSC_LINK);
 
+const RELEASES = {
+  provider: 'github',
+  owner: 'VenkataAnilKumar',
+  repo: 'NorthGTM',
+  releaseType: 'release',
+};
+
 /** @type {import('electron-builder').Configuration} */
 export default {
   productName: 'NorthGTM',
@@ -28,16 +35,11 @@ export default {
     { from: 'resources/example-skills', to: 'example-skills' },
   ],
   protocols: [{ name: 'NorthGTM', schemes: ['northgtm'] }],
-  publish: [
-    {
-      provider: 'github',
-      owner: 'VenkataAnilKumar',
-      repo: 'NorthGTM',
-      releaseType: 'release',
-    },
-  ],
+  publish: RELEASES,
   mac: {
     icon: 'build/icon.icns',
+    // Each processor has its own updater file.
+    publish: { ...RELEASES, channel: `latest-${process.arch}` },
     artifactName: 'NorthGTM-${version}-mac-${arch}.${ext}',
     // Only a signed app can update itself, and only updates need the zip.
     target: signsForMac ? ['dmg', 'zip'] : ['dmg'],

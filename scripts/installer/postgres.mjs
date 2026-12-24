@@ -91,6 +91,8 @@ function buildWithMeson() {
       `--prefix=${built}`,
       '--buildtype=release',
       '--auto-features=disabled',
+      '-DFLEX=win_flex',
+      '-DBISON=win_bison',
     ],
     { cwd: source }
   );

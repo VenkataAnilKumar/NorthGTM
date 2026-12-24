@@ -57,7 +57,11 @@ export class InstalledBrain {
       this.child = null;
       if (ready) onStopped(failure);
     });
-    while (!(await getJson(`http://127.0.0.1:${this.port}/health`))) {
+    const health = `http://127.0.0.1:${this.port}/health`;
+    // Another NorthGTM can take the port just before this Brain does.
+    while (
+      (await getJson<{ process_id: number }>(health))?.process_id !== child.pid
+    ) {
       if (failure) throw failure;
       await new Promise((resolve) => setTimeout(resolve, 200));
     }

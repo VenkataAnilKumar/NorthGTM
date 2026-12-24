@@ -1,0 +1,235 @@
+name: Installers
+
+# Started by hand, on a tag. Builds each system's installer, installs and opens
+# it on a fresh machine, and attaches all of them to a draft release only if
+# every one passed. Started on a branch, it stops before the release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, runner: windows-2025 }
+          - { system: ubuntu, runner: ubuntu-22.04 }
+          - { system: mac-arm64, runner: macos-15 }
+          - { system: mac-x64, runner: macos-15-intel }
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag is the app's version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: 0.11.32
+
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Set up the Mac's build
+        if: runner.os == 'macOS'
+        run: |
+          brew install bison openssl@3
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          {
+            echo "MACOSX_DEPLOYMENT_TARGET=15.0"
+            # PyPI has no Intel build of `cryptography`, so it's built here.
+            echo "OPENSSL_DIR=$(brew --prefix openssl@3)"
+            echo "OPENSSL_STATIC=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore PostgreSQL
+        id: postgres
+        uses: actions/cache@v4
+        with:
+          path: installer-parts/pg
+          key: postgres-${{ matrix.runner }}-${{ hashFiles('scripts/installer/postgres.mjs', 'scripts/installer/common.mjs') }}
+
+      - name: Build PostgreSQL
+        if: steps.postgres.outputs.cache-hit != 'true' && runner.os != 'Windows'
+        run: node scripts/installer/postgres.mjs
+
+      - name: Install PostgreSQL's build tools
+        if: steps.postgres.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        run: |
+          choco install winflexbison3 --version 2.5.25 --no-progress -y
+          uv tool install meson==1.10.1
+          uv tool install ninja==1.13.0
+
+      - name: Build PostgreSQL (Windows)
+        if: steps.postgres.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          node scripts/installer/postgres.mjs
+
+      - name: Gather the parts
+        run: node scripts/installer/parts.mjs
+
+      - name: Build the installer
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          XZ_DEFAULTS: -T0
+        run: |
+          # Without a certificate its variables are empty, not missing.
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then unset "$name"; fi
+          done
+          npm run build:installer
+          rm release/builder-debug.yml
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.system }}
+          path: |
+            release/NorthGTM-*
+            release/*.yml
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  test:
+    name: Test on ${{ matrix.runner }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, runner: windows-2025 }
+          - { system: ubuntu, runner: ubuntu-22.04 }
+          - { system: ubuntu, runner: ubuntu-24.04 }
+          - { system: mac-arm64, runner: macos-15 }
+          - { system: mac-x64, runner: macos-15-intel }
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the test's dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download the installer
+        uses: actions/download-artifact@v4
+        with:
+          name: installer-${{ matrix.system }}
+          path: release
+
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-Item release/NorthGTM-*.exe
+          $done = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($done.ExitCode) { exit $done.ExitCode }
+          "PROGRAM=$env:LOCALAPPDATA\Programs\NorthGTM\NorthGTM.exe" >> $env:GITHUB_ENV
+
+      - name: Install (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/disk" release/NorthGTM-*.dmg
+          cp -R "$RUNNER_TEMP/disk/NorthGTM.app" /Applications/
+          hdiutil detach "$RUNNER_TEMP/disk"
+          echo "PROGRAM=/Applications/NorthGTM.app/Contents/MacOS/NorthGTM" >> "$GITHUB_ENV"
+
+      - name: Install (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy ./release/NorthGTM-*.deb xvfb dbus-x11
+          echo "PROGRAM=/opt/NorthGTM/northgtm" >> "$GITHUB_ENV"
+
+      - name: Open the installed app and use it
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            screen="dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24'"
+          fi
+          eval "$screen node test/installers/smoke.mjs \"\$PROGRAM\""
+
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-${{ matrix.runner }}
+          path: |
+            test-results/installers
+            ~/.northgtm-desktop/logs
+          retention-days: 7
+
+  attach:
+    name: Attach to a draft release
+    if: github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download the installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: release
+          merge-multiple: true
+
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed "s/{version}/$version/g" scripts/installer/release-text.md > "$RUNNER_TEMP/text.md"
+          cd release
+          sha256sum NorthGTM-*.exe NorthGTM-*.dmg NorthGTM-*.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "NorthGTM $version" \
+            --notes-file "$RUNNER_TEMP/text.md" ./*

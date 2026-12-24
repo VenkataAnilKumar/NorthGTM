@@ -2,6 +2,7 @@
 # Copyright 2025-2026 NorthGTM contributors
 
 import logging
+import os
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -18,6 +19,7 @@ router = APIRouter(tags=["Health"])
 class HealthResponse(BaseModel):
     status: str
     service: str
+    process_id: int
     capabilities: dict | None = None
 
 
@@ -26,7 +28,9 @@ async def health_check(detail: bool = Query(False)):
     """Health check endpoint for verifying backend
     is ready to accept requests."""
     logger.debug("Health check requested")
-    response = HealthResponse(status="ok", service="northgtm")
+    response = HealthResponse(
+        status="ok", service="northgtm", process_id=os.getpid()
+    )
     if detail:
         hands = get_environment_hands()
         capabilities = hands.get_capability_manifest()
