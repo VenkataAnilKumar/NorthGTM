@@ -27,6 +27,7 @@ describe('updates', () => {
   const checkForUpdates = vi.fn();
   const downloadUpdate = vi.fn();
   const quitAndInstall = vi.fn();
+  const clear = vi.fn();
   const { platform } = process;
 
   const create = (canInstall = true) =>
@@ -46,6 +47,7 @@ describe('updates', () => {
       checkForUpdates,
       downloadUpdate,
       quitAndInstall,
+      getOrCreateDownloadHelper: async () => ({ clear }),
     });
     events = [];
     updates = create();
@@ -79,6 +81,19 @@ describe('updates', () => {
     checkForUpdates.mockRejectedValueOnce(new Error('offline'));
     await updates.check();
     expect(events).toEqual([]);
+  });
+
+  it('deletes a download once there is nothing newer to install', async () => {
+    checkForUpdates.mockRejectedValueOnce(new Error('offline'));
+    await updates.check();
+    await updates.check();
+    expect(clear).not.toHaveBeenCalled();
+    checkForUpdates.mockResolvedValueOnce({
+      ...newer,
+      isUpdateAvailable: false,
+    });
+    await updates.check();
+    expect(clear).toHaveBeenCalledOnce();
   });
 
   it('looks again every 24 hours, once however many windows asked', async () => {

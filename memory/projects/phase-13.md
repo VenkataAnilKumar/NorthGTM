@@ -19,5 +19,8 @@ One download per system, no Docker, terminal or source code. Plan:
   PostgreSQL 18.7 built from source, one server process with in-memory Redis
   and its own scheduler, two Pythons run in place, data in
   `~/.northgtm-desktop`, one workflow. Prototyped on Linux only.
+- Implementation 2026-12-24: the `.deb` built, installed, used, updated and
+  removed on Ubuntu 24.04. `installers.yml` hasn't run: it has to be on `main`
+  first, so Windows and macOS are untried.
 - Free signing (SignPath Foundation) can be applied for after the first
   unsigned release; Windows would show their name as publisher.

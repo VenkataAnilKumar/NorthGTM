@@ -194,7 +194,7 @@ that starts the packaged Brain and calls `GET /gtm/playbooks`.
 
 **Unblocks.** Phase 0 exit; first release.
 
-**Decided.** 2026-12-09: B. Wheels built at build time and installed into the bundled Python 3.11 runtime, verified on Windows, macOS and Linux with the smoke test above. **Status.** Decided.
+**Decided.** 2026-12-09: B. Wheels built at build time and installed into the bundled Python 3.11 runtime, verified on Windows, macOS and Linux with the smoke test above. **Status.** Decided. [ADR 0015](../architecture/0015-installers.md) copies the libraries' source beside the Brain instead of building wheels, and tests more than this.
 
 ## 11. First target segment
 

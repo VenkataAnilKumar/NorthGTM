@@ -101,12 +101,21 @@ export class Updates {
   private async look(): Promise<void> {
     // Offline or no release yet: the next check may find one.
     const result = await this.updater.checkForUpdates().catch(() => null);
-    if (!result?.isUpdateAvailable) return;
+    if (!result) return;
+    if (!result.isUpdateAvailable) return this.deleteDownload();
     this.offer = {
       version: result.updateInfo.version,
       size: installerSize(result.updateInfo),
       opensDownloadPage: !(await this.canInstall()),
     };
+  }
+
+  /** The updater keeps the installer, over 600 MB, after installing it. */
+  private async deleteDownload(): Promise<void> {
+    const updater = this.updater as unknown as {
+      getOrCreateDownloadHelper(): Promise<{ clear(): Promise<void> }>;
+    };
+    await (await updater.getOrCreateDownloadHelper()).clear();
   }
 
   async download(): Promise<void> {

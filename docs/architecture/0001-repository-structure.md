@@ -187,10 +187,9 @@ moves to `content/skills` in phase D, since the desktop bundle references it by 
 
 ### What phase D must update
 
-- `electron-builder.json`: bundles `backend/`, `resources/prebuilt` and
-  `resources/example-skills` by path.
-- Bundled Python scripts (`scripts/preinstall-deps.js`, `fix-venv-paths`,
-  `fix-symlinks`) and the release workflows.
+- `electron-builder.config.mjs` and `scripts/installer/`, which copy `backend/`,
+  `libs/`, `server/` and `resources/example-skills` by path
+  ([ADR 0015](./0015-installers.md)), and `installers.yml`.
 - `server/Dockerfile` and the root `.dockerignore` (build context is the repo root).
 - Hard-coded `src/...` paths in `AGENTS.md`, `docs/design-system/design.md`,
   the design-token, icon and i18n check scripts, and Tailwind's `@config`.

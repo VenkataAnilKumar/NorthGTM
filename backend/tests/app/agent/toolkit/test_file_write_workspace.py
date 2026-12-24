@@ -43,6 +43,17 @@ def _context(root: Path) -> RunContext:
     )
 
 
+def test_file_toolkit_writes_a_word_document(tmp_path):
+    import docx
+
+    target = tmp_path / "report.docx"
+    toolkit = FileToolkit("project-1", working_directory=str(tmp_path))
+    toolkit._write_docx_file(target, "First line\nSecond line")
+
+    paragraphs = docx.Document(str(target)).paragraphs
+    assert [one.text for one in paragraphs] == ["First line", "Second line"]
+
+
 def test_file_toolkit_routes_git_run_write_before_dispatch(
     tmp_path,
     monkeypatch,

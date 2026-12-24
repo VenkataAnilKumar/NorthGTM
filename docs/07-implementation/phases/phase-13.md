@@ -431,3 +431,78 @@ isn't tested yet. What the prototype and review changed:
   stops every `python` on the computer. It goes.
 - **GPL parts (I-17).** The Brain's video package contains x264 and x265. They
   are open source; the licence list has to link to their source.
+
+## 4. Implementation
+
+Built 2026-12-23 and 2026-12-24 on `claude/happy-hawking-in70cq`.
+
+- **Server:** `app/core/redis_client.py` and `app/core/in_process_scheduler.py`
+  for the one-process server, `GET /health/parts`, the capability on
+  `auto-login`, and `desktop.py`, which migrates or serves.
+- **Data folder:** `app/utils/data_home.py` in the Brain and
+  `electron/main/utils/dataHome.ts`, each with a test that fails if a literal
+  path comes back.
+- **App:** `electron/main/services/` starts, watches, updates and stops the
+  parts. `StartupPanel`, the update button, step 1 of **Set up GTM** and
+  **Open source licenses** follow section 2.
+- **Electron 45.8.2 and electron-builder 26.18.0.**
+- **Installer:** `scripts/installer/` builds PostgreSQL, gathers the parts and
+  writes `licenses.txt`. `electron-builder.config.mjs` makes the installers.
+- **Workflow:** `installers.yml`, and `test/installers/smoke.mjs`, which opens
+  an installed app and uses it as I-15 asks.
+
+### Different from the plan
+
+- **The separate browser isn't in the installer.** It's Chrome for Testing,
+  which isn't open source (I-17). It downloads when a person selects it.
+- **`gsap` is gone.** It isn't open source, and only an unused component
+  imported it.
+- **`docx` became `python-docx`.** The old package named no licence. It also
+  couldn't be imported on Python 3, so agents couldn't write Word files. They
+  can now, with a test.
+- **A part's health answer names its process**, so the app can't take another
+  person's server for its own.
+- **The hour and minute of a schedule had no name for screen readers.** The
+  installed-app test couldn't find them; now they have one.
+- **An installed update's download stayed on disk** (634 MB). It's deleted at
+  the next check that finds nothing newer.
+
+### What was run
+
+On Ubuntu 24.04 in a container, 4 cores and 16 GB, as an ordinary user, from
+the `.deb`:
+
+| Check                                                         | Result                                     |
+| ------------------------------------------------------------- | ------------------------------------------ |
+| Size of the file; installed                                   | 664 MB; 2.4 GB                             |
+| First launch to **Set up GTM**                                | 18 to 24 s                                 |
+| The same with no network                                      | 18.5 s                                     |
+| Later launches to **Home**                                    | 8 s                                        |
+| Research with a scripted model, to a draft in **Review**      | 7 s                                        |
+| A campaign schedule fires                                     | Yes, at the first minute it was due        |
+| Quit stops every part                                         | 7 s                                        |
+| Opening it again shows the draft                              | Yes                                        |
+| Update from 1.0.0 to a 1.0.1 test build                       | 48 s from **Restart to update**, data kept |
+| Refusing the password for an update                           | 1.0.0 opens again                          |
+| Opening data that a newer version used                        | Refused, data unchanged                    |
+| Uninstall                                                     | App gone, data kept                        |
+| `test/integration/installed-app`, with the installed programs | 5 of 5                                     |
+
+The update came from a local server, not from GitHub, and a script stood in
+for Ubuntu's password window.
+
+### Known limits
+
+- When a person refuses the password for an update, Ubuntu asks a second time:
+  `electron-updater` tries another command.
+- On macOS without Apple's command-line tools there's no Git, so Sessions keep
+  no version history.
+
+### Not run
+
+- `installers.yml` on GitHub: a workflow started by hand has to be on `main`
+  first. So nothing has been built or opened on Windows or macOS, or on Ubuntu
+  22.04.
+- Signing and notarizing: there are no certificates.
+- The start-up panel, update button and Ollama step in every theme, at 200%
+  zoom, by keyboard and in German. The test stage does this.

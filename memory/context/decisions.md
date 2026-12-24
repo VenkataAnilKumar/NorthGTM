@@ -55,8 +55,8 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
 ## Release decisions
 
 - The first release is 1.0.0 and runs from source; installers come in a later
-  release (owner, 2026-12-23). `build.yml` is started by hand, so a `v*` tag
-  doesn't build installers.
+  release (owner, 2026-12-23). `installers.yml` is started by hand, on a
+  tag, and makes a draft release.
 - The owner publishes releases and changes repository settings in the browser:
   a cloud session can't push tags or do either through the API.
 
