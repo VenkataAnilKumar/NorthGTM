@@ -133,8 +133,11 @@ jobs:
           for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then unset "$name"; fi
           done
-          # Signing a Mac app opens more files at once than macOS allows a shell.
-          if [ "$RUNNER_OS" = macOS ]; then ulimit -n 65536; fi
+          # Signing a Mac app opens all its files, over 50,000, at once.
+          if [ "$RUNNER_OS" = macOS ]; then
+            sudo sysctl -w kern.maxfiles=200000 kern.maxfilesperproc=200000
+            ulimit -n 200000
+          fi
           npm run build:installer
           rm release/builder-debug.yml
 
@@ -152,6 +155,8 @@ jobs:
   test:
     name: Test on ${{ matrix.runner }}
     needs: build
+    # One system's failed build doesn't hide how the others do.
+    if: ${{ !cancelled() }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -228,7 +233,7 @@ jobs:
   attach:
     name: Attach to a draft release
     if: github.ref_type == 'tag'
-    needs: test
+    needs: [build, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
