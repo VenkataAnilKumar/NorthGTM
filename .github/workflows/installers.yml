@@ -84,7 +84,7 @@ jobs:
 
       - name: Restore PostgreSQL
         id: postgres
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: installer-parts/pg
           key: postgres-${{ matrix.runner }}-${{ hashFiles('scripts/installer/postgres.mjs', 'scripts/installer/common.mjs') }}
@@ -107,6 +107,14 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           node scripts/installer/postgres.mjs
 
+      # Saved here, so that a later failure doesn't cost the build again.
+      - name: Save PostgreSQL
+        if: steps.postgres.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: installer-parts/pg
+          key: ${{ steps.postgres.outputs.cache-primary-key }}
+
       - name: Gather the parts
         run: node scripts/installer/parts.mjs
 
@@ -125,6 +133,8 @@ jobs:
           for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then unset "$name"; fi
           done
+          # Signing a Mac app opens more files at once than macOS allows a shell.
+          if [ "$RUNNER_OS" = macOS ]; then ulimit -n 65536; fi
           npm run build:installer
           rm release/builder-debug.yml
 

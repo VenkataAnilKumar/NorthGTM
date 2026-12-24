@@ -47,6 +47,11 @@ def environment(home, run_id):
 
 
 def test_gc_retention_and_active_protection(owner_home, monkeypatch):
+    monkeypatch.setattr(
+        cleanup.shutil,
+        "disk_usage",
+        lambda path: SimpleNamespace(total=100, free=50),
+    )
     now = time.time()
     statuses = {
         "old": "completed",
