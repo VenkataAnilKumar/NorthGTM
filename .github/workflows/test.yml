@@ -28,7 +28,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install frontend dependencies
         run: npm ci --ignore-scripts
@@ -64,7 +64,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install frontend dependencies
         run: npm ci --ignore-scripts
@@ -149,13 +149,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install frontend dependencies
         run: npm ci --ignore-scripts
 
       - name: Install Electron runtime
-        run: npm rebuild electron
+        run: node node_modules/electron/install.js
 
       # The test bounds each phase itself; this only backs up a stall that
       # blocks the Node event loop. A passing run takes under a minute.

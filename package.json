@@ -14,7 +14,7 @@
   "type": "module",
   "scripts": {
     "prepare": "husky",
-    "postinstall": "node scripts/fix-node-pty-permissions.js && node scripts/patch-electron-builder-keychain.js",
+    "postinstall": "node scripts/fix-node-pty-permissions.js",
     "clean-cache": "rimraf node_modules/.vite",
     "dev": "npm run clean-cache && vite",
     "dev:web": "npm run clean-cache && vite --config vite.config.web.ts",
@@ -107,7 +107,7 @@
     "date-fns": "^3.6.0",
     "dompurify": "^3.2.7",
     "electron-log": "^5.4.0",
-    "electron-updater": "^6.3.9",
+    "electron-updater": "^6.8.11",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.17.0",
@@ -170,8 +170,8 @@
     "@typescript-eslint/parser": "^8.53.0",
     "@vitejs/plugin-react": "^4.3.3",
     "@vitest/coverage-v8": "^2.1.9",
-    "electron": "^33.2.0",
-    "electron-builder": "^24.13.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-devtools-installer": "^4.0.0",
     "emojibase-data": "18.0.0",
     "eslint": "^9.39.2",
@@ -208,6 +208,6 @@
     "neverBuiltDependencies": []
   },
   "engines": {
-    "node": ">=18.0.0 <23.0.0"
+    "node": ">=22.12.0 <23.0.0"
   }
 }

@@ -72,7 +72,7 @@ you use one, or nothing with a local model.
 
 ## Get started
 
-You need Node.js 18 to 22, [uv](https://docs.astral.sh/uv/), Docker Desktop,
+You need Node.js 22.12 or later in the 22 series, [uv](https://docs.astral.sh/uv/), Docker Desktop,
 Git, and a model: Ollama on your computer, or your own key for one of 23 cloud
 providers.
 

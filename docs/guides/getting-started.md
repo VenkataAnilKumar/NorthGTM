@@ -9,7 +9,7 @@ GTM research runs in the desktop app only.
 
 You need:
 
-- **Node.js** 18 to 22, with `npm`.
+- **Node.js** 22.12 or later in the 22 series, with `npm`.
 - [**uv**](https://docs.astral.sh/uv/), which installs the Python versions
   NorthGTM needs.
 - **Docker Desktop**, running.
