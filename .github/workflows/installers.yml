@@ -138,7 +138,12 @@ jobs:
             sudo sysctl -w kern.maxfiles=200000 kern.maxfilesperproc=200000
             ulimit -n 200000
           fi
-          npm run build:installer
+          again() {
+            # Making a disk image can fail with "Resource busy" and then work.
+            test "$RUNNER_OS" = macOS && test -d release/mac*/NorthGTM.app && sleep 30 &&
+              npx electron-builder --config electron-builder.config.mjs --publish never --prepackaged release/mac*/NorthGTM.app
+          }
+          npm run build:installer || again || again
           rm release/builder-debug.yml
 
       - name: Keep the installer
@@ -225,9 +230,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: failure-${{ matrix.runner }}
-          path: |
-            test-results/installers
-            ~/.northgtm-desktop/logs
+          path: test-results/installers
           retention-days: 7
 
   attach:

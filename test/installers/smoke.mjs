@@ -15,7 +15,7 @@ import { MODEL, startScriptedOllama } from './scripted-ollama.mjs';
 
 const executablePath = process.argv[2];
 const data = path.join(os.homedir(), '.northgtm-desktop');
-const pictures = path.resolve('test-results/installers');
+const results = path.resolve('test-results/installers');
 const MINUTE = 60_000;
 
 let app;
@@ -163,9 +163,17 @@ try {
 } catch (error) {
   failed = true;
   console.error(error);
-  fs.mkdirSync(pictures, { recursive: true });
+  fs.mkdirSync(results, { recursive: true });
+  if (fs.existsSync(path.join(data, 'logs')))
+    fs.cpSync(path.join(data, 'logs'), path.join(results, 'logs'), {
+      recursive: true,
+    });
   await page
-    ?.screenshot({ path: path.join(pictures, 'failure.png'), timeout: 5000 })
+    ?.locator('body')
+    .innerText({ timeout: 5000 })
+    .then(console.error, () => {});
+  await page
+    ?.screenshot({ path: path.join(results, 'failure.png'), timeout: 5000 })
     .catch(() => console.error('The window was closed by then.'));
 }
 await app?.close().catch(() => {});
