@@ -3,8 +3,8 @@
 
 import crypto from 'crypto';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { dataHome } from './dataHome';
 
 export const ENV_START = '# === MCP INTEGRATION ENV START ===';
 export const ENV_END = '# === MCP INTEGRATION ENV END ===';
@@ -63,7 +63,7 @@ export function getEnvPath(email: string) {
     .split('@')[0]
     .replace(/[\\/*?:"<>|\s]/g, '_')
     .replace('.', '_');
-  const northgtmDir = path.join(os.homedir(), '.northgtm');
+  const northgtmDir = path.join(dataHome(), '.northgtm');
 
   // Ensure .northgtm directory exists
   if (!fs.existsSync(northgtmDir)) {
@@ -134,7 +134,7 @@ export function removeEnvKey(lines: string[], key: string) {
  */
 export function readGlobalEnvKey(key: string): string | null {
   try {
-    const globalEnvPath = path.join(os.homedir(), '.northgtm', '.env');
+    const globalEnvPath = path.join(dataHome(), '.northgtm', '.env');
     if (!fs.existsSync(globalEnvPath)) return null;
     const content = fs.readFileSync(globalEnvPath, 'utf-8');
     const prefix = key + '=';
@@ -180,7 +180,7 @@ export function getEmailFolderPath(email: string) {
     .split('@')[0]
     .replace(/[\\/*?:"<>|\s]/g, '_')
     .replace('.', '_');
-  const MCP_CONFIG_DIR = path.join(os.homedir(), '.northgtm');
+  const MCP_CONFIG_DIR = path.join(dataHome(), '.northgtm');
   const MCP_REMOTE_CONFIG_DIR = path.join(MCP_CONFIG_DIR, tempEmail);
   if (!fs.existsSync(MCP_REMOTE_CONFIG_DIR)) {
     fs.mkdirSync(MCP_REMOTE_CONFIG_DIR, { recursive: true });

@@ -13,6 +13,8 @@ from typing import Any, overload
 from dotenv import dotenv_values, load_dotenv
 from fastapi import APIRouter, FastAPI
 
+from app.utils.data_home import data_home
+
 logger = logging.getLogger("env")
 
 # Thread-local storage for user-specific environment
@@ -23,7 +25,7 @@ _thread_local = threading.local()
 _process_env_keys = set(os.environ.keys())
 
 # Safe base directory for user environment files
-env_base_dir = os.path.join(os.path.expanduser("~"), ".northgtm")
+env_base_dir = str(data_home() / ".northgtm")
 
 # Default global environment path
 default_env_path = os.path.join(env_base_dir, ".env")

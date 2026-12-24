@@ -3,7 +3,6 @@
 
 import hashlib
 import logging
-import os
 from pathlib import Path
 
 from camel.embeddings import BaseEmbedding, OpenAIEmbedding
@@ -16,11 +15,11 @@ from camel.types import StorageType
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_runtime.task_lock import Agents
+from app.utils.data_home import data_home
 
 logger = logging.getLogger("rag_toolkit")
 
 # Default paths and constants
-DEFAULT_RAG_STORAGE_PATH = "~/.northgtm/rag_storage"
 DEFAULT_COLLECTION_NAME = "default"
 RAW_TEXT_SUBDIR = "raw_text"
 DEFAULT_STORAGE_TYPE = StorageType.QDRANT
@@ -71,7 +70,7 @@ class RAGToolkit(AbstractToolkit):
         self._storage_path = (
             Path(storage_path)
             if storage_path
-            else Path(os.path.expanduser(DEFAULT_RAG_STORAGE_PATH))
+            else data_home() / ".northgtm" / "rag_storage"
         )
         self._storage_path.mkdir(parents=True, exist_ok=True)
 

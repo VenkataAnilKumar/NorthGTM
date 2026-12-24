@@ -17,6 +17,7 @@ import yaml
 from camel.toolkits.skill_toolkit import SkillToolkit as BaseSkillToolkit
 
 from app.service.skill_config_service import canonical_skill_config_user_id
+from app.utils.data_home import data_home
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +47,10 @@ def _get_user_config_path(user_id: str | None = None) -> Path:
     if user_id:
         # User-specific config: ~/.northgtm/user_<id>/skills-config.json
         user_key = canonical_skill_config_user_id(user_id)
-        return Path.home() / ".northgtm" / user_key / SKILL_CONFIG_FILENAME
+        return data_home() / ".northgtm" / user_key / SKILL_CONFIG_FILENAME
     else:
         # Legacy global config: ~/.northgtm/skills-config.json
-        return Path.home() / ".northgtm" / SKILL_CONFIG_FILENAME
+        return data_home() / ".northgtm" / SKILL_CONFIG_FILENAME
 
 
 def _load_skill_config(config_path: Path) -> dict[str, SkillEntryConfig]:
@@ -383,7 +384,7 @@ class SkillToolkit(BaseSkillToolkit):
         roots.append(("repo", self.working_directory / ".agents" / "skills"))
 
         # 2. User scope - user-level skills
-        roots.append(("user", Path.home() / ".northgtm" / "skills"))
+        roots.append(("user", data_home() / ".northgtm" / "skills"))
         roots.append(("user", Path.home() / ".camel" / "skills"))
         roots.append(("user", Path.home() / ".config" / "camel" / "skills"))
 

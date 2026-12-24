@@ -5,8 +5,8 @@ import { execFileSync, execSync, spawn } from 'child_process';
 import { app } from 'electron';
 import log from 'electron-log';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { dataHome } from './dataHome';
 
 export function getResourcePath() {
   return path.join(app.getAppPath(), 'resources');
@@ -134,7 +134,7 @@ export async function getBinaryPath(name?: string): Promise<string> {
     }
   }
 
-  const binariesDir = path.join(os.homedir(), '.northgtm', 'bin');
+  const binariesDir = path.join(dataHome(), '.northgtm', 'bin');
 
   // Ensure .northgtm/bin directory exists
   if (!fs.existsSync(binariesDir)) {
@@ -164,7 +164,7 @@ export function getCachePath(folder: string): string {
     }
   }
 
-  const cacheDir = path.join(os.homedir(), '.northgtm', 'cache', folder);
+  const cacheDir = path.join(dataHome(), '.northgtm', 'cache', folder);
 
   // Ensure cache directory exists
   if (!fs.existsSync(cacheDir)) {
@@ -615,13 +615,13 @@ export function ensureBackendVenvAtUserPath(version: string): void {
 
   const sourceVenvPath = prebuiltVenvPath;
 
-  const userVenvsDir = path.join(os.homedir(), '.northgtm', 'venvs');
+  const userVenvsDir = path.join(dataHome(), '.northgtm', 'venvs');
   const userBackendVenv = path.join(userVenvsDir, `backend-${version}`);
   const pyvenvCfgPath = path.join(userBackendVenv, 'pyvenv.cfg');
   const versionFile = path.join(userVenvsDir, BACKEND_VENV_VERSION_FILE);
 
   // Ensure uv_python symlink exists (needed even if venv already copied)
-  const userUvPython = path.join(os.homedir(), '.northgtm', 'uv_python');
+  const userUvPython = path.join(dataHome(), '.northgtm', 'uv_python');
   if (!fs.existsSync(userUvPython) && fs.existsSync(prebuiltUvPython)) {
     try {
       fs.mkdirSync(path.dirname(userUvPython), { recursive: true });
@@ -703,13 +703,13 @@ export function ensureTerminalVenvAtUserPath(version: string): void {
   );
   if (!fs.existsSync(installedMarker)) return;
 
-  const userVenvsDir = path.join(os.homedir(), '.northgtm', 'venvs');
+  const userVenvsDir = path.join(dataHome(), '.northgtm', 'venvs');
   const userTerminalVenv = path.join(userVenvsDir, `terminal_base-${version}`);
   const userVenvMarker = path.join(userTerminalVenv, '.packages_installed');
   const versionFile = path.join(userVenvsDir, TERMINAL_VENV_VERSION_FILE);
 
   // Ensure uv_python symlink exists (needed even if venv already copied)
-  const userUvPython = path.join(os.homedir(), '.northgtm', 'uv_python');
+  const userUvPython = path.join(dataHome(), '.northgtm', 'uv_python');
   if (!fs.existsSync(userUvPython) && fs.existsSync(prebuiltUvPython)) {
     try {
       fs.mkdirSync(path.dirname(userUvPython), { recursive: true });
@@ -874,7 +874,7 @@ export function checkVenvExistsForPreCheck(version: string): {
 } {
   if (!app.isPackaged) {
     const venvDir = path.join(
-      os.homedir(),
+      dataHome(),
       '.northgtm',
       'venvs',
       `backend-${version}`
@@ -895,7 +895,7 @@ export function checkVenvExistsForPreCheck(version: string): {
   }
 
   const venvDir = path.join(
-    os.homedir(),
+    dataHome(),
     '.northgtm',
     'venvs',
     `backend-${version}`
@@ -919,7 +919,7 @@ export function getVenvPath(version: string): string {
 
     // Check if user venv exists (after ensuring copy)
     const userVenvDir = path.join(
-      os.homedir(),
+      dataHome(),
       '.northgtm',
       'venvs',
       `backend-${version}`
@@ -937,7 +937,7 @@ export function getVenvPath(version: string): string {
   }
 
   const venvDir = path.join(
-    os.homedir(),
+    dataHome(),
     '.northgtm',
     'venvs',
     `backend-${version}`
@@ -963,7 +963,7 @@ export function ensureNpmWrappersForBrowserToolkit(
   const pythonPath = getVenvPythonPath(venvPath);
   if (!fs.existsSync(pythonPath)) return null;
 
-  const northgtmBinDir = path.join(os.homedir(), '.northgtm', 'bin');
+  const northgtmBinDir = path.join(dataHome(), '.northgtm', 'bin');
   fs.mkdirSync(northgtmBinDir, { recursive: true });
 
   // Store wrapper target so wrappers are recreated when venv path changes (e.g. app upgrade)
@@ -1090,7 +1090,7 @@ export function findNodejsWheelBinPath(venvPath: string): string | null {
 }
 
 export function getVenvsBaseDir(): string {
-  return path.join(os.homedir(), '.northgtm', 'venvs');
+  return path.join(dataHome(), '.northgtm', 'venvs');
 }
 
 /**
@@ -1124,7 +1124,7 @@ export function getTerminalVenvPath(version: string): string {
   }
 
   const venvDir = path.join(
-    os.homedir(),
+    dataHome(),
     '.northgtm',
     'venvs',
     `terminal_base-${version}`

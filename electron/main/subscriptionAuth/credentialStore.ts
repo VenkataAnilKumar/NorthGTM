@@ -16,9 +16,9 @@
 
 import { safeStorage } from 'electron';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
+import { dataHome } from '../utils/dataHome';
 import type { CodexAccountStatusView, CodexCredential } from './types';
 
 const FILE_NAME = 'codex-auth.json';
@@ -49,7 +49,7 @@ function tempEmail(email: string): string {
 }
 
 export function getCodexAuthDir(email: string): string {
-  return path.join(os.homedir(), '.northgtm', tempEmail(email));
+  return path.join(dataHome(), '.northgtm', tempEmail(email));
 }
 
 export function getCodexAuthFilePath(email: string): string {

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { app } from 'electron';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileReader } from '../../../electron/main/fileReader';
 
-vi.mock('electron', () => ({ app: { getPath: vi.fn() } }));
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
 
 let home: string;
 let reader: FileReader;
@@ -34,8 +33,10 @@ function log(identity = owner) {
 }
 
 beforeEach(() => {
-  home = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'northgtm-delete-')));
-  vi.mocked(app.getPath).mockReturnValue(home);
+  home = fs.realpathSync(
+    fs.mkdtempSync(path.join(tmpdir(), 'northgtm-delete-'))
+  );
+  vi.spyOn(os, 'homedir').mockReturnValue(home);
   reader = new FileReader(null as never);
 });
 afterEach(() => {
@@ -66,7 +67,9 @@ describe('Session task file cleanup using real directories', () => {
       file(
         `.northgtm/${owner}/spaces/space-b/projects/${project}/runs/${task}/result.txt`
       ),
-      file(`.northgtm/${owner}/runtime/project_${project}/${task}/metadata.json`),
+      file(
+        `.northgtm/${owner}/runtime/project_${project}/${task}/metadata.json`
+      ),
       file('Documents/Space/user-file.txt'),
     ];
     expect(cleanup().success).toBe(true);

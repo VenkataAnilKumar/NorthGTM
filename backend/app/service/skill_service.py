@@ -10,7 +10,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-SKILLS_ROOT = Path.home() / ".northgtm" / "skills"
+from app.utils.data_home import data_home
+
+SKILLS_ROOT = data_home() / ".northgtm" / "skills"
 SKILL_FILE = "SKILL.md"
 EXAMPLE_SKILLS_ENV = "NORTHGTM_EXAMPLE_SKILLS_DIR"
 EXAMPLE_SKILL_MARKER = ".northgtm-example-skill"

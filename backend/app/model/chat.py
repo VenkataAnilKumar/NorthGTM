@@ -4,7 +4,6 @@
 import json
 import logging
 import re
-from pathlib import Path
 from typing import Any, Literal
 
 from camel.types import ModelType, RoleType
@@ -17,6 +16,7 @@ from app.model.model_platform import (
 )
 from app.model.session_model import SessionModelSelection
 from app.remote_sub_agent.config import RemoteSubAgentConfig
+from app.utils.data_home import data_home
 from app.utils.workspace_paths import task_dir_name
 from app.workspace_config import ThinkingEffort, normalize_thinking_effort
 from app.workspace_config.models import WorkspaceModelSelection
@@ -213,14 +213,14 @@ class Chat(BaseModel):
         run_id = self.run_id or self.task_id
         # Use project-based structure: project_{project_id}/task_{task_id}
         project_base = (
-            Path.home()
+            data_home()
             / "northgtm"
             / owner_key
             / f"project_{self.project_id}"
             / task_dir_name(run_id)
         )
         legacy_project_base = (
-            Path.home()
+            data_home()
             / "northgtm"
             / legacy_owner_key
             / f"project_{self.project_id}"

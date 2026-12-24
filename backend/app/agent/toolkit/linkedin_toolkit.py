@@ -12,6 +12,7 @@ from camel.toolkits.function_tool import FunctionTool
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_runtime.task_lock import Agents
+from app.utils.data_home import data_home
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 
 logger = logging.getLogger("linkedin_toolkit")
@@ -47,7 +48,7 @@ class LinkedInToolkit(BaseLinkedInToolkit, AbstractToolkit):
     def _build_canonical_token_path(cls) -> str:
         r"""Build the canonical path for storing LinkedIn tokens."""
         return env("LINKEDIN_TOKEN_PATH") or os.path.join(
-            os.path.expanduser("~"),
+            data_home(),
             ".northgtm",
             "tokens",
             "linkedin",

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from app.run_journal.store import SQLiteRunJournal
+from app.utils.data_home import data_home
 from app.workspace_config.admission import LegacyEnvironmentImporter
 from app.workspace_config.models import canonical_digest
 
@@ -255,7 +256,7 @@ def migrate_legacy_workspace_bundle_on_startup(
     *,
     northgtm_root: Path | None = None,
 ) -> LegacyMigrationResult:
-    root = northgtm_root or Path.home() / ".northgtm"
+    root = northgtm_root or data_home() / ".northgtm"
     return LegacyWorkspaceBundleMigration(
         northgtm_root=root,
         journal=journal,

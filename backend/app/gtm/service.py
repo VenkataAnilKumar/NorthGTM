@@ -84,6 +84,7 @@ from app.gtm.store import (
     SpaceSettingsRecord,
     SpaceUsage,
 )
+from app.utils.data_home import data_home
 
 logger = logging.getLogger("gtm")
 
@@ -320,7 +321,7 @@ def default_db_path() -> Path:
     configured = str(env("NORTHGTM_GTM_DB_PATH", "")).strip()
     if configured:
         return Path(configured).expanduser()
-    return Path.home() / ".northgtm" / "gtm.sqlite3"
+    return data_home() / ".northgtm" / "gtm.sqlite3"
 
 
 def build_model(settings: ModelSettings) -> BaseModelBackend:

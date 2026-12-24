@@ -7,6 +7,7 @@ from typing import Any
 
 from app.hands.cluster_interface import IHandsCluster
 from app.hands.interface import IHands
+from app.utils.data_home import default_workspace_root
 
 
 class RemoteHands(IHands):
@@ -22,7 +23,7 @@ class RemoteHands(IHands):
     def __init__(
         self,
         cluster: IHandsCluster | None = None,
-        workspace_root: str = "~/.northgtm/workspace",
+        workspace_root: str = default_workspace_root(),
     ) -> None:
         self._cluster = cluster
         self.workspace_root = Path(workspace_root).expanduser()

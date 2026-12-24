@@ -10,6 +10,7 @@ from camel.toolkits import GoogleCalendarToolkit as BaseGoogleCalendarToolkit
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_runtime.task_lock import Agents
+from app.utils.data_home import data_home
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 from app.utils.oauth_state_manager import oauth_state_manager
 
@@ -27,7 +28,7 @@ class GoogleCalendarToolkit(BaseGoogleCalendarToolkit, AbstractToolkit):
         # Use a stable token file (no per-task suffix).
         # Can be overridden by env.
         self._token_path = env("GOOGLE_CALENDAR_TOKEN_PATH") or os.path.join(
-            os.path.expanduser("~"),
+            data_home(),
             ".northgtm",
             "tokens",
             "google_calendar",
@@ -38,7 +39,7 @@ class GoogleCalendarToolkit(BaseGoogleCalendarToolkit, AbstractToolkit):
     @classmethod
     def _build_canonical_token_path(cls) -> str:
         return env("GOOGLE_CALENDAR_TOKEN_PATH") or os.path.join(
-            os.path.expanduser("~"),
+            data_home(),
             ".northgtm",
             "tokens",
             "google_calendar",
@@ -285,7 +286,7 @@ class GoogleCalendarToolkit(BaseGoogleCalendarToolkit, AbstractToolkit):
 
                 # Save credentials to token file
                 token_path = env("GOOGLE_CALENDAR_TOKEN_PATH") or os.path.join(
-                    os.path.expanduser("~"),
+                    data_home(),
                     ".northgtm",
                     "tokens",
                     "google_calendar",

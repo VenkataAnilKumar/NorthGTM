@@ -23,11 +23,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from app.utils.data_home import data_home
+
 
 def memory_root() -> Path:
     """Top-level memory directory. Not created on import (lazy)."""
 
-    return Path.home() / ".northgtm" / "memory"
+    return data_home() / ".northgtm" / "memory"
 
 
 def canonical_user_id(

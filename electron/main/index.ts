@@ -119,6 +119,7 @@ import {
 } from './subscriptionAuth';
 import { disposeAllTerminals, registerTerminalIpcHandlers } from './terminal';
 import { registerUpdateIpcHandlers, update } from './update';
+import { dataHome } from './utils/dataHome';
 import {
   getEmailFolderPath,
   getEnvPath,
@@ -472,7 +473,7 @@ let cdp_browser_pool: CdpBrowser[] = [];
 let cdpLastAssignedPort = 9223; // tracks the highest port ever assigned, never decreases
 let cdpHealthCheckTimer: ReturnType<typeof setInterval> | null = null;
 
-const CDP_POOL_FILE = path.join(os.homedir(), '.northgtm', 'cdp-browsers.json');
+const CDP_POOL_FILE = path.join(dataHome(), '.northgtm', 'cdp-browsers.json');
 
 type BackendStartOptions = {
   forceRestart?: boolean;
@@ -946,7 +947,7 @@ profileInitPromise = findAvailablePort(browser_port).then(async (port) => {
 
   // Create isolated profile for CDP browser only
   const browserProfilesBase = path.join(
-    os.homedir(),
+    dataHome(),
     '.northgtm',
     'browser_profiles'
   );
@@ -2719,7 +2720,7 @@ function registerIpcHandlers() {
     writeEnvFile(ENV_PATH, lines.join('\n'));
 
     // Also write to global .env file for backend process to read
-    const GLOBAL_ENV_PATH = path.join(os.homedir(), '.northgtm', '.env');
+    const GLOBAL_ENV_PATH = path.join(dataHome(), '.northgtm', '.env');
     let globalContent = '';
     try {
       globalContent = fs.existsSync(GLOBAL_ENV_PATH)
@@ -2757,7 +2758,7 @@ function registerIpcHandlers() {
     log.info('env-remove success', ENV_PATH);
 
     // Also remove from global .env file
-    const GLOBAL_ENV_PATH = path.join(os.homedir(), '.northgtm', '.env');
+    const GLOBAL_ENV_PATH = path.join(dataHome(), '.northgtm', '.env');
     try {
       let globalContent = fs.existsSync(GLOBAL_ENV_PATH)
         ? fs.readFileSync(GLOBAL_ENV_PATH, 'utf-8')
@@ -3167,7 +3168,7 @@ function registerIpcHandlers() {
 
 // ==================== ensure northgtm directories ====================
 const ensureNorthGTMDirectories = () => {
-  const northgtmBase = path.join(os.homedir(), '.northgtm');
+  const northgtmBase = path.join(dataHome(), '.northgtm');
   const requiredDirs = [
     northgtmBase,
     path.join(northgtmBase, 'bin'),
@@ -3188,7 +3189,7 @@ const ensureNorthGTMDirectories = () => {
 };
 
 // ==================== skills (used at startup and by IPC) ====================
-const SKILLS_ROOT = path.join(os.homedir(), '.northgtm', 'skills');
+const SKILLS_ROOT = path.join(dataHome(), '.northgtm', 'skills');
 const SKILL_FILE = 'SKILL.md';
 const EXAMPLE_SKILL_MARKER = '.northgtm-example-skill';
 
@@ -3602,7 +3603,7 @@ async function createWindowInternal() {
   // Copy partition data files before any session accesses them
   try {
     const browserProfilesBase = path.join(
-      os.homedir(),
+      dataHome(),
       '.northgtm',
       'browser_profiles'
     );

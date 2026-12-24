@@ -127,22 +127,24 @@ folder, on every system:
 | Path                                  | Contents                                                       |
 | ------------------------------------- | -------------------------------------------------------------- |
 | `app/`                                | Electron's own data: sign-in, window state, browser partitions |
-| `brain/`                              | What the source version keeps in `~/.northgtm`                 |
-| `workspace/`                          | What the source version keeps in `~/northgtm`                  |
+| `.northgtm/`                          | What the source version keeps in `~/.northgtm`                 |
+| `northgtm/`                           | What the source version keeps in `~/northgtm`                  |
 | `server/`                             | Database files, `secrets.json`, saved port                     |
 | `backups/`, `logs/`, `cache/`, `run/` | As named                                                       |
 | `data-version.json`                   | The app version that last changed the data                     |
 
 The folder is readable by the person's user only (mode 0700 on macOS and
-Ubuntu; the home folder's own rights on Windows). The Brain gets its root in
-`NORTHGTM_HOME` and its workspace root in `NORTHGTM_WORKSPACE_HOME`. One
-helper in the Brain and one in Electron resolve them, and every line that
-names `.northgtm` uses the helper, including the permission rules that protect
-that folder from agents. Unset, both are what they are today. A test fails if
-the literal path comes back. `MCP_REMOTE_CONFIG_DIR` keeps connectors'
-sign-ins out of `~/.mcp-auth`.
+Ubuntu; the home folder's own rights on Windows). The two inner folders keep
+their names, so only their parent changes: the Brain gets it in
+`NORTHGTM_DATA_HOME`. One helper in the Brain (`app/utils/data_home.py`) and
+one in Electron (`electron/main/utils/dataHome.ts`) resolve it; unset, or from
+source, it's the home folder as today. In each, a test fails if the literal
+path comes back. The permission rules that keep agents out of the Brain's own
+files also cover `server/`, `backups/` and `run/`. `MCP_REMOTE_CONFIG_DIR`
+keeps connectors' sign-ins out of `~/.mcp-auth`.
 
-Electron's data folder is set before the single-instance lock is taken, so the
+Electron's data folder is set while the app's modules load, before the
+single-instance lock is taken, so the
 installed app and a source version can be open at the same time. A
 `northgtm://` sign-in link opens whichever of the two registered it last.
 

@@ -52,6 +52,7 @@ from app.run_runtime.tool_checkpoint import (
     get_current_tool_checkpoint,
 )
 from app.service.terminal_processes import terminal_processes
+from app.utils.data_home import data_home
 from app.utils.listen.toolkit_listen import (
     _safe_put_queue,
     auto_listen_toolkit,
@@ -164,7 +165,7 @@ def is_control_plane_environment_key(name: str) -> bool:
 def get_terminal_base_venv_path() -> str:
     """Get the path to the terminal base venv created during app installation."""
     return os.path.join(
-        os.path.expanduser("~"),
+        data_home(),
         ".northgtm",
         "venvs",
         f"terminal_base-{APP_VERSION}",
@@ -273,7 +274,7 @@ class TerminalToolkit(BaseTerminalToolkit, AbstractToolkit):
 
         # Get base directory from environment
         base_dir = env(
-            "file_save_path", os.path.expanduser("~/.northgtm/terminal/")
+            "file_save_path", str(data_home() / ".northgtm" / "terminal")
         )
 
         if working_directory is None:
@@ -292,7 +293,7 @@ class TerminalToolkit(BaseTerminalToolkit, AbstractToolkit):
             # Toolkit construction must not mutate a checkout another writer
             # owns, or delete another agent's live output log.
             session_logs_dir = str(
-                Path.home()
+                data_home()
                 / ".northgtm"
                 / "terminal"
                 / "session-logs"

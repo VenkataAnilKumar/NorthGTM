@@ -14,10 +14,11 @@ from app.service.skill_service import (
     example_skills_metadata,
     get_example_skills_root,
 )
+from app.utils.data_home import data_home
 
 logger = logging.getLogger("skill_config")
 
-NORTHGTM_ROOT = Path.home() / ".northgtm"
+NORTHGTM_ROOT = data_home() / ".northgtm"
 SKILL_CONFIG_FILENAME = "skills-config.json"
 
 

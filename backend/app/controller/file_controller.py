@@ -39,6 +39,7 @@ from app.auth import (
 )
 from app.component.environment import env
 from app.run_journal import get_default_run_journal
+from app.utils.data_home import data_home, default_workspace_root
 from app.utils.file_utils import list_files, resolve_under_base
 from app.utils.workspace_paths import runtime_owner_key, task_dir_name
 from app.utils.workspace_resolver import get_workspace_resolver
@@ -49,7 +50,7 @@ file_logger = logging.getLogger("file_controller")
 # Config
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50MB
 MAX_FILES_PER_SESSION = 20
-WORKSPACE_ROOT = env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")
+WORKSPACE_ROOT = env("NORTHGTM_WORKSPACE", default_workspace_root())
 SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 FILE_LIST_SEMAPHORE = asyncio.Semaphore(4)
 SLOW_FILE_LIST_LOG_MS = 300
@@ -58,10 +59,10 @@ SLOW_FILE_LIST_LOG_MS = 300
 def _get_northgtm_root() -> Path:
     """Base root for northgtm storage (~/northgtm). Do NOT use env file_save_path
     here: chat overwrites it to task path, which would break list/stream."""
-    northgtm = Path.home() / "northgtm"
+    northgtm = data_home() / "northgtm"
     if northgtm.exists():
         return northgtm
-    dot_northgtm = Path.home() / ".northgtm"
+    dot_northgtm = data_home() / ".northgtm"
     if dot_northgtm.exists():
         return dot_northgtm
     return northgtm  # default to ~/northgtm

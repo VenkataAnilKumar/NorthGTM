@@ -12,6 +12,8 @@ import {
   writeEnvFile,
 } from '../../../../electron/main/utils/envUtil';
 
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
+
 describe('envUtil file permissions', () => {
   let homeDir: string;
   const resourcesPathDescriptor = Object.getOwnPropertyDescriptor(

@@ -7,11 +7,11 @@ import log from 'electron-log';
 import fs from 'fs';
 import * as http from 'http';
 import * as net from 'net';
-import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 import { appWindows, ensureGtmBrowserHost } from './gtmBrowser';
 import { PromiseReturnType } from './install-deps';
+import { dataHome } from './utils/dataHome';
 import { maskProxyUrl, readGlobalEnvKey } from './utils/envUtil';
 import {
   ensureTerminalVenvAtUserPath,
@@ -231,7 +231,7 @@ export async function startBackend(
   }
 
   const uvEnv = getUvEnv(currentVersion);
-  const globalEnvPath = path.join(os.homedir(), '.northgtm', '.env');
+  const globalEnvPath = path.join(dataHome(), '.northgtm', '.env');
 
   // Load proxy configuration from global .env file
   const proxyUrl = readGlobalEnvKey('HTTP_PROXY');

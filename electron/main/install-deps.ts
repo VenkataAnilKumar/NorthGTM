@@ -5,8 +5,8 @@ import { spawn } from 'child_process';
 import { app, BrowserWindow } from 'electron';
 import log from 'electron-log';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { dataHome } from './utils/dataHome';
 import {
   cleanupOldVenvs,
   getBackendPath,
@@ -472,7 +472,7 @@ class InstallLogs {
  */
 function cleanupCacheInProduction(): void {
   try {
-    const cacheBaseDir = path.join(os.homedir(), '.northgtm', 'cache');
+    const cacheBaseDir = path.join(dataHome(), '.northgtm', 'cache');
 
     if (!fs.existsSync(cacheBaseDir)) {
       log.info(

@@ -4,8 +4,8 @@
 import { safeStorage } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { dataHome } from '../utils/dataHome';
 import type {
   WorkspaceSecretLookup,
   WorkspaceSecretPutRequest,
@@ -134,7 +134,7 @@ export class WorkspaceSecretVault {
 
   constructor(options: WorkspaceSecretVaultOptions = {}) {
     this.rootDir =
-      options.rootDir ?? path.join(os.homedir(), '.northgtm', 'secure');
+      options.rootDir ?? path.join(dataHome(), '.northgtm', 'secure');
     this.filePath = path.join(this.rootDir, VAULT_FILE_NAME);
     this.encryption = options.crypto ?? defaultCrypto();
     this.platform = options.platform ?? process.platform;

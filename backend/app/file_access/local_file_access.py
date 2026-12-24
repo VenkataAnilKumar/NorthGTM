@@ -4,12 +4,13 @@
 from pathlib import Path
 
 from app.file_access.interface import IFileAccess
+from app.utils.data_home import default_workspace_root
 
 
 class LocalFileAccess(IFileAccess):
     """Direct local filesystem access (Desktop/CLI)"""
 
-    def __init__(self, workspace_root: str = "~/.northgtm/workspace") -> None:
+    def __init__(self, workspace_root: str = default_workspace_root()) -> None:
         self.workspace_root = Path(workspace_root).expanduser()
 
     def read_file(self, path: str) -> str:

@@ -23,6 +23,7 @@ from app.lightweight_memory.service import (
     get_lightweight_memory_service,
     stable_memory_id,
 )
+from app.utils.data_home import data_home
 
 logger = logging.getLogger("legacy_memory_v1_import")
 
@@ -195,5 +196,5 @@ def migrate_legacy_memory_v1_on_startup(
 ) -> LegacyMemoryImportResult:
     return LegacyMemoryV1Importer(
         get_lightweight_memory_service(),
-        root=root or Path.home() / ".northgtm" / "memory",
+        root=root or data_home() / ".northgtm" / "memory",
     ).run()

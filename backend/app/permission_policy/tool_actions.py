@@ -19,6 +19,7 @@ from app.permission_policy.account_session import (
 )
 from app.permission_policy.models import ActionDescriptor
 from app.run_policy import ToolSafetyClass
+from app.utils.data_home import installed_app_folders
 from app.workspace_config import canonical_json
 
 _PATH_KEYS = (
@@ -620,6 +621,8 @@ def _is_control_plane_sequence(words: tuple[str, ...]) -> bool:
                 r"policy.*sqlite", compact
             ):
                 return True
+            if re.search(r"northgtmdesktop(server|backups|run)", compact):
+                return True
     return False
 
 
@@ -819,6 +822,11 @@ def _risk_tags(
                 tags.add("untrusted_script")
         if ".northgtm" in parts and candidate.name.lower() in (
             _CONTROL_PLANE_FILENAMES
+        ):
+            tags.add("policy_control_plane")
+        if any(
+            candidate.is_relative_to(folder)
+            for folder in installed_app_folders()
         ):
             tags.add("policy_control_plane")
     command_text = (

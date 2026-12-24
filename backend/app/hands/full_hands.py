@@ -4,12 +4,13 @@
 from pathlib import Path
 
 from app.hands.interface import IHands
+from app.utils.data_home import default_workspace_root
 
 
 class FullHands(IHands):
     """Full capabilities: terminal, filesystem, browser, MCP all available"""
 
-    def __init__(self, workspace_root: str = "~/.northgtm/workspace") -> None:
+    def __init__(self, workspace_root: str = default_workspace_root()) -> None:
         self.workspace_root = Path(workspace_root).expanduser()
 
     @property

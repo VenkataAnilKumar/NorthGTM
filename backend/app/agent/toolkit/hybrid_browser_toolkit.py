@@ -23,6 +23,7 @@ from typing_extensions import TypedDict
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_runtime.task_lock import Agents
+from app.utils.data_home import data_home
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 
 logger = logging.getLogger("hybrid_browser_toolkit")
@@ -772,7 +773,9 @@ class HybridBrowserToolkit(BaseHybridBrowserToolkit, AbstractToolkit):
         if user_data_dir is None:
             # Use browser port to determine profile directory
             browser_port = env("browser_port", "9222")
-            user_data_base = os.path.expanduser("~/.northgtm/browser_profiles")
+            user_data_base = str(
+                data_home() / ".northgtm" / "browser_profiles"
+            )
             user_data_dir = os.path.join(
                 user_data_base, f"profile_{browser_port}"
             )

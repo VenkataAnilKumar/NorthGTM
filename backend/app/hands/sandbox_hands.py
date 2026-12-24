@@ -4,6 +4,7 @@
 from pathlib import Path
 
 from app.hands.interface import IHands
+from app.utils.data_home import default_workspace_root
 
 
 class SandboxHands(IHands):
@@ -11,7 +12,7 @@ class SandboxHands(IHands):
 
     def __init__(
         self,
-        workspace_root: str = "~/.northgtm/workspace",
+        workspace_root: str = default_workspace_root(),
         allowed_mcps: frozenset[str] | None = None,
     ) -> None:
         self.workspace_root = Path(workspace_root).expanduser()

@@ -2,10 +2,10 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
+import { dataHome } from './dataHome';
 
-const MCP_CONFIG_DIR = path.join(os.homedir(), '.northgtm');
+const MCP_CONFIG_DIR = path.join(dataHome(), '.northgtm');
 const MCP_CONFIG_PATH = path.join(MCP_CONFIG_DIR, 'mcp.json');
 
 type McpServerConfig =

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // plain Node test environment.
 let encryptionAvailable = true;
 vi.mock('electron', () => ({
+  app: { isPackaged: false },
   safeStorage: {
     isEncryptionAvailable: () => encryptionAvailable,
     encryptString: (s: string) => Buffer.from('enc:' + s, 'utf-8'),

@@ -17,6 +17,7 @@ from app.agent.toolkit.google_calendar_toolkit import GoogleCalendarToolkit
 from app.agent.toolkit.linkedin_toolkit import LinkedInToolkit
 from app.agent.toolkit.notion_mcp_toolkit import NotionMCPToolkit
 from app.auth import require_local_control_if_configured
+from app.component.environment import env
 from app.utils.browser_launcher import (
     DEFAULT_CDP_PORT,
     _is_cdp_available,
@@ -32,6 +33,7 @@ from app.utils.cdp_browser_state import (
     set_connected_cdp_browser as _set_connected_cdp_browser,
 )
 from app.utils.cookie_manager import CookieManager
+from app.utils.data_home import data_home
 from app.utils.oauth_state_manager import oauth_state_manager
 
 
@@ -628,7 +630,9 @@ async def uninstall_tool(tool: str):
             ).hexdigest()
 
             # Find and remove Notion-specific auth files
-            mcp_auth_dir = os.path.join(os.path.expanduser("~"), ".mcp-auth")
+            mcp_auth_dir = env(
+                "MCP_REMOTE_CONFIG_DIR", os.path.expanduser("~/.mcp-auth")
+            )
             deleted_files = []
 
             if os.path.exists(mcp_auth_dir):
@@ -691,7 +695,7 @@ async def uninstall_tool(tool: str):
 
             token_dirs.add(
                 os.path.join(
-                    os.path.expanduser("~"),
+                    data_home(),
                     ".northgtm",
                     "tokens",
                     "google_calendar",
@@ -903,8 +907,8 @@ async def open_browser_login():
         # This is the SOURCE OF TRUTH for login data
         # On NorthGTM startup, this data will be copied
         # to WebView partition (one-way sync)
-        browser_profiles_base = os.path.expanduser(
-            "~/.northgtm/browser_profiles"
+        browser_profiles_base = str(
+            data_home() / ".northgtm" / "browser_profiles"
         )
         user_data_dir = os.path.join(
             browser_profiles_base, "profile_user_login"
@@ -946,7 +950,7 @@ async def open_browser_login():
         # invoke via cmd.exe.
         npx_cmd = None
         if os.name == "nt":
-            northgtm_npx = os.path.expanduser("~/.northgtm/bin/npx.cmd")
+            northgtm_npx = str(data_home() / ".northgtm" / "bin" / "npx.cmd")
             if os.path.exists(northgtm_npx):
                 npx_cmd = northgtm_npx
         if not npx_cmd:
@@ -989,7 +993,7 @@ async def open_browser_login():
 
         # Ensure ~/.northgtm/bin is on PATH for the spawned process
         env = os.environ.copy()
-        northgtm_bin = os.path.expanduser("~/.northgtm/bin")
+        northgtm_bin = str(data_home() / ".northgtm" / "bin")
         if os.path.isdir(northgtm_bin):
             env["PATH"] = northgtm_bin + os.pathsep + env.get("PATH", "")
 
@@ -1069,7 +1073,7 @@ async def list_cookie_domains(search: str = None):
     """
     try:
         # Use tool_controller browser's user data directory (source of truth)
-        user_data_base = os.path.expanduser("~/.northgtm/browser_profiles")
+        user_data_base = str(data_home() / ".northgtm" / "browser_profiles")
         user_data_dir = os.path.join(user_data_base, "profile_user_login")
 
         logger.info(
@@ -1164,7 +1168,7 @@ async def get_domain_cookies(domain: str):
         cookies
     """
     try:
-        user_data_base = os.path.expanduser("~/.northgtm/browser_profiles")
+        user_data_base = str(data_home() / ".northgtm" / "browser_profiles")
         user_data_dir = os.path.join(user_data_base, "profile_user_login")
 
         if not os.path.exists(user_data_dir):
@@ -1211,7 +1215,7 @@ async def delete_domain_cookies(domain: str):
         deleted cookies
     """
     try:
-        user_data_base = os.path.expanduser("~/.northgtm/browser_profiles")
+        user_data_base = str(data_home() / ".northgtm" / "browser_profiles")
         user_data_dir = os.path.join(user_data_base, "profile_user_login")
 
         if not os.path.exists(user_data_dir):
@@ -1259,7 +1263,7 @@ async def delete_all_cookies():
         deleted cookies
     """
     try:
-        user_data_base = os.path.expanduser("~/.northgtm/browser_profiles")
+        user_data_base = str(data_home() / ".northgtm" / "browser_profiles")
         user_data_dir = os.path.join(user_data_base, "profile_user_login")
 
         if not os.path.exists(user_data_dir):

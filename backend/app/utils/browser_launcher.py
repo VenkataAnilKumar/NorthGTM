@@ -20,6 +20,8 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
+from app.utils.data_home import data_home
+
 logger = logging.getLogger("browser_launcher")
 
 # Default CDP port (must match browser_port in Chat model)
@@ -472,8 +474,8 @@ def ensure_cdp_browser_available(port: int = DEFAULT_CDP_PORT) -> bool:
         )
         return False
 
-    user_data_dir = os.path.expanduser(
-        f"~/.northgtm/browser_profiles/cdp_brain_{port}"
+    user_data_dir = str(
+        data_home() / ".northgtm" / "browser_profiles" / f"cdp_brain_{port}"
     )
     proc = _launch_browser(executable, port, user_data_dir)
     if not proc:

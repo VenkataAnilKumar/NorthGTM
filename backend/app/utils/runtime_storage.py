@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.run_context import RunContext
+from app.utils.data_home import data_home
 from app.utils.workspace_paths import runtime_task_root
 
 
@@ -57,7 +58,7 @@ def runtime_storage(
     root = runtime_task_root(
         context.email, context.project_id, context.run_id, context.user_id
     ).absolute()
-    authority = Path.home().resolve()
+    authority = data_home().resolve()
     if not root.is_relative_to(authority):
         raise ValueError(
             "runtime storage is outside the application owner root"

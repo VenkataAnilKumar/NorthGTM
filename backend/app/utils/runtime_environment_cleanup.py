@@ -15,6 +15,7 @@ from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
 from app.run_journal.transitions import RUN_ACTIVE_STATES
+from app.utils.data_home import data_home
 from app.utils.workspace_paths import runtime_task_root, task_dir_name
 
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ ProjectGuard = Callable[[str], AbstractContextManager[bool]]
 
 def validate_runtime_path(path: Path) -> Path:
     path = path.absolute()
-    authority = Path.home().resolve() / ".northgtm"
+    authority = data_home().resolve() / ".northgtm"
     if not path.is_relative_to(authority) or ".." in path.parts:
         raise ValueError("Runtime cleanup is outside application storage")
     for parent in (path, *path.parents):
@@ -70,7 +71,7 @@ def release_run_environments(project_id: str, run_id: str) -> list[str]:
     """
     if not _is_path_component(project_id) or not _is_path_component(run_id):
         raise ValueError("Invalid runtime Run owner")
-    home = Path.home() / ".northgtm"
+    home = data_home() / ".northgtm"
     if not home.exists() or home.is_symlink():
         return []
     agents = Path(
@@ -99,7 +100,7 @@ def collect_runtime_environments(
     toolkits are idle, and holds them still while an environment is removed.
     """
     now = time.time() if now is None else now
-    home = Path.home() / ".northgtm"
+    home = data_home() / ".northgtm"
     if not home.exists() or home.is_symlink():
         return []
     candidates = []

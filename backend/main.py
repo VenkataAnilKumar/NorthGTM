@@ -47,6 +47,7 @@ def _enable_system_trust_store() -> None:
 _enable_system_trust_store()
 
 from app.auth.local_control import capture_local_control_capability
+from app.utils.data_home import data_home
 
 # Electron passes this once at process creation. Consume it before routers,
 # toolkits, or model-controlled subprocesses can inspect the Brain environment.
@@ -59,9 +60,7 @@ from app.run_sync.middleware import cloud_sync_configuration_middleware
 from app.utils.event_loop_utils import set_main_event_loop
 
 os.environ["PYTHONIOENCODING"] = "utf-8"
-_fallback_camel_log_dir = (
-    pathlib.Path.home() / ".northgtm" / "fallback" / "camel_logs"
-)
+_fallback_camel_log_dir = data_home() / ".northgtm" / "fallback" / "camel_logs"
 _fallback_camel_log_dir.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("CAMEL_LOG_DIR", str(_fallback_camel_log_dir))
 

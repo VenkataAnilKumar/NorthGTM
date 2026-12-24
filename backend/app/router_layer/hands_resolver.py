@@ -27,6 +27,7 @@ from app.hands import (
 )
 from app.hands.capabilities import detect_capabilities
 from app.hands.environment_hands import EnvironmentHands
+from app.utils.data_home import default_workspace_root
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +141,7 @@ def init_environment_hands(config: dict | None = None) -> IHands:
     remote_enabled = _is_truthy(env("NORTHGTM_HANDS_REMOTE", "false"))
 
     if mode == "remote" or remote_enabled:
-        workspace_root = env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")
+        workspace_root = env("NORTHGTM_WORKSPACE", default_workspace_root())
         logger.info(
             "Initializing RemoteHands from env switch",
             extra={"mode": mode, "remote_enabled": remote_enabled},
@@ -179,7 +180,9 @@ def get_hands_for_channel(
     - hands_override: For debugging; force full/sandbox/remote
     - workspace_root: Override workspace root (optional)
     """
-    root = workspace_root or env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")
+    root = workspace_root or env(
+        "NORTHGTM_WORKSPACE", default_workspace_root()
+    )
 
     if hands_override:
         if hands_override in ("full", "sandbox", "remote"):

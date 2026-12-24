@@ -5,9 +5,11 @@ import json
 import logging
 from pathlib import Path
 
+from app.utils.data_home import data_home
+
 logger = logging.getLogger("mcp_config")
 
-MCP_CONFIG_DIR = Path.home() / ".northgtm"
+MCP_CONFIG_DIR = data_home() / ".northgtm"
 MCP_CONFIG_PATH = MCP_CONFIG_DIR / "mcp.json"
 
 

@@ -3,9 +3,11 @@
 
 import os
 
+from app.utils.data_home import data_home
+
 
 def bun():
-    return os.path.expanduser("~/.northgtm/bin/bun")
+    return str(data_home() / ".northgtm" / "bin" / "bun")
 
 
 def uv():

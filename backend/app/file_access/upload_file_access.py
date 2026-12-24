@@ -4,12 +4,13 @@
 from pathlib import Path
 
 from app.file_access.interface import IFileAccess
+from app.utils.data_home import default_workspace_root
 
 
 class UploadFileAccess(IFileAccess):
     """Only handle uploaded files, path restricted to workspace/{session_id}/ (Web/Channel)"""
 
-    def __init__(self, workspace_root: str = "~/.northgtm/workspace") -> None:
+    def __init__(self, workspace_root: str = default_workspace_root()) -> None:
         self.workspace_root = Path(workspace_root).expanduser()
 
     def read_file(self, path: str) -> str:

@@ -15,17 +15,20 @@ from pathlib import Path
 from app.hands.binding_path_policy import binding_path_refusal
 from app.hands.capabilities import BrainCapabilities
 from app.hands.interface import IHands
+from app.utils.data_home import data_home
 from app.utils.workspace_paths import get_northgtm_root
 
 
 def _app_data_roots(home: Path) -> list[Path]:
     # get_northgtm_root() picks ~/northgtm when it exists, else ~/.northgtm, so
-    # either folder can hold the journal and per-Run runtime storage.
+    # either folder can hold the journal and per-Run runtime storage. The
+    # installed app's folder also holds its database and secrets.
     roots: list[Path] = []
     for candidate in (
         home / "northgtm",
         home / ".northgtm",
         get_northgtm_root(),
+        *([data_home()] if data_home() != Path.home() else []),
     ):
         try:
             resolved = candidate.expanduser().resolve()

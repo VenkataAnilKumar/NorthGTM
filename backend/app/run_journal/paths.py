@@ -5,8 +5,10 @@
 
 from pathlib import Path
 
+from app.utils.data_home import data_home
+
 
 def default_run_journal_path() -> Path:
     """Return the default database path without touching the filesystem."""
 
-    return Path.home() / ".northgtm" / "run-journal.sqlite3"
+    return data_home() / ".northgtm" / "run-journal.sqlite3"

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
-import os
 
 from camel.models import BaseAudioModel, BaseModelBackend
 from camel.toolkits import AudioAnalysisToolkit as BaseAudioAnalysisToolkit
@@ -9,6 +8,7 @@ from camel.toolkits import AudioAnalysisToolkit as BaseAudioAnalysisToolkit
 from app.agent.toolkit.abstract_toolkit import AbstractToolkit
 from app.component.environment import env
 from app.run_runtime.task_lock import Agents
+from app.utils.data_home import data_home
 from app.utils.listen.toolkit_listen import auto_listen_toolkit
 
 
@@ -26,7 +26,7 @@ class AudioAnalysisToolkit(BaseAudioAnalysisToolkit, AbstractToolkit):
     ):
         if cache_dir is None:
             cache_dir = env(
-                "file_save_path", os.path.expanduser("~/.northgtm/tmp/")
+                "file_save_path", str(data_home() / ".northgtm" / "tmp")
             )
         super().__init__(
             cache_dir, transcribe_model, audio_reasoning_model, timeout

@@ -5,19 +5,20 @@ import re
 from pathlib import Path
 
 from app.component.environment import env
+from app.utils.data_home import data_home, default_workspace_root
 
 
 def get_workspace_root() -> Path:
     return Path(
-        env("NORTHGTM_WORKSPACE", "~/.northgtm/workspace")
+        env("NORTHGTM_WORKSPACE", default_workspace_root())
     ).expanduser()
 
 
 def get_northgtm_root() -> Path:
-    northgtm = Path.home() / "northgtm"
+    northgtm = data_home() / "northgtm"
     if northgtm.exists():
         return northgtm
-    dot_northgtm = Path.home() / ".northgtm"
+    dot_northgtm = data_home() / ".northgtm"
     if dot_northgtm.exists():
         return dot_northgtm
     return northgtm
@@ -80,7 +81,7 @@ def camel_log_root(
     user_id: str | int | None = None,
 ) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / runtime_owner_key(email, user_id)
         / f"project_{project_id}"
@@ -93,7 +94,7 @@ def legacy_camel_log_root(
     email: str, task_id: str, user_id: str | int | None = None
 ) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / runtime_owner_key(email, user_id)
         / task_dir_name(task_id)
@@ -103,7 +104,7 @@ def legacy_camel_log_root(
 
 def runtime_owner_root(email: str, user_id: str | int | None = None) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / runtime_owner_key(email, user_id)
         / "runtime"
@@ -162,7 +163,7 @@ def run_output_root(
     user_id: str | int | None = None,
 ) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / runtime_owner_key(email, user_id)
         / "spaces"
@@ -181,7 +182,7 @@ def project_workdir_root(
     user_id: str | int | None = None,
 ) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / runtime_owner_key(email, user_id)
         / "spaces"
@@ -194,7 +195,7 @@ def project_workdir_root(
 
 def workspace_state_root(email: str, user_id: str | int | None = None) -> Path:
     return (
-        Path.home()
+        data_home()
         / ".northgtm"
         / "workspaces"
         / runtime_owner_key(email, user_id)

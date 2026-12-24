@@ -21,6 +21,7 @@ import {
   type CsvFilePreview,
   type FilePreviewMetadata,
 } from '../../src/shared/filePreviewContract';
+import { dataHome } from './utils/dataHome';
 import { normalizeLegacySandboxPath } from './utils/filePath';
 import { findDirectoriesByName } from './utils/log';
 import { resolveProjectStoragePath } from './utils/projectStoragePath';
@@ -856,7 +857,7 @@ export class FileReader {
     userId?: string | number | null
   ): string {
     return resolveProjectStoragePath({
-      homeDir: app.getPath('home'),
+      homeDir: dataHome(),
       email,
       projectId,
       userId,
@@ -928,7 +929,7 @@ export class FileReader {
   } {
     const identities = this.getStorageIdentityCandidates(email, userId);
     const safeEmail = identities[0] || this.sanitizeIdentity(email);
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
 
     let dirPath: string;
     let logPath: string;
@@ -1086,7 +1087,7 @@ export class FileReader {
     projectId?: string,
     userId?: string | number | null
   ): { src: string; destName: string }[] {
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
     const northgtmRoot = path.join(userHome, '.northgtm');
     const toEntry = (dir: string) => ({
       src: dir,
@@ -1129,7 +1130,7 @@ export class FileReader {
     spaceId?: string
   ) {
     return deleteOwnedTaskFiles({
-      homeDir: app.getPath('home'),
+      homeDir: dataHome(),
       email,
       taskId,
       projectId,
@@ -1143,7 +1144,7 @@ export class FileReader {
       .split('@')[0]
       .replace(/[\\/*?:"<>|\s]/g, '_')
       .replace(/^\.+|\.+$/g, '');
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
     const dirPath = path.join(userHome, 'northgtm', safeEmail);
 
     try {
@@ -1187,7 +1188,7 @@ export class FileReader {
       .split('@')[0]
       .replace(/[\\/*?:"<>|\s]/g, '_')
       .replace(/^\.+|\.+$/g, '');
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
     const userDir = path.join(userHome, 'northgtm', safeEmail);
 
     try {
@@ -1243,7 +1244,7 @@ export class FileReader {
       .split('@')[0]
       .replace(/[\\/*?:"<>|\s]/g, '_')
       .replace(/^\.+|\.+$/g, '');
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
     const projectPath = path.join(
       userHome,
       'northgtm',
@@ -1300,7 +1301,7 @@ export class FileReader {
       .split('@')[0]
       .replace(/[\\/*?:"<>|\s]/g, '_')
       .replace(/^\.+|\.+$/g, '');
-    const userHome = app.getPath('home');
+    const userHome = dataHome();
 
     // Source path (legacy structure)
     const sourcePath =

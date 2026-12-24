@@ -15,6 +15,7 @@ from app.component.environment import env
 from app.exception.exception import PathEscapesBaseError
 from app.model.chat import Chat
 from app.run_context import get_current_run_context
+from app.utils.data_home import data_home
 
 logger = logging.getLogger("file_utils")
 
@@ -417,7 +418,7 @@ def sync_northgtm_skills_to_project(working_directory: str) -> None:
     Copy skills from ~/.northgtm/skills into the project's .northgtm/skills
     so the agent can load and execute them from the project working directory.
     """
-    src = Path.home() / ".northgtm" / "skills"
+    src = data_home() / ".northgtm" / "skills"
     dst = Path(working_directory) / ".northgtm" / "skills"
     if not src.is_dir():
         return
