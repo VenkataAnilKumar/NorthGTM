@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements, design and architecture approved 2026-12-23; implementation built 2026-12-24 · Updated: 2026-12-24
+Status: Requirements, design and architecture approved 2026-12-23; implementation and test done 2026-12-24, review next · Updated: 2026-12-24
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the
@@ -533,5 +533,120 @@ ran before it.
 - Windows 10 or 11: GitHub's machine runs Windows Server 2025.
 - An update on Windows.
 - Signing and notarizing: there are no certificates.
-- The start-up panel, update button and Ollama step in every theme, at 200%
-  zoom, by keyboard and in German. The test stage does this.
+
+## 5. Test
+
+Run 2026-12-24. The by-hand part used the `.deb` from the GitHub run in
+section 4, as an ordinary user on Ubuntu 24.04 in this container (4 cores,
+16 GB, no desktop). Playwright drove the installed app. Each case had its own
+home folder.
+
+| Criterion                                                   | Result                                                   | Evidence                                                                                 |
+| ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The workflow builds four installers and I-15 passes on each | Passed                                                   | [Run 51642351083](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/51642351083) |
+| Ubuntu 24.04 by hand, from install to uninstall             | Passed, with a scripted stand-in for the password window | Below                                                                                    |
+| I-4: 3001, 5432 and 6379 in use                             | Passed                                                   | `test/integration/installed-app`; port change below                                      |
+| I-6: secrets                                                | Passed                                                   | Below                                                                                    |
+| I-7: a source version's data present                        | Passed                                                   | Two marker files had the same hashes before and after                                    |
+| I-8: after a forced quit                                    | Passed                                                   | 13 programs left over; none of them after the next start                                 |
+| I-9: each failure                                           | Passed                                                   | Each caused for real, below                                                              |
+| I-10: backup, failed change, older version                  | Passed                                                   | Below                                                                                    |
+| I-13: three states                                          | Passed                                                   | Below                                                                                    |
+| Light and dark, 200% zoom, keyboard, German                 | Passed, after fixes 1 and 2                              | Below                                                                                    |
+| A person's run on a real Windows 11 computer and a real Mac | **Open until the owner runs it**                         | Neither is here                                                                          |
+| Earlier phases' tests pass                                  | Passed                                                   | App 6,720, libraries 328, Brain 5,159, server 295; below                                 |
+
+**Ubuntu 24.04 from install to uninstall:**
+
+- **Install:** `apt-get install ./NorthGTM-1.0.0-ubuntu-x64.deb`.
+- **First launch without internet:** 23.3 s to **Set up GTM**, in German on a
+  German system.
+- **Research with a local model:** Ollama ran on the CPU, at times beside a
+  build or the tests. qwen2.5 7B didn't finish: an answer ran past the
+  10-minute limit, and the run was stopped by hand. qwen2.5 3B failed three
+  times on `cal.com` (15 to 22 minutes each; the first two with Ollama's
+  default context, the third with 8,192 tokens) and then finished `sentry.io`
+  in 2.5 minutes. The failed runs showed their reason and **Research again**,
+  which kept the website typed before.
+- **The draft** was poor: it cited an instruction instead of a claim. **Claims
+  cited** failed and **Approve** stayed blocked.
+- **Reopen after quitting:** 8 to 10 s, with the Space, model and runs.
+- **Update from 1.0.0 to a 1.0.1 test build:** refusing the password opened
+  1.0.0 again. With the password, 1.0.1 was running 80 s after **Restart to
+  update**, with the draft and all four runs, and no backup left behind.
+- **Uninstall:** the app, its command and its menu entry were gone, and all
+  6,792 data files were still there.
+
+**Failures and recovery (I-4, I-8, I-9, I-10):**
+
+- **I-9.** Six failures, each caused for real, showed the start-up panel with
+  the part and the reason: a data folder that can't be written, no free port
+  from 3100 to 3199, a missing database program, a full disk ("Free some
+  space on /"), the Brain stopped three times (it restarts by itself twice),
+  and a server that never answers (the warning came after 121 s). **Try
+  again** started NorthGTM once the cause was gone.
+- **Ports.** With 3101 taken by another program and a webhook automation
+  saved, NorthGTM moved to 3100 and the notice named both ports. It didn't
+  return at the next start. The programs listened on `127.0.0.1` only.
+- **I-10.** A data change made to fail, from 0.9.0 to 1.0.0: the panel said
+  the data is back as it was, the version file still read 0.9.0 and the
+  database had the same 1,170 files. **Try again** without the fault finished
+  the change and deleted the backup. Data from 2.3.0 was refused.
+- **I-6.** Four secrets of 32 random bytes, different in each home folder, in
+  a file only its owner can read. None of them was in the other 33,055 files
+  of five data folders, logs included.
+- **Quitting** took 5.4 to 6.0 s and left no program running.
+
+**Screens:**
+
+- **Ollama (I-13).** Not running, running without a model, and running with
+  models. The step moved on by itself about 5 s after Ollama started. **Copy**
+  gave `ollama pull qwen2.5:7b`, and that model was chosen first when present.
+- **Update button.** Offer, progress, failed download with **Retry**, and
+  **Restart to update**.
+- Each state of the start-up panel, Ollama step and update button, and the
+  **Open source licenses** row, was measured in light and dark, English and
+  German, at 100% and 200%: no text cut off and nothing wider than the
+  window, except the search button in fix 2. The progress bar and the port
+  notice were seen in light and English only, the notice at 200% too.
+- **Keyboard.** The panel's heading takes focus when a part fails; **Try
+  again**, **Open logs** and **Quit**, the model list, **Retry** and
+  **Open** worked from the keyboard.
+
+**Fixes from this run:**
+
+1. The page's language stayed "en" while NorthGTM showed another one, so a
+   screen reader read German with an English voice. It now follows the
+   language NorthGTM shows (`documentLanguage.test.ts`).
+2. At 200% in German, **Zum Aktualisieren neu starten** left room for half a
+   letter of the search button's "Suchen", next to a full "CtrlK". The
+   shortcut now gives way first, and the button reads "Suc…". Every other
+   case shows the full word.
+
+**Tests:** the app's 6,720 passed and 15 were skipped; the libraries' 328
+passed and 1 was skipped; the installed programs' own 5 of 5 passed. The
+Brain's suite ran in three parts: 5,157 passed, 25 were skipped and 2 failed
+because of the split (one depends on the order of files, one on where
+temporary files are). Both pass in a normal run. The server's 295 passed
+before this stage, and its code hasn't changed since.
+
+**Found, not changed:** these are older than Phase 13.
+
+- A small model that repeats a signal's id or names a page it didn't open
+  fails the whole research. NorthGTM doesn't tell the model what was wrong
+  and ask again.
+- Research failures show the technical reason, such as "scout@4 returned
+  output that is not a valid ResearchBrief". So does a failed model check
+  ("Error code: 500 - …").
+- The guide raises Ollama's context with a terminal command. People who
+  install Ollama's own app need another way; the docs step covers it.
+- In German at 200%, the settings menu cuts "GTM-Einstellungen des Space".
+
+**Not checked here:**
+
+- Windows and macOS beyond the workflow's seven steps: the installers'
+  windows, the unsigned warnings, themes, zoom, keyboard and German.
+- Ubuntu's own password window and App Center opening the `.deb`: this
+  container has no desktop.
+- An update downloaded from GitHub: it came from a local server.
+- A screen reader. Fix 1 was checked by reading the page's language.

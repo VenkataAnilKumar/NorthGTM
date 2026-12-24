@@ -691,14 +691,17 @@ export function GlobalSearchButton() {
       className="no-drag ml-ds-8 flex h-7 w-fit max-w-full min-w-0 cursor-pointer items-center justify-start gap-ds-6 rounded-ds-shell-control border-0 border-x-0 border-y-0 bg-transparent px-ds-10 text-left text-ds-ink-muted-default transition-colors outline-none hover:bg-ds-neutral-subtle-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
     >
       <DsIcon icon={Search} className="shrink-0" aria-hidden />
-      <span className="min-w-0 truncate text-ds-text-base">
-        {t('layout.global-search')}
-      </span>
-      {shortcut ? (
-        <span className="shrink-0 text-ds-text-meta text-ds-ink-subtle-default">
-          {shortcut.keys.join('')}
+      {/* One line high: with no room for both, the shortcut wraps out of sight. */}
+      <span className="flex h-5 min-w-0 flex-wrap items-center gap-x-ds-6 overflow-hidden">
+        <span className="max-w-full truncate text-ds-text-base leading-normal">
+          {t('layout.global-search')}
         </span>
-      ) : null}
+        {shortcut ? (
+          <span className="text-ds-text-meta leading-normal text-ds-ink-subtle-default">
+            {shortcut.keys.join('')}
+          </span>
+        ) : null}
+      </span>
     </button>
   );
 }

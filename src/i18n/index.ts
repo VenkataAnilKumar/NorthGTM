@@ -17,6 +17,11 @@ const initialLanguage =
     ? resolveLocale(language, systemLanguage)
     : systemLanguage;
 
+// Screen readers choose their voice by it.
+i18n.on('languageChanged', (language) => {
+  document.documentElement.lang = language;
+});
+
 i18n.use(initReactI18next).init({
   resources,
   fallbackLng: LocaleEnum.English,

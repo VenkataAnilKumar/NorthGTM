@@ -328,7 +328,7 @@ Accepted by the owner 2026-12-22:
 **Goal:** a person downloads one file, installs NorthGTM and uses it on
 Windows, macOS or Ubuntu, with no Docker, terminal or source code.
 **Status:** Requirements, design and architecture approved 2026-12-23;
-implementation built 2026-12-24, test stage next:
+implementation and test done 2026-12-24, review stage next:
 [phase 13 plan](./phases/phase-13.md).
 
 **Exit criteria**
