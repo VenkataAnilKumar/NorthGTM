@@ -31,7 +31,11 @@ jobs:
           "exit $($done.ExitCode)"
           "PROGRAM=$env:LOCALAPPDATA\Programs\NorthGTM\NorthGTM.exe" >> $env:GITHUB_ENV
       - shell: bash
-        run: node test/installers/smoke.mjs "$PROGRAM"
+        run: |
+          parts="$(cygpath -u "$LOCALAPPDATA")/Programs/NorthGTM/resources"
+          cp server/desktop.py "$parts/server/source/desktop.py"
+          cp backend/desktop.py "$parts/brain/source/backend/desktop.py"
+          node test/installers/smoke.mjs "$PROGRAM"
       - if: failure()
         shell: bash
         run: |

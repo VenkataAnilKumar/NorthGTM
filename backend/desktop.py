@@ -17,11 +17,18 @@ BACKEND_DIR = Path(__file__).resolve().parent
 SOURCE_DIR = BACKEND_DIR.parent
 
 
-def _stop_when_input_closes() -> None:
-    # Not `sys.stdin`: its lock, held while waiting, aborts Python's own exit.
-    while os.read(0, 1024):
-        pass
-    signal.raise_signal(signal.SIGINT)
+def stop_when_input_closes() -> None:
+    # Windows makes everything that touches a pipe wait while it's being read:
+    # libraries, and programs that inherit it. So nothing else gets this one.
+    pipe = os.dup(0)
+    os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
+
+    def wait() -> None:
+        while os.read(pipe, 1024):
+            pass
+        signal.raise_signal(signal.SIGINT)
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 if __name__ == "__main__":
@@ -32,5 +39,5 @@ if __name__ == "__main__":
     ]
     from main import run_standalone
 
-    threading.Thread(target=_stop_when_input_closes, daemon=True).start()
+    stop_when_input_closes()
     run_standalone()
