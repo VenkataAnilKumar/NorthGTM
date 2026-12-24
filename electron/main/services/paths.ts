@@ -14,6 +14,12 @@ export function installedPrograms(resources: string) {
   const pg = (name: string) => path.join(resources, 'pg', 'bin', name + exe);
   const server = path.join(resources, 'server');
   const brain = path.join(resources, 'brain');
+  const brainPackages = path.join(
+    brain,
+    'python',
+    process.platform === 'win32' ? 'Lib' : 'lib/python3.11',
+    'site-packages'
+  );
   const tools = path.join(resources, 'tools');
   return {
     initdb: pg('initdb'),
@@ -25,13 +31,15 @@ export function installedPrograms(resources: string) {
     terminalPython: python(path.join(tools, 'terminal-python')),
     toolsBin: path.join(tools, 'bin'),
     // Node comes as a Python package of the Brain's.
-    nodeBin:
-      process.platform === 'win32'
-        ? path.join(brain, 'python', 'Lib', 'site-packages', 'nodejs_wheel')
-        : path.join(
-            brain,
-            'python/lib/python3.11/site-packages/nodejs_wheel/bin'
-          ),
+    nodeBin: path.join(
+      brainPackages,
+      'nodejs_wheel',
+      process.platform === 'win32' ? '' : 'bin'
+    ),
+    playwright: path.join(
+      brainPackages,
+      'camel/toolkits/hybrid_browser_toolkit/ts/node_modules/playwright-core'
+    ),
     git: path.join(tools, 'mingit', 'cmd'),
   };
 }

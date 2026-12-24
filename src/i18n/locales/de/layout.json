@@ -296,6 +296,7 @@
   "failed-to-add-browser": "Fehler beim Hinzufügen eines Browsers zum Pool",
   "launch-not-available": "Kein Launch von CDP-Browser verfügbar",
   "launching-browser": "Laden Sie den Browser auf Port {{port}}...",
+  "downloading-browser": "Der Browser wird heruntergeladen. Das passiert nur einmal.",
   "browser-launched": "Der Browser wurde erfolgreich auf Port {{port}} geladen",
   "failed-to-launch-browser": "Fehler beim Laden des Browsers",
   "browser-removed": "Browsertoken aus dem Pool entfernt",

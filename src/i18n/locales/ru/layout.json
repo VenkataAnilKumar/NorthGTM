@@ -287,6 +287,7 @@
   "failed-to-add-browser": "Не удалось добавить браузер в пул",
   "launch-not-available": "Запуск CDP-браузера недоступен",
   "launching-browser": "Запуск браузера на порту {{port}}...",
+  "downloading-browser": "Браузер скачивается. Это происходит один раз.",
   "browser-launched": "Браузер успешно запущен на порту {{port}}",
   "failed-to-launch-browser": "Не удалось запустить браузер",
   "browser-removed": "Браузер удалён из пула",

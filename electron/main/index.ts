@@ -109,7 +109,9 @@ import { setRoundedCorners } from './native/macos-window';
 import { confirmNativeQuit } from './nativeQuitGuard';
 import { RendererAppCommandCoordinator } from './rendererAppCommandCoordinator';
 import { registerReviewChangesIpcHandlers } from './reviewChanges';
+import { SeparateBrowser } from './services/browser';
 import { InstalledApp } from './services/installedApp';
+import { dataFolders, installedPrograms } from './services/paths';
 import { firstFreePort } from './services/ports';
 import { redactor } from './services/secrets';
 import { SourceApp } from './services/sourceApp';
@@ -175,6 +177,12 @@ let parts: InstalledApp | SourceApp | null = null;
 let brainWasReady = false;
 /** Someone opened the app while it was quitting. */
 let openAgainAfterQuit = false;
+const separateBrowser = app.isPackaged
+  ? new SeparateBrowser(
+      installedPrograms(process.resourcesPath),
+      dataFolders(dataHome())
+    )
+  : null;
 let updates: Updates | null = null;
 let installUpdateAfterQuit = false;
 let quitCleanupDone = false;
@@ -1409,6 +1417,11 @@ function registerIpcHandlers() {
     }
   );
 
+  ipcMain.handle(
+    'needs-browser-download',
+    async () => !!separateBrowser && !(await separateBrowser.isDownloaded())
+  );
+
   // Launch CDP browser with automatic port assignment
   ipcMain.handle('launch-cdp-browser', async () => {
     try {
@@ -1437,75 +1450,10 @@ function registerIpcHandlers() {
         return { success: false, error: 'No available port in 9224-9299' };
       }
 
-      // 2. Find Playwright Chromium executable
-      const platform = process.platform;
-      let cacheDir: string;
-      if (platform === 'darwin')
-        cacheDir = path.join(homedir(), 'Library/Caches/ms-playwright');
-      else if (platform === 'linux')
-        cacheDir = path.join(homedir(), '.cache/ms-playwright');
-      else if (platform === 'win32')
-        cacheDir = path.join(homedir(), 'AppData/Local/ms-playwright');
-      else
-        return { success: false, error: `Unsupported platform: ${platform}` };
-
-      if (!existsSync(cacheDir)) {
-        return {
-          success: false,
-          error:
-            'Playwright Chromium not found. Please run: npx playwright install chromium',
-        };
-      }
-
-      const chromiumDirs = fs
-        .readdirSync(cacheDir)
-        .filter((d) => d.startsWith('chromium-'))
-        .sort()
-        .reverse();
-      if (chromiumDirs.length === 0) {
-        return {
-          success: false,
-          error:
-            'No Playwright Chromium found. Run: npx playwright install chromium',
-        };
-      }
-
-      const platformPaths: Record<string, (base: string) => string[]> = {
-        darwin: (base) => [
-          path.join(
-            base,
-            'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium'
-          ),
-          path.join(
-            base,
-            'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
-          ),
-          path.join(base, 'chrome-mac/Chromium.app/Contents/MacOS/Chromium'),
-          path.join(
-            base,
-            'chrome-mac/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
-          ),
-        ],
-        linux: (base) => [path.join(base, 'chrome-linux/chrome')],
-        win32: (base) => [
-          path.join(base, 'chrome-win64/chrome.exe'),
-          path.join(base, 'chrome-win/chrome.exe'),
-        ],
-      };
-
-      let chromeExe: string | null = null;
-      for (const dir of chromiumDirs) {
-        const base = path.join(cacheDir, dir);
-        const candidates = platformPaths[platform](base);
-        const found = candidates.find((p) => existsSync(p));
-        if (found) {
-          chromeExe = found;
-          break;
-        }
-      }
-      if (!chromeExe) {
-        return { success: false, error: 'Chromium executable not found' };
-      }
+      // 2. Find the browser, and download it for the installed app
+      const chromeExe = separateBrowser
+        ? await downloadedBrowser(separateBrowser)
+        : playwrightChromium();
 
       // 3. Launch browser
       const userDataDir = path.join(
@@ -3108,6 +3056,80 @@ function registerIpcHandlers() {
     ipcMain.handle('debug-update-event', (_event, event: UpdateEvent) =>
       sendUpdateEvent(event)
     );
+}
+
+// ==================== the separate browser ====================
+async function downloadedBrowser(browser: SeparateBrowser): Promise<string> {
+  if (!(await browser.isDownloaded())) await browser.download();
+  return browser.program();
+}
+
+/** From source, the browser is the one `npx playwright install` puts there. */
+function playwrightChromium(): string {
+  const platform = process.platform;
+  let cacheDir: string;
+  if (platform === 'darwin')
+    cacheDir = path.join(homedir(), 'Library/Caches/ms-playwright');
+  else if (platform === 'linux')
+    cacheDir = path.join(homedir(), '.cache/ms-playwright');
+  else if (platform === 'win32')
+    cacheDir = path.join(homedir(), 'AppData/Local/ms-playwright');
+  else throw new Error(`Unsupported platform: ${platform}`);
+
+  if (!existsSync(cacheDir)) {
+    throw new Error(
+      'Playwright Chromium not found. Please run: npx playwright install chromium'
+    );
+  }
+
+  const chromiumDirs = fs
+    .readdirSync(cacheDir)
+    .filter((d) => d.startsWith('chromium-'))
+    .sort()
+    .reverse();
+  if (chromiumDirs.length === 0) {
+    throw new Error(
+      'No Playwright Chromium found. Run: npx playwright install chromium'
+    );
+  }
+
+  const platformPaths: Record<string, (base: string) => string[]> = {
+    darwin: (base) => [
+      path.join(base, 'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium'),
+      path.join(
+        base,
+        'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
+      ),
+      path.join(base, 'chrome-mac/Chromium.app/Contents/MacOS/Chromium'),
+      path.join(
+        base,
+        'chrome-mac/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
+      ),
+    ],
+    linux: (base) => [
+      path.join(base, 'chrome-linux64/chrome'),
+      path.join(base, 'chrome-linux/chrome'),
+    ],
+    win32: (base) => [
+      path.join(base, 'chrome-win64/chrome.exe'),
+      path.join(base, 'chrome-win/chrome.exe'),
+    ],
+  };
+
+  let chromeExe: string | null = null;
+  for (const dir of chromiumDirs) {
+    const base = path.join(cacheDir, dir);
+    const candidates = platformPaths[platform](base);
+    const found = candidates.find((p) => existsSync(p));
+    if (found) {
+      chromeExe = found;
+      break;
+    }
+  }
+  if (!chromeExe) {
+    throw new Error('Chromium executable not found');
+  }
+  return chromeExe;
 }
 
 // ==================== ensure northgtm directories ====================

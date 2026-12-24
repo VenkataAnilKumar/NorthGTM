@@ -332,6 +332,7 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
           <input
             ref={inputRef}
             type="text"
+            aria-label={title}
             value={inputValue}
             onChange={handleInputChange}
             onFocus={handleInputFocus}

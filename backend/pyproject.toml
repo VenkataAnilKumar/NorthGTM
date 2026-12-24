@@ -8,8 +8,8 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "pip>=23.0",
     "camel-ai==0.2.91a7",
-    # NorthGTM shared libraries (../libs). Installed from local paths; the
-    # desktop bundle must ship libs/ next to backend/ (see electron-builder.json).
+    # NorthGTM shared libraries (../libs), installed from local paths. The
+    # installer ships their source beside backend/ (scripts/installer/parts.mjs).
     "northgtm-gtm",
     "northgtm-engine[camel]",
     "northgtm-contracts",

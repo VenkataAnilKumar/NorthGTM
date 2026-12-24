@@ -1,4 +1,5 @@
+; Installs for the current user, so no administrator password is needed.
+; "Abort" skips the page that asks who to install for.
 !macro customInstallMode
-  ; 跳过“选择安装类型”页面，直接进入下一步
   Abort
 !macroend

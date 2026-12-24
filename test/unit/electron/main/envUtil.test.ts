@@ -223,20 +223,6 @@ describe('envUtil file permissions', () => {
     expect(fs.readdirSync(homeDir)).toEqual(['.env']);
   });
 
-  it('initializes a user env from the packaged default using the safe writer', () => {
-    const packagedDir = path.join(process.resourcesPath, 'backend');
-    fs.mkdirSync(packagedDir, { recursive: true });
-    fs.writeFileSync(path.join(packagedDir, '.env'), 'DEFAULT_KEY=secret\n');
-
-    const envPath = getEnvPath('user@example.com');
-
-    expect(fs.readFileSync(envPath, 'utf-8')).toBe('DEFAULT_KEY=secret\n');
-    if (process.platform !== 'win32') {
-      expect(fs.statSync(envPath).mode & 0o777).toBe(0o600);
-    }
-    expect(fs.readdirSync(path.dirname(envPath))).toEqual(['.env.user']);
-  });
-
   it('keeps existing-file permission hardening best-effort on load', () => {
     const northgtmDir = path.join(homeDir, '.northgtm');
     fs.mkdirSync(northgtmDir);

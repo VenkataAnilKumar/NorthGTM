@@ -287,6 +287,7 @@
   "failed-to-add-browser": "فشل في إضافة المتصفح إلى المجموعة",
   "launch-not-available": "تشغيل متصفح CDP غير متاح",
   "launching-browser": "جارٍ تشغيل المتصفح على المنفذ {{port}}...",
+  "downloading-browser": "جارٍ تنزيل المتصفح. يحدث هذا مرة واحدة.",
   "browser-launched": "تم تشغيل المتصفح بنجاح على المنفذ {{port}}",
   "failed-to-launch-browser": "فشل في تشغيل المتصفح",
   "browser-removed": "تمت إزالة المتصفح من المجموعة",

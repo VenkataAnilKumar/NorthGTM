@@ -82,8 +82,8 @@ export default [
       '**/*.py',
       '__pycache__/**',
       '**/.venv/**',
-      // Prebuilt resources
-      'resources/prebuilt/**',
+      // What the installer contains, built by scripts/installer
+      'installer-parts/**',
       // Archive (pre-refactor snapshots)
       'archive/**',
     ],

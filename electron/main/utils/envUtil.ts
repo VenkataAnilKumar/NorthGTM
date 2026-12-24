@@ -71,10 +71,6 @@ export function getEnvPath(email: string) {
   }
 
   const envPath = path.join(northgtmDir, '.env.' + tempEmail);
-  const defaultEnv = path.join(process.resourcesPath, 'backend', '.env');
-  if (!fs.existsSync(envPath) && fs.existsSync(defaultEnv)) {
-    writeEnvFile(envPath, fs.readFileSync(defaultEnv, 'utf-8'));
-  }
   if (fs.existsSync(envPath)) {
     restrictEnvFilePermissions(envPath);
   }

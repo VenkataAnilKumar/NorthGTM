@@ -283,6 +283,8 @@ interface ElectronAPI {
     closeBrowser?: boolean
   ) => Promise<{ success: boolean; browser?: any; error?: string }>;
   onCdpPoolChanged: (callback: (browsers: any[]) => void) => () => void;
+  /** True until the installed app has downloaded its separate browser. */
+  needsBrowserDownload: () => Promise<boolean>;
   launchCdpBrowser: () => Promise<{
     success: boolean;
     port?: number;

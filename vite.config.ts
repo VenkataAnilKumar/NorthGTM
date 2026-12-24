@@ -119,6 +119,8 @@ export default defineConfig(({ command, mode }) => {
     ],
     server: {
       open: false,
+      // Thousands of Python files each, which no page is made from.
+      watch: { ignored: ['**/.venv/**', '**/installer-parts/**'] },
       ...(process.env.VSCODE_DEBUG &&
         (() => {
           const url = new URL(pkg.debug.env.VITE_DEV_SERVER_URL);

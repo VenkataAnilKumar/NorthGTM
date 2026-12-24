@@ -42,7 +42,6 @@ the draft id, so it overwrites what the model wrote there. An opt-in test
 (`NORTHGTM_E2E_OLLAMA_URL`) runs the draft step on a local Ollama model.
 
 `backend/` (the local Brain) uses all three libraries through `app/gtm/` (see
-the backend README); `server/` does not use them yet. `libs/` and
-`content/playbooks` are now listed in `electron-builder.json` `extraResources`
-(next to `backend/`, so the `../libs` path sources resolve in the packaged
-app), but a desktop build with them has not been tested yet.
+the backend README); `server/` does not use them yet. The installer
+ships the libraries' source and `content/playbooks` beside `backend/`
+(`scripts/installer/parts.mjs`).

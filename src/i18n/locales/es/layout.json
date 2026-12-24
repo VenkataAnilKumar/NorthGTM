@@ -287,6 +287,7 @@
   "failed-to-add-browser": "Error al agregar navegador al pool",
   "launch-not-available": "Inicio de navegador CDP no disponible",
   "launching-browser": "Iniciando navegador en el puerto {{port}}...",
+  "downloading-browser": "Descargando el navegador. Solo ocurre una vez.",
   "browser-launched": "Navegador iniciado exitosamente en el puerto {{port}}",
   "failed-to-launch-browser": "Error al iniciar el navegador",
   "browser-removed": "Navegador eliminado del pool",

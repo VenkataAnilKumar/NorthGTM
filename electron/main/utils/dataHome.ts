@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -17,4 +18,9 @@ export function dataHome(): string {
 
 // Set while modules load: some read userData then, and the single-instance
 // lock belongs to this folder, so the source version can be open as well.
-if (app.isPackaged) app.setPath('userData', path.join(dataHome(), 'app'));
+if (app.isPackaged) {
+  fs.mkdirSync(dataHome(), { recursive: true });
+  // Drafts, sign-ins and the database are for this person only.
+  fs.chmodSync(dataHome(), 0o700);
+  app.setPath('userData', path.join(dataHome(), 'app'));
+}

@@ -287,6 +287,7 @@
   "failed-to-add-browser": "添加浏览器到池失败",
   "launch-not-available": "启动 CDP 浏览器不可用",
   "launching-browser": "正在启动端口 {{port}} 上的浏览器...",
+  "downloading-browser": "正在下载浏览器。仅需一次。",
   "browser-launched": "浏览器已在端口 {{port}} 上成功启动",
   "failed-to-launch-browser": "启动浏览器失败",
   "browser-removed": "浏览器已从池中移除",

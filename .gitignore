@@ -68,10 +68,8 @@ __pycache__/
 *.so
 .Python
 
-# Prebuilt binaries (architecture-specific, should be downloaded during build)
-resources/prebuilt/bin/
-resources/prebuilt/venv/
-resources/prebuilt/cache/
+# What the installer contains, built by scripts/installer
+installer-parts/
 
 *storybook.log
 storybook-static

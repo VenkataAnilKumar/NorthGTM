@@ -139,9 +139,14 @@ export default function CDP() {
 
   const handleOpenNewBrowser = useCallback(async () => {
     try {
-      toast.loading(t('layout.launching-browser', { port: '...' }), {
-        id: 'launch-browser',
-      });
+      const downloads =
+        isDesktopMode && (await electronAPI?.needsBrowserDownload());
+      toast.loading(
+        downloads
+          ? t('layout.downloading-browser')
+          : t('layout.launching-browser', { port: '...' }),
+        { id: 'launch-browser' }
+      );
       const result = isDesktopMode
         ? await electronAPI?.launchCdpBrowser()
         : await fetchPost('/browser/cdp/launch');

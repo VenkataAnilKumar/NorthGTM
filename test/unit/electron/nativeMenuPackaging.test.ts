@@ -2,7 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { describe, expect, it } from 'vitest';
-import builderConfig from '../../../electron-builder.json';
+import builderConfig from '../../../electron-builder.config.mjs';
 
 describe('native menu packaging locales', () => {
   it('retains every supported Electron locale resource', () => {

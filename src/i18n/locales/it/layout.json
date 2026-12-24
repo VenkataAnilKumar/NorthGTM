@@ -296,6 +296,7 @@
   "failed-to-add-browser": "Impossibile aggiungere il browser al pool",
   "launch-not-available": "Avvio browser CDP non disponibile",
   "launching-browser": "Avvio del browser sulla porta {{port}}...",
+  "downloading-browser": "Download del browser in corso. Succede una sola volta.",
   "browser-launched": "Browser avviato con successo sulla porta {{port}}",
   "failed-to-launch-browser": "Impossibile avviare il browser",
   "browser-removed": "Browser rimosso dal pool",

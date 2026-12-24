@@ -21,6 +21,13 @@ function renderSelect(value: string) {
 const settleBlur = () =>
   act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 
+it('gives the field its title as a name', () => {
+  render(
+    <InputSelect title="Hour" value="1" onChange={vi.fn()} options={options} />
+  );
+  expect(screen.getByRole('textbox', { name: 'Hour' })).toBeVisible();
+});
+
 describe('InputSelect commit', () => {
   it('keeps the selected value when the shown label is left unchanged', async () => {
     const user = userEvent.setup();

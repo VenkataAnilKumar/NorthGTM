@@ -287,6 +287,7 @@
   "failed-to-add-browser": "ブラウザをプールに追加できませんでした",
   "launch-not-available": "CDP ブラウザの起動は利用できません",
   "launching-browser": "ポート {{port}} でブラウザを起動中...",
+  "downloading-browser": "ブラウザをダウンロードしています。初回のみです。",
   "browser-launched": "ポート {{port}} でブラウザが正常に起動しました",
   "failed-to-launch-browser": "ブラウザの起動に失敗しました",
   "browser-removed": "ブラウザがプールから削除されました",
