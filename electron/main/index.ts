@@ -54,6 +54,10 @@ import {
   subframeLoadFailureFromEvent,
 } from '../../src/shared/subframeLoadFailure';
 import {
+  UPDATE_EVENT_CHANNEL,
+  type UpdateEvent,
+} from '../../src/shared/update';
+import {
   isWindowCloseResponse,
   WINDOW_CLOSE_RESPONSE_CHANNEL,
 } from '../../src/shared/windowClose';
@@ -120,7 +124,7 @@ import {
   registerCodexSubscriptionAuthIpcHandlers,
 } from './subscriptionAuth';
 import { disposeAllTerminals, registerTerminalIpcHandlers } from './terminal';
-import { registerUpdateIpcHandlers, update } from './update';
+import { createUpdater, Updates } from './update';
 import { dataHome } from './utils/dataHome';
 import {
   getEmailFolderPath,
@@ -170,6 +174,9 @@ let parts: InstalledApp | SourceApp | null = null;
 let brainWasReady = false;
 /** Someone opened the app while it was quitting. */
 let openAgainAfterQuit = false;
+let updates: Updates | null = null;
+let installUpdateAfterQuit = false;
+let quitCleanupDone = false;
 let brainStreamRelay: BrainStreamRelay | null = null;
 const localControlCapability = crypto.randomBytes(32).toString('base64url');
 let desktopInstanceId: string | null = null;
@@ -211,7 +218,10 @@ const closeCoordinator = new CloseCoordinator({
   // NorthGTM owns a single application window. Closing it exits the app on
   // every platform so shutdown cleanup also stops the local backend.
   defaultIntent: 'quit-app',
-  quit: () => app.quit(),
+  quit: (intent) => {
+    installUpdateAfterQuit = intent === 'restart-to-update';
+    app.quit();
+  },
   shouldGuard: () => rendererAppCommands.isReady(),
   // Main spawns the only Brain; without it no task or stream can be running.
   mayHaveRunningWork: () => isBrainRunning(),
@@ -3068,8 +3078,24 @@ function registerIpcHandlers() {
     });
   });
 
-  // ==================== register update related handler ====================
-  registerUpdateIpcHandlers(() => closeCoordinator.markAppQuitInProgress());
+  // ==================== updates ====================
+  const sendUpdateEvent = (event: UpdateEvent) => {
+    if (win && !win.isDestroyed())
+      win.webContents.send(UPDATE_EVENT_CHANNEL, event);
+  };
+  // The source version is updated with git.
+  if (app.isPackaged) updates = new Updates(createUpdater(), sendUpdateEvent);
+  ipcMain.handle('check-update', () => updates?.check());
+  ipcMain.handle('start-download', () => updates?.download());
+  ipcMain.handle('quit-and-install', () => {
+    if (updates?.isDownloaded) closeCoordinator.request('restart-to-update');
+  });
+  // Shows each state of the update button from DevTools, for example
+  //   window.ipcRenderer.invoke('debug-update-event', { type: 'progress', percent: 40 })
+  if (!app.isPackaged)
+    ipcMain.handle('debug-update-event', (_event, event: UpdateEvent) =>
+      sendUpdateEvent(event)
+    );
 }
 
 // ==================== ensure northgtm directories ====================
@@ -3606,9 +3632,6 @@ async function createWindowInternal() {
   // Start CDP health-check polling (probes every 3s, removes dead browsers)
   startCdpHealthCheck();
 
-  // ==================== auto update ====================
-  update(win);
-
   // Load content
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);
@@ -3956,6 +3979,7 @@ app.on('activate', async () => {
 // ==================== app exit event ====================
 app.on('before-quit', async (event) => {
   log.info('before-quit');
+  if (quitCleanupDone) return;
 
   if (!closeCoordinator.isAppQuitInProgress()) {
     event.preventDefault();
@@ -4020,8 +4044,13 @@ app.on('before-quit', async (event) => {
   } catch (error) {
     log.error('Error during cleanup:', error);
   } finally {
-    if (openAgainAfterQuit) app.relaunch();
-    // Force quit after cleanup
-    app.exit(0);
+    quitCleanupDone = true;
+    const exit = (openAgain: boolean) => {
+      if (openAgain) app.relaunch();
+      app.exit(0);
+    };
+    // The installer replaces files the parts had open, so it runs last.
+    if (installUpdateAfterQuit && updates) updates.install(() => exit(true));
+    else exit(openAgainAfterQuit);
   }
 });

@@ -1102,7 +1102,6 @@
   "unexpected-error-refresh": "Se ha producido un error inesperado. Intenta actualizar la página.",
   "unknown-error": "Error desconocido",
   "unpin": "Desfijar",
-  "update-failed": "La actualización ha fallado",
   "welcome-name": "¡{{name}}!",
   "remote-control-revoke-failed": "No se ha podido revocar el enlace de control remoto.",
   "workspace-action": "Acción de Workspace",

@@ -1,15 +1,11 @@
 {
-  "update-check-failed": "Update check failed",
-  "new-version-available": "New version available",
   "update": "Update",
-  "download": "Download",
-  "update-error": "Update error",
-  "downloading-update": "Downloading update",
-  "complete": "Complete",
-  "download-completed": "Download completed",
-  "click-to-install-update": "Click to install update",
-  "install": "Install",
   "downloading": "Downloading update",
-  "launch-new-version": "Launch new version",
-  "update-failed-retry": "Update failed — click to retry"
+  "update-failed-retry": "Update failed — click to retry",
+  "restart-to-update": "Restart to update",
+  "download-tooltip": "Download NorthGTM {{version}} ({{size}})",
+  "download-tooltip-no-size": "Download NorthGTM {{version}}",
+  "download-page-tooltip": "Opens the download page for NorthGTM {{version}}",
+  "restart-tooltip": "Closes NorthGTM, installs {{version}} and opens it again.",
+  "restart-tooltip-ubuntu": "Closes NorthGTM, installs {{version}} and opens it again. Ubuntu asks for your password."
 }

@@ -1093,7 +1093,6 @@
   "unexpected-error-refresh": "发生意外错误，请尝试刷新页面。",
   "unknown-error": "未知错误",
   "unpin": "取消固定",
-  "update-failed": "更新失败",
   "welcome-name": "{{name}}！",
   "workspace-action": "工作区操作",
   "workspace-add-bundle-name": "添加工作区套件名称",

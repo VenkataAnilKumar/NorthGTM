@@ -21,7 +21,11 @@ export default function CloseNoticeDialog({
   onConfirm,
 }: Props) {
   const { t } = useTranslation();
-  const isQuit = intent === 'quit-app';
+  const isQuit = intent !== 'close-window';
+  const action =
+    intent === 'restart-to-update'
+      ? t('update.restart-to-update')
+      : t(isQuit ? 'layout.shortcuts.quit' : 'layout.shortcuts.close-window');
   // A task started in this version streams live and is also recorded as a
   // Run, so it reads as mixed. The Run is what decides what happens on quit.
   const message =
@@ -48,13 +52,9 @@ export default function CloseNoticeDialog({
       isOpen={open}
       onClose={() => onOpenChange(false)}
       onConfirm={onConfirm}
-      title={t(
-        isQuit ? 'layout.shortcuts.quit' : 'layout.shortcuts.close-window'
-      )}
+      title={action}
       message={message}
-      confirmText={t(
-        isQuit ? 'layout.shortcuts.quit' : 'layout.shortcuts.close-window'
-      )}
+      confirmText={action}
       cancelText={t('layout.cancel')}
     />
   );

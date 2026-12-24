@@ -35,44 +35,19 @@ describe('Settings Overview updater', () => {
     resetDesktopUpdateStore();
   });
 
-  it('renders update, progress, retry, and install actions from global state', () => {
-    act(() => {
-      useDesktopUpdateStore.getState().setAvailable('2.0.0');
-    });
-    const view = renderAbout();
-    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith('start-download');
-
-    act(() => {
-      useDesktopUpdateStore.getState().setProgress(37);
-    });
-    const progressbar = screen.getByRole('progressbar');
-    expect(progressbar).toHaveAttribute('aria-valuenow', '37');
-    expect(progressbar.firstElementChild).toHaveClass(
-      'bg-ds-neutral-subtle-default'
-    );
-
-    act(() => {
-      useDesktopUpdateStore.getState().setError('offline');
-    });
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Update failed — click to retry',
+  it('offers a newer version in place of the current one', () => {
+    act(() =>
+      useDesktopUpdateStore.getState().receive({
+        type: 'offer',
+        offer: { version: '2.0.0', size: 4e8, opensDownloadPage: false },
       })
     );
-    expect(
-      ipcRenderer.invoke.mock.calls.filter(
-        ([channel]) => channel === 'start-download'
-      )
-    ).toHaveLength(2);
-
-    act(() => {
-      useDesktopUpdateStore.getState().setDownloaded();
-    });
-    view.unmount();
     renderAbout();
-    fireEvent.click(screen.getByRole('button', { name: 'Launch new version' }));
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith('quit-and-install');
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('start-download');
+    expect(
+      screen.queryByRole('button', { name: 'Version' })
+    ).not.toBeInTheDocument();
   });
 
   it('falls back to the version action without Electron IPC', () => {

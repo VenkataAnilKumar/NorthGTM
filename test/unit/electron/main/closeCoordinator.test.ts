@@ -139,6 +139,27 @@ describe('CloseCoordinator', () => {
     expect(quit).toHaveBeenCalledOnce();
   });
 
+  it('asks before a restart for an update and says why it quits', () => {
+    const quit = vi.fn();
+    const fixture = createWindow();
+    const coordinator = new CloseCoordinator({
+      defaultIntent: 'quit-app',
+      quit,
+    });
+    coordinator.bindWindow(fixture.window as any);
+
+    coordinator.request('restart-to-update');
+    expect(fixture.send).toHaveBeenCalledWith('before-close', {
+      intent: 'restart-to-update',
+    });
+    coordinator.respond({ intent: 'restart-to-update', action: 'cancel' });
+    expect(quit).not.toHaveBeenCalled();
+
+    coordinator.request('restart-to-update');
+    coordinator.respond({ intent: 'restart-to-update', action: 'confirm' });
+    expect(quit).toHaveBeenCalledWith('restart-to-update');
+  });
+
   it('clears a cancelled request so a later close can prompt again', () => {
     const fixture = createWindow();
     const coordinator = new CloseCoordinator({

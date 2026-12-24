@@ -18,9 +18,16 @@ type CoordinatedWindow = Pick<
   'close' | 'isDestroyed' | 'on' | 'off' | 'webContents'
 >;
 
+type QuitIntent = Exclude<CloseIntent, 'close-window'>;
+
+function quits(intent: CloseIntent | null): intent is QuitIntent {
+  return intent !== null && intent !== 'close-window';
+}
+
 export interface CloseCoordinatorOptions {
   defaultIntent: CloseIntent;
-  quit: () => void;
+  /** Quits, then installs the update when `intent` asks for that. */
+  quit: (intent: QuitIntent) => void;
   confirmQuitWithoutRenderer?: () => Promise<boolean>;
   /** False when no process exists that could be running work. */
   mayHaveRunningWork?: () => boolean;
@@ -48,7 +55,7 @@ export const DEFAULT_CLOSE_RESPONSE_TIMEOUT_MS = 5_000;
  */
 export class CloseCoordinator {
   private readonly defaultIntent: CloseIntent;
-  private readonly quit: () => void;
+  private readonly quit: (intent: QuitIntent) => void;
   private readonly shouldGuard: () => boolean;
   private readonly responseTimeoutMs: number;
   private readonly setTimeoutFn: (handler: () => void, ms: number) => unknown;
@@ -96,19 +103,19 @@ export class CloseCoordinator {
   }
 
   /** With nothing able to run, "could not check" would be a false warning. */
-  private quitIfNoWorkCanRun(): boolean {
+  private quitIfNoWorkCanRun(intent: QuitIntent): boolean {
     if (this.appQuitInProgress || this.mayHaveRunningWork()) return false;
     this.clearResponseTimer();
     this.pendingIntent = null;
     this.pendingAcknowledged = false;
     this.appQuitInProgress = true;
-    this.quit();
+    this.quit(intent);
     return true;
   }
 
-  private confirmNativeQuit(): void {
+  private confirmNativeQuit(intent: QuitIntent): void {
     if (this.nativeConfirmationPending || this.appQuitInProgress) return;
-    if (this.quitIfNoWorkCanRun()) return;
+    if (this.quitIfNoWorkCanRun(intent)) return;
     this.nativeConfirmationPending = true;
     this.clearResponseTimer();
     this.pendingIntent = null;
@@ -117,7 +124,7 @@ export class CloseCoordinator {
       .then((confirmed) => {
         if (confirmed) {
           this.appQuitInProgress = true;
-          this.quit();
+          this.quit(intent);
         }
       })
       .catch((error) => {
@@ -132,7 +139,7 @@ export class CloseCoordinator {
 
   private readonly handleResponseTimeout = () => {
     this.responseTimer = null;
-    if (this.pendingIntent === 'quit-app') this.confirmNativeQuit();
+    if (quits(this.pendingIntent)) this.confirmNativeQuit(this.pendingIntent);
     else if (this.pendingIntent)
       this.respond({ intent: this.pendingIntent, action: 'confirm' });
   };
@@ -167,9 +174,10 @@ export class CloseCoordinator {
       !this.window ||
       this.window.webContents.isDestroyed()
     ) {
-      if ((this.nextIntent ?? this.defaultIntent) === 'quit-app') {
+      const intent = this.nextIntent ?? this.defaultIntent;
+      if (quits(intent)) {
         event.preventDefault();
-        this.confirmNativeQuit();
+        this.confirmNativeQuit(intent);
       }
       return;
     }
@@ -177,7 +185,7 @@ export class CloseCoordinator {
     event.preventDefault();
 
     const intent = this.nextIntent ?? this.defaultIntent;
-    if (intent === 'quit-app' && this.quitIfNoWorkCanRun()) return;
+    if (quits(intent) && this.quitIfNoWorkCanRun(intent)) return;
     if (this.pendingIntent) return;
 
     this.pendingIntent = intent;
@@ -286,18 +294,18 @@ export class CloseCoordinator {
     this.pendingAcknowledged = false;
     this.nextIntent = null;
     this.allowNextWindowClose = false;
-    if (pendingIntent === 'quit-app') this.confirmNativeQuit();
+    if (quits(pendingIntent)) this.confirmNativeQuit(pendingIntent);
     this.diagnostic(
       `[WINDOW CLOSE] Renderer unavailable (${reason}); cleared intent=${pendingIntent ?? 'none'} acknowledged=${acknowledged}`
     );
   }
 
   request(intent: CloseIntent): void {
-    if (intent === 'quit-app' && this.quitIfNoWorkCanRun()) return;
+    if (quits(intent) && this.quitIfNoWorkCanRun(intent)) return;
     const window = this.window;
     if (!window || window.isDestroyed()) {
-      if (intent === 'quit-app') {
-        this.confirmNativeQuit();
+      if (quits(intent)) {
+        this.confirmNativeQuit(intent);
       }
       return;
     }
@@ -306,9 +314,9 @@ export class CloseCoordinator {
       (!this.shouldGuard() ||
         !this.rendererReady ||
         window.webContents.isDestroyed()) &&
-      intent === 'quit-app'
+      quits(intent)
     ) {
-      this.confirmNativeQuit();
+      this.confirmNativeQuit(intent);
       return;
     }
 
@@ -316,7 +324,7 @@ export class CloseCoordinator {
       // Quit is stronger than Close Window. If it arrives while the close
       // confirmation is open (for example from the Dock), update that same
       // dialog rather than letting a stale Close confirmation win.
-      if (intent === 'quit-app' && this.pendingIntent === 'close-window') {
+      if (quits(intent) && this.pendingIntent === 'close-window') {
         this.pendingIntent = intent;
         this.pendingAcknowledged = false;
         this.sendRequest(intent);
@@ -348,9 +356,9 @@ export class CloseCoordinator {
     this.pendingAcknowledged = false;
     if (response.action === 'cancel') return true;
 
-    if (response.intent === 'quit-app') {
+    if (quits(response.intent)) {
       this.appQuitInProgress = true;
-      this.quit();
+      this.quit(response.intent);
       return true;
     }
 

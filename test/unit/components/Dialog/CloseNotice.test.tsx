@@ -43,4 +43,15 @@ describe('CloseNoticeDialog', () => {
       screen.getByText(layout['close-legacy-quit-message'])
     ).toBeInTheDocument();
   });
+
+  it('names the restart that an update needs', () => {
+    renderNotice('restart-to-update', 'mixed');
+
+    expect(
+      screen.getByText(layout['close-durable-quit-message'])
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Restart to update' })
+    ).toBeInTheDocument();
+  });
 });

@@ -1093,7 +1093,6 @@
   "unexpected-error-refresh": "예기치 않은 오류가 발생했습니다. 페이지를 새로 고쳐 보세요.",
   "unknown-error": "알 수 없는 오류",
   "unpin": "고정 해제",
-  "update-failed": "업데이트 실패",
   "welcome-name": "{{name}}님!",
   "workspace-action": "워크스페이스 작업",
   "workspace-add-bundle-name": "워크스페이스 번들 이름 추가",

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { app, ipcMain } from 'electron';
-import type {
-  ProgressInfo,
-  UpdateDownloadedEvent,
-  UpdateInfo,
-} from 'electron-updater';
+import log from 'electron-log';
+import type { AppUpdater, UpdateInfo } from 'electron-updater';
+import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
+import path from 'node:path';
+import type { UpdateEvent, UpdateOffer } from '../../src/shared/update';
 import {
   DEFAULT_CDN_RELEASE_BASE_URL,
   getGitHubReleaseChannel,
@@ -15,199 +14,135 @@ import {
   GitHubReleaseCdnProvider,
 } from './githubReleaseCdnProvider';
 
-const { autoUpdater } = createRequire(import.meta.url)('electron-updater');
+const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 
-export function update(win: Electron.BrowserWindow) {
-  // When set to false, the update download will be triggered through the API
-  autoUpdater.verifyUpdateCodeSignature = false;
-  autoUpdater.autoDownload = false;
-  autoUpdater.disableWebInstaller = false;
-  autoUpdater.allowDowngrade = false;
+const INSTALLER_EXTENSION: Partial<Record<NodeJS.Platform, string>> = {
+  win32: '.exe',
+  linux: '.deb',
+  darwin: '.zip',
+};
 
-  autoUpdater.forceDevUpdateConfig = true;
-
-  // start check
-  autoUpdater.on('checking-for-update', function () {});
-  // update available
-  autoUpdater.on('update-available', (arg: UpdateInfo) => {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('update-can-available', {
-        update: true,
-        version: app.getVersion(),
-        newVersion: arg?.version,
-      });
-    }
-  });
-  // update not available
-  autoUpdater.on('update-not-available', (arg: UpdateInfo) => {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('update-can-available', {
-        update: false,
-        version: app.getVersion(),
-        newVersion: arg?.version,
-      });
-    }
-  });
-  console.log('Current version:', autoUpdater.currentVersion.version);
-  console.log('Update config path:', autoUpdater.getUpdateConfigPath?.());
-  console.log('User data path (where config lives):', app.getPath('userData'));
-  const platformDir = getUpdatePlatformDirectory(
-    process.platform,
-    process.arch
+/** Only an app signed by a developer can replace itself on macOS. */
+export function isSignedMacApp(): Promise<boolean> {
+  const bundle = path.resolve(process.execPath, '../../..');
+  return new Promise((resolve) =>
+    execFile(
+      '/usr/bin/codesign',
+      ['-dv', '--verbose=2', bundle],
+      (error, _stdout, stderr) =>
+        resolve(!error && stderr.includes('Authority=Developer ID Application'))
+    )
   );
+}
 
-  if (!platformDir) {
-    console.warn(
-      `[AutoUpdater] Updates are not configured for ${process.platform}/${process.arch}`
-    );
-    return;
-  }
-
-  const cdnBaseUrl =
-    process.env.NORTHGTM_UPDATER_CDN_BASE_URL || DEFAULT_CDN_RELEASE_BASE_URL;
-  const channel = getGitHubReleaseChannel(process.platform, process.arch);
+/** Reads releases from GitHub, or from a mirror when one is set. */
+export function createUpdater(): AppUpdater {
+  const updater: AppUpdater = createRequire(import.meta.url)(
+    'electron-updater'
+  ).autoUpdater;
   const release = {
     owner: 'VenkataAnilKumar',
     repo: 'NorthGTM',
     releaseType: 'release' as const,
-    channel,
+    channel: getGitHubReleaseChannel(process.platform, process.arch),
   };
-  // Without a release CDN, read update metadata straight from GitHub releases.
-  const feed = cdnBaseUrl
-    ? {
-        provider: 'custom' as const,
-        updateProvider: GitHubReleaseCdnProvider,
-        ...release,
-        cdnBaseUrl,
-        platformDir,
-      }
-    : { provider: 'github' as const, ...release };
-
-  autoUpdater.setFeedURL(feed);
-  console.log('[AutoUpdater] setFeedURL:', feed);
-
-  if (app.isPackaged) {
-    autoUpdater.checkForUpdatesAndNotify().catch((err: Error) => {
-      console.log('[AutoUpdater] Initial update check failed:', err.message);
-    });
-  }
-
-  if (!app.isPackaged) {
-    // In development, check for updates but don't fail if it errors
-    autoUpdater.checkForUpdates().catch((err: Error) => {
-      console.log(
-        '[DEV] Update check failed (expected in dev environment):',
-        err.message
-      );
-    });
-  }
-
-  // Handle errors globally to prevent crashes
-  autoUpdater.on('error', (error: Error) => {
-    console.error('[AutoUpdater] Update error:', error.message);
-    // Don't crash the app on update errors
-  });
-}
-
-/**
- * Registers update-related IPC handlers
- * Should be called once when the app starts
- */
-export function registerUpdateIpcHandlers(beforeQuitAndInstall?: () => void) {
-  // Checking for updates - errors are silent since users can't act on them
-  ipcMain.handle('check-update', async () => {
-    try {
-      return await autoUpdater.checkForUpdatesAndNotify();
-    } catch (error) {
-      console.log(
-        '[AutoUpdater] Update check failed:',
-        (error as Error).message
-      );
-      return null;
-    }
-  });
-
-  // Start downloading and feedback on progress
-  ipcMain.handle('start-download', (event: Electron.IpcMainInvokeEvent) => {
-    startDownload(
-      (error, progressInfo) => {
-        if (error) {
-          // feedback download error message
-          if (!event.sender.isDestroyed()) {
-            event.sender.send('update-error', {
-              message: error.message,
-              error,
-            });
-          }
-        } else {
-          // feedback update progress message
-          if (!event.sender.isDestroyed()) {
-            event.sender.send('download-progress', progressInfo);
-          }
-        }
-      },
-      () => {
-        // feedback update downloaded message
-        if (!event.sender.isDestroyed()) {
-          event.sender.send('update-downloaded');
-        }
-      }
-    );
-  });
-
-  // Install now
-  ipcMain.handle('quit-and-install', () => {
-    beforeQuitAndInstall?.();
-    autoUpdater.quitAndInstall(false, true);
-  });
-
-  // Dev-only: replay updater events from DevTools to exercise the top-bar
-  // update UI, e.g.
-  //   window.ipcRenderer.invoke('debug-update-event', 'download-progress', { percent: 40 })
-  if (!app.isPackaged) {
-    const allowedChannels = [
-      'update-can-available',
-      'download-progress',
-      'update-downloaded',
-      'update-error',
-    ];
-    ipcMain.handle(
-      'debug-update-event',
-      (
-        event: Electron.IpcMainInvokeEvent,
-        channel: string,
-        payload?: unknown
-      ) => {
-        if (!allowedChannels.includes(channel)) return false;
-        event.sender.send(channel, payload);
-        return true;
-      }
-    );
-  }
-}
-
-function startDownload(
-  callback: (error: Error | null, info: ProgressInfo | null) => void,
-  complete: (event: UpdateDownloadedEvent) => void
-) {
-  const nativeMacUpdater =
-    process.platform === 'darwin'
-      ? ((autoUpdater as { nativeUpdater?: NodeJS.EventEmitter })
-          .nativeUpdater ?? null)
-      : null;
-
-  autoUpdater.on('download-progress', (info: ProgressInfo) =>
-    callback(null, info)
+  const cdnBaseUrl =
+    process.env.NORTHGTM_UPDATER_CDN_BASE_URL || DEFAULT_CDN_RELEASE_BASE_URL;
+  const platformDir = getUpdatePlatformDirectory(
+    process.platform,
+    process.arch
   );
-  autoUpdater.on('error', (error: Error) => callback(error, null));
+  updater.logger = log;
+  updater.setFeedURL(
+    cdnBaseUrl && platformDir
+      ? ({
+          provider: 'custom',
+          updateProvider: GitHubReleaseCdnProvider,
+          ...release,
+          cdnBaseUrl,
+          platformDir,
+        } as unknown as Parameters<AppUpdater['setFeedURL']>[0])
+      : { provider: 'github', ...release }
+  );
+  return updater;
+}
 
-  if (nativeMacUpdater) {
-    nativeMacUpdater.once('update-downloaded', () =>
-      complete({} as UpdateDownloadedEvent)
+/** Finds newer versions, and downloads and installs one when asked to. */
+export class Updates {
+  private offer: UpdateOffer | null = null;
+  private state: 'idle' | 'downloading' | 'downloaded' = 'idle';
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private readonly updater: AppUpdater,
+    private readonly send: (event: UpdateEvent) => void,
+    private readonly canInstall: () => Promise<boolean> = async () =>
+      process.platform !== 'darwin' || (await isSignedMacApp())
+  ) {
+    updater.autoDownload = false;
+    // A quit is only a quit: Ubuntu would ask for a password.
+    updater.autoInstallOnAppQuit = false;
+    updater.on('download-progress', ({ percent }) =>
+      this.send({ type: 'progress', percent })
     );
-  } else {
-    autoUpdater.on('update-downloaded', complete);
+    updater.on('error', (error) =>
+      log.warn(`[UPDATE] ${error.message.split('\n')[0]}`)
+    );
   }
 
-  autoUpdater.downloadUpdate();
+  /** Tells a window what's known, then looks for something newer. */
+  async check(): Promise<void> {
+    this.timer ??= setInterval(() => void this.check(), CHECK_EVERY_MS);
+    if (this.state === 'idle') await this.look();
+    if (this.offer) this.send({ type: 'offer', offer: this.offer });
+    if (this.state === 'downloaded') this.send({ type: 'downloaded' });
+  }
+
+  private async look(): Promise<void> {
+    // Offline or no release yet: the next check may find one.
+    const result = await this.updater.checkForUpdates().catch(() => null);
+    if (!result?.isUpdateAvailable) return;
+    this.offer = {
+      version: result.updateInfo.version,
+      size: installerSize(result.updateInfo),
+      opensDownloadPage: !(await this.canInstall()),
+    };
+  }
+
+  async download(): Promise<void> {
+    if (this.state !== 'idle') return;
+    this.state = 'downloading';
+    try {
+      await this.updater.downloadUpdate();
+      this.state = 'downloaded';
+      this.send({ type: 'downloaded' });
+    } catch (error) {
+      this.state = 'idle';
+      this.send({
+        type: 'failed',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  get isDownloaded(): boolean {
+    return this.state === 'downloaded';
+  }
+
+  /**
+   * Installs the download and opens NorthGTM again. The updater quits the app
+   * when that works; `onFailure` runs when it doesn't.
+   */
+  install(onFailure: () => void): void {
+    this.updater.once('error', onFailure);
+    this.updater.quitAndInstall(true, true);
+  }
+}
+
+function installerSize(info: UpdateInfo): number | null {
+  const extension = INSTALLER_EXTENSION[process.platform];
+  const file = info.files.find(
+    ({ url }) => extension && url.endsWith(extension)
+  );
+  return file?.size ?? null;
 }

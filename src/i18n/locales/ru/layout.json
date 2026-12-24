@@ -1108,7 +1108,6 @@
   "unexpected-error-refresh": "Произошла непредвиденная ошибка. Обновите страницу.",
   "unknown-error": "Неизвестная ошибка",
   "unpin": "Открепить",
-  "update-failed": "Ошибка обновления",
   "welcome-name": "{{name}}!",
   "workspace-action": "Действие Workspace",
   "workspace-add-bundle-name": "Добавить название Workspace Bundle",

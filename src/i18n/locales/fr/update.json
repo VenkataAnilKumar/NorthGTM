@@ -1,15 +1,11 @@
 {
-  "update-check-failed": "Échec de la vérification des mises à jour",
-  "new-version-available": "Nouvelle version disponible",
   "update": "Mettre à jour",
-  "download": "Télécharger",
-  "update-error": "Erreur de mise à jour",
-  "downloading-update": "Téléchargement de la mise à jour",
-  "complete": "Terminé",
-  "download-completed": "Téléchargement terminé",
-  "click-to-install-update": "Cliquez pour installer la mise à jour",
-  "install": "Installer",
   "downloading": "Téléchargement de la mise à jour",
-  "launch-new-version": "Lancer la nouvelle version",
-  "update-failed-retry": "Échec de la mise à jour ; cliquez pour réessayer"
+  "update-failed-retry": "Échec de la mise à jour ; cliquez pour réessayer",
+  "restart-to-update": "Redémarrer pour mettre à jour",
+  "download-tooltip": "Télécharger NorthGTM {{version}} ({{size}})",
+  "download-tooltip-no-size": "Télécharger NorthGTM {{version}}",
+  "download-page-tooltip": "Ouvre la page de téléchargement de NorthGTM {{version}}",
+  "restart-tooltip": "Ferme NorthGTM, installe {{version}} et le rouvre.",
+  "restart-tooltip-ubuntu": "Ferme NorthGTM, installe {{version}} et le rouvre. Ubuntu demande votre mot de passe."
 }

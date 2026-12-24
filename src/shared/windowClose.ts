@@ -4,7 +4,11 @@
 export const WINDOW_CLOSE_REQUEST_CHANNEL = 'before-close' as const;
 export const WINDOW_CLOSE_RESPONSE_CHANNEL = 'window-close-response' as const;
 
-export const CLOSE_INTENTS = ['close-window', 'quit-app'] as const;
+export const CLOSE_INTENTS = [
+  'close-window',
+  'quit-app',
+  'restart-to-update',
+] as const;
 
 export type CloseIntent = (typeof CLOSE_INTENTS)[number];
 

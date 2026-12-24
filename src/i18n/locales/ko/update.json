@@ -1,15 +1,11 @@
 {
-  "update-check-failed": "업데이트 확인 실패",
-  "new-version-available": "새 버전 사용 가능",
   "update": "업데이트",
-  "download": "다운로드",
-  "update-error": "업데이트 오류",
-  "downloading-update": "업데이트 다운로드 중",
-  "complete": "완료",
-  "download-completed": "다운로드 완료",
-  "click-to-install-update": "업데이트 설치를 클릭하세요",
-  "install": "설치",
   "downloading": "업데이트 다운로드 중",
-  "launch-new-version": "새 버전 실행",
-  "update-failed-retry": "업데이트 실패 — 클릭하여 다시 시도하세요"
+  "update-failed-retry": "업데이트 실패 — 클릭하여 다시 시도하세요",
+  "restart-to-update": "다시 시작하여 업데이트",
+  "download-tooltip": "NorthGTM {{version}} 다운로드({{size}})",
+  "download-tooltip-no-size": "NorthGTM {{version}} 다운로드",
+  "download-page-tooltip": "NorthGTM {{version}} 다운로드 페이지를 엽니다",
+  "restart-tooltip": "NorthGTM을 닫고 {{version}}을(를) 설치한 다음 다시 엽니다.",
+  "restart-tooltip-ubuntu": "NorthGTM을 닫고 {{version}}을(를) 설치한 다음 다시 엽니다. Ubuntu가 비밀번호를 묻습니다."
 }

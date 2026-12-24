@@ -1,15 +1,11 @@
 {
-  "update-check-failed": "更新檢查失敗",
-  "new-version-available": "新版本可用",
   "update": "更新",
-  "download": "下載",
-  "update-error": "更新錯誤",
-  "downloading-update": "下載更新",
-  "complete": "完成",
-  "download-completed": "下載完成",
-  "click-to-install-update": "點擊安裝更新",
-  "install": "安裝",
   "downloading": "正在下載更新",
-  "launch-new-version": "啓動新版本",
-  "update-failed-retry": "更新失敗——按一下重試"
+  "update-failed-retry": "更新失敗——按一下重試",
+  "restart-to-update": "重新啟動以更新",
+  "download-tooltip": "下載 NorthGTM {{version}}（{{size}}）",
+  "download-tooltip-no-size": "下載 NorthGTM {{version}}",
+  "download-page-tooltip": "開啟 NorthGTM {{version}} 的下載頁面",
+  "restart-tooltip": "關閉 NorthGTM，安裝 {{version}}，然後重新開啟。",
+  "restart-tooltip-ubuntu": "關閉 NorthGTM，安裝 {{version}}，然後重新開啟。Ubuntu 會要求輸入密碼。"
 }

@@ -8,12 +8,12 @@ import {
 import { useAppCommand } from '@/components/Layout/AppCommandProvider';
 import { TOP_BAR_CONTROL_STATE_CLASS } from '@/components/TopBar/controlStyles';
 import { TopBarPrimaryNavigation } from '@/components/TopBar/TopBarPrimaryNavigation';
-import UpdateButton from '@/components/TopBar/UpdateButton';
 import AlertDialog from '@/components/ui/alertDialog';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { ShortcutTooltipContent } from '@/components/ui/shortcut-tooltip';
 import { TooltipSimple } from '@/components/ui/tooltip';
+import { UpdateControl } from '@/components/Update/UpdateControl';
 import { useShellHistory } from '@/hooks/useShellHistory';
 import { useWorkspaceSavePoint } from '@/hooks/useWorkspaceSavePoint';
 import { useHost } from '@/host';
@@ -208,7 +208,7 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
             platform === 'darwin' && 'px-0'
           )}
         >
-          <UpdateButton />
+          <UpdateControl className="no-drag rounded-full" />
           <TooltipSimple
             content={t('layout.support')}
             side="bottom"

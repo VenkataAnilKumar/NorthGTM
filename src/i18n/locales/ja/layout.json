@@ -1093,7 +1093,6 @@
   "unexpected-error-refresh": "予期しないエラーが発生しました。ページを再読み込みしてください。",
   "unknown-error": "不明なエラー",
   "unpin": "固定を解除",
-  "update-failed": "更新に失敗しました",
   "welcome-name": "{{name}}さん！",
   "workspace-action": "ワークスペース操作",
   "workspace-add-bundle-name": "Workspace Bundle 名を追加",

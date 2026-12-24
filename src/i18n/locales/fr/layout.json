@@ -1099,7 +1099,6 @@
   "unexpected-error-refresh": "Une erreur inattendue s’est produite. Essayez d’actualiser la page.",
   "unknown-error": "Erreur inconnue",
   "unpin": "Désépingler",
-  "update-failed": "Échec de la mise à jour",
   "welcome-name": "{{name}} !",
   "workspace-action": "Action du Workspace",
   "workspace-add-bundle-name": "Ajouter un nom de Workspace Bundle",
