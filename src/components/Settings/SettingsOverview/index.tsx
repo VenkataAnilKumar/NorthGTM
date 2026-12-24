@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { UpdateControl } from '@/components/Update/UpdateControl';
 import useAppVersion from '@/hooks/use-app-version';
+import { useHost } from '@/host';
 import { SITE_URL } from '@/lib';
 import { NORTHGTM_GITHUB_REPOSITORY_URL } from '@/lib/projectLinks';
+import { installedServerUrl } from '@/lib/serverUrl';
 import { useAuthStore } from '@/store/authStore';
 import { ExternalLink, TagIcon } from 'lucide-react';
 import { Suspense } from 'react';
@@ -24,6 +26,7 @@ export function AboutSettings() {
   const { t } = useTranslation();
   const appearance = useAuthStore((state) => state.appearance);
   const logoSrc = appearance === 'dark' ? logoWhite : logoBlack;
+  const host = useHost();
   const version = useAppVersion();
   const versionButton = (
     <Button
@@ -77,6 +80,23 @@ export function AboutSettings() {
           })}
           action={<UpdateControl fallback={versionButton} />}
         />
+        {installedServerUrl() ? (
+          <SettingsRow
+            title={t('setting.open-source-licenses')}
+            description={t('setting.open-source-licenses-description')}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={t('setting.open-source-licenses-open')}
+                onClick={() => void host?.electronAPI?.openLicenses()}
+              >
+                {t('setting.open')}
+              </Button>
+            }
+          />
+        ) : null}
       </SettingsRowGroup>
     </SettingsSectionPage>
   );

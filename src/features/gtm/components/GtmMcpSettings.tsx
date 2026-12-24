@@ -23,7 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuthStore } from '@/store/authStore';
-import { CircleCheck, Copy } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import {
   Fragment,
   useCallback,
@@ -54,10 +54,10 @@ import {
 import { useOpenInSpace } from '../openInSpace';
 import { accountScopeDigest } from '../spaceSecrets';
 import type { McpCall, McpSettings } from '../types';
+import { CopyButton, CopyFailed, useCopy, type CopyState } from './CopyButton';
 import { useFormatTime } from './Evidence';
 import { useGtmSpaces, useGtmSpacesLoaded } from './GtmSpaceSwitcher';
 
-const COPIED_MS = 2000;
 /** Settings are read again for the status and today's count. */
 const SETTINGS_POLL_MS = 15000;
 /** While the Brain opens the port, the status is read again sooner. */
@@ -70,70 +70,6 @@ function parseWhole(text: string, min: number, max: number): number | null {
 }
 
 type Saved = (settings: McpSettings) => void;
-type CopyId = 'address' | 'token';
-
-/** Copy with "Copied" for 2 seconds, as Review's export buttons do. */
-function useCopy() {
-  const [copied, setCopied] = useState<CopyId | null>(null);
-  const [failed, setFailed] = useState<CopyId | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    []
-  );
-  const copy = async (id: CopyId, text: string) => {
-    setFailed(null);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      setFailed(id);
-      return;
-    }
-    setCopied(id);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(null), COPIED_MS);
-  };
-  return { copied, failed, copy };
-}
-
-type CopyState = ReturnType<typeof useCopy>;
-
-function CopyButton({
-  id,
-  text,
-  copying,
-  describedBy,
-}: {
-  id: CopyId;
-  text: string;
-  copying: CopyState;
-  describedBy: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      aria-describedby={describedBy}
-      onClick={() => void copying.copy(id, text)}
-    >
-      <DsIcon icon={Copy} aria-hidden />
-      {copying.copied === id ? t('layout.gtm-copied') : t('layout.gtm-copy')}
-    </Button>
-  );
-}
-
-function CopyFailed({ id, copying }: { id: CopyId; copying: CopyState }) {
-  const { t } = useTranslation();
-  return copying.failed === id ? (
-    <Alert tone="error">
-      <AlertDescription>{t('layout.gtm-copy-failed')}</AlertDescription>
-    </Alert>
-  ) : null;
-}
 
 function SaveError({ message }: { message: string | null }) {
   return message ? (

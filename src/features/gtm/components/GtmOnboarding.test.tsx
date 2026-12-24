@@ -69,6 +69,8 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
+const listOllamaModels = vi.hoisted(() => vi.fn());
+vi.mock('@/service/ollama', () => ({ listOllamaModels }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
@@ -135,6 +137,10 @@ function setup(overrides: Partial<Props> = {}) {
 const step = (name: RegExp) =>
   screen.getByRole('heading', { level: 3, name }).closest('li') as HTMLElement;
 
+// jsdom has no pointer capture or scrolling; the Select's list uses both.
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.scrollIntoView ??= () => undefined;
+
 beforeEach(() => {
   models.current = {
     records: [],
@@ -147,6 +153,7 @@ beforeEach(() => {
   spaceStore.state.createSpaceOnServer.mockReset();
   api.getSpaceSettings.mockReset();
   api.saveSpaceSettings.mockReset();
+  listOllamaModels.mockReset().mockResolvedValue(null);
 });
 
 describe('GtmOnboarding', () => {
@@ -170,12 +177,25 @@ describe('GtmOnboarding', () => {
         within(modelStep).getByRole('combobox', { name: 'Model provider' })
       ).toHaveTextContent('Ollama (local)');
       await user.click(
-        within(modelStep).getByRole('button', { name: 'Set up model' })
+        within(modelStep).getByRole('button', { name: 'Use another address' })
       );
       const dialog = screen.getByRole('dialog', { name: 'Configure Ollama' });
       await user.click(within(dialog).getByRole('button'));
       expect(models.current.refresh).toHaveBeenCalled();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('sets a cloud provider up in its dialog', async () => {
+      const { user } = setup();
+      await user.click(
+        screen.getByRole('combobox', { name: 'Model provider' })
+      );
+      await user.click(screen.getByRole('option', { name: 'OpenAI' }));
+      expect(screen.queryByText(/Ollama isn't/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Set up model' }));
+      expect(
+        screen.getByRole('dialog', { name: 'Configure OpenAI' })
+      ).toBeInTheDocument();
     });
 
     it('links to Settings → Models', async () => {

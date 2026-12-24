@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { fetchPost, proxyFetchPost, proxyFetchPut } from '@/api/http';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
 import { DsIcon } from '@/components/ui/ds-icon';
@@ -15,13 +14,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import type { ConfiguredProvider } from '@/lib/configuredModels';
 import {
-  fetchConfiguredProviders,
-  notifyModelConfigurationsChanged,
-  type ConfiguredProvider,
-} from '@/lib/configuredModels';
-import {
-  buildProviderConfig,
   formatModelConfigJson,
   parseModelConfigJson,
   splitProviderConfig,
@@ -31,17 +25,16 @@ import {
   ProviderModelsError,
   type ProviderModelGroup,
 } from '@/lib/providerModels';
-import { toProviderValidStatus } from '@/lib/providerStatus';
-import { getAuthStore } from '@/store/authStore';
+import { listOllamaModels } from '@/service/ollama';
 import type { Provider } from '@/types';
 import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { checkAndSaveModel } from './checkAndSaveModel';
 import { ProviderModelCombobox } from './components/ProviderModelCombobox';
 import {
-  appendV1ToEndpoint,
-  canAutoFixOllamaEndpoint,
   LOCAL_MODEL_OPTIONS,
+  OLLAMA_PROVIDER_ID,
   toEndpointBaseUrl,
 } from './localModels';
 
@@ -119,7 +112,11 @@ export function ModelConfigurationContent({
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
-  const discoverable = Boolean(provider.modelsEndpoint || local?.fetchPath);
+  const discoverable = Boolean(
+    provider.modelsEndpoint ||
+    local?.fetchPath ||
+    provider.id === OLLAMA_PROVIDER_ID
+  );
   const optionalKey = Boolean(local) || provider.id === 'aws-bedrock-converse';
   const invalidateDiscovery = (preserveRequired = false) => {
     request.current.generation++;
@@ -140,7 +137,16 @@ export function ModelConfigurationContent({
     setKeyError(null);
     try {
       let result: ProviderModelGroup[];
-      if (local?.fetchPath) {
+      if (provider.id === OLLAMA_PROVIDER_ID) {
+        const names = await listOllamaModels(
+          toEndpointBaseUrl(endpoint.trim()),
+          key
+        );
+        if (!names) throw new Error(t('setting.models-connection-failed'));
+        result = [
+          { provider: provider.name, models: names.map((id) => ({ id })) },
+        ];
+      } else if (local?.fetchPath) {
         const response = await fetch(
           `${toEndpointBaseUrl(endpoint.trim())}${local.fetchPath}`,
           {
@@ -178,7 +184,6 @@ export function ModelConfigurationContent({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const { user_id: savingAccount, email: savingEmail } = getAuthStore();
     setError('');
     if (!optionalKey && !key.trim()) {
       setKeyError(t('setting.api-key-can-not-be-empty'));
@@ -199,86 +204,18 @@ export function ModelConfigurationContent({
     setBusy(true);
     try {
       const config = parseModelConfigJson(parameters);
-      const url =
-        provider.id === 'ollama' && canAutoFixOllamaEndpoint(endpoint)
-          ? appendV1ToEndpoint(endpoint)
-          : endpoint.trim();
-      const apiKey = key.trim() || (local ? 'not-required' : '');
-      if (provider.id === 'llama.cpp') {
-        // Preserve llama.cpp's health-check path: its tool-call validation is not compatible.
-        const health = await fetch(`${toEndpointBaseUrl(url)}/v1/health`, {
-          headers: key ? { Authorization: `Bearer ${key}` } : undefined,
-        });
-        if (!health.ok) throw new Error(t('setting.models-connection-failed'));
-      } else {
-        const validation = await fetchPost('/model/validate', {
-          model_platform: provider.id,
-          model_type: model.trim(),
-          api_key: apiKey || null,
-          url,
-          model_config_dict: config,
-          extra_params: Object.fromEntries(
-            Object.entries(extra).filter(
-              ([key]) =>
-                !['model_platform', 'model_type', 'api_key', 'url'].includes(
-                  key
-                )
-            )
-          ),
-        });
-        if (!validation.is_valid || !validation.is_tool_calls) {
-          const message =
-            validation.message ??
-            validation.detail?.message ??
-            validation.detail?.error?.message;
-          throw new Error(
-            typeof message === 'string' ? message : t('setting.validate-failed')
-          );
-        }
-      }
-      if (
-        !active.current ||
-        getAuthStore().user_id !== savingAccount ||
-        getAuthStore().email !== savingEmail
-      )
-        return;
-      // Editing model fields must not resurrect a removed record or overwrite a
-      // default that changed while this dialog was open.
-      const currentRecord = record
-        ? (await fetchConfiguredProviders()).find(
-            (item) => item.id === record.id
-          )
-        : undefined;
-      if (record && !currentRecord)
-        throw new Error(t('setting.model-list.missing-configuration'));
-      if (
-        !active.current ||
-        getAuthStore().user_id !== savingAccount ||
-        getAuthStore().email !== savingEmail
-      )
-        return;
-      const payload = {
-        provider_name: provider.id,
-        model_type: model.trim(),
-        api_key: apiKey,
-        endpoint_url: url,
-        is_valid: toProviderValidStatus(true),
-        prefer: currentRecord?.prefer ?? false,
-        encrypted_config: buildProviderConfig(
-          local
-            ? {
-                ...extra,
-                model_platform: provider.id,
-                model_type: model.trim(),
-              }
-            : extra,
-          config
-        ),
-      };
-      if (record) await proxyFetchPut(`/api/v1/provider/${record.id}`, payload);
-      else await proxyFetchPost('/api/v1/provider', payload);
-      notifyModelConfigurationsChanged();
-      if (active.current) onClose();
+      const saved = await checkAndSaveModel({
+        providerId: provider.id,
+        record,
+        model,
+        endpoint,
+        key,
+        config,
+        extra,
+        isActive: () => active.current,
+        t,
+      });
+      if (saved && active.current) onClose();
     } catch (cause) {
       if (active.current)
         setError(

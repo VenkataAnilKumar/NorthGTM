@@ -214,6 +214,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('export-diagnostics-zip', payload),
   openMailto: (url: string) => ipcRenderer.invoke('open-mailto', url),
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+  openLicenses: () => ipcRenderer.invoke('open-licenses'),
+  listOllamaModels: (url: string, key: string) =>
+    ipcRenderer.invoke('list-ollama-models', url, key),
   uploadLog: (email: string, taskId: string, baseUrl: string, token: string) =>
     ipcRenderer.invoke('upload-log', email, taskId, baseUrl, token),
   // mcp

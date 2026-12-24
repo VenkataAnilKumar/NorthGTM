@@ -41,6 +41,7 @@ import {
   NATIVE_MENU_LOCALE_CHANNEL,
   type NativeMenuLocale,
 } from '../../src/shared/nativeMenu';
+import { fetchOllamaModels } from '../../src/shared/ollama';
 import {
   STARTUP_GET_CHANNEL,
   STARTUP_HOME_OPENED_CHANNEL,
@@ -3076,6 +3077,17 @@ function registerIpcHandlers() {
       }
       return manager[method as keyof typeof manager](...args);
     });
+  });
+
+  ipcMain.handle('open-licenses', (event) => {
+    assertAppRendererSender(event);
+    return shell.openPath(
+      path.join(process.resourcesPath, 'licenses', 'licenses.txt')
+    );
+  });
+  ipcMain.handle('list-ollama-models', (event, url: string, key: string) => {
+    assertAppRendererSender(event);
+    return fetchOllamaModels(url, key);
   });
 
   // ==================== updates ====================

@@ -50,6 +50,24 @@ describe('Settings Overview updater', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('opens the licenses of the software the installed app includes', () => {
+    const openLicenses = vi.fn();
+    window.electronAPI = {
+      getServerUrl: () => 'http://127.0.0.1:3100',
+      openLicenses,
+    } as never;
+    render(
+      <HostProvider host={{ electronAPI: window.electronAPI, ipcRenderer }}>
+        <AboutSettings />
+      </HostProvider>
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open the open source licenses' })
+    );
+    expect(openLicenses).toHaveBeenCalled();
+    window.electronAPI = undefined as never;
+  });
+
   it('falls back to the version action without Electron IPC', () => {
     renderAbout(false);
     expect(screen.getByRole('button', { name: 'Version' })).toHaveTextContent(

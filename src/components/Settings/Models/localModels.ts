@@ -16,9 +16,9 @@ export const LLAMA_CPP_PROVIDER_ID = 'llama.cpp' as const;
 // Model fetch config per local provider.
 // - fetchPath: the API path (relative to the base URL) to list available models.
 // - parseModels: extracts model name strings from the JSON response.
-// Ollama uses a proprietary /api/tags endpoint; LLaMA.cpp uses the OpenAI-compatible
-// /v1/models endpoint. vLLM, SGLang, and LM Studio also expose /v1/models and can
-// be added here to enable model listing for those providers.
+// Ollama has its own check in `@/service/ollama`; LLaMA.cpp uses the
+// OpenAI-compatible /v1/models endpoint. vLLM, SGLang, and LM Studio also
+// expose /v1/models and can be added here to list their models.
 export type LocalModelOption = {
   id: string;
   name: string;
@@ -26,9 +26,6 @@ export type LocalModelOption = {
   fetchPath?: string;
   parseModels?: (data: any) => string[];
 };
-
-const parseOllamaModels = (data: any): string[] =>
-  data.models?.map((m: any) => m.name) || [];
 
 const parseOpenAICompatibleModels = (data: any): string[] =>
   data?.data
@@ -40,8 +37,6 @@ export const LOCAL_MODEL_OPTIONS: LocalModelOption[] = [
     id: OLLAMA_PROVIDER_ID,
     name: 'Ollama',
     defaultEndpoint: 'http://localhost:11434/v1',
-    fetchPath: '/api/tags',
-    parseModels: parseOllamaModels,
   },
   {
     id: VLLM_PROVIDER_ID,

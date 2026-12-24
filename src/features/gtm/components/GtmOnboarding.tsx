@@ -49,6 +49,7 @@ import {
 import type { RunRecord, SpaceSettingsRecord } from '../types';
 import { RunStatusTag } from './Evidence';
 import GtmSpaceSettings from './GtmSpaceSettings';
+import { OllamaSetup } from './OllamaSetup';
 import { RunStateAnnouncer } from './RunActivity';
 
 /** The model offered first: a local model, which needs no key. */
@@ -343,15 +344,22 @@ function ModelStep({ model }: { model: ReturnType<typeof useGtmModel> }) {
               </SelectContent>
             </Select>
           </div>
-          <Button
-            // The model dialog returns focus to this id when it closes.
-            id="add-model-provider"
-            type="button"
-            variant="primary"
-            onClick={() => setConfiguring(true)}
-          >
-            {t('layout.gtm-onboarding-model-set-up')}
-          </Button>
+          {providerId === DEFAULT_PROVIDER_ID ? (
+            <OllamaSetup
+              onSaved={() => void model.refresh()}
+              onUseAnotherAddress={() => setConfiguring(true)}
+            />
+          ) : (
+            <Button
+              // The model dialog returns focus to this id when it closes.
+              id="add-model-provider"
+              type="button"
+              variant="primary"
+              onClick={() => setConfiguring(true)}
+            >
+              {t('layout.gtm-onboarding-model-set-up')}
+            </Button>
+          )}
         </div>
       </div>
       <div>
