@@ -5,18 +5,6 @@ name: Installers
 # every one passed. Started on a branch, it stops before the release.
 on:
   workflow_dispatch:
-  # Temporary, until this file is on `main` and can be started by hand.
-  push:
-    branches: [claude/happy-hawking-in70cq]
-    paths:
-      [
-        .github/workflows/installers.yml,
-        scripts/installer/**,
-        test/installers/**,
-        electron-builder.config.mjs,
-        server/desktop.py,
-        backend/desktop.py,
-      ]
 
 permissions:
   contents: read

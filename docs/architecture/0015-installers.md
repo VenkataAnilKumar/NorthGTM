@@ -277,7 +277,7 @@ the attach job can write to the repository.
 
 ## Consequences
 
-- One download of 664 MB on Ubuntu; the other systems aren't built yet.
+- One download: 646 MB on Windows, 731 or 762 MB on macOS, 664 MB on Ubuntu.
   GitHub's limit is 2 GiB.
 - The server has two ways to run. Its tests cover the in-memory one; the
   workflow's test runs the whole server that way.
@@ -290,10 +290,8 @@ the attach job can write to the repository.
 
 ### Not tested yet
 
-- PostgreSQL's build on Windows and macOS.
-- The Windows and macOS installers, and the workflow on GitHub. The `.deb` was
-  installed, used, updated and removed on Ubuntu 24.04
+- Attaching the files to a draft release, and an update on Windows. The rest of
+  the workflow passed on all five systems
   ([Phase 13](../07-implementation/phases/phase-13.md)).
 - The AppArmor profile: the test computer had no AppArmor.
-- `cryptography`'s build on an Intel Mac.
 - Start times on a slow disk or with Windows' virus scanner.

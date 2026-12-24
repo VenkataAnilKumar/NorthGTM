@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements, design and architecture approved 2026-12-23; implementation started · Updated: 2026-12-23
+Status: Requirements, design and architecture approved 2026-12-23; implementation built 2026-12-24 · Updated: 2026-12-24
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the
@@ -466,6 +466,9 @@ Built 2026-12-23 and 2026-12-24 on `claude/happy-hawking-in70cq`.
   installed-app test couldn't find them; now they have one.
 - **An installed update's download stayed on disk** (634 MB). It's deleted at
   the next check that finds nothing newer.
+- **The local server and the Brain hand the app's pipe to one watcher.** On
+  Windows, anything else that touched the pipe while it was being read waited
+  forever, so the server never started. Each has a test.
 
 ### What was run
 
@@ -491,18 +494,44 @@ the `.deb`:
 The update came from a local server, not from GitHub, and a script stood in
 for Ubuntu's password window.
 
+On GitHub, `installers.yml` built the four installers from `97a953b`, then
+installed and opened each on a fresh machine
+([run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/51642351083)).
+All seven steps passed on all five systems:
+
+| System              | File   | First launch | Research to **Review** | Quit  | Opening again |
+| ------------------- | ------ | ------------ | ---------------------- | ----- | ------------- |
+| Windows Server 2025 | 646 MB | 36.2 s       | 7.0 s                  | 4.9 s | 15.6 s        |
+| macOS 15, Apple     | 731 MB | 28.2 s       | 7.6 s                  | 6.2 s | 15.9 s        |
+| macOS 15, Intel     | 762 MB | 40.6 s       | 7.2 s                  | 6.1 s | 24.7 s        |
+| Ubuntu 22.04        | 664 MB | 18.3 s       | 7.2 s                  | 4.9 s | 12.6 s        |
+| Ubuntu 24.04        | 664 MB | 19.4 s       | 7.2 s                  | 4.9 s | 13.0 s        |
+
+The Apple test passed on the run's second attempt: on the first, GitHub had no
+free machine for it. The steps also save a model and a Space, and wait for a
+schedule to fire.
+
+After the pipe change, the server's 295 tests passed, and the Brain's tests of
+its start-up file, health answer and data folder. The Brain's full suite last
+ran before it.
+
 ### Known limits
 
 - When a person refuses the password for an update, Ubuntu asks a second time:
   `electron-updater` tries another command.
 - On macOS without Apple's command-line tools there's no Git, so Sessions keep
   no version history.
+- GitHub sometimes has no free Apple machine and cancels the job after 15
+  minutes. **Re-run failed jobs** on the run's page starts it again.
 
 ### Not run
 
-- `installers.yml` on GitHub: a workflow started by hand has to be on `main`
-  first. So nothing has been built or opened on Windows or macOS, or on Ubuntu
-  22.04.
+- The workflow's last job, which attaches the files to a draft release. It
+  needs a tag, and a start by hand needs the workflow on `main`.
+- The installers' own windows, and the warnings an unsigned app gets: the
+  workflow installs without them.
+- Windows 10 or 11: GitHub's machine runs Windows Server 2025.
+- An update on Windows.
 - Signing and notarizing: there are no certificates.
 - The start-up panel, update button and Ollama step in every theme, at 200%
   zoom, by keyboard and in German. The test stage does this.

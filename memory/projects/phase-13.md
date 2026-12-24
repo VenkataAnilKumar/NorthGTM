@@ -20,7 +20,9 @@ One download per system, no Docker, terminal or source code. Plan:
   and its own scheduler, two Pythons run in place, data in
   `~/.northgtm-desktop`, one workflow. Prototyped on Linux only.
 - Implementation 2026-12-24: the `.deb` built, installed, used, updated and
-  removed on Ubuntu 24.04. `installers.yml` hasn't run: it has to be on `main`
-  first, so Windows and macOS are untried.
+  removed on Ubuntu 24.04. `installers.yml` built all four installers and
+  passed on Windows, both Macs, Ubuntu 22.04 and 24.04 (run 51642351083). It
+  can be started by hand once it's on `main`.
+- Next: the test stage. Open for a person: a real Windows computer and Mac.
 - Free signing (SignPath Foundation) can be applied for after the first
   unsigned release; Windows would show their name as publisher.
