@@ -740,6 +740,9 @@ class TerminalToolkit(BaseTerminalToolkit, AbstractToolkit):
             self.cloned_env_path,
             (context.project_id, context.run_id) if context else None,
         )
+        if installed_python := os.environ.get("NORTHGTM_TERMINAL_PYTHON"):
+            self._create_installed_app_environment(installed_python, selection)
+            return
         terminal_base_path = get_terminal_base_venv_path()
 
         # Check if terminal_base exists
@@ -800,6 +803,40 @@ class TerminalToolkit(BaseTerminalToolkit, AbstractToolkit):
             if os.path.exists(self.cloned_env_path):
                 shutil.rmtree(self.cloned_env_path, ignore_errors=True)
             logger.warning("Falling back to system Python")
+
+    def _create_installed_app_environment(
+        self, base_python: str, selection: tuple[str, tuple[str, str] | None]
+    ) -> None:
+        """Give the Task its own environment on top of the app's packages.
+
+        The app's Python and packages stay read-only where they're installed;
+        what a Task installs goes into its own folder.
+        """
+        windows = platform.system() == "Windows"
+        task_python = os.path.join(
+            self.cloned_env_path,
+            *(("Scripts", "python.exe") if windows else ("bin", "python")),
+        )
+        if not os.path.exists(task_python):
+            created = subprocess.run(
+                [
+                    base_python,
+                    "-m",
+                    "venv",
+                    "--system-site-packages",
+                    "--without-pip",
+                    self.cloned_env_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if created.returncode:
+                logger.error("Task environment failed: %s", created.stderr)
+                shutil.rmtree(self.cloned_env_path, ignore_errors=True)
+                return
+        self.python_executable = task_python
+        self._preflight_venv_selection = selection
+        self._cloned_env_ready = True
 
     def _run_agent_environment_dir(self, context) -> str:
         storage = runtime_storage(context, create=True)

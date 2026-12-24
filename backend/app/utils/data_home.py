@@ -4,10 +4,15 @@ import os
 from pathlib import Path
 
 
+def is_installed_app() -> bool:
+    return bool(os.environ.get("NORTHGTM_DATA_HOME", ""))
+
+
 def data_home() -> Path:
     """The installed app sets its own folder; from source it's the home folder."""
-    configured = os.environ.get("NORTHGTM_DATA_HOME", "")
-    return Path(configured) if configured else Path.home()
+    if is_installed_app():
+        return Path(os.environ["NORTHGTM_DATA_HOME"])
+    return Path.home()
 
 
 def default_workspace_root() -> str:
@@ -16,7 +21,7 @@ def default_workspace_root() -> str:
 
 def installed_app_folders() -> tuple[Path, ...]:
     """The installed app's database, backups and process records."""
-    if not os.environ.get("NORTHGTM_DATA_HOME", ""):
+    if not is_installed_app():
         return ()
     root = data_home().resolve()
     return tuple(root / name for name in ("server", "backups", "run"))

@@ -17,7 +17,8 @@ SERVER_DIR = Path(__file__).parent
 
 
 def _stop_when_input_closes() -> None:
-    while sys.stdin.buffer.read(1024):
+    # Not `sys.stdin`: its lock, held while waiting, aborts Python's own exit.
+    while os.read(0, 1024):
         pass
     signal.raise_signal(signal.SIGINT)
 

@@ -47,7 +47,7 @@ def _enable_system_trust_store() -> None:
 _enable_system_trust_store()
 
 from app.auth.local_control import capture_local_control_capability
-from app.utils.data_home import data_home
+from app.utils.data_home import data_home, is_installed_app
 
 # Electron passes this once at process creation. Consume it before routers,
 # toolkits, or model-controlled subprocesses can inspect the Brain environment.
@@ -103,7 +103,12 @@ if os.environ.get("ENABLE_PYTHON_DEBUG") == "true":
     except Exception as e:
         app_logger.error(f"Failed to start debugpy: {e}")
 
-dir = pathlib.Path(__file__).parent / "runtime"
+# The installed app's program folder isn't writable.
+dir = (
+    data_home() / ".northgtm" / "runtime"
+    if is_installed_app()
+    else pathlib.Path(__file__).parent / "runtime"
+)
 dir.mkdir(parents=True, exist_ok=True)
 
 
