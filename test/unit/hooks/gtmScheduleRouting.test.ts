@@ -42,7 +42,7 @@ import {
   proxyUpdateTriggerExecution,
 } from '@/service/triggerApi';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationStore } from '@/store/installationStore';
+import { useStartupStore } from '@/store/startupStore';
 import { GTM_ACK_WAIT_MS, useTriggerStore } from '@/store/triggerStore';
 import {
   ExecutionStatus,
@@ -167,7 +167,7 @@ describe('GTM schedule firings on the execution websocket', () => {
     vi.mocked(proxyFetchPendingExecutions).mockReset().mockResolvedValue([]);
     vi.mocked(proxyFetchTrigger).mockReset().mockResolvedValue(gtmTrigger);
     useAuthStore.setState({ token: 'token' } as any);
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     useTriggerStore.setState({
       webSocketEvents: [],
       gtmEvents: [],

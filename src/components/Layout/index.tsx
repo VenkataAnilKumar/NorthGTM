@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { InstallDependencies } from '@/components/InstallStep/InstallDependencies';
+import { OnboardingSteps } from '@/components/InstallStep/OnboardingSteps';
 import { AppRail, shouldShowAppRail } from '@/components/Layout/AppRail';
 import TopBar from '@/components/TopBar';
+import { useAppOpened } from '@/hooks/useAppOpened';
 import { useDesktopUpdater } from '@/hooks/useDesktopUpdater';
-import { useInstallationSetup } from '@/hooks/useInstallationSetup';
 import { useHost } from '@/host';
 import { selectProjectWorkspaceRoot } from '@/lib/projectWorkspaceRoot';
 import { runAfterWorkspaceConfigurationSave } from '@/lib/workspaceConfigurationNavigationGuard';
@@ -15,13 +15,11 @@ import {
   shellBackState,
 } from '@/service/orchestration/shellRoutes';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationUI } from '@/store/installationStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useSpaceStore } from '@/store/spaceStore';
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import InstallationErrorDialog from '../InstallStep/InstallationErrorDialog/InstallationErrorDialog';
 
 /**
  * Settings used to be a modal, and `openSettings(section)` is still the
@@ -105,28 +103,17 @@ const Layout = () => {
       : null
   );
   const {
-    initState,
     isFirstLaunch,
     onboardingCompleted,
-    setInitState: _setInitState,
+    setOnboardingCompleted,
+    setIsFirstLaunch,
   } = useAuthStore();
   const activeWorkspaceRoot = useSpaceStore((state) =>
     selectProjectWorkspaceRoot(state, activeProjectId, activeProjectSpaceId)
   );
 
-  const {
-    installationState,
-    latestLog,
-    error,
-    backendError,
-    isBackendReady,
-    shouldShowInstallScreen,
-    retryInstallation,
-    retryBackend,
-  } = useInstallationUI();
-
-  useInstallationSetup();
   useDesktopUpdater();
+  useAppOpened();
 
   useEffect(() => {
     if (!host?.ipcRenderer?.invoke) return;
@@ -143,54 +130,39 @@ const Layout = () => {
       });
   }, [activeWorkspaceRoot, host]);
 
-  // Show install screen if: installation UI is active, user hasn't finished setup,
-  // or backend hasn't passed health check yet.
-  // isBackendReady defaults to false on each app launch (non-persisted),
-  // so the main UI is gated until health check passes — no race condition.
-  // Also wait for first-launch onboarding to be completed before showing main UI.
-  const actualShouldShowInstallScreen =
-    shouldShowInstallScreen ||
-    initState !== 'done' ||
-    !isBackendReady ||
-    (isFirstLaunch && !onboardingCompleted);
-  const shouldShowMainContent = !actualShouldShowInstallScreen;
+  const showOnboarding = isFirstLaunch && !onboardingCompleted;
   const showTopBar =
     location.pathname === '/' || isSettingsRoutePath(location.pathname);
   const showRail =
-    showTopBar &&
-    shouldShowAppRail(location.pathname, actualShouldShowInstallScreen);
+    showTopBar && shouldShowAppRail(location.pathname, showOnboarding);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-ds-neutral-strong-default">
       <div
         className={
-          actualShouldShowInstallScreen
-            ? 'pointer-events-none select-none'
-            : undefined
+          showOnboarding ? 'pointer-events-none select-none' : undefined
         }
       >
-        {showTopBar ? <TopBar searchEnabled={shouldShowMainContent} /> : null}
+        {showTopBar ? <TopBar searchEnabled={!showOnboarding} /> : null}
       </div>
       <SettingsRouteBridge />
       <div className="relative flex h-full min-h-0 flex-1 flex-row overflow-hidden">
         {/* Rendered once here, so it doesn't remount as pages change. */}
         {showRail ? <AppRail /> : null}
         <div className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden">
-          {/* Installation screen */}
-          {actualShouldShowInstallScreen && <InstallDependencies />}
-
-          {/* Main app content */}
-          {shouldShowMainContent && <Outlet />}
-
-          {(backendError || (error && installationState === 'error')) && (
-            <InstallationErrorDialog
-              error={error || ''}
-              backendError={backendError}
-              installationState={installationState}
-              latestLog={latestLog}
-              retryInstallation={retryInstallation}
-              retryBackend={retryBackend}
-            />
+          {showOnboarding ? (
+            <div className="absolute inset-0 px-1 pt-10 pb-1">
+              <div className="h-full overflow-hidden rounded-2xl bg-ds-neutral-default-default p-1">
+                <OnboardingSteps
+                  onComplete={() => {
+                    setOnboardingCompleted(true);
+                    setIsFirstLaunch(false);
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <Outlet />
           )}
         </div>
       </div>

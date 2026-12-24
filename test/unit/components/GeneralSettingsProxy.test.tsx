@@ -16,9 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const dependencyMocks = vi.hoisted(() => ({
   clearTasks: vi.fn(),
   logout: vi.fn(),
-  resetInstallation: vi.fn(),
   setLanguage: vi.fn(),
-  setNeedsBackendRestart: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -40,19 +38,6 @@ vi.mock('@/store/authStore', () => ({
     logout: dependencyMocks.logout,
     setLanguage: dependencyMocks.setLanguage,
   }),
-}));
-
-vi.mock('@/store/installationStore', () => ({
-  useInstallationStore: (
-    selector: (state: {
-      reset: typeof dependencyMocks.resetInstallation;
-      setNeedsBackendRestart: typeof dependencyMocks.setNeedsBackendRestart;
-    }) => unknown
-  ) =>
-    selector({
-      reset: dependencyMocks.resetInstallation,
-      setNeedsBackendRestart: dependencyMocks.setNeedsBackendRestart,
-    }),
 }));
 
 vi.mock('sonner', () => ({

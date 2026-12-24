@@ -10,6 +10,8 @@ import type {
 
 export interface Part {
   id: StartupPartId;
+  /** The part whose program this one runs in, so they stop together. */
+  inside?: StartupPartId;
   /** Resolves when it's ready. `show` names a longer step inside the start. */
   start(show: (state: StartupPartState) => void): Promise<void>;
   stop(): Promise<void>;
@@ -36,6 +38,8 @@ export class Supervisor {
   /** One start, restart or stop at a time. */
   private queue: Promise<void> = Promise.resolve();
   private stopping = false;
+  private current: Part | null = null;
+  private retrying = false;
 
   constructor(private readonly options: SupervisorOptions) {
     this.status = {
@@ -45,6 +49,7 @@ export class Supervisor {
       firstLaunch: false,
       updatingTo: null,
       serverUrl: null,
+      brainUrl: null,
       portChange: null,
       problem: null,
     };
@@ -54,7 +59,7 @@ export class Supervisor {
     return this.status;
   }
 
-  /** Starts every part that isn't ready. Also what "Try again" does. */
+  /** Starts every part that isn't ready. */
   start() {
     return this.enqueue(async () => {
       this.set({
@@ -81,6 +86,16 @@ export class Supervisor {
     });
   }
 
+  /** "Try again": after a failure, or for a part that is taking long. */
+  async retry() {
+    if (this.status.phase === 'problem') return this.start();
+    // Changing the data mustn't be cut short.
+    if (!this.current || this.stateOf(this.current.id) !== 'starting') return;
+    this.retrying = true;
+    this.set({ startedAt: Date.now() });
+    await this.current.stop();
+  }
+
   /** A part ended by itself: start it again, unless it keeps doing so. */
   partStopped(id: StartupPartId, error: unknown) {
     if (this.stopping || this.stateOf(id) !== 'ready') return;
@@ -91,8 +106,9 @@ export class Supervisor {
       while (pending.length && !this.stopping) {
         const current = pending[0];
         try {
-          await this.part(current).stop();
-          await this.startPart(this.part(current));
+          const part = this.part(current);
+          if (!part.inside) await part.stop();
+          await this.startPart(part);
           pending.shift();
           pending.push(...(this.options.dependents?.(current) ?? []));
         } catch (failure) {
@@ -138,15 +154,27 @@ export class Supervisor {
   }
 
   private async startPart(part: Part) {
-    if (this.stopping) return;
-    this.setPart(part.id, 'starting');
-    await part.start((state) => this.setPart(part.id, state));
-    this.setPart(part.id, 'ready');
+    while (!this.stopping) {
+      this.setPart(part.id, 'starting');
+      this.current = part;
+      try {
+        await part.start((state) => this.setPart(part.id, state));
+      } catch (error) {
+        if (!this.retrying) throw error;
+      } finally {
+        this.current = null;
+      }
+      if (!this.retrying) return this.setPart(part.id, 'ready');
+      this.retrying = false;
+      if (part.inside) await this.startPart(this.part(part.inside));
+    }
   }
 
   private async fail(id: StartupPartId, error: unknown) {
     if (this.stopping) return;
-    await this.part(id).stop();
+    const part = this.part(id);
+    await part.stop();
+    if (part.inside) this.setPart(part.inside, 'waiting');
     const problem = await this.options.describe(id, error);
     if (problem.kind === 'part') this.setPart(id, 'failed');
     this.set({ phase: 'problem', problem });

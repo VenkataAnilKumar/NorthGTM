@@ -5,6 +5,7 @@
 
 import type { AppCommandId } from '@/shared/appCommands';
 import type { NativeMenuLocale } from '@/shared/nativeMenu';
+import type { StartupFolder, StartupStatus } from '@/shared/startup';
 import type { SubframeLoadFailure } from '@/shared/subframeLoadFailure';
 import type {
   WindowCloseRequest,
@@ -24,6 +25,17 @@ export interface AppShellElectronAPI {
   onSubframeLoadFailed?: (
     callback: (failure: SubframeLoadFailure) => void
   ) => () => void;
+}
+
+/** What the desktop app says about the parts it starts. */
+export interface StartupElectronAPI {
+  /** The installed app's own server; null when it runs from source. */
+  getServerUrl: () => string | null;
+  getStartupStatus: () => Promise<StartupStatus>;
+  onStartupStatus: (callback: (status: StartupStatus) => void) => () => void;
+  retryStartup: () => Promise<void>;
+  startupHomeOpened: () => Promise<void>;
+  openStartupFolder: (folder: StartupFolder) => Promise<string>;
 }
 
 export interface AppHost {

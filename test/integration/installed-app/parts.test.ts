@@ -108,7 +108,15 @@ describe.skipIf(!resources)('the installed app’s parts', () => {
   });
 
   it('starts from nothing, signs only the app in and keeps secrets', async () => {
-    const holders = await Promise.all([3001, 5432, 6379].map(holdPort));
+    // The source version's ports: taken by it, or held here.
+    const holders = await Promise.all(
+      [3001, 5432, 6379].map((port) =>
+        holdPort(port).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'EADDRINUSE') throw error;
+          return null;
+        })
+      )
+    );
     const app = open();
     await app.supervisor.start();
     expect(statusOf(app).problem).toBeNull();
@@ -140,7 +148,7 @@ describe.skipIf(!resources)('the installed app’s parts', () => {
         0o700
       );
     }
-    holders.forEach((holder) => holder.close());
+    holders.forEach((holder) => holder?.close());
 
     // The next start keeps the port and the person signed in.
     const again = open();

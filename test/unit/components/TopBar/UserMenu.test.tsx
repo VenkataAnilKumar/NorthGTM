@@ -53,19 +53,6 @@ vi.mock('@/store/authStore', () => {
   };
 });
 
-vi.mock('@/store/installationStore', () => {
-  const installationState = {
-    reset: vi.fn(),
-    setNeedsBackendRestart: vi.fn(),
-  };
-
-  return {
-    useInstallationStore: (
-      selector: (state: typeof installationState) => unknown
-    ) => selector(installationState),
-  };
-});
-
 const executeAppCommand = vi.fn<ExecuteAppCommand>();
 
 /** Answers the usage store's refresh requests by endpoint. */
@@ -80,8 +67,7 @@ function mockUsage(planKey: string, credits: number) {
 function subscriptionCalls() {
   return vi
     .mocked(proxyFetchGet)
-    .mock.calls.filter(([url]) => String(url).endsWith('/subscription'))
-    .length;
+    .mock.calls.filter(([url]) => String(url).endsWith('/subscription')).length;
 }
 
 function renderUserMenu(initialEntry = '/') {

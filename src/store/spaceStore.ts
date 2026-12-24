@@ -740,7 +740,7 @@ const verifyKeptScratchRoots = async (
 ) => {
   const [scratchModule, installationModule] = await Promise.all([
     import('@/service/orchestration/scratchSpaceWorkspace'),
-    import('@/store/installationStore'),
+    import('@/store/startupStore'),
   ]);
   await installationModule.waitForBackendReadiness();
   const { email, user_id: userId } = getAuthStore();
@@ -972,7 +972,7 @@ export const useSpaceStore = create<SpaceStore>()(
           void Promise.all([
             import('@/service/workspaceApi'),
             import('@/store/authStore'),
-            import('@/store/installationStore'),
+            import('@/store/startupStore'),
           ])
             .then(async ([workspaceModule, authModule, installationModule]) => {
               await installationModule.waitForBackendReadiness();

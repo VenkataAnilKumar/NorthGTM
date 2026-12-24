@@ -58,7 +58,7 @@ import {
   useIntegrationManagement,
   type IntegrationItem,
 } from '@/hooks/useIntegrationManagement';
-import { capitalizeFirstLetter, getProxyBaseURL } from '@/lib';
+import { capitalizeFirstLetter } from '@/lib';
 import { shouldExposeBuiltInConnector } from '@/lib/builtInConnectorPolicy';
 import { integrationLeadingIconUrl } from '@/lib/connectorIcons';
 import {
@@ -68,6 +68,7 @@ import {
   QUERIT_ENABLED,
   SEARCH_ENGINE_ID,
 } from '@/lib/searchConfig';
+import { getServerUrl } from '@/lib/serverUrl';
 import { shellDetailBackState } from '@/service/orchestration/shellRoutes';
 import { useAuthStore } from '@/store/authStore';
 import { useServerCapabilityStore } from '@/store/serverCapabilityStore';
@@ -241,7 +242,7 @@ function createBuiltInInstallAction(
   }
 
   return () => {
-    const baseUrl = getProxyBaseURL();
+    const baseUrl = getServerUrl();
     window.open(
       `${baseUrl}/api/v1/oauth/${key.toLowerCase()}/login`,
       '_blank',

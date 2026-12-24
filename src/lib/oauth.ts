@@ -4,6 +4,7 @@
 import { createHost } from '@/host';
 import { recordPermissionResolved } from '@/lib/events/appEvents';
 import { NORTHGTM_GITHUB_REPOSITORY_URL } from '@/lib/projectLinks';
+import { getServerUrl } from './serverUrl';
 
 const EnvOauthInfoMap = {
   notion: 'NOTION_TOKEN',
@@ -40,11 +41,8 @@ export class OAuth {
     this.url = mcp.url;
     this.provider = mcp.provider;
     // The platform server serves /api/v1/oauth/{provider}/callback.
-    const serverOrigin = String(
-      import.meta.env.VITE_PROXY_URL || 'http://localhost:3001'
-    ).replace(/\/$/, '');
     this.redirect_uris = [
-      `${serverOrigin}/api/v1/oauth/${this.provider}/callback`,
+      `${getServerUrl()}/api/v1/oauth/${this.provider}/callback`,
     ];
     this.authServerUrl = new URL(mcp.url).origin;
     this.resourcePath = mcp?.resourcePath || this.resourcePath;

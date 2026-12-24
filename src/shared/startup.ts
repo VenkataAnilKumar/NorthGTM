@@ -31,10 +31,15 @@ export interface StartupStatus {
   updatingTo: string | null;
   /** The installed app's own server. Null when the app runs from source. */
   serverUrl: string | null;
+  /** Set once the Brain has started. */
+  brainUrl: string | null;
   /** Set when the saved port was taken, so webhook addresses changed. */
   portChange: { from: number; to: number } | null;
   problem: StartupProblem | null;
 }
+
+/** A folder the panel can open. */
+export type StartupFolder = 'logs' | 'backup';
 
 export const STARTUP_STATUS_CHANNEL = 'startup-status';
 export const STARTUP_GET_CHANNEL = 'startup-get-status';

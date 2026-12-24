@@ -212,19 +212,7 @@ interface ElectronAPI {
     token: string
   ) => Promise<any>;
   startBrowserImport: (args?: any) => Promise<any>;
-  checkAndInstallDepsOnUpdate: () => Promise<{
-    success: boolean;
-    error?: string;
-  }>;
   checkInstallBrowser: () => Promise<{ data: any[] }>;
-  getInstallationStatus: () => Promise<{
-    success: boolean;
-    isInstalling?: boolean;
-    hasLockFile?: boolean;
-    installedExists?: boolean;
-    timestamp?: number;
-    error?: string;
-  }>;
   getBackendPort: () => Promise<number | null>;
   getLocalControlCapability: () => Promise<string>;
   /** Origins the main process relays event streams for, or null. */
@@ -239,33 +227,6 @@ interface ElectronAPI {
   ) => Promise<import('@/shared/brainStreamRelay').BrainStreamRelayReadResult>;
   brainStreamRelayCancel?: (streamId: string) => Promise<boolean>;
   getDesktopInstanceId: (legacyRendererId?: string) => Promise<string>;
-  restartBackend: () => Promise<{ success: boolean; error?: string }>;
-  onInstallDependenciesStart: (callback: () => void) => void;
-  onInstallDependenciesLog: (
-    callback: (data: { type: string; data: string }) => void
-  ) => void;
-  onInstallDependenciesComplete: (
-    callback: (data: {
-      success: boolean;
-      code?: number;
-      error?: string;
-    }) => void
-  ) => void;
-  onUpdateNotification: (
-    callback: (data: {
-      type: string;
-      currentVersion: string;
-      previousVersion: string;
-      reason: string;
-    }) => void
-  ) => void;
-  onBackendReady: (
-    callback: (data: {
-      success: boolean;
-      port?: number;
-      error?: string;
-    }) => void
-  ) => void;
   removeAllListeners: (channel: string) => void;
   getEmailFolderPath: (email: string) => Promise<{
     MCP_REMOTE_CONFIG_DIR: string;

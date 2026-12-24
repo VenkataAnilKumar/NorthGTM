@@ -62,7 +62,7 @@ describe('backend file download wiring', () => {
 
     expect(DOWNLOAD_BACKEND_FILE_CHANNEL).toBe('download-backend-file');
     expect(handler).toContain('assertAppRendererSender(event)');
-    expect(handler).toContain('backendFileDownloadUrl(url, backendPort)');
+    expect(handler).toContain('backendFileDownloadUrl(url, brainPort())');
     expect(handler).toContain('event.sender.downloadURL(downloadUrl)');
     expect(handler).not.toContain('downloadURL(url)');
   });

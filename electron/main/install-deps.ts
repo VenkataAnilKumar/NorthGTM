@@ -2,18 +2,16 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { spawn } from 'child_process';
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import log from 'electron-log';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataHome } from './utils/dataHome';
+import { StartupError } from './services/reasons';
 import {
   cleanupOldVenvs,
   getBackendPath,
   getBinaryPath,
   getCachePath,
-  getPrebuiltPythonDir,
-  getPrebuiltTerminalVenvPath,
   getTerminalVenvPath,
   getUvEnv,
   getVenvPath,
@@ -22,7 +20,6 @@ import {
   runInstallScript,
   TERMINAL_BASE_PACKAGES,
 } from './utils/process';
-import { safeMainWindowSend } from './utils/safeWebContentsSend';
 
 const userData = app.getPath('userData');
 const versionFile = path.join(userData, 'version.txt');
@@ -32,217 +29,26 @@ export type PromiseReturnType = {
   success: boolean;
 };
 
-interface checkInstallProps {
-  win: BrowserWindow | null;
-  forceInstall?: boolean;
+/** Whether this version's Python packages still have to be installed. */
+export async function needsPackageInstall(): Promise<boolean> {
+  const version = app.getVersion();
+  return !(
+    fs.existsSync(versionFile) &&
+    fs.readFileSync(versionFile, 'utf-8').trim() === version &&
+    (await isBinaryExists('uv')) &&
+    (await isBinaryExists('bun')) &&
+    fs.existsSync(path.join(getVenvPath(version), 'pyvenv.cfg'))
+  );
 }
-// Read last run version and install dependencies on update
-export const checkAndInstallDepsOnUpdate = async ({
-  win,
-  forceInstall = false,
-}: checkInstallProps): Promise<PromiseReturnType> => {
-  const currentVersion = app.getVersion();
-  let savedVersion = '';
 
-  // Check if prebuilt dependencies are available
-  const hasPrebuiltDeps = (): boolean => {
-    if (!app.isPackaged) {
-      return false;
-    }
-    const prebuiltBinDir = path.join(process.resourcesPath, 'prebuilt', 'bin');
-    const prebuiltDir = path.join(process.resourcesPath, 'prebuilt');
-    const prebuiltVenvDir = path.join(prebuiltDir, 'venv');
-    const uvPath = path.join(
-      prebuiltBinDir,
-      process.platform === 'win32' ? 'uv.exe' : 'uv'
-    );
-    const bunPath = path.join(
-      prebuiltBinDir,
-      process.platform === 'win32' ? 'bun.exe' : 'bun'
-    );
-    const pyvenvCfg = path.join(prebuiltVenvDir, 'pyvenv.cfg');
-
-    const hasBinaries = fs.existsSync(uvPath) && fs.existsSync(bunPath);
-    const hasVenv = fs.existsSync(pyvenvCfg);
-
-    if (hasBinaries && hasVenv) {
-      log.info(
-        '[DEPS INSTALL] Prebuilt dependencies found, skipping installation'
-      );
-      return true;
-    }
-    return false;
-  };
-
-  const checkInstallOperations = {
-    getSavedVersion: (): boolean => {
-      // Check if version file exists
-      const versionExists = fs.existsSync(versionFile);
-      if (versionExists) {
-        log.info('[DEPS INSTALL] start check version', { currentVersion });
-        savedVersion = fs.readFileSync(versionFile, 'utf-8').trim();
-        log.info('[DEPS INSTALL] read saved version', { savedVersion });
-      } else {
-        log.info('[DEPS INSTALL] version file not exist, will create new file');
-      }
-      return versionExists;
-    },
-    handleUpdateNotification: (versionExists: boolean) => {
-      if (win && !win.isDestroyed()) {
-        win.webContents.send('update-notification', {
-          type: 'version-update',
-          currentVersion,
-          previousVersion: versionExists ? savedVersion : 'none',
-          reason: !versionExists
-            ? 'version file not exist'
-            : 'version not match',
-        });
-      } else {
-        log.warn(
-          '[DEPS INSTALL] Cannot send update notification - window not available'
-        );
-      }
-    },
-    createVersionFile: () => {
-      fs.writeFileSync(versionFile, currentVersion);
-      log.info('[DEPS INSTALL] version file updated', { currentVersion });
-    },
-  };
-
-  return new Promise(async (resolve, _reject) => {
-    try {
-      // If prebuilt dependencies are available, use them and skip main installation
-      if (hasPrebuiltDeps()) {
-        log.info(
-          '[DEPS INSTALL] Using prebuilt dependencies, creating version file'
-        );
-        checkInstallOperations.createVersionFile();
-
-        // Check if prebuilt terminal venv exists
-        const prebuiltTerminalVenv = getPrebuiltTerminalVenvPath();
-        if (prebuiltTerminalVenv) {
-          log.info(
-            '[DEPS INSTALL] Using prebuilt terminal venv:',
-            prebuiltTerminalVenv
-          );
-        } else {
-          // Create terminal base venv if not prebuilt
-          log.info(
-            '[DEPS INSTALL] Creating terminal base venv (not prebuilt)...'
-          );
-          try {
-            uv_path = await getBinaryPath('uv');
-            const terminalResult =
-              await installTerminalBaseVenv(currentVersion);
-            if (!terminalResult.success) {
-              log.warn(
-                '[DEPS INSTALL] Terminal base venv installation failed, but continuing...',
-                terminalResult.message
-              );
-            } else {
-              log.info(
-                '[DEPS INSTALL] Terminal base venv created successfully'
-              );
-            }
-          } catch (error) {
-            log.warn(
-              '[DEPS INSTALL] Failed to create terminal base venv:',
-              error
-            );
-          }
-        }
-
-        resolve({ message: 'Using prebuilt dependencies', success: true });
-        return;
-      }
-
-      // Clean up cache in production environment BEFORE any checks
-      // This ensures users always get fresh dependencies in production
-      if (app.isPackaged) {
-        log.info(
-          '[CACHE CLEANUP] Production environment detected, cleaning cache before dependency check...'
-        );
-        cleanupCacheInProduction();
-      }
-
-      const versionExists: boolean = checkInstallOperations.getSavedVersion();
-
-      // Check if command tools are installed
-      const uvExists = await isBinaryExists('uv');
-      const bunExists = await isBinaryExists('bun');
-      const toolsMissing = !uvExists || !bunExists;
-
-      // If version file does not exist or version does not match, reinstall dependencies
-      // Or if command tools are missing, need to install them
-      if (
-        forceInstall ||
-        !versionExists ||
-        savedVersion !== currentVersion ||
-        toolsMissing
-      ) {
-        if (toolsMissing) {
-          log.info(
-            '[DEPS INSTALL] Command tools missing, starting installation...',
-            {
-              uvExists,
-              bunExists,
-            }
-          );
-        } else {
-          log.info(
-            '[DEPS INSTALL] version changed, prepare to reinstall uv dependencies...',
-            {
-              currentVersion,
-              savedVersion: versionExists ? savedVersion : 'none',
-              reason: !versionExists
-                ? 'version file not exist'
-                : 'version not match',
-            }
-          );
-        }
-
-        // Notify frontend to update
-        checkInstallOperations.handleUpdateNotification(versionExists);
-
-        // Install dependencies (version.txt will be updated AFTER successful install)
-        const result = await installDependencies(currentVersion);
-        if (!result.success) {
-          log.error(' install dependencies failed');
-          resolve({
-            message: `Install dependencies failed, msg ${result.message}`,
-            success: false,
-          });
-          return;
-        }
-
-        // Update version file ONLY after successful installation
-        checkInstallOperations.createVersionFile();
-
-        resolve({
-          message: 'Dependencies installed successfully after update',
-          success: true,
-        });
-        log.info('[DEPS INSTALL] install dependencies complete');
-        return;
-      } else {
-        log.info(
-          '[DEPS INSTALL] version not changed and tools installed, skip install dependencies',
-          { currentVersion }
-        );
-        resolve({
-          message:
-            'Version not changed and tools installed, skipped installation',
-          success: true,
-        });
-        return;
-      }
-    } catch (error) {
-      log.error(' check version and install dependencies error:', error);
-      resolve({ message: `Error checking version: ${error}`, success: false });
-      return;
-    }
-  });
-};
+/** Installs them, and remembers for which version. */
+export async function installPackages(): Promise<void> {
+  const version = app.getVersion();
+  const result = await installDependencies(version);
+  if (!result.success)
+    throw new StartupError({ kind: 'package-install' }, result.message);
+  fs.writeFileSync(versionFile, version);
+}
 
 /**
  * Check if command line tools are installed, install if not
@@ -263,21 +69,12 @@ export async function installCommandTool(): Promise<PromiseReturnType> {
         const installed = await isBinaryExists(toolName);
 
         if (installed) {
-          safeMainWindowSend('install-dependencies-log', {
-            type: 'stdout',
-            data: `${toolName} installed successfully`,
-          });
           return {
             message: `${toolName} installed successfully`,
             success: true,
           };
         } else {
           const errorMsg = `${toolName} installation failed: binary not found after installation`;
-          safeMainWindowSend('install-dependencies-complete', {
-            success: false,
-            code: 2,
-            error: errorMsg,
-          });
           return {
             message: errorMsg,
             success: false,
@@ -289,11 +86,6 @@ export async function installCommandTool(): Promise<PromiseReturnType> {
             ? scriptError.message
             : String(scriptError)
         }`;
-        safeMainWindowSend('install-dependencies-complete', {
-          success: false,
-          code: 2,
-          error: errorMsg,
-        });
         return {
           message: errorMsg,
           success: false,
@@ -318,11 +110,6 @@ export async function installCommandTool(): Promise<PromiseReturnType> {
       '[DEPS INSTALL] Exception during command tool installation:',
       error
     );
-    safeMainWindowSend('install-dependencies-complete', {
-      success: false,
-      code: 2,
-      error: errorMessage,
-    });
     return { message: errorMessage, success: false };
   }
 }
@@ -330,52 +117,11 @@ export async function installCommandTool(): Promise<PromiseReturnType> {
 let uv_path: string;
 const backendPath = getBackendPath();
 
-// Ensure backend directory exists
-if (!fs.existsSync(backendPath)) {
-  log.info(`Creating backend directory: ${backendPath}`);
-  fs.mkdirSync(backendPath, { recursive: true });
-}
-
-const installingLockPath = path.join(backendPath, 'uv_installing.lock');
-const installedLockPath = path.join(backendPath, 'uv_installed.lock');
 // const proxyArgs = ['--default-index', 'https://pypi.tuna.tsinghua.edu.cn/simple']
 const proxyArgs = [
   '--default-index',
   'https://mirrors.aliyun.com/pypi/simple/',
 ];
-
-/**
- * Get current installation status by checking lock files
- * @returns Object with installation status information
- */
-export async function getInstallationStatus(): Promise<{
-  isInstalling: boolean;
-  hasLockFile: boolean;
-  installedExists: boolean;
-}> {
-  try {
-    const installingExists = fs.existsSync(installingLockPath);
-    const installedExists = fs.existsSync(installedLockPath);
-
-    // If installing lock exists, installation is in progress
-    // If installed lock exists, installation completed previously
-    return {
-      isInstalling: installingExists,
-      hasLockFile: installingExists || installedExists,
-      installedExists: installedExists,
-    };
-  } catch (error) {
-    console.error(
-      '[getInstallationStatus] Error checking installation status:',
-      error
-    );
-    return {
-      isInstalling: false,
-      hasLockFile: false,
-      installedExists: false,
-    };
-  }
-}
 
 class InstallLogs {
   private node_process;
@@ -413,16 +159,8 @@ class InstallLogs {
       msg.toLowerCase().includes('traceback')
     ) {
       log.error(`BACKEND: [DEPS INSTALL] ${msg}`);
-      safeMainWindowSend('install-dependencies-log', {
-        type: 'stderr',
-        data: data.toString(),
-      });
     } else {
       log.info(`BACKEND: [DEPS INSTALL] ${msg}`);
-      safeMainWindowSend('install-dependencies-log', {
-        type: 'stdout',
-        data: data.toString(),
-      });
     }
   }
 
@@ -444,54 +182,6 @@ class InstallLogs {
   onClose(resolveInner: (code: number | null) => void) {
     this.node_process.on('close', resolveInner);
   }
-
-  /**
-   * Set installing Lock Path
-   * Creates uv_installing.lock file to indicate installation in progress
-   * Creates backend directory if not exists
-   */
-  static setLockPath() {
-    if (!fs.existsSync(backendPath)) {
-      fs.mkdirSync(backendPath, { recursive: true });
-    }
-    fs.writeFileSync(installingLockPath, '');
-  }
-
-  /**Clean installing Lock Path */
-  static cleanLockPath() {
-    if (fs.existsSync(installingLockPath)) {
-      fs.unlinkSync(installingLockPath);
-    }
-  }
-}
-
-/**
- * Clean up cache directory
- * This ensures users get fresh dependencies
- * Note: Only call this in production environment (caller should check app.isPackaged)
- */
-function cleanupCacheInProduction(): void {
-  try {
-    const cacheBaseDir = path.join(dataHome(), '.northgtm', 'cache');
-
-    if (!fs.existsSync(cacheBaseDir)) {
-      log.info(
-        '[CACHE CLEANUP] Cache directory does not exist, nothing to clean'
-      );
-      return;
-    }
-
-    log.info('[CACHE CLEANUP] Cleaning cache directory:', cacheBaseDir);
-
-    fs.rmSync(cacheBaseDir, { recursive: true, force: true });
-
-    log.info('[CACHE CLEANUP] Cache directory cleaned successfully');
-
-    fs.mkdirSync(cacheBaseDir, { recursive: true });
-    log.info('[CACHE CLEANUP] Empty cache directory recreated');
-  } catch (error) {
-    log.error('[CACHE CLEANUP] Failed to clean cache directory:', error);
-  }
 }
 
 const runInstall = (extraArgs: string[], version: string) => {
@@ -502,7 +192,6 @@ const runInstall = (extraArgs: string[], version: string) => {
       installLogs.onStderr();
       installLogs.onClose((code) => {
         console.log('install dependencies end', code === 0);
-        InstallLogs.cleanLockPath();
         resolveInner({
           message:
             code === 0
@@ -513,71 +202,10 @@ const runInstall = (extraArgs: string[], version: string) => {
       });
     } catch (err) {
       log.error('run install failed', err);
-      // Clean up uv_installing.lock file if installation fails
-      InstallLogs.cleanLockPath();
       rejectInner({ message: `Installation failed: ${err}`, success: false });
     }
   });
 };
-
-/**
- * Find Python executable in prebuilt Python directory
- * UV stores Python installations in directories like: cpython-3.11.x+.../install/bin/python
- */
-function findPrebuiltPythonExecutable(): string | null {
-  const prebuiltPythonDir = getPrebuiltPythonDir();
-  if (!prebuiltPythonDir) {
-    return null;
-  }
-
-  // Look for Python executable in the prebuilt directory
-  // UV stores Python in subdirectories like: cpython-3.11.x+.../install/bin/python
-  const possiblePaths: string[] = [];
-
-  // First, try common direct paths
-  possiblePaths.push(
-    path.join(prebuiltPythonDir, 'install', 'bin', 'python'),
-    path.join(prebuiltPythonDir, 'install', 'python.exe'),
-    path.join(prebuiltPythonDir, 'bin', 'python'),
-    path.join(prebuiltPythonDir, 'python.exe')
-  );
-
-  // Then, search in subdirectories (UV stores Python in versioned directories)
-  try {
-    if (fs.existsSync(prebuiltPythonDir)) {
-      const entries = fs.readdirSync(prebuiltPythonDir, {
-        withFileTypes: true,
-      });
-      for (const entry of entries) {
-        if (entry.isDirectory() && entry.name.startsWith('cpython-')) {
-          const subDir = path.join(prebuiltPythonDir, entry.name);
-          possiblePaths.push(
-            path.join(subDir, 'install', 'bin', 'python'),
-            path.join(subDir, 'install', 'python.exe'),
-            path.join(subDir, 'bin', 'python'),
-            path.join(subDir, 'python.exe')
-          );
-        }
-      }
-    }
-  } catch (error) {
-    log.warn('[DEPS INSTALL] Error searching for prebuilt Python:', error);
-  }
-
-  for (const pythonPath of possiblePaths) {
-    if (fs.existsSync(pythonPath)) {
-      log.info(
-        `[DEPS INSTALL] Found prebuilt Python executable: ${pythonPath}`
-      );
-      return pythonPath;
-    }
-  }
-
-  log.info(
-    '[DEPS INSTALL] Prebuilt Python directory found but executable not found, will use UV_PYTHON_INSTALL_DIR'
-  );
-  return null;
-}
 
 /**
  * Install terminal base venv with common packages for terminal tasks.
@@ -613,24 +241,13 @@ async function installTerminalBaseVenv(
   } else {
     log.info('[DEPS INSTALL] Creating terminal base venv...');
   }
-  safeMainWindowSend('install-dependencies-log', {
-    type: 'stdout',
-    data: needsPackageInstall
-      ? 'Installing missing packages in terminal environment...\n'
-      : 'Creating terminal base environment...\n',
-  });
 
   try {
-    // Get UV environment variables (includes prebuilt Python if available)
     const uvEnv = getUvEnv(version);
 
     // Create the venv using uv (skip if only need package install)
     if (!needsPackageInstall) {
-      // Try to use prebuilt Python directly if available
-      const prebuiltPython = findPrebuiltPythonExecutable();
-      const venvArgs = prebuiltPython
-        ? ['venv', '--python', prebuiltPython, terminalVenvPath]
-        : ['venv', '--python', '3.11', terminalVenvPath];
+      const venvArgs = ['venv', '--python', '3.11', terminalVenvPath];
 
       await new Promise<void>((resolve, reject) => {
         const createVenv = spawn(uv_path, venvArgs, {
@@ -664,10 +281,6 @@ async function installTerminalBaseVenv(
 
     // Install base packages
     log.info('[DEPS INSTALL] Installing terminal base packages...');
-    safeMainWindowSend('install-dependencies-log', {
-      type: 'stdout',
-      data: `Installing packages: ${TERMINAL_BASE_PACKAGES.join(', ')}...\n`,
-    });
 
     await new Promise<void>((resolve, reject) => {
       const installPkgs = spawn(
@@ -683,18 +296,10 @@ async function installTerminalBaseVenv(
 
       installPkgs.stdout.on('data', (data) => {
         log.info(`[DEPS INSTALL] terminal packages: ${data}`);
-        safeMainWindowSend('install-dependencies-log', {
-          type: 'stdout',
-          data: data.toString(),
-        });
       });
 
       installPkgs.stderr.on('data', (data) => {
         log.info(`[DEPS INSTALL] terminal packages: ${data}`);
-        safeMainWindowSend('install-dependencies-log', {
-          type: 'stdout',
-          data: data.toString(),
-        });
       });
 
       installPkgs.on('close', (code) => {
@@ -726,7 +331,7 @@ async function installTerminalBaseVenv(
   }
 }
 
-export async function installDependencies(
+async function installDependencies(
   version: string
 ): Promise<PromiseReturnType> {
   uv_path = await getBinaryPath('uv');
@@ -734,7 +339,6 @@ export async function installDependencies(
 
   const handleInstallOperations = {
     spawnBabel: (message: 'mirror' | 'main' = 'main') => {
-      fs.writeFileSync(installedLockPath, '');
       log.info('[DEPS INSTALL] Script completed successfully');
       console.log(
         `Install Dependencies completed ${message} for version ${version}`
@@ -749,15 +353,6 @@ export async function installDependencies(
           env: { ...process.env },
         }
       );
-    },
-    notifyInstallDependenciesPage: (): boolean => {
-      const success = safeMainWindowSend('install-dependencies-start');
-      if (!success) {
-        log.warn(
-          '[DEPS INSTALL] Main window not available, continuing installation without UI updates'
-        );
-      }
-      return success;
     },
     installHybridBrowserDependencies: async (): Promise<boolean> => {
       try {
@@ -843,10 +438,6 @@ export async function installDependencies(
         log.info(
           '[DEPS INSTALL] Installing hybrid_browser_toolkit npm dependencies...'
         );
-        safeMainWindowSend('install-dependencies-log', {
-          type: 'stdout',
-          data: 'Installing browser toolkit dependencies...\n',
-        });
 
         // Try to find npm - first try system npm, then try uv run npm
         let npmCommand: string[];
@@ -891,20 +482,12 @@ export async function installDependencies(
           if (npmInstall.stdout) {
             npmInstall.stdout.on('data', (data) => {
               log.info(`[DEPS INSTALL] npm install: ${data}`);
-              safeMainWindowSend('install-dependencies-log', {
-                type: 'stdout',
-                data: data.toString(),
-              });
             });
           }
 
           if (npmInstall.stderr) {
             npmInstall.stderr.on('data', (data) => {
               log.warn(`[DEPS INSTALL] npm install stderr: ${data}`);
-              safeMainWindowSend('install-dependencies-log', {
-                type: 'stderr',
-                data: data.toString(),
-              });
             });
           }
 
@@ -928,10 +511,6 @@ export async function installDependencies(
         log.info(
           '[DEPS INSTALL] Building hybrid_browser_toolkit TypeScript...'
         );
-        safeMainWindowSend('install-dependencies-log', {
-          type: 'stdout',
-          data: 'Building browser toolkit TypeScript...\n',
-        });
 
         const buildArgs =
           npmCommand[0] === 'npm'
@@ -951,10 +530,6 @@ export async function installDependencies(
           if (npmBuild.stdout) {
             npmBuild.stdout.on('data', (data) => {
               log.info(`[DEPS INSTALL] npm build: ${data}`);
-              safeMainWindowSend('install-dependencies-log', {
-                type: 'stdout',
-                data: data.toString(),
-              });
             });
           }
 
@@ -962,10 +537,6 @@ export async function installDependencies(
             npmBuild.stderr.on('data', (data) => {
               // TypeScript build warnings are common, don't treat as errors
               log.info(`[DEPS INSTALL] npm build output: ${data}`);
-              safeMainWindowSend('install-dependencies-log', {
-                type: 'stdout',
-                data: data.toString(),
-              });
             });
           }
 
@@ -1070,33 +641,15 @@ export async function installDependencies(
 
   return new Promise<PromiseReturnType>(async (resolve, _reject) => {
     console.log('start install dependencies');
-    const mainWindowAvailable =
-      handleInstallOperations.notifyInstallDependenciesPage();
-
-    if (!mainWindowAvailable) {
-      log.info(
-        '[DEPS INSTALL] Proceeding with installation without UI notifications'
-      );
-    }
-
     const isInstalCommandTool = await installCommandTool();
     if (!isInstalCommandTool.success) {
       log.error(
         '[DEPS INSTALL] Command tool installation failed:',
         isInstalCommandTool.message
       );
-      safeMainWindowSend('install-dependencies-complete', {
-        success: false,
-        code: 2,
-        error:
-          isInstalCommandTool.message || 'Command tool installation failed',
-      });
       resolve({ message: 'Command tool installation failed', success: false });
       return;
     }
-
-    // Set Installing Lock Files
-    InstallLogs.setLockPath();
 
     // Clean up npm dependencies marker when reinstalling Python deps
     // This ensures npm deps are reinstalled when Python environment changes
@@ -1207,10 +760,6 @@ export async function installDependencies(
       });
     } else {
       log.error('Both default and mirror install failed');
-      safeMainWindowSend('install-dependencies-complete', {
-        success: false,
-        error: 'Both default and mirror install failed',
-      });
       resolve({
         message: 'Both default and mirror install failed',
         success: false,

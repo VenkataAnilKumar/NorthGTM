@@ -1,31 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { exec, spawn } from 'child_process';
-import { BrowserWindow, app } from 'electron';
+import { exec, spawn, type ChildProcess } from 'child_process';
+import { app } from 'electron';
 import log from 'electron-log';
 import fs from 'fs';
 import * as http from 'http';
 import * as net from 'net';
 import path from 'path';
 import { promisify } from 'util';
-import { appWindows, ensureGtmBrowserHost } from './gtmBrowser';
-import { PromiseReturnType } from './install-deps';
+import { ensureGtmBrowserHost } from './gtmBrowser';
+import { stoppedError } from './services/reasons';
 import { dataHome } from './utils/dataHome';
 import { maskProxyUrl, readGlobalEnvKey } from './utils/envUtil';
 import {
-  ensureTerminalVenvAtUserPath,
   findNodejsWheelBinPath,
   findNodejsWheelNpmPath,
   getBackendPath,
   getBinaryPath,
-  getBundledGitPath,
   getCachePath,
-  getPrebuiltPythonDir,
   getUvEnv,
   getVenvPath,
   getVenvPythonPath,
-  isBinaryExists,
   killProcessByName,
 } from './utils/process';
 
@@ -82,113 +78,43 @@ function buildLocalServerUrl(proxyUrl: string | undefined): string | undefined {
   return trimmed.replace(/\/api\/v[12]$/i, '');
 }
 
-// helper function to get main window
-export function getMainWindow(): BrowserWindow | null {
-  const windows = appWindows();
-  return windows.length > 0 ? windows[0] : null;
+/** The person's proxy, and the browser that GTM research opens pages in. */
+export async function brainNetworkEnvironment(): Promise<
+  Record<string, string>
+> {
+  const proxyUrl = readGlobalEnvKey('HTTP_PROXY');
+  const environment: Record<string, string> = proxyUrl
+    ? {
+        HTTP_PROXY: proxyUrl,
+        HTTPS_PROXY: proxyUrl,
+        http_proxy: proxyUrl,
+        https_proxy: proxyUrl,
+        // Opt-in proxy for GTM research page fetches; the Brain ignores
+        // inherited proxy variables for those.
+        NORTHGTM_GTM_FETCH_PROXY: proxyUrl,
+      }
+    : {};
+  if (proxyUrl) {
+    log.info(
+      `[BACKEND] Proxy configured for backend: ${maskProxyUrl(proxyUrl)}`
+    );
+  }
+  // GTM runs get the `browser` capability only when the Brain has these.
+  try {
+    const gtmBrowser = await ensureGtmBrowserHost(proxyUrl);
+    environment.NORTHGTM_GTM_BROWSER_URL = gtmBrowser.url;
+    environment.NORTHGTM_GTM_BROWSER_TOKEN = gtmBrowser.token;
+  } catch (error) {
+    log.error('[BACKEND] GTM browser host did not start', error);
+  }
+  return environment;
 }
 
-export async function checkToolInstalled() {
-  return new Promise<PromiseReturnType>(async (resolve, _reject) => {
-    if (!(await isBinaryExists('uv'))) {
-      resolve({ success: false, message: "uv doesn't exist" });
-      return;
-    }
-
-    if (!(await isBinaryExists('bun'))) {
-      resolve({ success: false, message: "Bun doesn't exist" });
-      return;
-    }
-
-    resolve({ success: true, message: 'Tools exist already' });
-  });
-}
-
-// export async function installDependencies() {
-//     return new Promise<boolean>(async (resolve, reject) => {
-//         console.log('start install dependencies')
-
-//         // notify frontend start install
-//         const mainWindow = getMainWindow();
-//         if (mainWindow && !mainWindow.isDestroyed()) {
-//             mainWindow.webContents.send('install-dependencies-start');
-//         }
-
-//         const isInstalCommandTool = await installCommandTool()
-//         if (!isInstalCommandTool) {
-//             resolve(false)
-//             return
-//         }
-//         const uv_path = await getBinaryPath('uv')
-//         const backendPath = getBackendPath()
-
-//         // ensure backend directory exists and is writable
-//         if (!fs.existsSync(backendPath)) {
-//             fs.mkdirSync(backendPath, { recursive: true })
-//         }
-
-//         // touch installing lock file
-//         const installingLockPath = path.join(backendPath, 'uv_installing.lock')
-//         fs.writeFileSync(installingLockPath, '')
-//         const proxy = ['--default-index', 'https://pypi.tuna.tsinghua.edu.cn/simple']
-//         function isInChinaTimezone() {
-//             const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-//             return timezone === 'Asia/Shanghai';
-//         }
-//         console.log('isInChinaTimezone', isInChinaTimezone())
-//         const node_process = spawn(uv_path, ['sync', '--no-dev', ...(isInChinaTimezone() ? proxy : [])], { cwd: backendPath })
-//         node_process.stdout.on('data', (data) => {
-//             log.info(`Script output: ${data}`)
-//             // notify frontend install log
-//             const mainWindow = getMainWindow();
-//             if (mainWindow && !mainWindow.isDestroyed()) {
-//                 mainWindow.webContents.send('install-dependencies-log', { type: 'stdout', data: data.toString() });
-//             }
-//         })
-
-//         node_process.stderr.on('data', (data) => {
-//             log.error(`Script error: uv ${data}`)
-//             // notify frontend install error log
-//             const mainWindow = getMainWindow();
-//             if (mainWindow && !mainWindow.isDestroyed()) {
-//                 mainWindow.webContents.send('install-dependencies-log', { type: 'stderr', data: data.toString() });
-//             }
-//         })
-
-//         node_process.on('close', async (code) => {
-//             // delete installing lock file
-//             if (fs.existsSync(installingLockPath)) {
-//                 fs.unlinkSync(installingLockPath)
-//             }
-
-//             if (code === 0) {
-//                 log.info('Script completed successfully')
-
-//                 // touch installed lock file
-//                 const installedLockPath = path.join(backendPath, 'uv_installed.lock')
-//                 fs.writeFileSync(installedLockPath, '')
-//                 console.log('end install dependencies')
-
-//                 spawn(uv_path, ['run', 'task', 'babel'], { cwd: backendPath })
-//                 resolve(true);
-//                 // resolve(isSuccess);
-//             } else {
-//                 log.error(`Script exited with code ${code}`)
-//                 // notify frontend install failed
-//                 const mainWindow = getMainWindow();
-//                 if (mainWindow && !mainWindow.isDestroyed()) {
-//                     mainWindow.webContents.send('install-dependencies-complete', { success: false, code, error: `Script exited with code ${code}` });
-//                     resolve(false);
-//                 }
-//             }
-//         })
-//     })
-// }
-
+/** Starts the source version's Brain and resolves once it answers. */
 export async function startBackend(
-  setPort?: (port: number) => void,
-  extraEnv: Record<string, string> = {}
-): Promise<any> {
+  setPort: (port: number) => void,
+  extraEnv: Record<string, string>
+): Promise<ChildProcess> {
   console.log('start fastapi');
   const uv_path = await getBinaryPath('uv');
   const backendPath = getBackendPath();
@@ -221,9 +147,7 @@ export async function startBackend(
     port = await findAvailablePort(5001);
   }
 
-  if (setPort) {
-    setPort(port);
-  }
+  setPort(port);
 
   const npmCacheDir = path.join(venvPath, '.npm-cache');
   if (!fs.existsSync(npmCacheDir)) {
@@ -232,40 +156,6 @@ export async function startBackend(
 
   const uvEnv = getUvEnv(currentVersion);
   const globalEnvPath = path.join(dataHome(), '.northgtm', '.env');
-
-  // Load proxy configuration from global .env file
-  const proxyUrl = readGlobalEnvKey('HTTP_PROXY');
-
-  // Build proxy env vars if configured
-  const proxyEnv = proxyUrl
-    ? {
-        HTTP_PROXY: proxyUrl,
-        HTTPS_PROXY: proxyUrl,
-        http_proxy: proxyUrl,
-        https_proxy: proxyUrl,
-        // Opt-in proxy for GTM research page fetches; the Brain ignores
-        // inherited proxy variables for those.
-        NORTHGTM_GTM_FETCH_PROXY: proxyUrl,
-      }
-    : {};
-
-  if (proxyUrl) {
-    log.info(
-      `[BACKEND] Proxy configured for backend: ${maskProxyUrl(proxyUrl)}`
-    );
-  }
-
-  // GTM runs get the `browser` capability only when the Brain has these.
-  let gtmBrowserEnv: Record<string, string> = {};
-  try {
-    const gtmBrowser = await ensureGtmBrowserHost(proxyUrl);
-    gtmBrowserEnv = {
-      NORTHGTM_GTM_BROWSER_URL: gtmBrowser.url,
-      NORTHGTM_GTM_BROWSER_TOKEN: gtmBrowser.token,
-    };
-  } catch (error) {
-    log.error('[BACKEND] GTM browser host did not start', error);
-  }
 
   const envProxyEnabled = process.env.VITE_USE_LOCAL_PROXY === 'true';
   const envProxyUrl = process.env.VITE_PROXY_URL;
@@ -327,19 +217,11 @@ export async function startBackend(
     `Backend SERVER_URL resolved to: ${serverUrl} (source: ${resolvedSource})`
   );
 
-  // Ensure prebuilt terminal venv is copied to ~/.northgtm/venvs for terminal toolkit
-  ensureTerminalVenvAtUserPath(currentVersion);
-
   // Add nodejs-wheel paths for browser toolkit (needs npm, npx, and node)
   const npmWrapperDir = findNodejsWheelNpmPath(venvPath);
   const nodejsWheelBin = findNodejsWheelBinPath(venvPath);
-  const bundledGitPath = getBundledGitPath();
   const pathEnv = process.env.PATH || '';
   const pathParts: string[] = [];
-  if (bundledGitPath) {
-    pathParts.push(path.dirname(bundledGitPath));
-    log.info(`[BACKEND] Using bundled Git: ${bundledGitPath}`);
-  }
   if (npmWrapperDir) pathParts.push(npmWrapperDir);
   if (nodejsWheelBin && nodejsWheelBin !== npmWrapperDir) {
     pathParts.push(nodejsWheelBin);
@@ -352,15 +234,12 @@ export async function startBackend(
   const env = {
     ...process.env,
     ...uvEnv,
-    ...proxyEnv,
-    ...gtmBrowserEnv,
     SERVER_URL: serverUrl,
     NORTHGTM_RUNTIME: 'electron',
     PYTHONIOENCODING: 'utf-8',
     PYTHONUNBUFFERED: '1',
     npm_config_cache: npmCacheDir,
     PATH: updatedPath,
-    ...(bundledGitPath ? { NORTHGTM_BUNDLED_GIT: bundledGitPath } : {}),
     ...extraEnv,
   };
 
@@ -384,9 +263,8 @@ export async function startBackend(
 
   const pythonPath = getVenvPythonPath(venvPath);
   // Use venv's python directly when venv exists (avoids uv run hang in some terminals/Electron spawn).
-  // Packaged: always direct. Dev: use direct when venv exists, else uv run for first-time sync.
   const venvExists = fs.existsSync(path.join(venvPath, 'pyvenv.cfg'));
-  const useDirectPython = app.isPackaged || venvExists;
+  const useDirectPython = venvExists;
 
   return new Promise(async (resolve, reject) => {
     const spawnCmd = useDirectPython
@@ -426,23 +304,13 @@ export async function startBackend(
           log.warn(`Failed to remove lock file: ${e}`);
         }
 
-        // Cleanup corrupted python cache ONLY if it's not the bundled Python
-        // If we have bundled Python, we want to keep it and reuse it
-        const prebuiltPythonDir = getPrebuiltPythonDir();
+        // Cleanup corrupted python cache
         try {
           const pythonCacheDir = getCachePath('uv_python');
-          // Only remove if it's NOT the prebuilt Python directory
-          if (
-            fs.existsSync(pythonCacheDir) &&
-            pythonCacheDir !== prebuiltPythonDir
-          ) {
-            log.info(
-              `Removing potentially corrupted Python cache: ${pythonCacheDir}`
-            );
-            fs.rmSync(pythonCacheDir, { recursive: true, force: true });
-          } else if (prebuiltPythonDir) {
-            log.info(`Preserving bundled Python at: ${prebuiltPythonDir}`);
-          }
+          log.info(
+            `Removing potentially corrupted Python cache: ${pythonCacheDir}`
+          );
+          fs.rmSync(pythonCacheDir, { recursive: true, force: true });
         } catch (e) {
           log.warn(`Failed to remove Python cache: ${e}`);
         }
@@ -725,33 +593,10 @@ export async function startBackend(
       if (!started) {
         log.info(`Backend exited before ready, cleaning up port ${port}...`);
         await killProcessOnPort(port);
-        reject(new Error(`Backend exited prematurely with code ${code}`));
+        reject(stoppedError('The Brain', code ?? signal));
       }
     });
   });
-  // const node_process = spawn(
-  //     uv_path,
-  //     ["run", "uvicorn", "main:api", "--port", port.toString(), "--loop", "asyncio"],
-  //     { cwd: backendPath, env: env, detached: false }
-  // );
-
-  // node_process.stdout.on('data', (data) => {
-  //     log.info(`fastapi output: ${data}`)
-  // })
-
-  // node_process.stderr.on('data', (data) => {
-  //     log.error(`fastapi stderr output: ${data}`)
-  // })
-
-  // node_process.on('close', (code) => {
-  //     if (code === 0) {
-  //         log.info('fastapi start success')
-  //     } else {
-  //         log.error(`fastapi exited with code ${code}`)
-
-  //     }
-  // })
-  // return node_process
 }
 
 function checkPortAvailable(port: number): Promise<boolean> {
@@ -806,7 +651,7 @@ function checkPortAvailable(port: number): Promise<boolean> {
   });
 }
 
-export async function killProcessOnPort(port: number): Promise<boolean> {
+async function killProcessOnPort(port: number): Promise<boolean> {
   try {
     const platform = process.platform;
 
@@ -847,7 +692,7 @@ export async function killProcessOnPort(port: number): Promise<boolean> {
   }
 }
 
-export async function findAvailablePort(
+async function findAvailablePort(
   startPort: number,
   maxAttempts = 50
 ): Promise<number> {

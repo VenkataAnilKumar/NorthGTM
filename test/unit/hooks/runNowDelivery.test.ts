@@ -67,8 +67,8 @@ import {
   proxyUpdateTriggerExecution,
 } from '@/service/triggerApi';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationStore } from '@/store/installationStore';
 import { useProjectStore } from '@/store/projectStore';
+import { useStartupStore } from '@/store/startupStore';
 import { useTriggerStore } from '@/store/triggerStore';
 import {
   ExecutionStatus,
@@ -234,7 +234,7 @@ describe('Run now delivery through the execution websocket', () => {
     windowMessages.listeners.clear();
     windowMessages.posted = [];
     useAuthStore.setState({ token: 'token' } as any);
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     useTriggerStore.setState({
       webSocketEvents: [],
       triggers: [],
@@ -414,7 +414,7 @@ describe('Run now without the websocket', () => {
     windowMessages.listeners.clear();
     windowMessages.posted = [];
     useAuthStore.setState({ token: 'token' } as any);
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     useTriggerStore.setState({
       webSocketEvents: [],
       triggers: [],
@@ -499,7 +499,7 @@ describe('Run now without the websocket', () => {
   });
 
   it('waits for the local backend before starting a pending execution', async () => {
-    useInstallationStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: false });
     vi.mocked(proxyFetchPendingExecutions).mockResolvedValue([
       pendingExecution('early', new Date()),
     ]);
@@ -510,7 +510,7 @@ describe('Run now without the websocket', () => {
     expect(claims()).toEqual([]);
 
     await act(async () => {
-      useInstallationStore.setState({ isBackendReady: true });
+      useStartupStore.setState({ isBackendReady: true });
     });
     await act(async () => {});
     expect(followUpPosts().map((body) => body.request_id)).toEqual([

@@ -6,6 +6,7 @@ import { showStorageToast } from '@/components/Toast/storageToast';
 import { createHost } from '@/host/createHost';
 import { getAccountEnvironmentKey } from '@/lib/authEnvironment';
 import { sanitizeResponseError } from '@/lib/responseError';
+import { getServerUrl } from '@/lib/serverUrl';
 import { reportError } from '@/service/orchestration/notifyError';
 import { getAuthStore } from '@/store/authStore';
 import {
@@ -581,16 +582,7 @@ export async function getProxyBaseURL() {
     // This avoids CORS when running dev:web (browser at 5173, server at 3001)
     return '';
   } else {
-    const useLocalProxy = import.meta.env.VITE_USE_LOCAL_PROXY === 'true';
-    const proxyUrl = import.meta.env.VITE_PROXY_URL;
-    const baseUrl =
-      !useLocalProxy && proxyUrl
-        ? proxyUrl
-        : import.meta.env.VITE_BASE_URL || proxyUrl;
-    if (!baseUrl) {
-      throw new Error('VITE_BASE_URL or VITE_PROXY_URL not configured');
-    }
-    return String(baseUrl).replace(/\/$/, '');
+    return getServerUrl();
   }
 }
 
@@ -613,13 +605,6 @@ async function proxyFetchRequest(
 
   if (!url.includes('http://') && !url.includes('https://') && token) {
     headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  if (import.meta.env.DEV) {
-    const targetUrl = import.meta.env.VITE_BASE_URL;
-    if (targetUrl) {
-      headers['X-Proxy-Target'] = targetUrl;
-    }
   }
 
   requestOptions.beforeRequest?.();
@@ -713,13 +698,6 @@ export async function uploadFile(
     requestHeaders['Authorization'] = `Bearer ${token}`;
   }
 
-  if (import.meta.env.DEV) {
-    const targetUrl = import.meta.env.VITE_BASE_URL;
-    if (targetUrl) {
-      requestHeaders['X-Proxy-Target'] = targetUrl;
-    }
-  }
-
   const options: RequestInit = {
     method: 'POST',
     headers: requestHeaders,
@@ -778,13 +756,11 @@ export async function checkLocalServerStale(): Promise<void> {
   const useLocalProxy = import.meta.env.VITE_USE_LOCAL_PROXY === 'true';
   if (!useLocalProxy) return;
 
-  const serverUrl = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
-
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-    const res = await fetch(`${serverUrl}/health`, {
+    const res = await fetch(`${getServerUrl()}/health`, {
       signal: controller.signal,
       method: 'GET',
     });

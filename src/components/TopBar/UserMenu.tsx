@@ -29,7 +29,6 @@ import { cn } from '@/lib/utils';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { getKeyboardShortcutsHint } from '@/shared/keyboardShortcuts';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationStore } from '@/store/installationStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { refreshUsage, useUsageNoticeStore } from '@/store/usageNoticeStore';
 import {
@@ -110,10 +109,6 @@ export function UserMenu() {
   const appearanceMode = useAuthStore((s) => s.appearanceMode);
   const setAppearanceMode = useAuthStore((s) => s.setAppearanceMode);
   const logout = useAuthStore((s) => s.logout);
-  const resetInstallation = useInstallationStore((s) => s.reset);
-  const setNeedsBackendRestart = useInstallationStore(
-    (s) => s.setNeedsBackendRestart
-  );
   const keyboardShortcutsHint = getKeyboardShortcutsHint(shortcutPlatform);
 
   const profileDisplayName = username?.trim() || email?.trim() || '';
@@ -174,8 +169,6 @@ export function UserMenu() {
         ?.getState()
         .clearTasks?.();
     }
-    resetInstallation();
-    setNeedsBackendRestart(true);
     logout();
     navigate('/login');
   };

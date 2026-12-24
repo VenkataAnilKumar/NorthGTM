@@ -16,7 +16,6 @@ import {
   proxyUpdateTriggerExecution,
 } from '@/service/triggerApi';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationStore } from '@/store/installationStore';
 import {
   ProjectType,
   useProjectRuntimeStore,
@@ -24,6 +23,7 @@ import {
 } from '@/store/projectRuntimeStore';
 import { requireLegacyExecution } from '@/store/sessionExecutionStore';
 import { useSpaceStore } from '@/store/spaceStore';
+import { useStartupStore } from '@/store/startupStore';
 import { useTriggerStore } from '@/store/triggerStore';
 import {
   TriggeredTask,
@@ -87,7 +87,7 @@ export function useTriggerTaskExecutor() {
   const admittedExecutionIds = useRef(new Set<string>());
   const reconciling = useRef(false);
   const reconcileAgain = useRef(false);
-  const isBackendReady = useInstallationStore((state) => state.isBackendReady);
+  const isBackendReady = useStartupStore((state) => state.isBackendReady);
 
   // Keep stable reference to store state
   const projectStoreRef = useRef(projectStore);
@@ -383,7 +383,7 @@ export function useTriggerTaskExecutor() {
     // Claiming an execution the Brain cannot queue yet would lose it; wait.
     if (
       !useAuthStore.getState().token ||
-      !useInstallationStore.getState().isBackendReady
+      !useStartupStore.getState().isBackendReady
     )
       return;
     if (reconciling.current) {

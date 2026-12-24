@@ -48,7 +48,7 @@ export class InstalledApp {
   readonly supervisor: Supervisor;
   private readonly database: Database;
   private readonly server: LocalServer;
-  readonly brain: InstalledBrain;
+  private readonly brain: InstalledBrain;
   private readonly version: DataVersion;
   private readonly registry: ProcessRegistry;
   private secrets: ServerSecrets | null = null;
@@ -103,8 +103,9 @@ export class InstalledApp {
         },
         {
           id: 'scheduler',
+          inside: 'local-server',
           start: () => this.server.waitForScheduler(),
-          stop: async () => {},
+          stop: () => this.server.stop(STOP_LIMIT_MS.server),
         },
         {
           id: 'brain',
@@ -117,6 +118,14 @@ export class InstalledApp {
       dependents: (part) => this.dependents(part),
       publish: options.publish,
     });
+  }
+
+  get brainPort() {
+    return this.brain.port;
+  }
+
+  get brainRunning() {
+    return this.brain.running;
   }
 
   /** The window reached Home, so this version works with the data. */
@@ -224,6 +233,7 @@ export class InstalledApp {
     this.brainServerUrl = this.server.url;
     const pid = await this.brain.start(this.brainServerUrl);
     await this.registry.add('brain', pid);
+    this.supervisor.set({ brainUrl: `http://localhost:${this.brain.port}` });
   }
 
   private dependents(part: StartupPartId): StartupPartId[] {

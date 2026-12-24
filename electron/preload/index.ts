@@ -24,6 +24,15 @@ import {
   type NativeMenuLocale,
 } from '../../src/shared/nativeMenu';
 import {
+  STARTUP_GET_CHANNEL,
+  STARTUP_HOME_OPENED_CHANNEL,
+  STARTUP_OPEN_FOLDER_CHANNEL,
+  STARTUP_RETRY_CHANNEL,
+  STARTUP_STATUS_CHANNEL,
+  type StartupFolder,
+  type StartupStatus,
+} from '../../src/shared/startup';
+import {
   isSubframeLoadFailure,
   SUBFRAME_LOAD_FAILED_CHANNEL,
   type SubframeLoadFailure,
@@ -98,6 +107,11 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     return ipcRenderer.invoke(channel, ...omit);
   },
   removeAllListeners: (channel: any) => ipcRenderer.removeAllListeners(channel),
+});
+
+let serverUrl: string | null = null;
+ipcRenderer.on(STARTUP_STATUS_CHANNEL, (_event, status: StartupStatus) => {
+  serverUrl = status.serverUrl;
 });
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -234,10 +248,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   deleteFolder: (email: string) => ipcRenderer.invoke('delete-folder', email),
   getMcpConfigPath: (email: string) =>
     ipcRenderer.invoke('get-mcp-config-path', email),
-  // install dependencies related API
-  checkAndInstallDepsOnUpdate: () => ipcRenderer.invoke('install-dependencies'),
   checkInstallBrowser: () => ipcRenderer.invoke('check-install-browser'),
-  getInstallationStatus: () => ipcRenderer.invoke('get-installation-status'),
   getBackendPort: () => ipcRenderer.invoke('get-backend-port'),
   getLocalControlCapability: () =>
     ipcRenderer.invoke('get-local-control-capability'),
@@ -252,45 +263,25 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(BRAIN_STREAM_RELAY_CANCEL_CHANNEL, streamId),
   getDesktopInstanceId: (legacyRendererId?: string) =>
     ipcRenderer.invoke('get-desktop-instance-id', legacyRendererId),
-  restartBackend: () => ipcRenderer.invoke('restart-backend'),
-  onInstallDependenciesStart: (callback: () => void) => {
-    ipcRenderer.on('install-dependencies-start', callback);
+  // What the app is starting, and the address of the server it runs.
+  getServerUrl: () => serverUrl,
+  getStartupStatus: async () => {
+    const status: StartupStatus = await ipcRenderer.invoke(STARTUP_GET_CHANNEL);
+    serverUrl = status.serverUrl;
+    return status;
   },
-  onInstallDependenciesLog: (
-    callback: (data: { type: string; data: string }) => void
-  ) => {
-    ipcRenderer.on('install-dependencies-log', (event, data) => callback(data));
+  onStartupStatus: (callback: (status: StartupStatus) => void) => {
+    const listener = (_event: unknown, status: StartupStatus) =>
+      callback(status);
+    ipcRenderer.on(STARTUP_STATUS_CHANNEL, listener);
+    return () => {
+      ipcRenderer.off(STARTUP_STATUS_CHANNEL, listener);
+    };
   },
-  onInstallDependenciesComplete: (
-    callback: (data: {
-      success: boolean;
-      code?: number;
-      error?: string;
-    }) => void
-  ) => {
-    ipcRenderer.on('install-dependencies-complete', (event, data) =>
-      callback(data)
-    );
-  },
-  onUpdateNotification: (
-    callback: (data: {
-      type: string;
-      currentVersion: string;
-      previousVersion: string;
-      reason: string;
-    }) => void
-  ) => {
-    ipcRenderer.on('update-notification', (event, data) => callback(data));
-  },
-  onBackendReady: (
-    callback: (data: {
-      success: boolean;
-      port?: number;
-      error?: string;
-    }) => void
-  ) => {
-    ipcRenderer.on('backend-ready', (event, data) => callback(data));
-  },
+  retryStartup: () => ipcRenderer.invoke(STARTUP_RETRY_CHANNEL),
+  startupHomeOpened: () => ipcRenderer.invoke(STARTUP_HOME_OPENED_CHANNEL),
+  openStartupFolder: (folder: StartupFolder) =>
+    ipcRenderer.invoke(STARTUP_OPEN_FOLDER_CHANNEL, folder),
   startBrowserImport: (args?: any) =>
     ipcRenderer.invoke('start-browser-import', args),
   // remove listeners

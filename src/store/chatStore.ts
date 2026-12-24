@@ -58,6 +58,7 @@ import {
 } from '@/lib/runEvents';
 import { runTerminalReasonText } from '@/lib/runTerminalReason';
 import { buildSearchRuntimeConfig } from '@/lib/searchConfig';
+import { getServerUrl } from '@/lib/serverUrl';
 import { hasSessionPane } from '@/lib/sessionPaneLifetime';
 import {
   fetchSpaceModelSelection,
@@ -677,13 +678,7 @@ function resolveSpaceIdForProject(
 }
 
 function getDirectServerApiBaseUrl(): string | undefined {
-  if (import.meta.env.DEV) {
-    return normalizeServerApiBaseUrl(
-      import.meta.env.VITE_PROXY_URL || 'http://localhost:3001'
-    );
-  }
-
-  return normalizeServerApiBaseUrl(import.meta.env.VITE_BASE_URL);
+  return normalizeServerApiBaseUrl(getServerUrl());
 }
 
 function hasMcpServers(config: any): boolean {
@@ -3261,7 +3256,7 @@ const chatStore = (initial?: Partial<ChatStore>) =>
       // Replay/share APIs live on the server side, not Brain.
       const serverBaseUrl = import.meta.env.DEV
         ? window.location.origin
-        : import.meta.env.VITE_BASE_URL;
+        : getServerUrl();
       const canonicalReplayCursor = createCanonicalRunEventCursor();
       let shadowProjectionCursor = createLegacyChatProjectionCursor(newTaskId);
       const api =
@@ -5690,9 +5685,7 @@ const chatStore = (initial?: Partial<ChatStore>) =>
                     if (!snapshotUrl) return;
                     const imgurl = !snapshotUrl.includes('/public')
                       ? snapshotUrl
-                      : (import.meta.env.DEV
-                          ? import.meta.env.VITE_PROXY_URL
-                          : import.meta.env.VITE_BASE_URL) + snapshotUrl;
+                      : getServerUrl() + snapshotUrl;
                     activeWebviewIds.push({
                       id: item.id,
                       img: imgurl,

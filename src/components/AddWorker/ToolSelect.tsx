@@ -18,8 +18,9 @@ import {
   type IntegrationItem,
 } from '@/hooks/useIntegrationManagement';
 import { useHost } from '@/host';
-import { capitalizeFirstLetter, getProxyBaseURL } from '@/lib';
+import { capitalizeFirstLetter } from '@/lib';
 import { shouldExposeBuiltInConnector } from '@/lib/builtInConnectorPolicy';
+import { getServerUrl } from '@/lib/serverUrl';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useServerCapabilityStore } from '@/store/serverCapabilityStore';
@@ -85,7 +86,7 @@ function buildIntegrationsFromConfigInfo(
     return [];
   }
   const body = res as Record<string, any>;
-  const baseURL = getProxyBaseURL();
+  const baseURL = getServerUrl();
 
   return Object.entries(body)
     .filter(([key]) => !EXCLUDED_BUILTIN_MCP.includes(key))

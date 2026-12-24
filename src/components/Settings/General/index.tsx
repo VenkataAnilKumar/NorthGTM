@@ -14,7 +14,6 @@ import {
   WORK_PROFILE_LABEL_KEYS,
 } from '@/lib/workProfiles';
 import { useAuthStore } from '@/store/authStore';
-import { useInstallationStore } from '@/store/installationStore';
 import { LogOut, Settings } from 'lucide-react';
 import { createRef, RefObject, useEffect, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -47,11 +46,6 @@ export default function SettingGeneral({
   const { t } = useTranslation();
   const host = useHost();
   const authStore = useAuthStore();
-
-  const resetInstallation = useInstallationStore((state) => state.reset);
-  const setNeedsBackendRestart = useInstallationStore(
-    (state) => state.setNeedsBackendRestart
-  );
 
   const navigate = useNavigate();
   const [_isLoading, _setIsLoading] = useState(false);
@@ -248,9 +242,6 @@ export default function SettingGeneral({
                   size="sm"
                   onClick={() => {
                     chatStore?.clearTasks?.();
-
-                    resetInstallation();
-                    setNeedsBackendRestart(true);
 
                     authStore.logout();
                     navigate('/login');

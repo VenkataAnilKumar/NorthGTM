@@ -20,20 +20,4 @@ describe('bundled Git supply chain', () => {
     expect(source).toContain('MinGit checksum mismatch');
     expect(source).toContain('await installMinGit()');
   });
-
-  it('passes the packaged Git executable to the Brain process', () => {
-    const processSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'electron/main/utils/process.ts'),
-      'utf-8'
-    );
-    const startupSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'electron/main/init.ts'),
-      'utf-8'
-    );
-
-    expect(processSource).toContain("'mingit'");
-    expect(processSource).toContain("'git.exe'");
-    expect(startupSource).toContain('getBundledGitPath()');
-    expect(startupSource).toContain('NORTHGTM_BUNDLED_GIT: bundledGitPath');
-  });
 });

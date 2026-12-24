@@ -3,6 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { recordSignInFailed } from '@/lib/events/appEvents';
+import { getServerUrl } from '@/lib/serverUrl';
 import { useAuthStore } from '@/store/authStore';
 import { useStackApp } from '@stackframe/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import {
   getExternalLoginUrl,
   getWebLoginCallbackUrl,
 } from '@/pages/loginUtils';
+import { autoLogin } from '@/service/autoLogin';
 import { useTranslation } from 'react-i18next';
 
 import background from '@/assets/custom/background.png';
@@ -28,13 +30,8 @@ export default function Login() {
   const host = useHost();
   // Always call hooks unconditionally - React Hooks must be called in the same order
   const _stackApp = useStackApp();
-  const {
-    setAuth,
-    setModelType,
-    setLocalProxyValue,
-    setInitState,
-    setIsFirstLaunch,
-  } = useAuthStore();
+  const { setAuth, setModelType, setLocalProxyValue, setIsFirstLaunch } =
+    useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -91,7 +88,7 @@ export default function Login() {
     setGeneralError('');
     setIsLoading(true);
     try {
-      const data = await proxyFetchPost('/api/v1/user/auto-login', {});
+      const data = await autoLogin();
 
       const errorMessage = getLoginErrorMessage(data);
       if (errorMessage) {
@@ -102,7 +99,6 @@ export default function Login() {
       setAuth({ email: data.email, ...data });
       setLocalProxyValue(import.meta.env.VITE_USE_LOCAL_PROXY || null);
       setModelType('custom');
-      setInitState('done');
       setIsFirstLaunch(false);
       navigate(redirectTo, { replace: true });
     } catch (error: any) {
@@ -165,9 +161,7 @@ export default function Login() {
       const formData = new URLSearchParams();
       formData.append(
         'redirect_uri',
-        import.meta.env.PROD
-          ? `${import.meta.env.VITE_BASE_URL}/api/v1/redirect/callback`
-          : `${import.meta.env.VITE_PROXY_URL}/api/v1/redirect/callback`
+        `${getServerUrl()}/api/v1/redirect/callback`
       );
       formData.append('code_verifier', code_verifier || '');
       formData.append('code', code);

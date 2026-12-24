@@ -36,7 +36,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface HeaderWinProps {
-  /** False while the install or onboarding screen covers the app. */
+  /** False while onboarding covers the app. */
   searchEnabled?: boolean;
 }
 

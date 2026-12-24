@@ -28,7 +28,6 @@ import { persist } from 'zustand/middleware';
 import { useSpaceStore } from './spaceStore';
 
 // type definition
-type InitState = 'carousel' | 'done';
 type ModelType = 'cloud' | 'local' | 'custom' | 'codex_subscription';
 type PreferredIDE = 'vscode' | 'cursor' | 'system';
 type AppearanceMode = Mode | 'system';
@@ -75,7 +74,6 @@ interface AuthState {
    * while the API request is still in flight.
    */
   hasModelConfigured: boolean;
-  initState: InitState;
 
   // IDE preference
   preferredIDE: PreferredIDE;
@@ -116,7 +114,6 @@ interface AuthState {
   removeCustomThemeTemplate: (mode: Mode, themeId: string) => void;
   setThemeContrast: (contrast: number) => void;
   setLanguage: (language: string) => void;
-  setInitState: (initState: InitState) => void;
   setModelType: (modelType: ModelType) => void;
   setCloudModelType: (cloud_model_type: CloudModelType) => void;
   setCodexModelType: (codex_model_type: CodexSubscriptionModelType) => void;
@@ -229,7 +226,6 @@ const authStore = create<AuthState>()(
       preferredIDE: 'system',
       workspaceMainBackground: 'empty',
       workProfile: DEFAULT_WORK_PROFILE,
-      initState: 'carousel',
       share_token: null,
       localProxyValue: null,
       authEnvironmentKey: getAuthEnvironmentKey(),
@@ -267,7 +263,6 @@ const authStore = create<AuthState>()(
           username: null,
           email: null,
           user_id: null,
-          initState: 'carousel',
           localProxyValue: null,
           authEnvironmentKey: getAuthEnvironmentKey(),
         });
@@ -336,11 +331,6 @@ const authStore = create<AuthState>()(
         }),
 
       setLanguage: (language) => set({ language }),
-
-      setInitState: (initState) => {
-        console.log('set({ initState })', initState);
-        set({ initState });
-      },
 
       setModelType: (modelType) =>
         set((state) => {
@@ -561,7 +551,6 @@ const authStore = create<AuthState>()(
         modelType: state.modelType,
         cloud_model_type: state.cloud_model_type,
         codex_model_type: state.codex_model_type,
-        initState: state.initState,
         isFirstLaunch: state.isFirstLaunch,
         onboardingCompleted: state.onboardingCompleted,
         preferredIDE: state.preferredIDE,

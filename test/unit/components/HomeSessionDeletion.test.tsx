@@ -12,9 +12,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { app } from 'electron';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileReader } from '../../../electron/main/fileReader';
@@ -53,7 +52,7 @@ const mocks = vi.hoisted(() => {
     deleteWorkdir: vi.fn(),
   };
 });
-vi.mock('electron', () => ({ app: { getPath: vi.fn() } }));
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
 vi.mock('@/api/http', () => ({
   proxyFetchGet: vi.fn(),
   proxyFetchDelete: vi.fn(),
@@ -167,7 +166,7 @@ describe('Home Session deletion', () => {
       fs.mkdtempSync(path.join(tmpdir(), 'northgtm-home-session-delete-'))
     );
     try {
-      vi.mocked(app.getPath).mockReturnValue(home);
+      vi.spyOn(os, 'homedir').mockReturnValue(home);
       const reader = new FileReader(null as never);
       const taskFiles = (projectId: string, taskId: string) => [
         path.join(

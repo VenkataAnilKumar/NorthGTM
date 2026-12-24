@@ -147,4 +147,55 @@ describe('Supervisor', () => {
     await app.start();
     expect(calls).toEqual(['stop brain', 'stop local-server', 'stop database']);
   });
+
+  it('starts a slow part again without showing a failure', async () => {
+    let stopSlowStart = () => {};
+    let attempts = 0;
+    const slow: Part = {
+      id: 'brain',
+      start: () => {
+        attempts += 1;
+        if (attempts > 1) return Promise.resolve();
+        return new Promise((_, reject) => {
+          stopSlowStart = () => reject(new Error('stopped'));
+        });
+      },
+      stop: async () => stopSlowStart(),
+    };
+    const app = new Supervisor({
+      parts: [slow],
+      describe: vi.fn(),
+      publish: (status) => published.push(status),
+    });
+    const started = app.start();
+    await vi.waitFor(() => expect(attempts).toBe(1));
+    await app.retry();
+    await started;
+    expect(attempts).toBe(2);
+    expect(app.getStatus().phase).toBe('ready');
+    expect(published.map(({ phase }) => phase)).not.toContain('problem');
+  });
+
+  it('starts the server again for a scheduler that failed', async () => {
+    failing.add('scheduler');
+    const app = new Supervisor({
+      parts: [
+        part('local-server'),
+        { ...part('scheduler'), inside: 'local-server' },
+      ],
+      describe: async (id) => ({
+        kind: 'part',
+        part: id,
+        reason: { kind: 'stopped', code: '1' },
+      }),
+      publish: () => {},
+    });
+    await app.start();
+    expect(states(app.getStatus())).toEqual(['waiting', 'failed']);
+    failing.clear();
+    calls = [];
+    await app.retry();
+    expect(calls).toEqual(['start local-server', 'start scheduler']);
+    expect(app.getStatus().phase).toBe('ready');
+  });
 });

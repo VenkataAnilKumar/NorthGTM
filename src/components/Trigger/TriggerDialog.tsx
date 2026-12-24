@@ -39,6 +39,7 @@ import {
 } from '@/hooks/queries/useTriggerQueries';
 import useChatStoreAdapter from '@/hooks/useChatStoreAdapter';
 import type { AutomationDraftV1 } from '@/lib/automationDraft';
+import { getServerUrl } from '@/lib/serverUrl';
 import { confirmScheduleTimezone } from '@/lib/triggerScheduleCompatibility';
 import {
   proxyCreateTrigger,
@@ -547,7 +548,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
   const handleCopyWebhookUrl = async () => {
     try {
       await navigator.clipboard.writeText(
-        `${import.meta.env.VITE_PROXY_URL}/api${formData.webhook_url || createdWebhookUrl}`
+        `${getServerUrl()}/api${formData.webhook_url || createdWebhookUrl}`
       );
       toast.success(t('triggers.webhook-url-copied'));
     } catch (_err) {
@@ -815,7 +816,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
                             />
                           </TooltipSimple>
                         )}
-                        {`${import.meta.env.VITE_PROXY_URL}/api${formData.webhook_url || createdWebhookUrl}`}
+                        {`${getServerUrl()}/api${formData.webhook_url || createdWebhookUrl}`}
                       </div>
                       <Button
                         variant="outline"
@@ -1112,7 +1113,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
 
             <div className="flex flex-row items-center justify-start gap-4 rounded-xl bg-ds-neutral-subtle-default p-4">
               <div className="w-full font-mono text-sm break-all text-ds-ink-default-default">
-                {`${import.meta.env.VITE_PROXY_URL}/api${createdWebhookUrl}`}
+                {`${getServerUrl()}/api${createdWebhookUrl}`}
               </div>
               <Button
                 variant="outline"

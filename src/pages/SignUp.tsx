@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { SITE_URL } from '@/lib';
 import { recordSignUpFailed } from '@/lib/events/appEvents';
+import { getServerUrl } from '@/lib/serverUrl';
 import { useAuthStore } from '@/store/authStore';
 import { useStackApp } from '@stackframe/react';
 import { Eye, EyeOff } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function SignUp() {
   // Always call hooks unconditionally - React Hooks must be called in the same order
   const stackApp = useStackApp();
   const app = HAS_STACK_KEYS ? stackApp : null;
-  const { setAuth, initState: _initState } = useAuthStore();
+  const { setAuth } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -213,17 +214,9 @@ export default function SignUp() {
     async (code: string) => {
       const code_verifier = localStorage.getItem('stack-oauth-outer-');
       const formData = new URLSearchParams();
-      console.log(
-        'import.meta.env.PROD',
-        import.meta.env.PROD
-          ? `${import.meta.env.VITE_BASE_URL}/api/v1/redirect/callback`
-          : `${import.meta.env.VITE_PROXY_URL}/api/v1/redirect/callback`
-      );
       formData.append(
         'redirect_uri',
-        import.meta.env.PROD
-          ? `${import.meta.env.VITE_BASE_URL}/api/v1/redirect/callback`
-          : `${import.meta.env.VITE_PROXY_URL}/api/v1/redirect/callback`
+        `${getServerUrl()}/api/v1/redirect/callback`
       );
       formData.append('code_verifier', code_verifier || '');
       formData.append('code', code);

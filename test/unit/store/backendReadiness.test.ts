@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import {
-  useInstallationStore,
-  waitForBackendReadiness,
-} from '@/store/installationStore';
+import { useStartupStore, waitForBackendReadiness } from '@/store/startupStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('waitForBackendReadiness', () => {
   beforeEach(() => {
-    useInstallationStore.getState().reset();
+    useStartupStore.getState().setBackendNotReady();
   });
 
   it('resolves immediately when the local Brain is already ready', async () => {
-    useInstallationStore.getState().setSuccess();
+    useStartupStore.getState().setBackendReady();
 
     await expect(waitForBackendReadiness()).resolves.toBeUndefined();
   });
@@ -25,7 +22,7 @@ describe('waitForBackendReadiness', () => {
     await Promise.resolve();
     expect(resolved).not.toHaveBeenCalled();
 
-    useInstallationStore.getState().setSuccess();
+    useStartupStore.getState().setBackendReady();
     await readiness;
 
     expect(resolved).toHaveBeenCalledTimes(1);

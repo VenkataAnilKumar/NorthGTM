@@ -20,14 +20,12 @@ const state = vi.hoisted(() => ({
   markSeen: vi.fn(),
 }));
 
-vi.mock('@/hooks/useInstallationSetup', () => ({
-  useInstallationSetup: vi.fn(),
-}));
 vi.mock('@/hooks/useMarkSessionOutcomeSeen', () => ({
   useMarkSessionOutcomeSeen: state.markSeen,
 }));
-vi.mock('@/store/installationStore', () => ({
-  useInstallationUI: () => ({ isBackendReady: state.backendReady }),
+vi.mock('@/store/startupStore', () => ({
+  useStartupStore: (selector: (s: { isBackendReady: boolean }) => unknown) =>
+    selector({ isBackendReady: state.backendReady }),
 }));
 vi.mock('@/hooks/useSessionWindows', () => ({
   useSessionWindowLink: state.link,

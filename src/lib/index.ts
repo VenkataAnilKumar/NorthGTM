@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { NORTHGTM_GITHUB_REPOSITORY_URL } from './projectLinks';
+import { getServerUrl } from './serverUrl';
 
 /** Whether a NorthGTM website is configured (`VITE_SITE_URL`). */
 export const HAS_SITE_URL = Boolean(import.meta.env.VITE_SITE_URL);
@@ -9,29 +10,6 @@ export const HAS_SITE_URL = Boolean(import.meta.env.VITE_SITE_URL);
 /** The NorthGTM website, or the GitHub repository until one exists. */
 export const SITE_URL =
   import.meta.env.VITE_SITE_URL || NORTHGTM_GITHUB_REPOSITORY_URL;
-
-export function getProxyBaseURL() {
-  const isDev = import.meta.env.DEV;
-
-  if (isDev) {
-    const proxyUrl = import.meta.env.VITE_PROXY_URL;
-    if (!proxyUrl) {
-      return 'http://localhost:3001';
-    }
-    return proxyUrl;
-  } else {
-    const useLocalProxy = import.meta.env.VITE_USE_LOCAL_PROXY === 'true';
-    const proxyUrl = import.meta.env.VITE_PROXY_URL;
-    const baseUrl =
-      !useLocalProxy && proxyUrl
-        ? proxyUrl
-        : import.meta.env.VITE_BASE_URL || proxyUrl;
-    if (!baseUrl) {
-      throw new Error('VITE_BASE_URL or VITE_PROXY_URL is not configured');
-    }
-    return String(baseUrl).replace(/\/$/, '');
-  }
-}
 
 export function generateUniqueId(): string {
   const timestamp = Date.now();
@@ -98,11 +76,7 @@ export async function uploadLog(taskId: string, type?: string | undefined) {
       ]);
       const { email, token } = getAuthStore();
       const electronAPI = createHost().electronAPI;
-      const baseUrl = import.meta.env.DEV
-        ? import.meta.env.VITE_PROXY_URL
-        : import.meta.env.VITE_BASE_URL;
-
-      await electronAPI?.uploadLog(email, taskId, baseUrl, token);
+      await electronAPI?.uploadLog(email, taskId, getServerUrl(), token);
     } catch (error) {
       console.error('Failed to upload log:', error);
     }

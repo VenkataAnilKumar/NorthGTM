@@ -4,9 +4,8 @@
 import { fetchDelete, proxyFetchDelete, proxyFetchGet } from '@/api/http';
 import { deleteSessionTaskData } from '@/service/orchestration/sessionFileCleanup';
 import { deleteWorkspaceProjectWorkdir } from '@/service/workspaceApi';
-import { app } from 'electron';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileReader } from '../../../electron/main/fileReader';
@@ -21,7 +20,7 @@ vi.mock('@/store/authStore', () => ({ getAuthStore: () => auth }));
 vi.mock('@/service/workspaceApi', () => ({
   deleteWorkspaceProjectWorkdir: vi.fn(),
 }));
-vi.mock('electron', () => ({ app: { getPath: vi.fn() } }));
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
 
 const tasks = [
   { id: 1, task_id: 'task_a', project_id: 'session-a' },
@@ -44,7 +43,7 @@ beforeEach(() => {
   home = fs.realpathSync(
     fs.mkdtempSync(path.join(tmpdir(), 'northgtm-session-delete-'))
   );
-  vi.mocked(app.getPath).mockReturnValue(home);
+  vi.spyOn(os, 'homedir').mockReturnValue(home);
   reader = new FileReader(null as never);
   vi.mocked(proxyFetchGet).mockResolvedValue({
     project_id: 'session-a',

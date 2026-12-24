@@ -18,7 +18,7 @@ import log from 'electron-log';
 import FormData from 'form-data';
 import fsp from 'fs/promises';
 import mime from 'mime';
-import { ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs, { existsSync } from 'node:fs';
 import http from 'node:http';
@@ -26,7 +26,6 @@ import os, { homedir } from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import kill from 'tree-kill';
 import {
   APP_COMMAND_CHANNEL,
   APP_COMMAND_HANDLED_CHANNEL,
@@ -42,6 +41,14 @@ import {
   NATIVE_MENU_LOCALE_CHANNEL,
   type NativeMenuLocale,
 } from '../../src/shared/nativeMenu';
+import {
+  STARTUP_GET_CHANNEL,
+  STARTUP_HOME_OPENED_CHANNEL,
+  STARTUP_OPEN_FOLDER_CHANNEL,
+  STARTUP_RETRY_CHANNEL,
+  STARTUP_STATUS_CHANNEL,
+  type StartupStatus,
+} from '../../src/shared/startup';
 import {
   SUBFRAME_LOAD_FAILED_CHANNEL,
   subframeLoadFailureFromEvent,
@@ -77,17 +84,8 @@ import { getOrCreateDesktopInstanceId } from './desktopIdentity';
 import { inlineContentDisposition, resolveFileByteRange } from './fileRange';
 import { FileReader } from './fileReader';
 import { appWindows, closeGtmBrowserHost } from './gtmBrowser';
-import {
-  checkToolInstalled,
-  findAvailablePort,
-  killProcessOnPort,
-  startBackend,
-} from './init';
-import {
-  checkAndInstallDepsOnUpdate,
-  getInstallationStatus,
-  PromiseReturnType,
-} from './install-deps';
+import { brainNetworkEnvironment } from './init';
+import { needsPackageInstall } from './install-deps';
 import {
   authorizeLocalFilePath,
   authorizeLocalPreviewPath,
@@ -106,6 +104,10 @@ import { setRoundedCorners } from './native/macos-window';
 import { confirmNativeQuit } from './nativeQuitGuard';
 import { RendererAppCommandCoordinator } from './rendererAppCommandCoordinator';
 import { registerReviewChangesIpcHandlers } from './reviewChanges';
+import { InstalledApp } from './services/installedApp';
+import { firstFreePort } from './services/ports';
+import { redactor } from './services/secrets';
+import { SourceApp } from './services/sourceApp';
 import {
   isSessionWindowTarget,
   SessionWindowManager,
@@ -131,11 +133,6 @@ import {
 } from './utils/envUtil';
 import { createDiagnosticsZip, zipDirectories, zipFolder } from './utils/log';
 import { addMcp, readMcpConfig, removeMcp, updateMcp } from './utils/mcpConfig';
-import {
-  checkVenvExistsForPreCheck,
-  getBackendPath,
-  isBinaryExists,
-} from './utils/process';
 import { WebViewManager } from './webview';
 import {
   loadWindowStartupState,
@@ -169,9 +166,10 @@ let sessionWindows: SessionWindowManager<BrowserWindow> | null = null;
 const SESSION_WINDOW_DEFAULT_SIZE = { width: 960, height: 760 };
 const SESSION_WINDOW_MINIMUM_SIZE = { width: 480, height: 480 };
 let fileReader: FileReader | null = null;
-let python_process: ChildProcessWithoutNullStreams | null = null;
-let backendPort: number = 5001;
-let backendStartPromise: Promise<BackendStartResult> | null = null;
+let parts: InstalledApp | SourceApp | null = null;
+let brainWasReady = false;
+/** Someone opened the app while it was quitting. */
+let openAgainAfterQuit = false;
 let brainStreamRelay: BrainStreamRelay | null = null;
 const localControlCapability = crypto.randomBytes(32).toString('base64url');
 let desktopInstanceId: string | null = null;
@@ -216,13 +214,13 @@ const closeCoordinator = new CloseCoordinator({
   quit: () => app.quit(),
   shouldGuard: () => rendererAppCommands.isReady(),
   // Main spawns the only Brain; without it no task or stream can be running.
-  mayHaveRunningWork: () => isPythonProcessRunning(),
+  mayHaveRunningWork: () => isBrainRunning(),
   confirmQuitWithoutRenderer: () =>
     confirmNativeQuit({
       lookup: async () => {
-        if (!isPythonProcessRunning()) throw new Error('Brain unavailable');
+        if (!isBrainRunning()) throw new Error('Brain unavailable');
         const response = await axios.get(
-          `http://127.0.0.1:${backendPort}/runs/active`,
+          `http://127.0.0.1:${brainPort()}/runs/active`,
           {
             timeout: 2500,
             headers: { 'X-NorthGTM-Local-Capability': localControlCapability },
@@ -475,17 +473,6 @@ let cdpHealthCheckTimer: ReturnType<typeof setInterval> | null = null;
 
 const CDP_POOL_FILE = path.join(dataHome(), '.northgtm', 'cdp-browsers.json');
 
-type BackendStartOptions = {
-  forceRestart?: boolean;
-};
-
-type BackendStartResult =
-  { success: true; port: number } | { success: false; error: string };
-
-function formatErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function isBrokenConsolePipeError(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -516,34 +503,31 @@ function handleProcessPipeError(error: Error): void {
 process.stdout.on('error', handleProcessPipeError);
 process.stderr.on('error', handleProcessPipeError);
 
-function isPythonProcessRunning(): boolean {
-  return Boolean(
-    python_process &&
-    !python_process.killed &&
-    python_process.exitCode === null &&
-    python_process.signalCode === null
-  );
+function isBrainRunning(): boolean {
+  return parts?.brainRunning ?? false;
 }
 
-function notifyBackendReady(result: BackendStartResult): void {
-  if (!win || win.isDestroyed()) {
-    return;
-  }
+function sendToAppWindows(channel: string, payload: unknown) {
+  for (const appWindow of [win, ...(sessionWindows?.allWindows() ?? [])])
+    if (appWindow && !appWindow.isDestroyed())
+      appWindow.webContents.send(channel, payload);
+}
 
-  const payload = result.success
-    ? {
-        success: true,
-        port: result.port,
-      }
-    : {
-        success: false,
-        error: result.error,
-      };
-  win.webContents.send('backend-ready', payload);
-  for (const sessionWindow of sessionWindows?.allWindows() ?? [])
-    sessionWindow.webContents.send('backend-ready', payload);
-  // Session windows open after the Brain answers, as they did before quit.
-  if (result.success) getSessionWindows().restore();
+function publishStartup(status: StartupStatus) {
+  sendToAppWindows(STARTUP_STATUS_CHANNEL, status);
+  const ready = status.parts.some(
+    ({ id, state }) => id === 'brain' && state === 'ready'
+  );
+  if (ready && !brainWasReady) {
+    sendToAppWindows('backend-ready', { success: true, port: brainPort() });
+    // Session windows open after the Brain answers, as they did before quit.
+    if (win && !win.isDestroyed()) getSessionWindows().restore();
+  }
+  brainWasReady = ready;
+}
+
+function brainPort(): number {
+  return parts?.brainPort ?? 0;
 }
 
 // ==================== Session windows ====================
@@ -700,29 +684,6 @@ function createSessionAppWindow(
 
   load();
   return sessionWindow;
-}
-
-function checkBackendHealth(port: number): Promise<boolean> {
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    return Promise.resolve(false);
-  }
-
-  return new Promise((resolve) => {
-    const req = http.get(
-      `http://127.0.0.1:${port}/health`,
-      { timeout: 1000 },
-      (res) => {
-        res.resume();
-        resolve(res.statusCode === 200);
-      }
-    );
-
-    req.on('error', () => resolve(false));
-    req.on('timeout', () => {
-      req.destroy();
-      resolve(false);
-    });
-  });
 }
 
 /** Persist pool to disk. */
@@ -930,6 +891,12 @@ async function closeBrowserViaCdp(port: number): Promise<void> {
 // ==================== path config ====================
 const preload = path.join(__dirname, '../preload/index.mjs');
 const indexHtml = path.join(RENDERER_DIST, 'index.html');
+// The installed app keeps every part's log in one folder, and only there.
+if (app.isPackaged) {
+  log.transports.file.resolvePathFn = () =>
+    path.join(dataHome(), 'logs', 'app.log');
+  log.transports.console.level = false;
+}
 const logPath = log.transports.file.getFile().path;
 
 // Profile initialization promise
@@ -941,32 +908,34 @@ let profileInitPromise: Promise<void>;
 // 2. WebView: partition 'persist:user_login' in app userData → will import cookies from tool_controller via session API
 // 3. tool_controller: ~/.northgtm/browser_profiles/profile_user_login → source of truth for login cookies
 // 4. CDP browser: uses separate profile (doesn't share with main app)
-profileInitPromise = findAvailablePort(browser_port).then(async (port) => {
-  browser_port = port;
-  app.commandLine.appendSwitch('remote-debugging-port', port + '');
+profileInitPromise = firstFreePort(browser_port, browser_port + 49).then(
+  async (port) => {
+    browser_port = port;
+    app.commandLine.appendSwitch('remote-debugging-port', port + '');
 
-  // Create isolated profile for CDP browser only
-  const browserProfilesBase = path.join(
-    dataHome(),
-    '.northgtm',
-    'browser_profiles'
-  );
-  const cdpProfile = path.join(browserProfilesBase, `cdp_profile_${port}`);
+    // Create isolated profile for CDP browser only
+    const browserProfilesBase = path.join(
+      dataHome(),
+      '.northgtm',
+      'browser_profiles'
+    );
+    const cdpProfile = path.join(browserProfilesBase, `cdp_profile_${port}`);
 
-  try {
-    await fsp.mkdir(cdpProfile, { recursive: true });
-    log.info(`[CDP BROWSER] Created CDP profile directory at ${cdpProfile}`);
-  } catch (error) {
-    log.error(`[CDP BROWSER] Failed to create directory: ${error}`);
+    try {
+      await fsp.mkdir(cdpProfile, { recursive: true });
+      log.info(`[CDP BROWSER] Created CDP profile directory at ${cdpProfile}`);
+    } catch (error) {
+      log.error(`[CDP BROWSER] Failed to create directory: ${error}`);
+    }
+
+    // Set user-data-dir for Chrome DevTools Protocol only
+    app.commandLine.appendSwitch('user-data-dir', cdpProfile);
+
+    log.info(`[CDP BROWSER] Chrome DevTools Protocol enabled on port ${port}`);
+    log.info(`[CDP BROWSER] CDP profile directory: ${cdpProfile}`);
+    log.info(`[STORAGE] Main app userData: ${app.getPath('userData')}`);
   }
-
-  // Set user-data-dir for Chrome DevTools Protocol only
-  app.commandLine.appendSwitch('user-data-dir', cdpProfile);
-
-  log.info(`[CDP BROWSER] Chrome DevTools Protocol enabled on port ${port}`);
-  log.info(`[CDP BROWSER] CDP profile directory: ${cdpProfile}`);
-  log.info(`[STORAGE] Main app userData: ${app.getPath('userData')}`);
-});
+);
 
 // Memory optimization settings
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=4096');
@@ -1170,7 +1139,7 @@ let authCallbackPort: number | null = null;
 async function startAuthCallbackServer() {
   if (authCallbackServer) return authCallbackPort;
 
-  const port = await findAvailablePort(19836, 19900);
+  const port = await firstFreePort(19836, 19900);
 
   authCallbackServer = http.createServer((req, res) => {
     const url = new URL(req.url || '', `http://localhost:${port}`);
@@ -1222,6 +1191,10 @@ const setupSingleInstanceLock = () => {
   app.on('second-instance', (event, argv) => {
     log.info('second-instance', argv);
     const url = argv.find((arg) => arg.startsWith('northgtm://'));
+    if (isQuitCleanupInProgress) {
+      openAgainAfterQuit = true;
+      return;
+    }
     if (url) handleProtocolUrl(url);
     if (win) win.show();
   });
@@ -1309,8 +1282,7 @@ function registerIpcHandlers() {
   brainStreamRelay = registerBrainStreamRelay({
     ipcMain,
     enabled: !streamRelayDisabled,
-    getManagedBackendPort: () =>
-      isPythonProcessRunning() ? backendPort : null,
+    getManagedBackendPort: () => (isBrainRunning() ? brainPort() : null),
     isTrustedSender: (event) =>
       isAppRendererFrame(event as Electron.IpcMainInvokeEvent),
     log,
@@ -1599,7 +1571,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('get-app-version', () => app.getVersion());
-  ipcMain.handle('get-backend-port', () => backendPort);
+  ipcMain.handle('get-backend-port', () => brainPort());
   // Session windows call the same local Brain as the main window, so every
   // app window (and only its main frame) may read these.
   ipcMain.handle('get-local-control-capability', (event) => {
@@ -1661,9 +1633,6 @@ function registerIpcHandlers() {
   ipcMain.handle('restart-app', async () => {
     log.info('[RESTART] Restarting app to apply user profile changes');
 
-    // Clean up Python process first
-    await cleanupPythonProcess();
-
     // Schedule relaunch after a short delay
     setTimeout(() => {
       closeCoordinator.markAppQuitInProgress();
@@ -1673,16 +1642,33 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('restart-backend', async () => {
-    try {
-      const result = await restartBackendService();
-      if (result.success) {
-        log.info('Backend restart completed successfully');
-      }
-      return result;
-    } catch (error) {
-      log.error('Failed to restart backend:', error);
-      return { success: false, error: formatErrorMessage(error) };
-    }
+    await parts!.supervisor.restart('brain');
+    return isBrainRunning()
+      ? { success: true, port: brainPort() }
+      : { success: false, error: "The Brain didn't start" };
+  });
+
+  // ==================== start-up ====================
+  ipcMain.handle(STARTUP_GET_CHANNEL, (event) => {
+    assertAppRendererSender(event);
+    return parts!.supervisor.getStatus();
+  });
+  ipcMain.handle(STARTUP_RETRY_CHANNEL, (event) => {
+    assertAppRendererSender(event);
+    void parts!.supervisor.retry();
+  });
+  ipcMain.handle(STARTUP_HOME_OPENED_CHANNEL, (event) => {
+    assertAppRendererSender(event);
+    parts!.homeOpened();
+  });
+  ipcMain.handle(STARTUP_OPEN_FOLDER_CHANNEL, (event, folder: unknown) => {
+    assertAppRendererSender(event);
+    const { problem } = parts!.supervisor.getStatus();
+    return shell.openPath(
+      folder === 'backup' && problem?.kind === 'restore-failed'
+        ? problem.folder
+        : path.dirname(logPath)
+    );
   });
   ipcMain.handle('get-system-language', getSystemLanguage);
   ipcMain.handle(
@@ -2458,7 +2444,7 @@ function registerIpcHandlers() {
   // the destination.
   ipcMain.handle(DOWNLOAD_BACKEND_FILE_CHANNEL, (event, url: unknown) => {
     assertAppRendererSender(event);
-    const downloadUrl = backendFileDownloadUrl(url, backendPort);
+    const downloadUrl = backendFileDownloadUrl(url, brainPort());
     if (!downloadUrl) {
       return { success: false, error: 'Not a file on the local backend' };
     }
@@ -3082,86 +3068,6 @@ function registerIpcHandlers() {
     });
   });
 
-  // ==================== dependency install handler ====================
-  ipcMain.handle('install-dependencies', async () => {
-    try {
-      if (win === null) throw new Error('Window is null');
-
-      // Prevent concurrent installations
-      if (isInstallationInProgress) {
-        log.info('[DEPS INSTALL] Installation already in progress, waiting...');
-        await installationLock;
-        return {
-          success: true,
-          message: 'Installation completed by another process',
-        };
-      }
-
-      log.info('[DEPS INSTALL] Manual installation/retry triggered');
-
-      // Set lock
-      isInstallationInProgress = true;
-      installationLock = checkAndInstallDepsOnUpdate({
-        win,
-        forceInstall: true,
-      }).finally(() => {
-        isInstallationInProgress = false;
-      });
-
-      const result = await installationLock;
-
-      if (!result.success) {
-        log.error('[DEPS INSTALL] Manual installation failed:', result.message);
-        // Note: Failure event already sent by installDependencies function
-        return { success: false, error: result.message };
-      }
-
-      log.info('[DEPS INSTALL] Manual installation succeeded');
-
-      // IMPORTANT: Send install-dependencies-complete success event
-      if (!win.isDestroyed()) {
-        win.webContents.send('install-dependencies-complete', {
-          success: true,
-          code: 0,
-        });
-        log.info(
-          '[DEPS INSTALL] Sent install-dependencies-complete event after retry'
-        );
-      }
-
-      // Start backend after retry with cleanup
-      await startBackendAfterInstall();
-
-      return { success: true, isInstalled: result.success };
-    } catch (error) {
-      log.error('[DEPS INSTALL] Manual installation error:', error);
-      return { success: false, error: (error as Error).message };
-    }
-  });
-
-  ipcMain.handle('check-tool-installed', async () => {
-    try {
-      const isInstalled = await checkToolInstalled();
-      return { success: true, isInstalled: isInstalled.success };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  });
-
-  ipcMain.handle('get-installation-status', async () => {
-    try {
-      const { isInstalling, hasLockFile } = await getInstallationStatus();
-      return {
-        success: true,
-        isInstalling,
-        hasLockFile,
-        timestamp: Date.now(),
-      };
-    } catch (error) {
-      return { success: false, error: (error as Error).message };
-    }
-  });
-
   // ==================== register update related handler ====================
   registerUpdateIpcHandlers(() => closeCoordinator.markAppQuitInProgress());
 }
@@ -3352,28 +3258,48 @@ async function seedDefaultSkillsIfEmpty(): Promise<void> {
   await syncDefaultSkillsFromBundle();
 }
 
-// ==================== Shared backend startup logic ====================
-// Starts backend after installation completes
-// Used by both initial startup and retry flows
-const startBackendAfterInstall = async () => {
-  log.info('[DEPS INSTALL] Starting backend...');
-
-  // Add a small delay to ensure any previous processes are fully cleaned up
-  await new Promise((resolve) => setTimeout(resolve, 500));
-
+// ==================== parts ====================
+/** What the Brain gets from the app. */
+async function brainEnvironment(): Promise<Record<string, string>> {
   // Existing installations originally stored the device id in renderer
   // localStorage. Migrate it before the Brain environment first resolves the
   // new main-process-owned identity file.
   await primeDesktopInstanceIdFromRenderer();
-  await checkAndStartBackend();
-};
+  const workspaceSecretBroker = await ensureWorkspaceSecretBroker();
+  return {
+    ...(await brainNetworkEnvironment()),
+    ...(await getCodexResolverEnv()),
+    NORTHGTM_EXAMPLE_SKILLS_DIR: getExampleSkillsSourceDir(),
+    NORTHGTM_LOCAL_CONTROL_CAPABILITY: localControlCapability,
+    NORTHGTM_DESKTOP_INSTANCE_ID: resolveDesktopInstanceId(),
+    NORTHGTM_ELECTRON_CDP_PORT: String(browser_port),
+    NORTHGTM_WORKSPACE_SECRET_BROKER_ENDPOINT: workspaceSecretBroker.endpoint,
+    NORTHGTM_WORKSPACE_SECRET_BROKER_CAPABILITY:
+      workspaceSecretBroker.capability,
+  };
+}
 
-// ==================== installation lock ====================
-let isInstallationInProgress = false;
-let installationLock: Promise<PromiseReturnType> = Promise.resolve({
-  message: 'No installation needed',
-  success: true,
-});
+async function createParts(): Promise<InstalledApp | SourceApp> {
+  const shared = { brainEnvironment, publish: publishStartup };
+  if (!app.isPackaged)
+    return new SourceApp({
+      installsPackages: await needsPackageInstall(),
+      ...shared,
+    });
+  return new InstalledApp({
+    resources: process.resourcesPath,
+    dataHome: dataHome(),
+    appVersion: app.getVersion(),
+    capability: localControlCapability,
+    onSecrets: keepOutOfLogs,
+    ...shared,
+  });
+}
+
+function keepOutOfLogs(values: string[]) {
+  const redact = redactor(values);
+  log.transports.file.transforms.push(({ data }) => redact(String(data)));
+}
 
 // ==================== window create ====================
 async function createWindow() {
@@ -3683,158 +3609,6 @@ async function createWindowInternal() {
   // ==================== auto update ====================
   update(win);
 
-  // ==================== CHECK IF INSTALLATION IS NEEDED BEFORE LOADING CONTENT ====================
-  log.info('Pre-checking if dependencies need to be installed...');
-
-  // Check if prebuilt dependencies are available (for packaged app)
-  let hasPrebuiltDeps = false;
-  if (app.isPackaged) {
-    const prebuiltBinDir = path.join(process.resourcesPath, 'prebuilt', 'bin');
-    const prebuiltDir = path.join(process.resourcesPath, 'prebuilt');
-    const prebuiltVenvDir = path.join(prebuiltDir, 'venv');
-    const uvPath = path.join(
-      prebuiltBinDir,
-      process.platform === 'win32' ? 'uv.exe' : 'uv'
-    );
-    const bunPath = path.join(
-      prebuiltBinDir,
-      process.platform === 'win32' ? 'bun.exe' : 'bun'
-    );
-    const pyvenvCfg = path.join(prebuiltVenvDir, 'pyvenv.cfg');
-
-    const hasVenv = fs.existsSync(pyvenvCfg);
-    hasPrebuiltDeps =
-      fs.existsSync(uvPath) && fs.existsSync(bunPath) && hasVenv;
-    if (hasPrebuiltDeps) {
-      log.info(
-        '[PRE-CHECK] Prebuilt dependencies found, skipping installation check'
-      );
-    }
-  }
-
-  // Check version and tools status synchronously
-  const currentVersion = app.getVersion();
-  const versionFile = path.join(app.getPath('userData'), 'version.txt');
-  const versionExists = fs.existsSync(versionFile);
-  let savedVersion = '';
-  if (versionExists) {
-    savedVersion = fs.readFileSync(versionFile, 'utf-8').trim();
-  }
-
-  const uvExists = await isBinaryExists('uv');
-  const bunExists = await isBinaryExists('bun');
-
-  // Check if installation was previously completed
-  const backendPath = getBackendPath();
-  const installedLockPath = path.join(backendPath, 'uv_installed.lock');
-  const installationCompleted = fs.existsSync(installedLockPath);
-
-  // Check venv existence WITHOUT triggering extraction (defers to startBackend when window is visible)
-  const { exists: venvExists, path: venvPath } =
-    checkVenvExistsForPreCheck(currentVersion);
-
-  // If prebuilt deps are available, skip installation
-  const needsInstallation = hasPrebuiltDeps
-    ? false
-    : !versionExists ||
-      savedVersion !== currentVersion ||
-      !uvExists ||
-      !bunExists ||
-      !installationCompleted ||
-      !venvExists;
-
-  log.info('Installation check result:', {
-    needsInstallation,
-    versionExists,
-    versionMatch: savedVersion === currentVersion,
-    uvExists,
-    bunExists,
-    installationCompleted,
-    venvExists,
-    venvPath,
-  });
-
-  // Handle localStorage based on installation state
-  if (needsInstallation) {
-    log.info(
-      'Installation needed - resetting initState to carousel while preserving auth data'
-    );
-
-    // Instead of deleting the entire localStorage, we'll update only the initState
-    // This preserves login information while resetting the initialization flow
-    // Set up the injection for when page loads
-    win.webContents.once('dom-ready', () => {
-      if (!win || win.isDestroyed()) {
-        log.warn(
-          'Window destroyed before DOM ready - skipping localStorage injection'
-        );
-        return;
-      }
-      log.info(
-        'DOM ready - updating initState to carousel while preserving auth data'
-      );
-      win.webContents
-        .executeJavaScript(
-          `
-        (function() {
-          try {
-            const authStorage = localStorage.getItem('auth-storage');
-            if (authStorage) {
-              // Preserve existing auth data, only update initState
-              const parsed = JSON.parse(authStorage);
-              const updatedStorage = {
-                ...parsed,
-                state: {
-                  ...parsed.state,
-                  initState: 'carousel'
-                }
-              };
-              localStorage.setItem('auth-storage', JSON.stringify(updatedStorage));
-              console.log('[ELECTRON PRE-INJECT] Updated initState to carousel, preserved auth data');
-            } else {
-              // No existing storage, create new one with carousel state
-              const newAuthStorage = {
-                state: {
-                  token: null,
-                  username: null,
-                  email: null,
-                  user_id: null,
-                  appearance: 'light',
-                  language: 'system',
-                  isFirstLaunch: true,
-                  modelType: 'cloud',
-                  cloud_model_type: 'gpt-5.4',
-                  initState: 'carousel',
-                  share_token: null,
-                  workerListData: {}
-                },
-                version: 0
-              };
-              localStorage.setItem('auth-storage', JSON.stringify(newAuthStorage));
-              console.log('[ELECTRON PRE-INJECT] Created fresh auth-storage with carousel state');
-            }
-          } catch (e) {
-            console.error('[ELECTRON PRE-INJECT] Failed to update storage:', e);
-          }
-        })();
-      `
-        )
-        .catch((err) => {
-          log.error('Failed to inject script:', err);
-        });
-    });
-  } else {
-    // The proper flow is now handled by useInstallationSetup.ts with dual-check mechanism:
-    // 1. Installation complete event → installationCompleted.current = true
-    // 2. Backend ready event → backendReady.current = true
-    // 3. Only when BOTH are true → setInitState('done')
-    //
-    // This ensures frontend never shows before backend is ready.
-    log.info(
-      'Installation already complete - letting useInstallationSetup handle state transitions'
-    );
-  }
-
   // Load content
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);
@@ -3852,9 +3626,7 @@ async function createWindowInternal() {
 
     win!.webContents.once('did-finish-load', () => {
       clearTimeout(loadTimeout);
-      log.info(
-        'Window content loaded, starting dependency check immediately...'
-      );
+      log.info('Window content loaded');
       resolve();
     });
   });
@@ -3871,35 +3643,9 @@ async function createWindowInternal() {
   log.info('Window is ready, processing queued protocol URLs...');
   processQueuedProtocolUrls();
 
-  // Now check and install dependencies
-  let res: PromiseReturnType = await checkAndInstallDepsOnUpdate({ win });
-  if (!res.success) {
-    log.info('[DEPS INSTALL] Dependency Error: ', res.message);
-    // Note: install-dependencies-complete failure event is already sent by installDependencies function
-    // in install-deps.ts, so we don't send it again here to avoid duplicate events
-    return;
-  }
-  log.info('[DEPS INSTALL] Dependency Success: ', res.message);
-
-  // IMPORTANT: Wait a bit to ensure React components have mounted and registered event listeners
-  // This prevents race condition where events are sent before listeners are ready
-  await new Promise((resolve) => setTimeout(resolve, 500));
-
-  // IMPORTANT: Always send install-dependencies-complete event when installation check succeeds
-  // This includes both cases: actual installation completed AND installation was skipped (already installed)
-  // The frontend needs this event to properly transition from installation screen to main app
-  if (!win.isDestroyed()) {
-    win.webContents.send('install-dependencies-complete', {
-      success: true,
-      code: 0,
-    });
-    log.info(
-      '[DEPS INSTALL] Sent install-dependencies-complete event to frontend'
-    );
-  }
-
-  // Start backend after dependencies are ready
-  await startBackendAfterInstall();
+  // A window opened again finds the parts running.
+  if (parts!.supervisor.getStatus().phase !== 'ready')
+    await parts!.supervisor.start();
 }
 
 // ==================== external link handle ====================
@@ -4017,194 +3763,6 @@ function installPreviewGuestGuards(appWindow: BrowserWindow): void {
     });
   });
 }
-
-// ==================== check and start backend ====================
-async function restartBackendService(): Promise<BackendStartResult> {
-  if (backendStartPromise) {
-    log.info(
-      'Backend startup already in progress, waiting before forced restart...'
-    );
-    await backendStartPromise;
-  }
-
-  log.info('Restarting backend service...');
-  return checkAndStartBackend({ forceRestart: true });
-}
-
-const checkAndStartBackend = async (
-  options: BackendStartOptions = {}
-): Promise<BackendStartResult> => {
-  if (backendStartPromise) {
-    log.info('Backend startup already in progress, waiting...');
-    return backendStartPromise;
-  }
-
-  backendStartPromise = (async () => {
-    log.info('Checking and starting backend service...');
-    try {
-      if (isPythonProcessRunning()) {
-        if (!options.forceRestart) {
-          const isHealthy = await checkBackendHealth(backendPort);
-          if (isHealthy) {
-            log.info('Backend service is already running', {
-              port: backendPort,
-            });
-            const result: BackendStartResult = {
-              success: true,
-              port: backendPort,
-            };
-            notifyBackendReady(result);
-            return result;
-          }
-
-          log.warn(
-            'Backend process is running but health check failed; restarting...'
-          );
-        } else {
-          log.info('Cleaning up existing backend process before restart...');
-        }
-
-        await cleanupPythonProcess();
-      } else if (python_process) {
-        python_process = null;
-      }
-
-      const isToolInstalled = await checkToolInstalled();
-      if (isToolInstalled.success) {
-        log.info('Tool installed, starting backend service...');
-        const codexResolverEnv = await getCodexResolverEnv();
-        const workspaceSecretBroker = await ensureWorkspaceSecretBroker();
-        const exampleSkillsDir = getExampleSkillsSourceDir();
-
-        // Start backend and wait for health check to pass
-        python_process = await startBackend(
-          (port) => {
-            backendPort = port;
-            log.info('Backend service started successfully', { port });
-          },
-          {
-            ...codexResolverEnv,
-            NORTHGTM_EXAMPLE_SKILLS_DIR: exampleSkillsDir,
-            NORTHGTM_LOCAL_CONTROL_CAPABILITY: localControlCapability,
-            NORTHGTM_DESKTOP_INSTANCE_ID: resolveDesktopInstanceId(),
-            NORTHGTM_ELECTRON_CDP_PORT: String(browser_port),
-            NORTHGTM_WORKSPACE_SECRET_BROKER_ENDPOINT:
-              workspaceSecretBroker.endpoint,
-            NORTHGTM_WORKSPACE_SECRET_BROKER_CAPABILITY:
-              workspaceSecretBroker.capability,
-          }
-        );
-
-        // Notify frontend that backend is ready
-        log.info('Backend is ready, notifying frontend...');
-        const result: BackendStartResult = {
-          success: true,
-          port: backendPort,
-        };
-        notifyBackendReady(result);
-
-        python_process?.on('exit', (code, signal) => {
-          log.info('Python process exited', { code, signal });
-        });
-
-        return result;
-      } else {
-        log.warn('Tool not installed, cannot start backend service');
-        // Notify frontend that backend cannot start
-        const result: BackendStartResult = {
-          success: false,
-          error: 'Tools not installed',
-        };
-        notifyBackendReady(result);
-        return result;
-      }
-    } catch (error) {
-      log.error('Failed to start backend:', error);
-      // Notify frontend of backend startup failure
-      const result: BackendStartResult = {
-        success: false,
-        error: formatErrorMessage(error),
-      };
-      notifyBackendReady(result);
-      return result;
-    }
-  })().finally(() => {
-    backendStartPromise = null;
-  });
-
-  return backendStartPromise;
-};
-
-// ==================== process cleanup ====================
-const cleanupPythonProcess = async () => {
-  try {
-    // First attempt: Try to kill using PID and all children
-    if (python_process?.pid) {
-      const pid = python_process.pid;
-      log.info('Cleaning up Python process and all children', { pid });
-
-      // Remove all listeners to prevent memory leaks
-      python_process.removeAllListeners();
-
-      await new Promise<void>((resolve) => {
-        // Kill the entire process tree (parent + all children)
-        kill(pid, 'SIGTERM', (err) => {
-          if (err) {
-            log.error('Failed to clean up process tree with SIGTERM:', err);
-            // Try SIGKILL as fallback for entire tree
-            kill(pid, 'SIGKILL', (killErr) => {
-              if (killErr) {
-                log.error('Failed to force kill process tree:', killErr);
-              }
-              resolve();
-            });
-          } else {
-            log.info('Successfully sent SIGTERM to process tree');
-            // Give processes 1 second to clean up, then SIGKILL
-            setTimeout(() => {
-              kill(pid, 'SIGKILL', () => {
-                log.info('Sent SIGKILL to ensure cleanup');
-                resolve();
-              });
-            }, 1000);
-          }
-        });
-      });
-    }
-
-    // Second attempt: Use port-based cleanup as fallback
-    const portFile = path.join(userData, 'port.txt');
-    if (fs.existsSync(portFile)) {
-      try {
-        const port = parseInt(fs.readFileSync(portFile, 'utf-8').trim(), 10);
-        if (!isNaN(port) && port > 0 && port < 65536) {
-          log.info(`Attempting to kill process on port: ${port}`);
-          await killProcessOnPort(port);
-        }
-        fs.unlinkSync(portFile);
-      } catch (error) {
-        log.error('Error handling port file:', error);
-      }
-    }
-
-    // Clean up any temporary files in userData
-    try {
-      const tempFiles = ['backend.lock', 'uv_installing.lock'];
-      for (const file of tempFiles) {
-        const filePath = path.join(userData, file);
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
-      }
-    } catch (error) {
-      log.error('Error cleaning up temp files:', error);
-    }
-
-    python_process = null;
-  } catch (error) {
-    log.error('Error occurred while cleaning up process:', error);
-  }
-};
 
 // before close
 const handleBeforeClose = () => {
@@ -4355,7 +3913,8 @@ app.whenReady().then(async () => {
   initializeApp();
   registerIpcHandlers();
   installNativeApplicationMenu();
-  createWindow();
+  parts = await createParts();
+  await createWindow();
 });
 
 // ==================== window close event ====================
@@ -4390,21 +3949,13 @@ app.on('activate', async () => {
   if (allWindows.length) {
     allWindows[0].focus();
   } else {
-    const backendStart = checkAndStartBackend();
     await createWindow();
-    const result = await backendStart;
-    if (!result.success) {
-      log.warn('Backend start during app activation failed:', result.error);
-    } else {
-      notifyBackendReady(result);
-    }
   }
 });
 
 // ==================== app exit event ====================
 app.on('before-quit', async (event) => {
   log.info('before-quit');
-  log.info('quit python_process.pid: ' + python_process?.pid);
 
   if (!closeCoordinator.isAppQuitInProgress()) {
     event.preventDefault();
@@ -4431,10 +3982,7 @@ app.on('before-quit', async (event) => {
     // NOTE: Profile sync removed - we now use app userData directly for all partitions
     // No need to sync between different profile directories
 
-    // Clean up resources
-    await disposeAllTerminals();
-    brainStreamRelay?.closeAll();
-
+    // The window closes at once; the parts stop behind it.
     if (webViewManager) {
       webViewManager.destroy();
       webViewManager = null;
@@ -4446,8 +3994,9 @@ app.on('before-quit', async (event) => {
       win = null;
     }
 
-    // Wait for Python process cleanup
-    await cleanupPythonProcess();
+    await disposeAllTerminals();
+    brainStreamRelay?.closeAll();
+    await parts?.stop();
     await closeWorkspaceSecretBroker();
     await closeGtmBrowserHost();
 
@@ -4471,6 +4020,7 @@ app.on('before-quit', async (event) => {
   } catch (error) {
     log.error('Error during cleanup:', error);
   } finally {
+    if (openAgainAfterQuit) app.relaunch();
     // Force quit after cleanup
     app.exit(0);
   }

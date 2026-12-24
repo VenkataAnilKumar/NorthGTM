@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { proxyFetchPost } from '@/api/http';
 import { isDesktop } from '@/client/platform';
 import { useAuthStore } from '@/store/authStore';
 import { lazy, useEffect, useReducer } from 'react';
@@ -10,6 +9,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { warnAuthClearedForEnvironment } from '@/lib/authEnvironment';
 import { SESSION_WINDOW_ROUTE } from '@/lib/sessionWindows';
+import { autoLogin } from '@/service/autoLogin';
 import FreshStartLanding, { freshStartTarget } from './FreshStartLanding';
 import {
   LegacyRouteRedirect,
@@ -78,7 +78,6 @@ const ProtectedRoute = () => {
     logout,
     setAuth,
     setLocalProxyValue,
-    setInitState,
     setIsFirstLaunch,
     setModelType,
   } = useAuthStore();
@@ -99,13 +98,12 @@ const ProtectedRoute = () => {
 
     // Local mode: auto-login when no token
     if (IS_LOCAL_MODE && !token) {
-      proxyFetchPost('/api/v1/user/auto-login', {})
+      autoLogin()
         .then((data) => {
           if (data && data.token) {
             setAuth({ email: data.email, ...data });
             setLocalProxyValue(import.meta.env.VITE_USE_LOCAL_PROXY || null);
             setModelType('custom');
-            setInitState('done');
             setIsFirstLaunch(false);
             dispatch({
               type: 'INITIALIZE',
@@ -134,7 +132,6 @@ const ProtectedRoute = () => {
     logout,
     setAuth,
     setLocalProxyValue,
-    setInitState,
     setIsFirstLaunch,
     setModelType,
   ]);

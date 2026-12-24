@@ -10,3 +10,6 @@ export const NORTHGTM_GITHUB_REPOSITORY_URL =
 
 /** Opens a new GitHub issue (no template chooser). */
 export const NORTHGTM_NEW_ISSUE_URL = `${NORTHGTM_GITHUB_REPOSITORY_URL}/issues/new`;
+
+/** Every release, newest first, with its installers. */
+export const NORTHGTM_RELEASES_URL = `${NORTHGTM_GITHUB_REPOSITORY_URL}/releases`;

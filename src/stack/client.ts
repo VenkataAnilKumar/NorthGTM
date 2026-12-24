@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { getServerUrl } from '@/lib/serverUrl';
 import { StackClientApp } from '@stackframe/react';
 import { useNavigate } from 'react-router-dom';
 import { hasStackKeys } from '../lib';
@@ -16,10 +17,7 @@ export const stackClientApp = hasSlackKeys
         useNavigate,
       },
       urls: {
-        oauthCallback:
-          (import.meta.env.DEV
-            ? import.meta.env.VITE_PROXY_URL
-            : import.meta.env.VITE_BASE_URL) + '/api/v1/redirect/callback',
+        oauthCallback: `${getServerUrl()}/api/v1/redirect/callback`,
       },
     })
   : null;

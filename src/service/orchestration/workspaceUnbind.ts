@@ -8,15 +8,12 @@ export async function scheduleWorkspaceUnbind(
   spaceId: string,
   owner: { email: string; userId: number | null; accountKey: string }
 ): Promise<void> {
-  const [
-    { unbindWorkspaceFromBrain },
-    { useInstallationStore },
-    { getAuthStore },
-  ] = await Promise.all([
-    import('@/service/workspaceApi'),
-    import('@/store/installationStore'),
-    import('@/store/authStore'),
-  ]);
+  const [{ unbindWorkspaceFromBrain }, { useStartupStore }, { getAuthStore }] =
+    await Promise.all([
+      import('@/service/workspaceApi'),
+      import('@/store/startupStore'),
+      import('@/store/authStore'),
+    ]);
   let stopped = false;
   let inFlight: AbortController | undefined;
   let retryRequested = false;
@@ -30,7 +27,7 @@ export async function scheduleWorkspaceUnbind(
       inFlight?.abort();
       return;
     }
-    if (!useInstallationStore.getState().isBackendReady) return;
+    if (!useStartupStore.getState().isBackendReady) return;
     if (inFlight) {
       retryRequested = true;
       return;
@@ -65,7 +62,7 @@ export async function scheduleWorkspaceUnbind(
   // Subscribe before checking readiness so recovery cannot fall between the
   // initial attempt and registration. A failure retains this subscription;
   // success (or a different owner) releases it. No polling or tight retry loop.
-  unsubscribe = useInstallationStore.subscribe((state, previous) => {
+  unsubscribe = useStartupStore.subscribe((state, previous) => {
     if (!state.isBackendReady) {
       inFlight?.abort();
     } else if (

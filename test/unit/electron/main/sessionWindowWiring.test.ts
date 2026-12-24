@@ -45,10 +45,8 @@ describe('Session window wiring', () => {
   });
 
   it('gives Session windows the main window guards and recovery', () => {
-    const create = source.slice(
-      source.indexOf('function createSessionAppWindow('),
-      source.indexOf('function checkBackendHealth(')
-    );
+    const start = source.indexOf('function createSessionAppWindow(');
+    const create = source.slice(start, source.indexOf('\n}\n', start));
     for (const guard of [
       'installPreviewGuestGuards(sessionWindow)',
       'setupExternalLinkHandling(sessionWindow)',

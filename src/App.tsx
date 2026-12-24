@@ -15,15 +15,17 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppCommandProvider } from './components/Layout/AppCommandProvider';
 import { WindowCloseProvider } from './components/Layout/WindowCloseProvider';
+import { StartupPanel } from './components/Startup/StartupPanel';
 import { Toaster } from './components/ui/sonner';
 import { useBackgroundTaskProcessor } from './hooks/useBackgroundTaskProcessor';
 import { useIsBackgroundWorkOwner } from './hooks/useBackgroundWorkOwner';
 import { useExecutionSubscription } from './hooks/useExecutionSubscription';
 import { useRemoteControlBridge } from './hooks/useRemoteControlBridge';
+import { useStartup } from './hooks/useStartup';
 import { useTriggerTaskExecutor } from './hooks/useTriggerTaskExecutor';
 import { hasStackKeys } from './lib';
 import { useAuthStore } from './store/authStore';
-import { useInstallationStore } from './store/installationStore';
+import { useStartupStore } from './store/startupStore';
 
 import { useUsageNotices } from '@/hooks/useUsageNotices';
 
@@ -57,12 +59,13 @@ function BackgroundWork({
 }
 
 function App() {
+  useStartup();
   useUsageNotices();
   const host = useHost();
   const navigate = useNavigate();
-  const { setInitState } = useAuthStore();
   const { token } = useAuthStore();
-  const isBackendReady = useInstallationStore((state) => state.isBackendReady);
+  const isBackendReady = useStartupStore((state) => state.isBackendReady);
+  const startup = useStartupStore((state) => state.status);
   const isBackgroundWorkOwner = useIsBackgroundWorkOwner();
 
   useEffect(() => {
@@ -73,33 +76,12 @@ function App() {
       });
     };
 
-    //  listen version update notification
-    const handleUpdateNotification = (data: {
-      type: string;
-      currentVersion: string;
-      previousVersion: string;
-      reason: string;
-    }) => {
-      console.log('receive version update notification:', data);
-
-      if (data.type === 'version-update') {
-        // handle version update logic
-        console.log(
-          `version from ${data.previousVersion} to ${data.currentVersion}`
-        );
-        console.log(`update reason: ${data.reason}`);
-        setInitState('carousel');
-      }
-    };
-
     host?.ipcRenderer?.on('auth-share-token-received', handleShareCode);
-    host?.electronAPI?.onUpdateNotification(handleUpdateNotification);
 
     return () => {
       host?.ipcRenderer?.off('auth-share-token-received', handleShareCode);
-      host?.electronAPI?.removeAllListeners('update-notification');
     };
-  }, [host, navigate, setInitState]);
+  }, [host, navigate]);
 
   // render wrapper
   const renderWrapper = (children: React.ReactNode) => {
@@ -126,10 +108,16 @@ function App() {
   return renderWrapper(
     <AppCommandProvider>
       <WindowCloseProvider>
-        {isBackgroundWorkOwner ? (
-          <BackgroundWork token={token} isBackendReady={isBackendReady} />
+        {startup?.phase === 'ready' ? (
+          <>
+            {isBackgroundWorkOwner ? (
+              <BackgroundWork token={token} isBackendReady={isBackendReady} />
+            ) : null}
+            <AppRoutes />
+          </>
+        ) : startup ? (
+          <StartupPanel status={startup} />
         ) : null}
-        <AppRoutes />
       </WindowCloseProvider>
     </AppCommandProvider>
   );

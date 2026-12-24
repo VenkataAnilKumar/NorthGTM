@@ -3,4 +3,4 @@
 
 export { HostProvider, useHost } from './context';
 export { createHost } from './createHost';
-export type { AppHost, AppShellElectronAPI } from './types';
+export type { AppHost, AppShellElectronAPI, StartupElectronAPI } from './types';

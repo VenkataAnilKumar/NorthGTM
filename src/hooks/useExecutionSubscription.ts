@@ -3,6 +3,7 @@
 
 import i18n from '@/i18n';
 import { queryClient, queryKeys } from '@/lib/queryClient';
+import { getServerUrl } from '@/lib/serverUrl';
 import { notifyExecutionError } from '@/service/orchestration/notifyError';
 import { proxyFetchTriggerConfig } from '@/service/triggerApi';
 import { ActivityType, useActivityLogStore } from '@/store/activityLogStore';
@@ -232,9 +233,7 @@ export function useExecutionSubscription(enabled: boolean = true) {
     setWsConnectionStatusRef.current('connecting');
 
     try {
-      const baseURL = import.meta.env.DEV
-        ? import.meta.env.VITE_PROXY_URL
-        : import.meta.env.VITE_BASE_URL;
+      const baseURL = getServerUrl();
 
       // Convert http/https to ws/wss
       const wsProtocol = baseURL.startsWith('https') ? 'wss' : 'ws';

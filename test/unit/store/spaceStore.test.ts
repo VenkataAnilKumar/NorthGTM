@@ -2,7 +2,6 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import type { ServerProject } from '@/service/spaceApi';
-import { useInstallationStore } from '@/store/installationStore';
 import { getSessionPreviewSlice, usePageTabStore } from '@/store/pageTabStore';
 import {
   isDisposableBlankSpace,
@@ -12,6 +11,7 @@ import {
   type SpaceSourceType,
   type SpaceStatus,
 } from '@/store/spaceStore';
+import { useStartupStore } from '@/store/startupStore';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authStoreMock = vi.hoisted(() => ({
@@ -29,8 +29,8 @@ vi.mock('@/store/authStore', () => ({
   getAuthStore: () => authStoreMock.state,
 }));
 
-vi.mock('@/store/installationStore', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/store/installationStore')>()),
+vi.mock('@/store/startupStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/startupStore')>()),
   ...backendReadinessMock,
 }));
 
@@ -121,7 +121,7 @@ describe('spaceStore server deletion', () => {
         bound: false,
       });
     backendReadinessMock.waitForBackendReadiness.mockResolvedValue(undefined);
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     authStoreMock.state = { email: 'new@example.com', user_id: 2 };
     usePageTabStore.setState({
       sessionPreviewProjectId: null,
@@ -155,8 +155,8 @@ describe('spaceStore server deletion', () => {
   afterEach(async () => {
     // Release any failed cleanup subscriptions without sending another request.
     authStoreMock.state = { email: 'signed-out@example.com', user_id: -1 };
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
     vi.mocked(console.warn).mockRestore();
   });
@@ -462,14 +462,14 @@ describe('spaceStore server deletion', () => {
     useSpaceStore.setState({
       spaces: { space_deleted: makeSpace('space_deleted', 'Delete', 'folder') },
     });
-    useInstallationStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: false });
     try {
       await useSpaceStore.getState().deleteSpaceOnServer('space_deleted');
       expect(useSpaceStore.getState().spaces).toEqual({});
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(workspaceApi.unbindWorkspaceFromBrain).not.toHaveBeenCalled();
     } finally {
-      useInstallationStore.setState({ isBackendReady: true });
+      useStartupStore.setState({ isBackendReady: true });
     }
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledWith(
@@ -514,7 +514,7 @@ describe('spaceStore server deletion', () => {
 
   it('skips deferred cleanup after the account changes', async () => {
     const workspaceApi = await import('@/service/workspaceApi');
-    useInstallationStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: false });
     let backendReady!: () => void;
     backendReadinessMock.waitForBackendReadiness.mockReturnValue(
       new Promise<void>((resolve) => {
@@ -531,7 +531,7 @@ describe('spaceStore server deletion', () => {
     authStoreMock.state = { email: 'other@example.com', user_id: 3 };
     useSpaceStore.getState().resetForUser(3);
     backendReady();
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     // Both readiness continuations and their async wrappers must finish before
     // asserting that neither cleanup request was issued for the old account.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -697,17 +697,17 @@ describe('spaceStore server deletion', () => {
     await useSpaceStore.getState().deleteSpaceOnServer('space_deleted');
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledTimes(1));
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1);
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledTimes(2));
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2);
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(3)
     );
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(3);
     expect(useSpaceStore.getState().spaces.space_deleted).toBeUndefined();
@@ -725,8 +725,8 @@ describe('spaceStore server deletion', () => {
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1)
     );
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     failUnbind();
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2)
@@ -745,8 +745,8 @@ describe('spaceStore server deletion', () => {
     await useSpaceStore.getState().deleteSpaceOnServer('space_deleted');
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledTimes(1));
     authStoreMock.state = { email: 'other@example.com', user_id: 3 };
-    useInstallationStore.setState({ isBackendReady: false });
-    useInstallationStore.setState({ isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: false });
+    useStartupStore.setState({ isBackendReady: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1);
   });
@@ -778,8 +778,8 @@ describe('spaceStore server deletion', () => {
         expect.objectContaining({ name: 'AbortError' })
       );
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1);
-      useInstallationStore.setState({ isBackendReady: false });
-      useInstallationStore.setState({ isBackendReady: true });
+      useStartupStore.setState({ isBackendReady: false });
+      useStartupStore.setState({ isBackendReady: true });
       await vi.advanceTimersByTimeAsync(0);
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2);
       expect(useSpaceStore.getState().spaces.space_deleted).toBeUndefined();
@@ -1217,27 +1217,26 @@ describe('spaceStore server deletion', () => {
 
   it('retries on a repeated backend-ready notification without an intervening false state', async () => {
     const workspaceApi = await import('@/service/workspaceApi');
-    useInstallationStore.setState({ state: 'completed', isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     vi.mocked(workspaceApi.unbindWorkspaceFromBrain).mockRejectedValueOnce(
       new TypeError('Connection refused')
     );
     await useSpaceStore.getState().deleteSpaceOnServer('space_deleted');
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledTimes(1));
-    useInstallationStore.getState().setVisible(true);
-    useInstallationStore.getState().updateProgress(90);
+    useStartupStore.setState({ status: null });
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1);
-    useInstallationStore.getState().setSuccess();
+    useStartupStore.getState().setBackendReady();
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2)
     );
-    useInstallationStore.getState().setSuccess();
+    useStartupStore.getState().setBackendReady();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2);
   });
 
   it('coalesces repeated readiness notifications while a failed unbind is settling', async () => {
     const workspaceApi = await import('@/service/workspaceApi');
-    useInstallationStore.setState({ state: 'completed', isBackendReady: true });
+    useStartupStore.setState({ isBackendReady: true });
     let failUnbind!: () => void;
     vi.mocked(workspaceApi.unbindWorkspaceFromBrain).mockReturnValueOnce(
       new Promise((_resolve, reject) => {
@@ -1248,8 +1247,8 @@ describe('spaceStore server deletion', () => {
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(1)
     );
-    useInstallationStore.getState().setSuccess();
-    useInstallationStore.getState().setSuccess();
+    useStartupStore.getState().setBackendReady();
+    useStartupStore.getState().setBackendReady();
     failUnbind();
     await vi.waitFor(() =>
       expect(workspaceApi.unbindWorkspaceFromBrain).toHaveBeenCalledTimes(2)

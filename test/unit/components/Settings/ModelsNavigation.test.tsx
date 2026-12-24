@@ -72,19 +72,10 @@ vi.mock('@/lib/workspaceConfigurationNavigationGuard', () => ({
     return true;
   },
 }));
-vi.mock('@/components/InstallStep/InstallDependencies', () => ({
-  InstallDependencies: () => null,
-}));
-vi.mock(
-  '@/components/InstallStep/InstallationErrorDialog/InstallationErrorDialog',
-  () => ({ default: () => null })
-);
 vi.mock('@/components/TopBar', () => ({ default: () => null }));
 vi.mock('@/hooks/useChatStoreAdapter', () => ({ default: vi.fn() }));
 vi.mock('@/hooks/useDesktopUpdater', () => ({ useDesktopUpdater: vi.fn() }));
-vi.mock('@/hooks/useInstallationSetup', () => ({
-  useInstallationSetup: vi.fn(),
-}));
+vi.mock('@/hooks/useAppOpened', () => ({ useAppOpened: vi.fn() }));
 
 const records = [
   {

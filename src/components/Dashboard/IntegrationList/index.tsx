@@ -25,8 +25,8 @@ import {
   useIntegrationManagement,
   type IntegrationItem,
 } from '@/hooks/useIntegrationManagement';
-import { getProxyBaseURL } from '@/lib';
 import { OAuth } from '@/lib/oauth';
+import { getServerUrl } from '@/lib/serverUrl';
 import { cn } from '@/lib/utils';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -133,7 +133,7 @@ export default function IntegrationList({
       // LinkedIn uses server-side OAuth flow
       if (item.key === 'LinkedIn') {
         // Open LinkedIn OAuth login via the remote server (same pattern as other OAuth providers)
-        const baseUrl = getProxyBaseURL();
+        const baseUrl = getServerUrl();
         const oauthUrl = `${baseUrl}/api/v1/oauth/linkedin/login`;
         window.open(oauthUrl, '_blank', 'width=600,height=700');
         return;

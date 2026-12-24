@@ -5,12 +5,10 @@ uv run uvicorn main:api --port 5001
 # Option 2: Standalone mode (no Electron dependency)
 uv run python main.py
 
-# Option 3: If uv run hangs, delete lock files and retry, or use venv directly:
+# Option 3: If uv run hangs, use the virtual environment directly:
 .venv/bin/python main.py
 # or
 .venv/bin/uvicorn main:api --port 5001 --host 0.0.0.0
-
-# If uv hangs, delete lock files first: rm -f uv_installing.lock uv_installed.lock
 ```
 
 ### Environment Variables (Standalone)

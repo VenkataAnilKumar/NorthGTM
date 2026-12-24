@@ -7,7 +7,6 @@ import { PreviewBrowserLayer } from '@/components/Session/PreviewPanel/tabs/brow
 import { SessionWindowNotice } from '@/components/SessionWindow/SessionWindowNotice';
 import { SessionWindowTopBar } from '@/components/SessionWindow/SessionWindowTopBar';
 import { Button } from '@/components/ui/button';
-import { useInstallationSetup } from '@/hooks/useInstallationSetup';
 import { useMarkSessionOutcomeSeen } from '@/hooks/useMarkSessionOutcomeSeen';
 import { useSessionWindowLink } from '@/hooks/useSessionWindows';
 import { useHost } from '@/host';
@@ -18,10 +17,10 @@ import {
 } from '@/lib/sessionWindows';
 import { ensureProjectRuntimeLoaded } from '@/service/orchestration/projectRuntimeHydration';
 import { getSessionMetaDisplayName } from '@/service/orchestration/spaceLabel';
-import { useInstallationUI } from '@/store/installationStore';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useProjectRuntimeStore } from '@/store/projectRuntimeStore';
 import { useSpaceStore } from '@/store/spaceStore';
+import { useStartupStore } from '@/store/startupStore';
 import { ReactFlowProvider } from '@xyflow/react';
 import { LoaderCircle, MessageCircleOff } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -51,7 +50,7 @@ function SessionWindowContent({ target }: { target: SessionWindowTarget }) {
   const { t } = useTranslation();
   const host = useHost();
   const { spaceId, projectId } = target;
-  const { isBackendReady } = useInstallationUI();
+  const isBackendReady = useStartupStore((state) => state.isBackendReady);
   const meta = useSpaceStore((s) => s.getProjectMeta(projectId));
   const activeProjectId = useProjectRuntimeStore((s) => s.activeProjectId);
   const [selected, setSelected] = useState(false);
@@ -59,8 +58,6 @@ function SessionWindowContent({ target }: { target: SessionWindowTarget }) {
     selectProjectWorkspaceRoot(state, projectId, spaceId)
   );
 
-  // Reports readiness only; installation stays with the main window.
-  useInstallationSetup();
   // A result read here is read everywhere; the main window picks it up from
   // storage.
   useMarkSessionOutcomeSeen(selected ? projectId : null);

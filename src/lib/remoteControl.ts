@@ -9,6 +9,7 @@ import {
   proxyFetchPost,
 } from '@/api/http';
 import { getDesktopInstanceId } from '@/lib/desktopIdentity';
+import { getServerUrl } from './serverUrl';
 
 const BRIDGE_READY_EVENT = 'northgtm-remote-control-bridge-ready';
 const PENDING_COMMAND_REQUESTS_KEY =
@@ -191,18 +192,11 @@ export async function getRemoteControlWebSocketUrl(path: string) {
 }
 
 function getRemoteControlWebOrigin(): string {
-  const baseUrl =
-    import.meta.env.VITE_PROXY_URL || import.meta.env.VITE_BASE_URL;
-  const fallbackBaseUrl =
-    typeof baseUrl === 'string' && /^https?:\/\//.test(baseUrl)
-      ? baseUrl
-      : undefined;
   const origin =
     import.meta.env.VITE_REMOTE_CONTROL_WEB_ORIGIN ||
     import.meta.env.VITE_SITE_URL ||
     import.meta.env.VITE_WEB_APP_ORIGIN ||
-    fallbackBaseUrl ||
-    window.location.origin;
+    getServerUrl();
   return String(origin).replace(/\/$/, '');
 }
 

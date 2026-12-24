@@ -642,7 +642,7 @@ describe('Brain event stream relay wiring', () => {
       'utf8'
     );
     expect(source).toMatch(
-      /registerBrainStreamRelay\(\{[\s\S]*?getManagedBackendPort: \(\) =>\s*isPythonProcessRunning\(\) \? backendPort : null,[\s\S]*?isTrustedSender: \(event\) =>\s*isAppRendererFrame\(/u
+      /registerBrainStreamRelay\(\{[\s\S]*?getManagedBackendPort: \(\) =>\s*\(isBrainRunning\(\) \? brainPort\(\) : null\),[\s\S]*?isTrustedSender: \(event\) =>\s*isAppRendererFrame\(/u
     );
     // Session windows authenticate to the same Brain as the main window.
     expect(source).toMatch(

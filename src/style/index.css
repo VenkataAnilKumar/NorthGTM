@@ -727,33 +727,6 @@ body {
   }
 }
 
-/* ProgressInstall shimmer background */
-.progress-install-shimmer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  border-radius: var(--borderRadius-lg);
-}
-
-.progress-install-shimmer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 200%;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    color-mix(in srgb, var(--colors-primary-4) 8%, transparent) 25%,
-    color-mix(in srgb, var(--colors-primary-4) 20%, transparent) 50%,
-    color-mix(in srgb, var(--colors-primary-4) 8%, transparent) 75%,
-    transparent 100%
-  );
-  animation: progress-install-shimmer 3s linear infinite;
-  will-change: transform;
-}
-
 /*
  * Session loading: a ring of light in the user's accent flows up from below
  * the content area, sweeps past the top on a fast ease-out, and disappears;
@@ -884,15 +857,6 @@ body {
   }
 }
 
-@keyframes progress-install-shimmer {
-  0% {
-    transform: translateX(50%);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
-
 /* Chat: single-agent "working" — static gradient with an opacity pulse. */
 .single-agent-text-shimmer {
   color: transparent;
@@ -946,12 +910,6 @@ body {
 
   .zoom-controls-reveal {
     transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  .progress-install-shimmer::before {
-    animation: none;
-    transform: translateX(-25%);
-    will-change: auto;
   }
 
   .single-agent-text-shimmer {
