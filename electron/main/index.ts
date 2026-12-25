@@ -107,6 +107,7 @@ import {
 } from './localPathActions';
 import { setRoundedCorners } from './native/macos-window';
 import { confirmNativeQuit } from './nativeQuitGuard';
+import { reportGuestPresses } from './previewGuestPress';
 import { RendererAppCommandCoordinator } from './rendererAppCommandCoordinator';
 import { registerReviewChangesIpcHandlers } from './reviewChanges';
 import { SeparateBrowser } from './services/browser';
@@ -3796,6 +3797,7 @@ function installPreviewGuestGuards(appWindow: BrowserWindow): void {
       'preview-guest'
     );
     contents.once('destroyed', disposeGuestContextMenu);
+    reportGuestPresses(contents, appWindow.webContents);
 
     const preventUnsafeNavigation = (
       event: Electron.Event,

@@ -22,6 +22,9 @@ export interface AppShellElectronAPI {
   ) => () => void;
   respondToCloseRequest?: (response: WindowCloseResponse) => void;
   setNativeMenuLocale?: (locale: NativeMenuLocale) => void;
+  onPreviewGuestPressed?: (
+    callback: (webContentsId: number) => void
+  ) => () => void;
   onSubframeLoadFailed?: (
     callback: (failure: SubframeLoadFailure) => void
   ) => () => void;

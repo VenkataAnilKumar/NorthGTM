@@ -262,5 +262,5 @@ jobs:
       - name: Run tests
         working-directory: libs
         env:
-          NORTHGTM_REQUIRE_CAMEL: "1"
+          NORTHGTM_REQUIRE_CAMEL: '1'
         run: uv run pytest

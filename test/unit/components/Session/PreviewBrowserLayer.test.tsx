@@ -152,6 +152,64 @@ describe('PreviewBrowserLayer', () => {
     expect(useProjectRuntimeStore.getState().activeProjectId).toBe('project-b');
   });
 
+  it('focuses the owning Session of the pressed guest, whether or not focus moved', async () => {
+    const runtime = useProjectRuntimeStore.getState();
+    runtime.createProject('A', undefined, 'project-a');
+    runtime.createProject('B', undefined, 'project-b');
+    const store = usePageTabStore.getState();
+    store.openBrowserPreview('https://a.example', 'project-a');
+    store.openBrowserPreview('https://b.example', 'project-b');
+    for (const [x, id] of [
+      [0, 'project-a'],
+      [600, 'project-b'],
+    ] as const)
+      store.setPreviewBrowserViewport({ x, y: 0, width: 600, height: 500 }, id);
+    const pressed = new Set<(webContentsId: number) => void>();
+    const layer = render(
+      <HostProvider
+        host={{
+          ipcRenderer: null,
+          electronAPI: {
+            onPreviewGuestPressed: (callback: (id: number) => void) => {
+              pressed.add(callback);
+              return () => pressed.delete(callback);
+            },
+          },
+        }}
+      >
+        <PreviewBrowserLayer />
+      </HostProvider>
+    );
+    const guest = (projectId: string) =>
+      getPreviewWebview(
+        getSessionPreviewSlice(
+          usePageTabStore.getState(),
+          projectId
+        ).tabs.flatMap((tab) =>
+          tab.type === 'browser' ? [tab.webviewId] : []
+        )[0]
+      )!;
+    const press = (id: number) =>
+      act(() => pressed.forEach((callback) => callback(id)));
+    guest('project-a').getWebContentsId = () => {
+      throw new Error('not attached');
+    };
+    guest('project-b').getWebContentsId = () => 8;
+    act(() => runtime.setActiveProject('project-a'));
+
+    press(8);
+    expect(useProjectRuntimeStore.getState().activeProjectId).toBe('project-b');
+    guest('project-a').getWebContentsId = () => 7;
+    press(7);
+    expect(useProjectRuntimeStore.getState().activeProjectId).toBe('project-a');
+    expect(usePageTabStore.getState().sessionPreviewProjectId).toBe(
+      'project-a'
+    );
+
+    layer.unmount();
+    expect(pressed.size).toBe(0);
+  });
+
   it('positions the active guest over the published viewport and parks it when closed', async () => {
     renderLayer();
     const tab = getBrowserTab();

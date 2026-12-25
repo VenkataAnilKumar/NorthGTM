@@ -968,3 +968,21 @@ tried here). Data folders, troubleshooting, release notes, README, PRD and user
 stories follow. The [owner checks](owner-checks.md) gain a Windows and a Mac
 install. The docs say that releases after 1.0.0 have installers; none is
 published yet.
+
+## 2026-12-25: failed checks on `main` after Phase 13
+
+The first run of `test.yml` on Phase 13's code failed twice; it runs on `main`
+only, and these two steps hadn't been run on the branch.
+
+- **Browser preview test.** With two Sessions side by side, a click in one's
+  browser didn't always make it active: Electron moves focus between two
+  `<webview>`s without a focus event. Electron 33 missed clicks after the first
+  switch back, 45 misses that one too. The main process now reports each press.
+  The test clicks back and forth three times, and fails without the fix.
+- **Formatting** of `test.yml`.
+
+**Checked.** Browser preview test twice; stream relay test; app tests; type
+check, lint, boundaries, translations and design tokens.
+
+**Not checked.** Clicking between two Sessions in the installed app: the test
+uses the app's own module and page, in a test window.

@@ -133,6 +133,19 @@ function PreviewGuest({
       projects.setActiveProject(ownerId);
     usePageTabStore.getState().setSessionPreviewProject(ownerId);
   }, []);
+  const host = useHost();
+  useEffect(
+    () =>
+      host?.electronAPI?.onPreviewGuestPressed?.((webContentsId: number) => {
+        try {
+          const element = getPreviewWebview(tab.webviewId);
+          if (element?.getWebContentsId?.() === webContentsId) focusOwner();
+        } catch {
+          // Not attached yet, so it can't be the one pressed.
+        }
+      }),
+    [host, tab.webviewId, focusOwner]
+  );
 
   // Show/park with a short opacity fade instead of an instant hop:
   // 'parked' → offscreen, 'faded' → over the viewport at opacity 0,
@@ -239,7 +252,7 @@ function PreviewGuest({
     element.addEventListener('did-start-loading', onStart);
     element.addEventListener('did-finish-load', onSuccess);
     element.addEventListener('did-fail-load', onFailure);
-    // Guest focus reaches the host during capture; guest pointer events do not bubble.
+    // Focus moved by keyboard; presses arrive through onPreviewGuestPressed.
     element.addEventListener('focus', focusOwner, true);
     const notifyLanguageChanged = () => notify();
 

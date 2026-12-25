@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { reportGuestPresses } = require(process.env.PREVIEW_TEST_PRESSES);
 app.setPath('userData', process.env.PREVIEW_TEST_PROFILE);
 const root = require('node:fs').realpathSync(process.env.PREVIEW_TEST_ASSETS);
 async function readFile(filePath) {
@@ -32,6 +33,9 @@ app.whenReady().then(async () => {
       sandbox: true,
     },
   });
+  win.webContents.on('did-attach-webview', (_event, guest) =>
+    reportGuestPresses(guest, win.webContents)
+  );
   await win.loadURL(process.env.PREVIEW_TEST_URL);
 });
 app.on('window-all-closed', () => app.quit());

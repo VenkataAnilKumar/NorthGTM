@@ -19,6 +19,8 @@ export interface PreviewWebviewElement extends HTMLElement {
   goForward?: () => void;
   reload?: () => void;
   stop?: () => void;
+  /** Throws until the guest is attached. */
+  getWebContentsId?: () => number;
 }
 
 /**

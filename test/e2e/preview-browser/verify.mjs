@@ -2,6 +2,7 @@
 // Real Electron guests + production preview components; no account, model, or backend needed.
 import { _electron, expect } from '@playwright/test';
 import react from '@vitejs/plugin-react';
+import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
@@ -92,6 +93,17 @@ const probe = async (label, run) => {
 };
 const root = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const out = await mkdtemp(path.join(os.tmpdir(), 'northgtm-preview-1939-'));
+// The production main-process module, bundled as-is.
+const presses = path.join(out, 'presses.cjs');
+await build({
+  entryPoints: [path.join(root, 'electron/main/previewGuestPress.ts')],
+  outfile: presses,
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  external: ['electron'],
+  logLevel: 'error',
+});
 const assets = path.join(out, 'site');
 await mkdir(assets);
 await writeFile(
@@ -186,6 +198,7 @@ try {
     ...process.env,
     PREVIEW_TEST_URL: url,
     PREVIEW_TEST_ASSETS: assets,
+    PREVIEW_TEST_PRESSES: presses,
     PREVIEW_TEST_PROFILE: path.join(out, 'profile'),
   };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -479,22 +492,24 @@ try {
       .locator('[data-browser-pane="session-a"]')
       .getByRole('textbox')
       .focus();
-    await page.mouse.click(boundsB.x + 100, boundsB.y + 60);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => window.previewTest.projects.getState().activeProjectId
-        )
-      )
-      .toBe('session-b');
-    await page.mouse.click(boundsA.x + 100, boundsA.y + 60);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => window.previewTest.projects.getState().activeProjectId
-        )
-      )
-      .toBe('session-a');
+    // The first press moves focus with an event; later ones may not, so go
+    // back and forth, leaving the focus time to settle as a person would.
+    for (let round = 0; round < 3; round += 1) {
+      for (const [bounds, owner] of [
+        [boundsB, 'session-b'],
+        [boundsA, 'session-a'],
+      ]) {
+        await page.mouse.click(bounds.x + 100, bounds.y + 60);
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => window.previewTest.projects.getState().activeProjectId
+            )
+          )
+          .toBe(owner);
+        await page.waitForTimeout(300);
+      }
+    }
     await page.screenshot({ path: path.join(out, '07-two-pane-browsers.png') });
   });
   console.log(

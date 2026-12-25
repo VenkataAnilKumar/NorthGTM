@@ -23,6 +23,7 @@ import {
   NATIVE_MENU_LOCALE_CHANNEL,
   type NativeMenuLocale,
 } from '../../src/shared/nativeMenu';
+import { PREVIEW_GUEST_PRESSED_CHANNEL } from '../../src/shared/previewGuestPress';
 import {
   STARTUP_GET_CHANNEL,
   STARTUP_HOME_OPENED_CHANNEL,
@@ -175,6 +176,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(SUBFRAME_LOAD_FAILED_CHANNEL, listener);
     return () => {
       ipcRenderer.off(SUBFRAME_LOAD_FAILED_CHANNEL, listener);
+    };
+  },
+  onPreviewGuestPressed: (callback: (webContentsId: number) => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      webContentsId: number
+    ) => callback(webContentsId);
+    ipcRenderer.on(PREVIEW_GUEST_PRESSED_CHANNEL, listener);
+    return () => {
+      ipcRenderer.off(PREVIEW_GUEST_PRESSED_CHANNEL, listener);
     };
   },
   setNativeMenuLocale: (locale: NativeMenuLocale) =>

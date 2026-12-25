@@ -32,6 +32,11 @@
   it starts.
 - Updated Electron from 33 to 45, which gets security fixes.
 
+### Fixed
+
+- With two Sessions side by side, clicking in the browser of one often left the
+  other active. A click now always makes its Session the active one.
+
 ## 1.0.0
 
 Released 2026-12-23. The first release. It runs from source; there are no installers yet.
