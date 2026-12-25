@@ -957,5 +957,6 @@ vulnerability reporting is on.
 
 Built and tested 2026-12-24, reviewed 2026-12-24 with 11 findings, all fixed
 2026-12-25. Results, fixes and what wasn't checked are in the
-[phase 13 plan](phases/phase-13.md), sections 5 and 6. Still open: a person
+[phase 13 plan](phases/phase-13.md), sections 5 and 6. Accepted by the owner
+2026-12-25. Still open: a person
 installing it on a real Windows computer and a real Mac.

@@ -31,7 +31,7 @@ One download per system, no Docker, terminal or source code. Plan:
   could reach `server/secrets.json` through `cd`; a part that died during
   start-up could leave the app stuck; **Settings** > **Cookies** opened no
   window in the installed app.
-- Next: the owner accepts, then the docs step. Open for a person: a real
+- Accepted by the owner 2026-12-25. Open for a person: a real
   Windows computer and Mac.
 - Free signing (SignPath Foundation) can be applied for after the first
   unsigned release; Windows would show their name as publisher.

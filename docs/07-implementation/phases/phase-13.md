@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements, design and architecture approved 2026-12-23; implementation and test done 2026-12-24; review done 2026-12-25, waiting for the owner to accept · Updated: 2026-12-25
+Status: Requirements, design and architecture approved 2026-12-23; implementation and test done 2026-12-24; review done and accepted by the owner 2026-12-25 · Updated: 2026-12-25
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the

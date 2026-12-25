@@ -27,7 +27,7 @@ from source; installers follow in a later release.
 | 10    | Long lists                    | Accepted 2026-12-21            |
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
 | 12    | MCP server                    | Accepted 2026-12-22            |
-| 13    | Installers                    | In progress                    |
+| 13    | Installers                    | Accepted 2026-12-25            |
 
 ## Phase 0: Base platform
 
@@ -327,9 +327,8 @@ Accepted by the owner 2026-12-22:
 
 **Goal:** a person downloads one file, installs NorthGTM and uses it on
 Windows, macOS or Ubuntu, with no Docker, terminal or source code.
-**Status:** Requirements, design and architecture approved 2026-12-23;
-implementation and test done 2026-12-24, review done 2026-12-25; waiting for
-the owner to accept:
+**Status:** Accepted by the owner 2026-12-25; the second exit criterion is
+open:
 [phase 13 plan](./phases/phase-13.md).
 
 **Exit criteria**
