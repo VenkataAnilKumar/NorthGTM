@@ -2,8 +2,8 @@
 
 Install NorthGTM, research an account, and review the draft it writes.
 
-- [Getting started](getting-started.md): install NorthGTM, start the local
-  server, set up a model and a Space, and research your first account.
+- [Getting started](getting-started.md): install NorthGTM or run it from
+  source, set up a model and a Space, and research your first account.
 - [Set up a Space for GTM](space-gtm-settings.md): set who a Space writes to,
   its offer, brand voice and send policy, and move older accounts into it.
 - [Research an account](researching-accounts.md): fill in **Research account**,

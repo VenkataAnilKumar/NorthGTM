@@ -1,5 +1,37 @@
 # Release notes
 
+## Unreleased
+
+### Known limits
+
+- The installers aren't signed, so Windows and macOS warn before they open
+  NorthGTM. **Smart App Control** on Windows 11 can block it completely.
+- The installers are tested on GitHub's Windows, macOS and Ubuntu machines. They
+  haven't been tried on a person's own Windows computer or Mac.
+- The installed app doesn't take over data from a version run from source.
+- In the installed app, the separate browser for agents is a 357 MB download the
+  first time you open it. Agents can use the app's own browser without it.
+
+### Added
+
+- **Installers** for Windows 11, macOS 15 or later and Ubuntu 22.04 and 24.04.
+  One download holds the app, its local server and its database: no Docker,
+  terminal or secrets to set. [Install the app](getting-started.md#install-the-app)
+- **A start-up window** names each part as it starts. If one doesn't, it says
+  why and offers **Try again** and **Open logs**.
+- **Backup before an update.** The first start of a new version backs up your
+  data, and puts it back if the update fails.
+- **Set up GTM checks for Ollama.** Step 1 says whether Ollama is running and
+  has a model, and lets you choose one without typing its name.
+- **Open source licenses** under **Settings** > **General**.
+
+### Changed
+
+- An update downloads only after you select **Update**. **Restart to update**
+  asks first when work is running. The app checks every 24 hours, not only when
+  it starts.
+- Updated Electron from 33 to 45, which gets security fixes.
+
 ## 1.0.0
 
 Released 2026-12-23. The first release. It runs from source; there are no installers yet.

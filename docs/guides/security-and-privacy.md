@@ -17,6 +17,13 @@ the agent opens.
 | MCP settings, the token as a hash, and the newest 500 calls            | `~/.northgtm/gtm.sqlite3`, or the path in `NORTHGTM_GTM_DB_PATH`                    |
 | Session working files                                                  | `~/.northgtm/workspace`, or the path in `NORTHGTM_WORKSPACE`                        |
 
+These are the source version's places. The installed app keeps everything in
+one folder, `.northgtm-desktop` in your home folder: on Windows
+`C:\Users\{you}\.northgtm-desktop`, on macOS and Ubuntu
+`~/.northgtm-desktop`. The `~/.northgtm` paths above are inside it, as
+`.northgtm-desktop/.northgtm`, and its PostgreSQL database is in `server`. It
+doesn't read or change the source version's data.
+
 NorthGTM has no hosted service. It doesn't upload your runs, drafts or
 decisions anywhere.
 
@@ -119,6 +126,12 @@ See [Connect an agent over MCP](connecting-agents.md).
 
 ## Delete your data
 
+**Everything in the installed app:** quit NorthGTM, then delete the
+`.northgtm-desktop` folder in your home folder. Uninstalling the app doesn't
+delete it.
+
+The steps below are for the source version.
+
 **GTM runs and decisions:**
 
 1. Quit NorthGTM.
@@ -140,6 +153,11 @@ This deletes the PostgreSQL and Redis volumes. Your next start creates an empty
 database.
 
 ## Why the local server stays on your machine
+
+The installed app's server and database listen on `127.0.0.1` only, on ports
+the app picks. It makes their secrets on first launch, and its password-free
+sign-in answers only the app itself. The rest of this section is about the
+source version.
 
 The local server publishes its API on `127.0.0.1:3001`, and PostgreSQL and
 Redis on `127.0.0.1` too. Keep them there:

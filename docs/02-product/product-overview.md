@@ -47,9 +47,8 @@ See [Set up a Space for GTM](../guides/space-gtm-settings.md),
 
 ## What you need
 
-- The NorthGTM desktop app on Windows, macOS or Linux. GTM research doesn't
-  run in the web build.
-- Docker Desktop, for the local server that stores your settings.
+- The NorthGTM desktop app on Windows 11, macOS 15 or later, or Ubuntu 22.04 or
+  24.04. GTM research doesn't run in the web build.
 - A model that can call tools: your own API key for one of 23 cloud providers,
   or a local model served by Ollama, vLLM, SGLang, LM Studio or llama.cpp.
 

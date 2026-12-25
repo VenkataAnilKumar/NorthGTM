@@ -14,7 +14,7 @@ Report security problems privately, as [SECURITY.md](./SECURITY.md) describes.
 
 ## Set up
 
-Follow [getting started](./docs/guides/getting-started.md): it covers the
+Follow [run from source](./docs/guides/getting-started.md#run-from-source): it covers the
 local server, `.env.development` and the desktop app.
 
 ## Make a change

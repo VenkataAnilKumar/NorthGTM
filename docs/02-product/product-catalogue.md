@@ -252,9 +252,10 @@ Models offered through a NorthGTM account can't be used for GTM research. See
 
 ## Desktop app
 
-NorthGTM runs as a desktop app on Windows, macOS and Linux, in light and dark
-themes and 11 languages. A local server on your machine stores settings and
-chat history. See [Getting started](../guides/getting-started.md).
+NorthGTM runs as a desktop app on Windows 11, macOS 15 or later and Ubuntu 22.04
+and 24.04, in light and dark themes and 11 languages. The installer includes the
+local server that stores settings and chat history on your machine. Releases
+after 1.0.0 have installers. See [Getting started](../guides/getting-started.md).
 
 ## Not available yet
 

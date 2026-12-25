@@ -960,3 +960,11 @@ Built and tested 2026-12-24, reviewed 2026-12-24 with 11 findings, all fixed
 [phase 13 plan](phases/phase-13.md), sections 5 and 6. Accepted by the owner
 2026-12-25. Still open: a person
 installing it on a real Windows computer and a real Mac.
+
+**Docs step 2026-12-25.** Getting started has the install, update and uninstall
+steps, no longer mentions first-launch questions the app doesn't ask, and says
+how to raise Ollama's context in its app and on Ubuntu (from Ollama's pages; not
+tried here). Data folders, troubleshooting, release notes, README, PRD and user
+stories follow. The [owner checks](owner-checks.md) gain a Windows and a Mac
+install. The docs say that releases after 1.0.0 have installers; none is
+published yet.

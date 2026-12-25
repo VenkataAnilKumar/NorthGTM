@@ -5,6 +5,73 @@ characters are shortened in the app; when the Brain (NorthGTM's local agent
 runtime) gives no readable reason, you see the HTTP status instead, such as
 "HTTP 503 Service Unavailable".
 
+## NorthGTM doesn't start
+
+The start-up window names the part that didn't start and why. **Open logs**
+opens the folder with the details.
+
+### "The disk is full. Free some space on …, then try again."
+
+**Cause:** the drive with your home folder has no space left. An update also
+needs free space of twice your data's size for its backup.
+
+**Fix:** free some space, then select **Try again**.
+
+### "NorthGTM can't write to …"
+
+**Cause:** your user account can't change NorthGTM's data folder.
+
+**Fix:** give your account the right to change that folder, then select **Try
+again**.
+
+### "… is missing or was blocked."
+
+**Cause:** antivirus software removed or blocked a file of the app.
+
+**Fix:** install NorthGTM again. Your data is kept.
+
+### "NorthGTM can't read …/data-version.json."
+
+**Cause:** the file was damaged, for example by a power cut.
+
+**Fix:** delete that file, then select **Try again**. Your data is kept.
+
+### "No free port from … to …"
+
+**Cause:** other programs use every port NorthGTM tries.
+
+**Fix:** close another program, then select **Try again**.
+
+### "This data is from a newer version"
+
+**Cause:** a newer NorthGTM last used your data, and this one can't open it.
+Nothing was changed.
+
+**Fix:** install the version the window names, or a later one.
+
+### "NorthGTM couldn't update your data"
+
+**Cause:** the new version's change to your data failed. Your data is back as
+it was before the update.
+
+**Fix:** select **Try again**. If it fails again, select **Open download page**
+and install the version the window names.
+
+### "Port … is in use, so webhook addresses now use port …"
+
+**Cause:** another program took the local server's port, so NorthGTM moved to
+another.
+
+**Fix:** copy the new address from each webhook automation to the service that
+calls it.
+
+### Windows or macOS won't open NorthGTM
+
+**Cause:** NorthGTM isn't signed yet.
+
+**Fix:** follow the steps for [Windows](getting-started.md#windows) or
+[macOS](getting-started.md#macos).
+
 ## Research doesn't start
 
 ### "Add a model under Settings → Models first"
@@ -713,9 +780,8 @@ For the messages a delete shows while a run, save or import goes on, see
 
 **Fix:**
 
-1. Quit and reopen NorthGTM. The app starts the Brain itself; the first start
-   after install can take several minutes.
-2. Run `docker ps` and check that `northgtm_api` and `northgtm_postgres` are
+1. Quit and reopen NorthGTM. The app starts the Brain itself.
+2. If you run NorthGTM from source, run `docker ps` and check that `northgtm_api` and `northgtm_postgres` are
    running. If not, run `docker compose start` in the `server` folder. GTM
    can't find your model without the local server.
 
@@ -724,7 +790,8 @@ For the messages a delete shows while a run, save or import goes on, see
 **Cause:** the Brain answering on its port wasn't started by the desktop app.
 GTM runs only in the desktop app.
 
-**Fix:** start the desktop app with `npm run dev`.
+**Fix:** open the installed app, or start the source version with
+`npm run dev`.
 
 ### "The Brain returned an unexpected reply."
 

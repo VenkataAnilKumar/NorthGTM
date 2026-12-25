@@ -61,31 +61,39 @@ it can't be approved.
 
 ## Is it for you?
 
-| A good fit if                                           | Not a fit if                                     |
-| :------------------------------------------------------ | :----------------------------------------------- |
-| You want to check what AI writes before anyone reads it | You want emails sent without a person            |
-| You'd rather keep prospect data on your own computer    | You need a built-in contact database             |
-| You're comfortable with Docker and a terminal           | You need an installer today; there isn't one yet |
+| A good fit if                                           | Not a fit if                           |
+| :------------------------------------------------------ | :------------------------------------- |
+| You want to check what AI writes before anyone reads it | You want emails sent without a person  |
+| You'd rather keep prospect data on your own computer    | You need a built-in contact database   |
+| You use Windows 11, macOS 15 or later, or Ubuntu        | You need it in a browser or on a phone |
 
 There's no account to buy and no per-seat price. You pay your model provider if
 you use one, or nothing with a local model.
 
 ## Get started
 
-You need Node.js 22.12 or later in the 22 series, [uv](https://docs.astral.sh/uv/), Docker Desktop,
-Git, and a model: Ollama on your computer, or your own key for one of 23 cloud
+You need a model: Ollama on your computer, or your own key for one of 23 cloud
 providers.
+
+**Install it.** Releases after 1.0.0 have one download each for Windows, macOS
+and Ubuntu, with nothing else to set up:
+[install the app](./docs/guides/getting-started.md#install-the-app). The
+installers aren't signed yet, so Windows and macOS warn first; the guide has the
+steps.
+
+**Or run it from source.** This also needs Node.js 22.12 or later in the 22
+series, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
 git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
 This gets [release 1.0.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.0.0).
-Then follow [getting started](./docs/guides/getting-started.md). It takes you
-from two secrets and `docker compose up` to your first researched account.
+Then follow [run from source](./docs/guides/getting-started.md#run-from-source).
 
-NorthGTM has been tested on Linux. It hasn't been tested on macOS or Windows,
-or with real HubSpot accounts and mailbox providers.
+The installers are tested on GitHub's Windows, macOS and Ubuntu machines, not
+yet on a person's own Windows computer or Mac. NorthGTM hasn't been tested with
+real HubSpot accounts and mailbox providers.
 
 <details>
 <summary><b>Where your data goes</b></summary>
@@ -123,7 +131,7 @@ approved; they don't make it good.
 | Desktop app     | [`src/`](./src), [`electron/`](./electron) | Electron and React                                                        |
 | Brain           | [`backend/`](./backend)                    | Python agent runtime on `127.0.0.1`, first free port from 5001            |
 | GTM library     | [`libs/`](./libs)                          | Evidence, checks, review and the playbook runner. Agents run on CAMEL-AI. |
-| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1:3001`                         |
+| Platform server | [`server/`](./server)                      | FastAPI, PostgreSQL and Redis on `127.0.0.1`; port 3001 from source       |
 
 </details>
 
