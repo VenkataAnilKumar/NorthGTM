@@ -142,6 +142,7 @@ export class LocalServer {
       PYTHONPYCACHEPREFIX: path.join(folders.cache, 'pyc'),
       PYTHONIOENCODING: 'utf-8',
       PYTHONUNBUFFERED: '1',
+      PYTHONNOUSERSITE: '1',
     };
   }
 }

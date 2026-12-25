@@ -600,6 +600,7 @@
   "startup-reason-disk-full": "القرص ممتلئ. حرّر بعض المساحة على {{drive}} ثم حاول مرة أخرى.",
   "startup-reason-not-writable": "لا يستطيع NorthGTM الكتابة في {{folder}}. تأكد من أن حسابك يستطيع تعديله ثم حاول مرة أخرى.",
   "startup-reason-missing-file": "الملف {{file}} مفقود أو محظور. قد يكون برنامج مكافحة الفيروسات هو السبب. ثبّت NorthGTM من جديد؛ ستبقى بياناتك.",
+  "startup-reason-damaged-version": "لا يستطيع NorthGTM قراءة {{file}}. احذف هذا الملف ثم حاول مرة أخرى. ستبقى بياناتك.",
   "startup-reason-no-free-port": "لا يوجد منفذ متاح من {{from}} إلى {{to}}. أغلق برنامجًا آخر ثم حاول مرة أخرى.",
   "startup-reason-stopped": "توقف أثناء التشغيل (رمز الخروج {{code}}). السبب مذكور في السجلات.",
   "startup-reason-package-install": "تعذّر تثبيت حزم Python. السبب مذكور في السجلات.",

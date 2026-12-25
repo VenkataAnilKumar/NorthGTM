@@ -6,8 +6,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const listOllamaModels = vi.hoisted(() => vi.fn());
-vi.mock('@/service/ollama', () => ({ listOllamaModels }));
+const listLocalOllamaModels = vi.hoisted(() => vi.fn());
+vi.mock('@/service/ollama', () => ({ listLocalOllamaModels }));
 const checkAndSaveModel = vi.hoisted(() => vi.fn());
 vi.mock('@/components/Settings/Models/checkAndSaveModel', () => ({
   checkAndSaveModel,
@@ -44,12 +44,12 @@ describe('OllamaSetup', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.clearAllMocks();
     checkAndSaveModel.mockReset();
-    listOllamaModels.mockReset().mockResolvedValue(null);
+    listLocalOllamaModels.mockReset().mockResolvedValue(null);
   });
   afterEach(() => vi.useRealTimers());
 
   it('moves on by itself as Ollama is installed, opened and gets a model', async () => {
-    listOllamaModels.mockReturnValueOnce(
+    listLocalOllamaModels.mockReturnValueOnce(
       new Promise((resolve) => setTimeout(resolve, 100, null))
     );
     const user = await setup();
@@ -64,7 +64,7 @@ describe('OllamaSetup', () => {
     await user.click(button('Download Ollama'));
     expect(open.mock.calls[0][0]).toBe('https://ollama.com/download');
 
-    listOllamaModels.mockResolvedValue([]);
+    listLocalOllamaModels.mockResolvedValue([]);
     await nextCheck();
     expect(status).toHaveTextContent(
       'Ollama is running, but has no model yet. Get qwen2.5:7b, a 4.7 GB download.'
@@ -77,7 +77,7 @@ describe('OllamaSetup', () => {
     await user.click(button('Copy'));
     expect(await navigator.clipboard.readText()).toBe('ollama pull qwen2.5:7b');
 
-    listOllamaModels.mockResolvedValue(['llama3:latest', 'qwen2.5:7b']);
+    listLocalOllamaModels.mockResolvedValue(['llama3:latest', 'qwen2.5:7b']);
     await nextCheck();
     expect(status).toHaveTextContent('Ollama is running.');
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveTextContent(
@@ -92,13 +92,13 @@ describe('OllamaSetup', () => {
         'On Ubuntu, that page gives a command to run in a terminal. A cloud provider needs no terminal.'
       )
     ).toBeInTheDocument();
-    listOllamaModels.mockResolvedValue([]);
+    listLocalOllamaModels.mockResolvedValue([]);
     await nextCheck();
     expect(screen.getByText('Run this in a terminal:')).toBeInTheDocument();
   });
 
   it('checks the chosen model, then saves it', async () => {
-    listOllamaModels.mockResolvedValue(['llama3:latest', 'mistral:7b']);
+    listLocalOllamaModels.mockResolvedValue(['llama3:latest', 'mistral:7b']);
     let finish!: (saved: boolean) => void;
     checkAndSaveModel.mockReturnValue(
       new Promise((resolve) => (finish = resolve))
@@ -125,7 +125,7 @@ describe('OllamaSetup', () => {
   });
 
   it('says why a model can’t be used', async () => {
-    listOllamaModels.mockResolvedValue(['llama3:latest']);
+    listLocalOllamaModels.mockResolvedValue(['llama3:latest']);
     checkAndSaveModel.mockRejectedValue(new Error('It has no tool support.'));
     const user = await setup();
     await user.click(

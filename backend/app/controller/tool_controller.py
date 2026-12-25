@@ -6,6 +6,7 @@ import inspect
 import logging
 import os
 import shutil
+import subprocess
 import threading
 import time
 import uuid
@@ -47,6 +48,7 @@ class LinkedInTokenRequest(BaseModel):
 
 
 logger = logging.getLogger("tool_controller")
+LOGIN_BROWSER_START_SECONDS = 60
 router = APIRouter(dependencies=[Depends(require_local_control_if_configured)])
 DEFAULT_LOGIN_BROWSER_CDP_PORT = 9323
 
@@ -887,6 +889,28 @@ async def get_linkedin_status():
         )
 
 
+def _npx_command() -> list[str]:
+    """How to run npx here.
+
+    On Windows, subprocess.Popen uses CreateProcess, which can't execute .cmd
+    files directly, so the full path goes through cmd.exe.
+    """
+    npx_cmd = None
+    if os.name == "nt":
+        northgtm_npx = str(data_home() / ".northgtm" / "bin" / "npx.cmd")
+        if os.path.exists(northgtm_npx):
+            npx_cmd = northgtm_npx
+    if not npx_cmd:
+        npx_cmd = shutil.which("npx") or shutil.which("npx.cmd")
+    if os.name != "nt":
+        return [npx_cmd or "npx"]
+    if not npx_cmd:
+        raise FileNotFoundError(
+            "npx not found. Please ensure Node.js is installed and npx is on your PATH."
+        )
+    return ["cmd.exe", "/d", "/s", "/c", npx_cmd]
+
+
 @router.post("/browser/login", name="open browser for login")
 async def open_browser_login():
     """
@@ -897,8 +921,6 @@ async def open_browser_login():
         Browser session information
     """
     try:
-        import subprocess
-
         # Use fixed profile name for persistent logins (no port suffix)
         session_id = "user_login"
         cdp_port = _get_login_browser_cdp_port()
@@ -944,38 +966,18 @@ async def open_browser_login():
                 f"Electron browser script not found: {electron_script_path}"
             )
 
-        # Resolve npx path for Windows compatibility.
-        # On Windows, subprocess.Popen uses CreateProcess which cannot
-        # execute .cmd files directly. We resolve the full path and
-        # invoke via cmd.exe.
-        npx_cmd = None
-        if os.name == "nt":
-            northgtm_npx = str(data_home() / ".northgtm" / "bin" / "npx.cmd")
-            if os.path.exists(northgtm_npx):
-                npx_cmd = northgtm_npx
-        if not npx_cmd:
-            npx_cmd = shutil.which("npx") or shutil.which("npx.cmd")
-        if not npx_cmd:
-            if os.name == "nt":
-                raise FileNotFoundError(
-                    "npx not found. Please ensure Node.js is installed and npx is on your PATH."
-                )
-            npx_cmd = "npx"
-
-        base_args = [
-            npx_cmd,
-            "electron",
+        # The installed app has no Electron besides its own.
+        app_program = os.environ.get("NORTHGTM_APP_PROGRAM")
+        browser_args = [
             electron_script_path,
             user_data_dir,
             str(cdp_port),
             "https://www.google.com",
         ]
-
-        # On Windows, wrap with cmd.exe so .cmd execution is reliable
-        if os.name == "nt":
-            electron_args = ["cmd.exe", "/d", "/s", "/c"] + base_args
+        if app_program:
+            electron_args = [app_program, "--sign-in-browser", *browser_args]
         else:
-            electron_args = base_args
+            electron_args = [*_npx_command(), "electron", *browser_args]
 
         # Get the app's directory to run npx in the right context
         app_dir = os.path.dirname(
@@ -1018,10 +1020,13 @@ async def open_browser_login():
         log_thread = threading.Thread(target=log_electron_output, daemon=True)
         log_thread.start()
 
-        # Wait a bit for Electron to start
-        import asyncio
-
-        await asyncio.sleep(3)
+        deadline = time.monotonic() + LOGIN_BROWSER_START_SECONDS
+        while not _is_port_in_use(cdp_port):
+            if process.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError(
+                    f"the browser didn't open; exit code {process.returncode}"
+                )
+            await asyncio.sleep(0.2)
 
         logger.info(
             "[PROFILE USER LOGIN] Electron"

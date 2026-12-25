@@ -204,6 +204,10 @@ export class InstalledApp {
       }
     }, DATABASE_CHECK_MS);
     if (firstLaunch || this.previousVersion) await this.server.migrate();
+    // It stopped while it wasn't ready yet, which nobody hears of.
+    if (!this.databaseCheck) throw stoppedError('The database', null);
+    // A restart before Home opens mustn't back up the changed data.
+    this.previousVersion = null;
   }
 
   private async stopDatabase() {
@@ -249,16 +253,17 @@ export class InstalledApp {
     error: unknown
   ): Promise<StartupProblem> {
     log.error(`[STARTUP] ${part} didn't start`, error);
-    const saved = this.version.read();
-    if (saved?.updatingTo) {
-      await this.supervisor.stopParts();
-      return this.restore(saved.version);
+    const { home } = this.folders;
+    try {
+      const saved = this.version.read();
+      if (saved?.updatingTo) {
+        await this.supervisor.stopParts();
+        return await this.restore(saved.version);
+      }
+    } catch (unreadable) {
+      return { kind: 'part', part, reason: startupReason(unreadable, home) };
     }
-    return {
-      kind: 'part',
-      part,
-      reason: startupReason(error, this.folders.home),
-    };
+    return { kind: 'part', part, reason: startupReason(error, home) };
   }
 
   private async restore(version: string): Promise<StartupProblem> {

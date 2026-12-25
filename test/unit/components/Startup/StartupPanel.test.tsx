@@ -145,6 +145,10 @@ describe('StartupPanel', () => {
       'postgres is missing or was blocked. Antivirus software can cause this. Install NorthGTM again; your data is kept.',
     ],
     [
+      { kind: 'damaged-version', file: '/data/data-version.json' },
+      "NorthGTM can't read /data/data-version.json. Delete that file, then try again. Your data is kept.",
+    ],
+    [
       { kind: 'no-free-port', from: 3100, to: 3199 },
       'No free port from 3100 to 3199. Close another program, then try again.',
     ],

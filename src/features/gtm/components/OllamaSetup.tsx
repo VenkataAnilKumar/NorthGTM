@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useHost } from '@/host';
-import { listOllamaModels } from '@/service/ollama';
+import { listLocalOllamaModels } from '@/service/ollama';
 import { ExternalLink } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -35,7 +35,10 @@ const CHECK_EVERY_MS = 5000;
 /** Undefined until the first check answers; null while Ollama doesn't. */
 function useOllamaModels(): string[] | null | undefined {
   const [models, setModels] = useState<string[] | null>();
-  const load = useCallback(async () => setModels(await listOllamaModels()), []);
+  const load = useCallback(
+    async () => setModels(await listLocalOllamaModels()),
+    []
+  );
   useEffect(() => {
     void load();
   }, [load]);

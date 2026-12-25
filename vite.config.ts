@@ -67,7 +67,7 @@ export default defineConfig(({ command, mode }) => {
       electron({
         main: {
           // Shortcut of `build.lib.entry`
-          entry: 'electron/main/index.ts',
+          entry: 'electron/main/entry.ts',
           onstart(args) {
             if (process.env.VSCODE_DEBUG) {
               console.log(
@@ -82,6 +82,8 @@ export default defineConfig(({ command, mode }) => {
               sourcemap,
               minify: isBuild,
               outDir: 'dist-electron/main',
+              // Electron runs it as it is, also `await` at the top of the entry.
+              target: 'esnext',
               // Clean only this target when Vite writes a build, never when
               // this config is evaluated by tests or other validation tools.
               emptyOutDir: true,

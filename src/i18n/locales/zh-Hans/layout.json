@@ -600,6 +600,7 @@
   "startup-reason-disk-full": "磁盘已满。请在 {{drive}} 上腾出空间，然后重试。",
   "startup-reason-not-writable": "NorthGTM 无法写入 {{folder}}。请确认您的用户账户可以更改它，然后重试。",
   "startup-reason-missing-file": "{{file}} 缺失或被阻止。可能是杀毒软件造成的。请重新安装 NorthGTM；您的数据会保留。",
+  "startup-reason-damaged-version": "NorthGTM 无法读取 {{file}}。请删除该文件，然后重试。您的数据会保留。",
   "startup-reason-no-free-port": "{{from}} 到 {{to}} 之间没有空闲端口。请关闭其他程序，然后重试。",
   "startup-reason-stopped": "启动时停止（退出代码 {{code}}）。原因见日志。",
   "startup-reason-package-install": "无法安装 Python 包。原因见日志。",

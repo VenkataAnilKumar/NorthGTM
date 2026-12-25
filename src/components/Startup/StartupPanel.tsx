@@ -299,6 +299,8 @@ function reasonText(t: TFunction, reason: StartupReason) {
       return t('layout.startup-reason-not-writable', { folder: reason.folder });
     case 'missing-file':
       return t('layout.startup-reason-missing-file', { file: reason.file });
+    case 'damaged-version':
+      return t('layout.startup-reason-damaged-version', { file: reason.file });
     case 'no-free-port':
       return t('layout.startup-reason-no-free-port', {
         from: reason.from,

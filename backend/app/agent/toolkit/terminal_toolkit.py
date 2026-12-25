@@ -154,7 +154,8 @@ def is_secret_broker_environment_key(name: str) -> bool:
 def is_control_plane_environment_key(name: str) -> bool:
     normalized = name.strip().upper()
     return (
-        normalized == "NORTHGTM_LOCAL_CONTROL_CAPABILITY"
+        normalized
+        in {"NORTHGTM_LOCAL_CONTROL_CAPABILITY", "NORTHGTM_DATA_HOME"}
         or is_secret_broker_environment_key(normalized)
         or normalized == "AUTHORIZATION"
         or normalized.endswith("_AUTHORIZATION")

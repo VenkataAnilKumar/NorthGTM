@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import hashlib
 import os
+import posixpath
 import re
 import shlex
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +21,10 @@ from app.permission_policy.account_session import (
 )
 from app.permission_policy.models import ActionDescriptor
 from app.run_policy import ToolSafetyClass
-from app.utils.data_home import installed_app_folders
+from app.utils.data_home import (
+    INSTALLED_APP_FOLDER_NAMES,
+    installed_app_folders,
+)
 from app.workspace_config import canonical_json
 
 _PATH_KEYS = (
@@ -595,6 +600,64 @@ def _expanded_shell_words(
     return tuple(expanded_segments)
 
 
+_INSTALLED_DATA_FOLDER = ".northgtm-desktop"
+_DATA_HOME_VARIABLE = re.compile(
+    r"\$\{northgtm_data_home\}"
+    r"|\$(?:env:)?northgtm_data_home"
+    r"|%northgtm_data_home%"
+)
+
+
+def _followed_path(folder: str, path: str) -> str:
+    """Where a command in ``folder`` finds ``path``, in lower case."""
+
+    named = _DATA_HOME_VARIABLE.sub(
+        f"~/{_INSTALLED_DATA_FOLDER}", path.lower().replace(chr(92), "/")
+    )
+    if named.startswith("~"):
+        named = f"/{named}"
+    return posixpath.normpath(posixpath.join(folder, named))
+
+
+def _is_installed_app_folder(path: str) -> bool:
+    _, named, inside = path.rpartition(_INSTALLED_DATA_FOLDER)
+    first = inside.lstrip("/").split("/", 1)[0]
+    return bool(named) and any(
+        # The words of a Windows path have lost their separators.
+        first.startswith(name) or fnmatchcase(name, first)
+        for name in INSTALLED_APP_FOLDER_NAMES
+    )
+
+
+def _reaches_installed_app_folder(
+    words: tuple[str, ...], workspace_root: str | Path | None
+) -> bool:
+    """Whether a command names the installed app's own folders.
+
+    It follows ``cd`` from the workspace on, so a relative path counts too.
+    """
+
+    folder = _followed_path("/", str(workspace_root or ""))
+    for segment in _expanded_shell_words(words):
+        executable = segment[0].lstrip("(").rsplit("/", 1)[-1].lower()
+        changes_folder = executable in {"cd", "pushd"}
+        for word in segment:
+            for name in re.findall(r"[^\s'\"()<>,;=`]+", word):
+                path = _followed_path(folder, name)
+                if _is_installed_app_folder(path):
+                    return True
+                # Copying or searching all of it reads those folders as well.
+                if (
+                    path.endswith(f"/{_INSTALLED_DATA_FOLDER}")
+                    and not changes_folder
+                    and executable not in {"ls", "dir"}
+                ):
+                    return True
+        if changes_folder and len(segment) > 1:
+            folder = _followed_path(folder, segment[-1])
+    return False
+
+
 def _is_control_plane_sequence(words: tuple[str, ...]) -> bool:
     expanded_segments = _expanded_shell_words(words)
     in_northgtm_directory = False
@@ -620,8 +683,6 @@ def _is_control_plane_sequence(words: tuple[str, ...]) -> bool:
             if re.search(r"run.*journal.*sqlite", compact) or re.search(
                 r"policy.*sqlite", compact
             ):
-                return True
-            if re.search(r"northgtmdesktop(server|backups|run)", compact):
                 return True
     return False
 
@@ -839,7 +900,9 @@ def _risk_tags(
     )
     if command_text:
         if any(
-            _is_control_plane_sequence(words) for words in command_sequences
+            _is_control_plane_sequence(words)
+            or _reaches_installed_app_folder(words, workspace_root)
+            for words in command_sequences
         ):
             tags.add("policy_control_plane")
         if any(

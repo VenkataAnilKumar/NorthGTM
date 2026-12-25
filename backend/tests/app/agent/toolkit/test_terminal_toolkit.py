@@ -198,6 +198,7 @@ class TestTerminalToolkit:
             lambda _self: {
                 "PATH": "/usr/bin",
                 "NORTHGTM_LOCAL_CONTROL_CAPABILITY": "desktop-secret",
+                "NORTHGTM_DATA_HOME": "/home/a/.northgtm-desktop",
                 "NORTHGTM_WORKSPACE_SECRET_BROKER_ENDPOINT": (
                     "http://127.0.0.1:1234"
                 ),
@@ -220,6 +221,7 @@ class TestTerminalToolkit:
         assert environment["CAMEL_WORKDIR"] == str(toolkit.working_dir)
         assert environment["file_save_path"] == str(toolkit.working_dir)
         assert "NORTHGTM_LOCAL_CONTROL_CAPABILITY" not in environment
+        assert "NORTHGTM_DATA_HOME" not in environment
         assert "NORTHGTM_WORKSPACE_SECRET_BROKER_ENDPOINT" not in environment
         assert "NORTHGTM_WORKSPACE_SECRET_BROKER_CAPABILITY" not in environment
         assert "NORTHGTM_OBSOLETE_SECRET_BROKER_ENDPOINT" not in environment

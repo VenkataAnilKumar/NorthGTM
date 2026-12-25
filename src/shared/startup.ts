@@ -11,6 +11,7 @@ export type StartupReason =
   | { kind: 'disk-full'; drive: string }
   | { kind: 'not-writable'; folder: string }
   | { kind: 'missing-file'; file: string }
+  | { kind: 'damaged-version'; file: string }
   | { kind: 'no-free-port'; from: number; to: number }
   | { kind: 'package-install' }
   | { kind: 'stopped'; code: string };

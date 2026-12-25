@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+INSTALLED_APP_FOLDER_NAMES = ("server", "backups", "run")
+
 
 def is_installed_app() -> bool:
     return bool(os.environ.get("NORTHGTM_DATA_HOME", ""))
@@ -24,4 +26,4 @@ def installed_app_folders() -> tuple[Path, ...]:
     if not is_installed_app():
         return ()
     root = data_home().resolve()
-    return tuple(root / name for name in ("server", "backups", "run"))
+    return tuple(root / name for name in INSTALLED_APP_FOLDER_NAMES)

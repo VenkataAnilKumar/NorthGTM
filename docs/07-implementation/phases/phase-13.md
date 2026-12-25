@@ -221,6 +221,7 @@ the system's file manager.
 | Disk full                       | "The disk is full. Free some space on {{drive}}, then try again."                                                   |
 | Folder not writable             | "NorthGTM can't write to {{folder}}. Check that your user account can change it, then try again."                   |
 | A program file missing/blocked  | "{{file}} is missing or was blocked. Antivirus software can cause this. Install NorthGTM again; your data is kept." |
+| Version file damaged            | "NorthGTM can't read {{file}}. Delete that file, then try again. Your data is kept."                                |
 | No free port                    | "No free port from {{from}} to {{to}}. Close another program, then try again."                                      |
 | Stopped for any other reason    | "It stopped while starting (exit code {{code}}). The logs say why."                                                 |
 | Package install, source version | "Couldn't install the Python packages. The logs say why."                                                           |

@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeWhole } from './files';
 
 const NAMES = [
   'tokenSigning',
@@ -24,10 +25,8 @@ export function loadServerSecrets(folder: string): ServerSecrets {
   const secrets = Object.fromEntries(
     NAMES.map((name) => [name, crypto.randomBytes(32).toString('hex')])
   ) as ServerSecrets;
-  // Written whole or not at all: a half-written file would lock out the data.
-  const partial = `${file}.new`;
-  fs.writeFileSync(partial, JSON.stringify(secrets), { mode: 0o600 });
-  fs.renameSync(partial, file);
+  // A half-written file would lock out the data.
+  writeWhole(file, JSON.stringify(secrets), 0o600);
   return secrets;
 }
 

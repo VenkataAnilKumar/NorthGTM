@@ -31,7 +31,9 @@ export interface SourceAppOptions {
 export class SourceApp {
   readonly supervisor: Supervisor;
   brainPort = 5001;
+  /** Known from its first moment, so quitting while it starts stops it. */
   private brain: ChildProcess | null = null;
+  brainRunning = false;
 
   constructor(private readonly options: SourceAppOptions) {
     this.supervisor = new Supervisor({
@@ -56,10 +58,6 @@ export class SourceApp {
     });
   }
 
-  get brainRunning() {
-    return this.brain !== null;
-  }
-
   homeOpened() {}
 
   stop() {
@@ -69,14 +67,16 @@ export class SourceApp {
   private async startBrain() {
     const child: ChildProcess = await startBackend(
       (port) => (this.brainPort = port),
-      await this.options.brainEnvironment()
+      await this.options.brainEnvironment(),
+      (spawned) => (this.brain = spawned)
     );
-    this.brain = child;
+    this.brainRunning = true;
     this.supervisor.set({ brainUrl: `http://localhost:${this.brainPort}` });
     child.once('exit', (code, signal) => {
       log.info('Brain exited', { code, signal });
       if (this.brain !== child) return;
       this.brain = null;
+      this.brainRunning = false;
       this.supervisor.partStopped(
         'brain',
         stoppedError('The Brain', code ?? signal)
@@ -87,6 +87,7 @@ export class SourceApp {
   private async stopBrain() {
     const pid = this.brain?.pid;
     this.brain = null;
+    this.brainRunning = false;
     if (!pid) return;
     await killTree(pid, 'SIGTERM');
     if (!(await waitUntilGone(pid, STOP_LIMIT_MS)))

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 NorthGTM contributors
 
+import io
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -176,6 +177,52 @@ class TestToolController:
         assert response["success"] is True
         assert response["cdp_port"] == 9323
         assert response["session_id"] == "user_login"
+
+    @pytest.mark.asyncio
+    async def test_open_browser_login_uses_the_installed_apps_electron(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ):
+        monkeypatch.setenv("NORTHGTM_DATA_HOME", str(tmp_path))
+        monkeypatch.setenv("NORTHGTM_APP_PROGRAM", "/opt/NorthGTM/northgtm")
+        started = []
+
+        def popen(args, **_kwargs):
+            started.append(args)
+            return MagicMock(poll=lambda: None, stdout=io.StringIO())
+
+        # Free, then not listening yet, then open.
+        with (
+            patch(
+                "app.controller.tool_controller._is_port_in_use",
+                side_effect=[False, False, True],
+            ),
+            patch("app.controller.tool_controller.subprocess.Popen", popen),
+        ):
+            response = await tool_controller.open_browser_login()
+
+        assert response["success"] is True
+        assert started[0][:2] == [
+            "/opt/NorthGTM/northgtm",
+            "--sign-in-browser",
+        ]
+        assert started[0][2].endswith("electron_browser.cjs")
+
+    @pytest.mark.asyncio
+    async def test_open_browser_login_says_when_no_window_opened(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ):
+        monkeypatch.setenv("NORTHGTM_DATA_HOME", str(tmp_path))
+        monkeypatch.setenv("NORTHGTM_APP_PROGRAM", "/bin/false")
+        with (
+            patch(
+                "app.controller.tool_controller._is_port_in_use",
+                return_value=False,
+            ),
+            pytest.raises(HTTPException) as raised,
+        ):
+            await tool_controller.open_browser_login()
+
+        assert raised.value.status_code == 500
 
     @pytest.mark.asyncio
     async def test_browser_status_uses_dedicated_cookie_port(

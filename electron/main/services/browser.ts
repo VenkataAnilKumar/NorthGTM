@@ -15,6 +15,7 @@ const run = promisify(execFile);
  */
 export class SeparateBrowser {
   private readonly node: string;
+  private readonly downloads: string;
   private readonly env: NodeJS.ProcessEnv;
 
   constructor(
@@ -25,9 +26,10 @@ export class SeparateBrowser {
       programs.nodeBin,
       process.platform === 'win32' ? 'node.exe' : 'node'
     );
+    this.downloads = path.join(folders.cache, 'ms-playwright');
     this.env = {
       ...process.env,
-      PLAYWRIGHT_BROWSERS_PATH: path.join(folders.cache, 'ms-playwright'),
+      PLAYWRIGHT_BROWSERS_PATH: this.downloads,
     };
   }
 
@@ -42,7 +44,13 @@ export class SeparateBrowser {
   }
 
   async isDownloaded(): Promise<boolean> {
-    return fs.existsSync(await this.program());
+    const program = await this.program();
+    const [folder] = path.relative(this.downloads, program).split(path.sep);
+    // Playwright writes this last. The program is there before it's all
+    // unpacked.
+    return fs.existsSync(
+      path.join(this.downloads, folder, 'INSTALLATION_COMPLETE')
+    );
   }
 
   async download() {

@@ -113,7 +113,8 @@ export async function brainNetworkEnvironment(): Promise<
 /** Starts the source version's Brain and resolves once it answers. */
 export async function startBackend(
   setPort: (port: number) => void,
-  extraEnv: Record<string, string>
+  extraEnv: Record<string, string>,
+  onSpawn: (child: ChildProcess) => void
 ): Promise<ChildProcess> {
   console.log('start fastapi');
   const uv_path = await getBinaryPath('uv');
@@ -416,6 +417,7 @@ export async function startBackend(
     // NOTE: Do NOT use unref() - we need to maintain the process reference
     // to properly capture stdout/stderr and manage the process lifecycle
 
+    onSpawn(node_process);
     log.info(`Backend process spawned with PID: ${node_process.pid}`);
 
     setTimeout(() => {

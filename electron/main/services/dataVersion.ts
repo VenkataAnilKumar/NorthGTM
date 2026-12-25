@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeWhole } from './files';
 import type { DataFolders } from './paths';
 import { StartupError } from './reasons';
 
@@ -22,9 +23,18 @@ export class DataVersion {
 
   read(): SavedVersion | null {
     const file = this.folders.versionFile;
-    return fs.existsSync(file)
-      ? JSON.parse(fs.readFileSync(file, 'utf8'))
-      : null;
+    if (!fs.existsSync(file)) return null;
+    const text = fs.readFileSync(file, 'utf8');
+    try {
+      const saved = JSON.parse(text);
+      if (typeof saved.version === 'string') return saved;
+    } catch {
+      // Reported below.
+    }
+    throw new StartupError(
+      { kind: 'damaged-version', file },
+      `${file} doesn't name a version`
+    );
   }
 
   /** Called when the app works: this version's data has no way back. */
@@ -79,9 +89,7 @@ export class DataVersion {
   }
 
   private write(saved: SavedVersion) {
-    const file = this.folders.versionFile;
-    fs.writeFileSync(`${file}.new`, JSON.stringify(saved));
-    fs.renameSync(`${file}.new`, file);
+    writeWhole(this.folders.versionFile, JSON.stringify(saved));
   }
 }
 

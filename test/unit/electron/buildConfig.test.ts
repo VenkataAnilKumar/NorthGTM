@@ -314,7 +314,7 @@ describe('Electron build output ownership', () => {
       import { build } from 'esbuild';
       // Resolve all emitted main chunks without executing Electron or app services.
       await build({
-        entryPoints: ['dist-electron/main/index.js'],
+        entryPoints: ['dist-electron/main/entry.js'],
         bundle: true, write: false, platform: 'node', format: 'esm', packages: 'external',
       });
       const bridges = {};
@@ -388,7 +388,7 @@ describe('Electron build output ownership', () => {
           await delay(50);
         }
       };
-      await until(() => existsSync('dist-electron/main/index.js') && read('dist-electron/preload/index.mjs').includes('electronAPI'), 'initial');
+      await until(() => existsSync('dist-electron/main/entry.js') && read('dist-electron/preload/index.mjs').includes('electronAPI'), 'initial');
       assert.ok(readdirSync('dist-electron/main').some(file => file.endsWith('.map')));
       assert.ok(read('dist-electron/preload/index.mjs').includes('sourceMappingURL=data:'));
       assert.equal(existsSync('dist-electron/main/previous.js'), false);

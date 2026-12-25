@@ -88,6 +88,7 @@ export class InstalledBrain {
       NORTHGTM_BRAIN_PORT: String(this.port),
       NORTHGTM_RUNTIME: 'electron',
       NORTHGTM_DATA_HOME: folders.home,
+      NORTHGTM_APP_PROGRAM: process.execPath,
       NORTHGTM_TOOLS_BIN: programs.toolsBin,
       NORTHGTM_TERMINAL_PYTHON: programs.terminalPython,
       ...(git ? { NORTHGTM_BUNDLED_GIT: path.join(git, 'git.exe') } : {}),
@@ -95,6 +96,7 @@ export class InstalledBrain {
       PYTHONPYCACHEPREFIX: path.join(folders.cache, 'pyc'),
       PYTHONIOENCODING: 'utf-8',
       PYTHONUNBUFFERED: '1',
+      PYTHONNOUSERSITE: '1',
       npm_config_cache: path.join(folders.cache, 'npm'),
       UV_PYTHON_INSTALL_DIR: path.join(folders.cache, 'uv_python'),
       UV_TOOL_DIR: path.join(folders.cache, 'uv_tool'),
@@ -108,8 +110,9 @@ export class InstalledBrain {
     };
     // Windows ignores the case of names, and would keep both `Path` and `PATH`.
     const names = new Set(Object.keys(added).map((name) => name.toUpperCase()));
+    // PYTHONPATH, PYTHONHOME and the like are for a person's own Python.
     const own = Object.entries(process.env).filter(
-      ([name]) => !names.has(name.toUpperCase())
+      ([name]) => !names.has(name.toUpperCase()) && !/^PYTHON/i.test(name)
     );
     return { ...Object.fromEntries(own), ...added };
   }

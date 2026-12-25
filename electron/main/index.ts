@@ -3033,10 +3033,13 @@ function registerIpcHandlers() {
       path.join(process.resourcesPath, 'licenses', 'licenses.txt')
     );
   });
-  ipcMain.handle('list-ollama-models', (event, url: string, key: string) => {
-    assertAppRendererSender(event);
-    return fetchOllamaModels(url, key);
-  });
+  ipcMain.handle(
+    'list-ollama-models',
+    (event, ...args: Parameters<typeof fetchOllamaModels>) => {
+      assertAppRendererSender(event);
+      return fetchOllamaModels(...args);
+    }
+  );
 
   // ==================== updates ====================
   const sendUpdateEvent = (event: UpdateEvent) => {

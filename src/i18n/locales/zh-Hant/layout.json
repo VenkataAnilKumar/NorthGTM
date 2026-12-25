@@ -600,6 +600,7 @@
   "startup-reason-disk-full": "磁碟已滿。請在 {{drive}} 上釋出空間，然後重試。",
   "startup-reason-not-writable": "NorthGTM 無法寫入 {{folder}}。請確認您的使用者帳戶可以變更它，然後重試。",
   "startup-reason-missing-file": "{{file}} 遺失或遭到封鎖。可能是防毒軟體造成的。請重新安裝 NorthGTM；您的資料會保留。",
+  "startup-reason-damaged-version": "NorthGTM 無法讀取 {{file}}。請刪除該檔案，然後重試。您的資料會保留。",
   "startup-reason-no-free-port": "{{from}} 到 {{to}} 之間沒有可用的連接埠。請關閉其他程式，然後重試。",
   "startup-reason-stopped": "啟動時停止（結束代碼 {{code}}）。原因請見記錄檔。",
   "startup-reason-package-install": "無法安裝 Python 套件。原因請見記錄檔。",

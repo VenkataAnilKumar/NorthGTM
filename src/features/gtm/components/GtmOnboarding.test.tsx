@@ -69,8 +69,8 @@ const api = vi.hoisted(() => ({
   getSpaceSettings: vi.fn(),
   saveSpaceSettings: vi.fn(),
 }));
-const listOllamaModels = vi.hoisted(() => vi.fn());
-vi.mock('@/service/ollama', () => ({ listOllamaModels }));
+const listLocalOllamaModels = vi.hoisted(() => vi.fn());
+vi.mock('@/service/ollama', () => ({ listLocalOllamaModels }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   ...api,
@@ -153,7 +153,7 @@ beforeEach(() => {
   spaceStore.state.createSpaceOnServer.mockReset();
   api.getSpaceSettings.mockReset();
   api.saveSpaceSettings.mockReset();
-  listOllamaModels.mockReset().mockResolvedValue(null);
+  listLocalOllamaModels.mockReset().mockResolvedValue(null);
 });
 
 describe('GtmOnboarding', () => {

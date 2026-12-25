@@ -600,6 +600,7 @@
   "startup-reason-disk-full": "ディスクがいっぱいです。{{drive}} の空き容量を増やしてから、もう一度お試しください。",
   "startup-reason-not-writable": "NorthGTM は {{folder}} に書き込めません。ご利用のユーザーアカウントで変更できることを確認してから、もう一度お試しください。",
   "startup-reason-missing-file": "{{file}} が見つからないか、ブロックされました。ウイルス対策ソフトが原因の場合があります。NorthGTM を再インストールしてください。データは残ります。",
+  "startup-reason-damaged-version": "NorthGTM は {{file}} を読み取れません。このファイルを削除してから、もう一度お試しください。データは残ります。",
   "startup-reason-no-free-port": "{{from}}〜{{to}} に空きポートがありません。ほかのプログラムを閉じてから、もう一度お試しください。",
   "startup-reason-stopped": "起動中に停止しました（終了コード {{code}}）。理由はログに記録されています。",
   "startup-reason-package-install": "Python パッケージをインストールできませんでした。理由はログに記録されています。",

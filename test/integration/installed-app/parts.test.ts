@@ -237,8 +237,22 @@ describe.skipIf(!resources)('the installed app’s parts', () => {
     await app.supervisor.start();
     expect(statusOf(app)).toMatchObject({ phase: 'ready', problem: null });
     expect((await signIn(app, CAPABILITY)).body.email).toBe(user);
-    app.homeOpened();
+
+    // The backup is the way back until Home opens, whatever restarts.
     const data = path.join(home, '.northgtm-desktop');
+    const backup = path.join(data, 'backups/1.0.0/complete');
+    const { ino, mtimeMs } = fs.statSync(backup);
+    const database = databasePid();
+    process.kill(database, 'SIGKILL');
+    await vi.waitFor(
+      () => {
+        expect(databasePid()).not.toBe(database);
+        expect(Object.values(parts(app))).toEqual(Array(4).fill('ready'));
+      },
+      { timeout: 60_000, interval: 100 }
+    );
+    expect(fs.statSync(backup)).toMatchObject({ ino, mtimeMs });
+    app.homeOpened();
     expect(fs.existsSync(path.join(data, 'backups'))).toBe(false);
     await quit(app);
 
@@ -249,6 +263,23 @@ describe.skipIf(!resources)('the installed app’s parts', () => {
       problem: { kind: 'newer-data', dataVersion: '1.1.0' },
     });
     expect(parts(older).database).toBe('waiting');
+  }, 180_000);
+
+  it('goes on when the database stops while the server starts', async () => {
+    const app = open();
+    const started = app.supervisor.start();
+    await vi.waitFor(
+      () => expect(parts(app)['local-server']).toBe('starting'),
+      { timeout: 60_000, interval: 5 }
+    );
+    process.kill(databasePid(), 'SIGKILL');
+    await started;
+    await vi.waitFor(() => expect(statusOf(app).phase).toBe('ready'), {
+      timeout: 90_000,
+      interval: 100,
+    });
+    expect(published.map(({ phase }) => phase)).not.toContain('problem');
+    expect((await signIn(app, CAPABILITY)).status).toBe(200);
   }, 180_000);
 
   it('moves to another port when its own is taken, and says so', async () => {

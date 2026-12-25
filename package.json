@@ -1,7 +1,7 @@
 {
   "name": "northgtm",
   "version": "1.0.0",
-  "main": "dist-electron/main/index.js",
+  "main": "dist-electron/main/entry.js",
   "description": "Researches accounts from real web pages and drafts outreach for a person to approve",
   "desktopName": "northgtm.desktop",
   "homepage": "https://github.com/VenkataAnilKumar/NorthGTM",

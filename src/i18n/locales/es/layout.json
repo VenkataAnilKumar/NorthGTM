@@ -600,6 +600,7 @@
   "startup-reason-disk-full": "El disco está lleno. Libera espacio en {{drive}} y vuelve a intentarlo.",
   "startup-reason-not-writable": "NorthGTM no puede escribir en {{folder}}. Comprueba que tu cuenta de usuario puede modificarla y vuelve a intentarlo.",
   "startup-reason-missing-file": "Falta {{file}} o está bloqueado. Puede deberse al antivirus. Instala NorthGTM de nuevo; tus datos se conservan.",
+  "startup-reason-damaged-version": "NorthGTM no puede leer {{file}}. Elimina ese archivo y vuelve a intentarlo. Tus datos se conservan.",
   "startup-reason-no-free-port": "No hay ningún puerto libre entre {{from}} y {{to}}. Cierra otro programa y vuelve a intentarlo.",
   "startup-reason-stopped": "Se detuvo al iniciarse (código de salida {{code}}). Los registros indican el motivo.",
   "startup-reason-package-install": "No se pudieron instalar los paquetes de Python. Los registros indican el motivo.",
