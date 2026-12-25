@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-23
+Status: Current · Updated: 2026-12-25
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -952,3 +952,10 @@ end-to-end tests only); the [owner checks](owner-checks.md).
 **Published 2026-12-23** by the owner as `v1.0.0`, on `6cab179`. Cloning the tag
 gives version 1.0.0, and the links in the release text open. Private
 vulnerability reporting is on.
+
+## 2026-12-25: Phase 13, installers
+
+Built and tested 2026-12-24, reviewed 2026-12-24 with 11 findings, all fixed
+2026-12-25. Results, fixes and what wasn't checked are in the
+[phase 13 plan](phases/phase-13.md), sections 5 and 6. Still open: a person
+installing it on a real Windows computer and a real Mac.

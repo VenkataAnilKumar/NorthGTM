@@ -27,6 +27,11 @@ One download per system, no Docker, terminal or source code. Plan:
   machines; two small fixes (page language, search button at 200%). qwen2.5
   3B failed `cal.com` three times on the brief's format, then finished
   `sentry.io`; 7B is too slow in this container.
-- Next: the review stage. Open for a person: a real Windows computer and Mac.
+- Review 2026-12-25: 11 findings, all fixed. The largest: an agent's command
+  could reach `server/secrets.json` through `cd`; a part that died during
+  start-up could leave the app stuck; **Settings** > **Cookies** opened no
+  window in the installed app.
+- Next: the owner accepts, then the docs step. Open for a person: a real
+  Windows computer and Mac.
 - Free signing (SignPath Foundation) can be applied for after the first
   unsigned release; Windows would show their name as publisher.

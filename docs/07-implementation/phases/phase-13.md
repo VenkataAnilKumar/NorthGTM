@@ -1,6 +1,6 @@
 # Phase 13 plan: installers
 
-Status: Requirements, design and architecture approved 2026-12-23; implementation and test done 2026-12-24, review next · Updated: 2026-12-24
+Status: Requirements, design and architecture approved 2026-12-23; implementation and test done 2026-12-24; review done 2026-12-25, waiting for the owner to accept · Updated: 2026-12-25
 
 Phase 13 lets a person download one file, install NorthGTM and use it, with no
 Docker, terminal or source code. It follows the
@@ -651,3 +651,66 @@ before this stage, and its code hasn't changed since.
   container has no desktop.
 - An update downloaded from GitHub: it came from a local server.
 - A screen reader. Fix 1 was checked by reading the page's language.
+
+## 6. Review
+
+Code review of the Phase 13 change (3232ed7..3ba3597), 2026-12-24: 11
+findings. All fixed 2026-12-25:
+
+1. An agent's command could read the installed app's token-signing secret and
+   database password by changing into the folder first, or through
+   `NORTHGTM_DATA_HOME`. The rule now follows `cd`, relative paths and that
+   variable, and refuses copying or searching the whole data folder. The
+   agent's terminal no longer gets the variable.
+2. A person's own Python packages or settings could stop the app's parts from
+   starting. Neither part reads them now.
+3. If the database restarted after an update and before **Home** opened, the
+   good backup was replaced by one of the changed data. The backup is now
+   made once.
+4. A part that stopped while a later one was starting could leave the app on
+   **Starting**, or show a problem that was over. The later start is now given
+   up and made again after the stopped part's, and nothing starts behind a
+   shown problem.
+5. A damaged `data-version.json` left the app on **Starting** at every launch.
+   The panel now says "NorthGTM can't read {{file}}. Delete that file, then try
+   again. Your data is kept." That file and `secrets.json` are now flushed to
+   disk, so a power cut can't empty them.
+6. **Try again** during a slow first start could start a running database a
+   second time. The part is now stopped before it's started again.
+7. **Settings** > **Cookies** > **Open Browser** said that a browser opened,
+   but none did. It now opens the installed app's own Electron, and says so
+   only once the window is there; if it doesn't open, the page shows an error.
+8. Quitting the source version while the Brain was starting left the Brain
+   running. It's now stopped.
+9. A browser download that was cut short counted as finished. Playwright's own
+   marker now decides.
+10. With only an Apple certificate saved, the Windows installer would have been
+    signed with it, and Windows apps would then have refused updates. Each
+    system now gets only its own certificate.
+11. The model dialog gave up on an Ollama server after 2 seconds. It now waits
+    60; the check of this computer in step 1 stays at 2.
+
+Each has a test that fails without the fix, except 10, a change to the
+workflow only.
+
+**Checked after the fixes:** the app's 6,734 tests passed and 16 were skipped;
+the Brain's 5,184 passed and 26 were skipped; type check, lint, boundaries,
+translations, design tokens, Ruff, import contracts and formatting. The
+libraries and the server didn't change, so their tests weren't run again.
+
+On the installed app on Ubuntu 24.04: the installed programs' tests, 6 of 6,
+with the database killed while the server started and killed again after an
+update; **Open Browser**, which opened its window in 0.3 seconds and brought a
+cookie saved there back to the page; the message for an empty
+`data-version.json`, and a start after deleting it; and that same start with
+`PYTHONHOME` pointing nowhere and a broken `pydantic` in the person's own
+packages.
+
+On GitHub's machines: all four installers built from the fixed code, and
+installed, opened and passed the workflow's test on Windows, both Macs, Ubuntu
+22.04 and 24.04 (run 51790715785).
+
+**Not checked:** signing with a certificate, since there is none; quitting the
+source version during start-up in the running app; **Open Browser** on Windows
+and macOS; the new message in other languages on screen; an Ollama server on
+another computer.

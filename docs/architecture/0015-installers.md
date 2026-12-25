@@ -61,12 +61,19 @@ Both Pythons are `uv`'s standalone builds with packages installed straight
 into them, run where they're installed. Nothing is copied at first launch and
 nothing is downloaded. Compiled Python files go to the data folder
 (`PYTHONPYCACHEPREFIX`), because the install folder isn't writable on Ubuntu.
+Neither reads the person's own Python settings or packages.
+
+The window for signing in to websites (**Settings** > **Cookies**) has a
+profile of its own, so it's a second Electron. An installed Electron always
+runs its own app, so `electron/main/entry.ts` starts that window instead when
+the first argument is `--sign-in-browser`.
 
 Two things aren't in it:
 
 - **The separate browser** that a person can open for agents is Chrome for
   Testing, which isn't open source. Selecting it downloads it (357 MB) to
-  `cache/`. Agents use the app's own browser without it.
+  `cache/`. Agents use the app's own browser without it. A download counts
+  as finished once Playwright has written its marker.
 - **Git on macOS and Ubuntu.** The `.deb` recommends it, so App Center and
   `apt` install it. Without it, Sessions keep no version history.
 
@@ -132,7 +139,10 @@ Everything listens on `127.0.0.1`. PostgreSQL opens no Unix socket.
   there after its share of the 15 seconds (5, 3 and 5) is killed. PostgreSQL
   recovers by itself at the next start.
 - **Restarts and reasons** follow the design: a part that stops is started
-  again; the third stop in 10 minutes shows the failure. Exit codes, a full
+  again; the third stop in 10 minutes shows the failure. If a later part is
+  starting at that moment, its start is given up and made again after the
+  stopped part's. Behind a shown problem nothing starts until **Try again**.
+  Exit codes, a full
   disk (`ENOSPC`), refused access (`EACCES`, `EPERM`) and missing files
   (`ENOENT`) map to the design's reasons.
 
@@ -157,7 +167,9 @@ their names, so only their parent changes: the Brain gets it in
 one in Electron (`electron/main/utils/dataHome.ts`) resolve it; unset, or from
 source, it's the home folder as today. In each, a test fails if the literal
 path comes back. The permission rules that keep agents out of the Brain's own
-files also cover `server/`, `backups/` and `run/`. `MCP_REMOTE_CONFIG_DIR`
+files also cover `server/`, `backups/` and `run/`, and follow `cd` and
+relative paths to them; an agent's terminal doesn't get `NORTHGTM_DATA_HOME`.
+`MCP_REMOTE_CONFIG_DIR`
 keeps connectors' sign-ins out of `~/.mcp-auth`.
 
 Electron's data folder is set while the app's modules load, before the
@@ -211,15 +223,18 @@ On start, the app compares its version with `data-version.json`:
 
 A failure in step 3 stops the parts and puts the backup back. If the app
 starts and finds `updating`, it does the same before trying again. A backup
-without `complete` is deleted; the data wasn't touched yet. In the prototype,
+without `complete` is deleted; the data wasn't touched yet. The backup is made
+once per start of the app, so a database that restarts before **Home** opens
+doesn't replace it. `data-version.json` is flushed to disk before it's put in
+place. If it still can't be read, the panel names the file. In the prototype,
 a copied database folder started and held the same rows.
 
 ### Ollama check
 
-The Electron main process asks `http://localhost:11434/api/tags`, with a
-2-second limit, and returns the state and model names. The page can't choose
-the address. The existing Ollama dialog's check moves there too, for the
-address the person typed.
+The Electron main process asks for `/api/tags` and returns the model names.
+Step 1 asks `http://localhost:11434` with a 2-second limit. The existing Ollama
+dialog's check moves there too, for the address the person typed, with a
+60-second limit, because that computer can be asleep or far away.
 
 ### Packaging
 
@@ -250,7 +265,9 @@ stops after the tests.
    release, only if every test passed.
 
 Signing runs when the certificate secrets exist: `CSC_LINK` and Apple's three
-values on macOS, `WIN_CSC_LINK` on Windows. Only the build job sees them. Only
+values on macOS, `WIN_CSC_LINK` on Windows. Each system gets only its own,
+because electron-builder would sign a Windows app with Apple's certificate if
+it had no other. Only the build job sees them. Only
 the attach job can write to the repository.
 
 ## Alternatives
