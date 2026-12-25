@@ -93,7 +93,7 @@
     "electron-updater": "^6.8.11",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
-    "framer-motion": "^12.17.0",
+    "framer-motion": "^14.14.0",
     "frimousse": "0.4.0",
     "github-markdown-css": "^5.8.1",
     "koffi": "^2.14.1",
