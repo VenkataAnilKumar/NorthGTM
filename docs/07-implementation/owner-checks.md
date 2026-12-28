@@ -1,6 +1,6 @@
 # Owner checks on a real machine
 
-Status: Open · Updated: 2026-12-25
+Status: Open · Updated: 2026-12-28
 
 Phases 2, 3, 6, 8, 9, 12 and 13 each have exit criteria that need a local model
 of 7B or larger running at normal speed, a real HubSpot account, a desktop
@@ -155,8 +155,8 @@ lists each call. Record anything Claude says it couldn't do.
 ### 11. Install on Windows 11 (Phase 13)
 
 1. Signed in to GitHub, open
-   [this build](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/51790715785)
-   and download `installer-windows` under **Artifacts** (kept until 2027-01-01).
+   [this build](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52332802744)
+   and download `installer-windows` under **Artifacts** (kept until 2027-01-04).
    Unzip it.
 2. Install and open NorthGTM with the
    [Windows steps](../guides/getting-started.md#windows). Time the first launch,

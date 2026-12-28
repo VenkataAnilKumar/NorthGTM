@@ -1003,4 +1003,3 @@ These stay:
   `datasets` in its own data and benchmark modules.
 - 12 npm findings, all moderate or low, in `electron-updater`, `archiver`,
   `cookie` and `@stackframe`: each fix is a major-version change.
-
