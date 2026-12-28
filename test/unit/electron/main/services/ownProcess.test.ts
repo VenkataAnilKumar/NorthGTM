@@ -29,7 +29,7 @@ require('node:http')
     const body = request.url === '/python' ? python : { process_id, answers };
     response.end(JSON.stringify(body));
   })
-  .listen(Number(port), '127.0.0.1');
+  .listen(Number(port), '127.0.0.1', () => console.log('listening'));
 process.stdin.resume().on('end', () => process.exit());
 `;
 
@@ -121,5 +121,23 @@ describe('waiting for a part to answer', () => {
       process_id: pid,
       answers: 4,
     });
+  });
+
+  it("doesn't count a Brain that is starting as one that can run work", async () => {
+    let spawned = () => {};
+    const spawning = new Promise<void>((resolve) => (spawned = resolve));
+    const brain = new InstalledBrain({
+      ...options(),
+      environment: async () => ({}),
+      onOutput: () => spawned(),
+    });
+    stop = () => brain.stop(1000);
+    const started = brain.start('http://127.0.0.1:3100');
+    await spawning;
+    expect(brain.running).toBe(false);
+    await started;
+    expect(brain.running).toBe(true);
+    await brain.stop(1000);
+    expect(brain.running).toBe(false);
   });
 });

@@ -151,9 +151,22 @@ async function run() {
 
   await step('opening it again shows the draft', async () => {
     await open();
-    await button('Review').click();
+    await button('Review').click({ timeout: 2 * MINUTE });
     await expect(text('Documentation examples')).toBeVisible();
     await quit();
+  });
+
+  await step('quitting while the Brain starts asks nothing', async () => {
+    await open();
+    await expect(text('Scheduler ready.')).toBeAttached({
+      timeout: 2 * MINUTE,
+    });
+    const { pid } = app.process();
+    await app.evaluate(({ app: electron }) => electron.quit()).catch(() => {});
+    await expect.poll(() => isRunning(pid), { timeout: 15_000 }).toBe(false);
+    expect(fs.existsSync(path.join(data, 'server/db/postmaster.pid'))).toBe(
+      false
+    );
   });
 }
 
@@ -176,5 +189,9 @@ try {
     ?.screenshot({ path: path.join(results, 'failure.png'), timeout: 5000 })
     .catch(() => console.error('The window was closed by then.'));
 }
-await app?.close().catch(() => {});
+// A question about running work would keep it open for good.
+await Promise.race([
+  app?.close().catch(() => {}),
+  new Promise((resolve) => setTimeout(resolve, 15_000)),
+]);
 process.exit(failed ? 1 : 0);

@@ -1003,3 +1003,9 @@ These stay:
   `datasets` in its own data and benchmark modules.
 - 12 npm findings, all moderate or low, in `electron-updater`, `archiver`,
   `cookie` and `@stackframe`: each fix is a major-version change.
+
+**Found by the 1.1.0 build.** Quitting the installed app while the Brain was
+starting asked whether to quit, because it "couldn't check whether anything is
+still running". Nothing can run before the Brain answers, so it now quits at
+once, as the app run from source did. The bug was never in a release. The
+installer test covers it on all five systems.

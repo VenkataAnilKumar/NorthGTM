@@ -25,12 +25,14 @@ export interface InstalledBrainOptions {
 /** The Brain, in the Python the installer brought. */
 export class InstalledBrain {
   private child: ChildProcess | null = null;
+  /** The child that has answered; one still starting can't run work. */
+  private readyChild: ChildProcess | null = null;
   port = 0;
 
   constructor(private readonly options: InstalledBrainOptions) {}
 
   get running() {
-    return this.child !== null;
+    return this.child !== null && this.child === this.readyChild;
   }
 
   /** Resolves with the process id once it answers. */
@@ -66,6 +68,7 @@ export class InstalledBrain {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     ready = true;
+    this.readyChild = child;
     return child.pid!;
   }
 
