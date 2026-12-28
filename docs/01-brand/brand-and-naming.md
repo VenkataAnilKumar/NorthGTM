@@ -8,9 +8,10 @@ Status: Draft · Updated: 2026-12-06
   "Northgtm" or "NGTM" in visible copy.
 - Package and identifier prefixes (`northgtm_gtm`, `northgtm_engine`) are
   technical names, not brand copy.
-- NorthGTM has no hosted domain. Link to
+- NorthGTM has no domain of its own. Link to
   <https://github.com/VenkataAnilKumar/NorthGTM>; put no other web address in
-  product copy, docs or generated content.
+  product copy, docs or generated content. The landing page's own address, on
+  GitHub Pages, is for sharing the page.
 
 ## Positioning
 

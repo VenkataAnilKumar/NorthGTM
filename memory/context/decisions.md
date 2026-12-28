@@ -7,6 +7,8 @@
   No other reference to Eigent in code or docs, no upstream headers. Licence:
   Apache 2.0 (decision 9).
 - Local-first; no hosted domain. Repo: `github.com/VenkataAnilKumar/NorthGTM`.
+  Only the landing page in `site/` is on the web, on GitHub Pages
+  (2026-12-28).
 - Free and open-source dependencies only.
 - Use agents and skills for multi-part work.
 - Every phase: requirements → design → architecture → implementation → test →

@@ -21,7 +21,8 @@ owner something already decided.
   Apache 2.0 (decision 9).
 - **Local-first, no hosted domain.** Links point to
   `github.com/VenkataAnilKumar/NorthGTM`. Don't describe NorthGTM as a hosted
-  service.
+  service. Only the landing page in `site/` is on the web, on GitHub Pages
+  (owner, 2026-12-28).
 - **Free and open-source dependencies only.** Prefer none.
 - **Use agents and skills** for multi-part work. Give agents disjoint files, or
   give each its own worktree and merge.

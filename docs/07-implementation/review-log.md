@@ -1096,5 +1096,8 @@ on, and every linked file is on `main`.
 
 **Not checked.** Safari, Firefox, a real phone and a screen reader.
 
-**Open.** Where to host it, which is the owner's decision. **Download** opens
-the latest release, which has no installers until 1.1.0 is published.
+**Hosting.** The owner chose GitHub Pages, at
+<https://venkataanilkumar.github.io/NorthGTM/>, once 1.1.0 is published: until then
+**Download** opens a release with no installers. The **Landing page** workflow
+deploys `site/` when it changes on `main`. It needs **Settings > Pages >
+Source** set to **GitHub Actions**, which only the owner can do.
