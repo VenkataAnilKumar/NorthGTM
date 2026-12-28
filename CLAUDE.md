@@ -31,6 +31,9 @@ owner something already decided.
   [review log](docs/07-implementation/review-log.md).
 - **No pull request unless asked.** Commit only verified work, and say what
   wasn't checked.
+- **Commits carry the owner's name** (owner, 2026-12-28): the author is
+  `Venkata` with the GitHub no-reply address of commit `b138bff`, and there is
+  no Claude co-author or session line.
 - **Turn, don't remove.** Every agent-platform feature becomes a GTM feature;
   none is removed. Map: [platform to GTM map](docs/05-design/platform-to-gtm-map.md).
 - **Every phase runs six stages:** requirements, design, architecture,
