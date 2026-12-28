@@ -1101,3 +1101,18 @@ on, and every linked file is on `main`.
 **Download** opens a release with no installers. The **Landing page** workflow
 deploys `site/` when it changes on `main`. It needs **Settings > Pages >
 Source** set to **GitHub Actions**, which only the owner can do.
+
+## 2026-12-28: README in the landing page's style
+
+The owner asked for the README to match the landing page. It has four animated
+scenes, each with a phone version, and four app screens on the same backdrop.
+The scenes are SVG files with the picture inside and the text drawn as shapes,
+so they need no font or script. The earlier header, steps and claims pictures
+are removed.
+
+**Checked.** Rendered with GitHub's text sizes and colours at 830 and 390
+pixels wide, in light and dark. The picture format shows in Chromium and
+Firefox with the security headers GitHub sends. Every link and picture
+in the README exists.
+
+**Not checked.** The page on GitHub itself, and Safari.

@@ -1,58 +1,57 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-hero-dark.svg">
-  <img alt="NorthGTM: AI outreach, with receipts. A model wrote 14 open deals worth 243,700; the computed figures are 12 and 244,500, so approval is blocked." src="./docs/assets/readme-hero-light.svg" width="100%">
+  <source media="(max-width: 600px)" srcset="./docs/assets/scene-hero-phone.svg">
+  <img alt="NorthGTM: AI outreach, with receipts. For founders and small B2B sales teams." src="./docs/assets/scene-hero.svg" width="100%">
 </picture>
 
-**[Get started](#get-started)** ·
-[See it catch a mistake](#it-catches-its-own-model) ·
+**[Download](https://github.com/VenkataAnilKumar/NorthGTM/releases/latest)** ·
+[Get started](#get-started) ·
+[See it catch a mistake](#it-caught-two-wrong-numbers) ·
 [Guides](./docs/guides/README.md) ·
 [Roadmap](./docs/07-implementation/roadmap.md)
 
 </div>
 
-NorthGTM is an open-source desktop app for founders and small B2B sales teams.
-Give it a company's website. You get a research brief and a short email written
-from it, with a quote from the page behind each claim or a **No source** mark.
-You read it, approve it and send it.
+NorthGTM is an open-source desktop app. Give it a company's website. You get a
+research brief and a short email written from it, with a quote from the page
+behind each claim or a **No source** mark. You read it, approve it and send it.
+
+## From a website to a draft you can stand behind
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-steps-dark.svg">
-  <img alt="Research: opens up to 12 pages. Quote: asks for the exact words behind each claim. Check: blocks a draft that uses a claim without a source. You decide: approve with your name, then send it yourself." src="./docs/assets/readme-steps-light.svg" width="100%">
+  <source media="(max-width: 600px)" srcset="./docs/assets/scene-steps-phone.svg">
+  <img alt="Research: opens up to 12 of the company’s public pages. Quote: puts the exact words from the page behind each claim. Check: blocks a draft that uses a claim with no source. You decide: approve under your name, then send it yourself." src="./docs/assets/scene-steps.svg" width="100%">
 </picture>
 
-## It catches its own model
+Each claim shows its page, its quote and when it was read. A claim with no quote
+is marked **No source**, and a draft that uses it can't be approved.
 
-AI gets things wrong. What matters is whether you find out before your customer
-does.
+## It caught two wrong numbers
 
-On 17 December 2026 a local 7B model, on a 4-core CPU with no GPU, summarized a
-pipeline of example deals. It wrote "14 deals" and "243,700". NorthGTM had
-worked out the real figures from the rows: 12 and 244,500. It named both wrong
-numbers and blocked approval.
+<picture>
+  <source media="(max-width: 600px)" srcset="./docs/assets/scene-receipt-phone.svg">
+  <img alt="A receipt from a real run on 17 December 2026. The model wrote 14 open deals and 243,700. NorthGTM computed 12 and 244,500. Approval blocked." src="./docs/assets/scene-receipt.svg" width="100%">
+</picture>
 
-![Pipeline digest with the Figures traced check failed and Approve blocked](./docs/assets/readme-caught.png)
-
-Outreach works the same way. Each claim shows its page, its quote and when it
-was read. A claim with no quote is marked **No source**, and a draft that uses
-it can't be approved.
-
-![Research brief for cal.com: claims marked Supported with a quote, or No source](./docs/assets/readme-claims.png)
+A local 7B model, on a 4-core CPU with no GPU, summarized a pipeline of example
+deals. NorthGTM had already worked out the real figures from the rows, so it
+named both mistakes and blocked approval
+([see the screen](./docs/assets/readme-caught.png)).
 
 ## What you can do with it
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Know the account before you write</b><br>A brief with quoted claims, plus a list of what the agent couldn't find.</td>
-<td width="50%" valign="top"><b>Write one email or three</b><br>A short email, or a sequence for days 1, 4 and 8. Each follow-up has to add something new.</td>
+<td width="50%" valign="top"><a href="./docs/assets/demo-account-brief.png"><img alt="Research brief for cal.com. Claims are marked Supported with a quote, or No source." src="./docs/assets/screen-brief.webp"></a><br><b>Know the account before you write</b><br>A brief with quoted claims, plus a list of what the agent couldn't find.</td>
+<td width="50%" valign="top"><a href="./docs/assets/demo-review-draft.png"><img alt="An email draft in Review. The Claims cited check has failed." src="./docs/assets/screen-review.webp"></a><br><b>Write one email or three</b><br>A short email, or a sequence for days 1, 4 and 8. Each follow-up has to add something new.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="./docs/assets/demo-digest-review.png"><img alt="A pipeline digest in Review." src="./docs/assets/screen-digest.webp"></a><br><b>See what changed in your pipeline</b><br>New, won, lost and slipped deals from a CSV file or HubSpot, with the deals behind each figure.</td>
+<td width="50%" valign="top"><a href="./docs/assets/demo-playbooks.png"><img alt="The Playbooks page." src="./docs/assets/screen-playbooks.webp"></a><br><b>Prepare for a competitor or a launch</b><br>A battlecard from a competitor's own pages. An announcement, a one-pager and slides.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><b>Work through a list</b><br>Run up to 1,000 accounts as a campaign, now or on a schedule. Every draft still waits for you.</td>
-<td width="50%" valign="top"><b>Prepare for a competitor or a launch</b><br>A battlecard from a competitor's own pages. An announcement, a one-pager and slides.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>See what changed in your pipeline</b><br>New, won, lost and slipped deals from a CSV file or HubSpot, with the deals behind each figure.</td>
 <td width="50%" valign="top"><b>Bring your own agent</b><br>Claude Code and other MCP clients can read the Spaces you pick and start runs. They can't approve or send.</td>
 </tr>
 </table>
@@ -135,7 +134,14 @@ approved; they don't make it good.
 
 </details>
 
----
+<br>
+
+<a href="https://github.com/VenkataAnilKumar/NorthGTM/releases/latest">
+<picture>
+  <source media="(max-width: 600px)" srcset="./docs/assets/scene-end-phone.svg">
+  <img alt="Research your first account. Download free." src="./docs/assets/scene-end.svg" width="100%">
+</picture>
+</a>
 
 [Documentation](./docs/README.md) · [Contributing](./.github/CONTRIBUTING.md) ·
 [Security policy](./.github/SECURITY.md) · [Apache License 2.0](./LICENSE)
