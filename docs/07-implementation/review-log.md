@@ -1057,6 +1057,10 @@ boundaries, translations, design tokens, Tailwind, Markdown lint, the web build
 and its dev server, and Storybook's build; the preview browser and stream relay
 tests; `npm run dev` opens the desktop window; 295 server tests; the Brain's GTM
 and end-to-end tests (478).
+[This run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52380943245)
+builds the four installers with the moved settings and passes on Windows, both
+Macs and Ubuntu 22.04 and 24.04; the Apple silicon test needed a rerun because
+GitHub had no free machine.
 
 **Not checked.** The Brain's other tests: the only Brain files removed are two
 that nothing imports and one script.
