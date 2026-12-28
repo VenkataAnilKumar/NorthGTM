@@ -36,6 +36,7 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "prettier.requireConfig": true,
+  "eslint.options": { "overrideConfigFile": "config/eslint.config.js" },
   "eslint.validate": [
     "javascript",
     "javascriptreact",

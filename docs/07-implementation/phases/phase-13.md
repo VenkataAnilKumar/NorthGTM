@@ -448,7 +448,7 @@ Built 2026-12-23 and 2026-12-24 on `claude/happy-hawking-in70cq`.
   **Open source licenses** follow section 2.
 - **Electron 45.8.2 and electron-builder 26.18.0.**
 - **Installer:** `scripts/installer/` builds PostgreSQL, gathers the parts and
-  writes `licenses.txt`. `electron-builder.config.mjs` makes the installers.
+  writes `licenses.txt`. `config/electron-builder.config.mjs` makes the installers.
 - **Workflow:** `installers.yml`, and `test/installers/smoke.mjs`, which opens
   an installed app and uses it as I-15 asks.
 

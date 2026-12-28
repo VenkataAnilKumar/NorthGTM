@@ -35,4 +35,4 @@ Closes #
 
 ## Contribution Guidelines Acknowledgement
 
-- [ ] I have read and agree to the [contributing guide](https://github.com/VenkataAnilKumar/NorthGTM/blob/main/CONTRIBUTING.md)
+- [ ] I have read and agree to the [contributing guide](https://github.com/VenkataAnilKumar/NorthGTM/blob/main/.github/CONTRIBUTING.md)

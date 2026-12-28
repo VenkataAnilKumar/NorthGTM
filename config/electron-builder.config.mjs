@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { pageOnlyFolders } from './scripts/installer/app-packages.mjs';
+import { pageOnlyFolders } from '../scripts/installer/app-packages.mjs';
 
 const LANGUAGES = {
   electron: 'ar de en-US es fr it ja ko ru zh-CN zh-TW'.split(' '),

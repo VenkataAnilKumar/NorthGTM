@@ -57,7 +57,6 @@ ChatBox/
 ├── index.tsx
 ├── EventNativeProjectTimeline.tsx
 ├── EventTimeline/
-│   ├── index.ts
 │   ├── EventTimeline.tsx
 │   ├── EventRenderer.tsx
 │   ├── EventRendererBoundary.tsx
@@ -426,28 +425,18 @@ MessageItem/
 └── UserMessageCard.tsx
 ```
 
-The following appear unused by production code and should be verified before
-deletion:
-
-```text
-MessageItem/FeedbackCard.tsx
-MessageItem/SummaryMarkDown.tsx
-MessageItem/TaskCompletionCard.tsx
-TaskBox/TaskType.tsx
-```
-
 ### Move or replace before deleting
 
 These components still have consumers outside the legacy ChatBox renderer:
 
-| Component                                | External dependency/action                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `TaskBox/TaskCard.tsx`                   | Used by `Session/Workforce/FoldedPanel`; move to Workforce or replace              |
-| `TaskBox/TaskItem.tsx`                   | Child of `TaskCard`; move with it                                                  |
-| `TaskBox/PlanTaskBox/`                   | Used by `Session/Workforce/FoldedPanel`; move or replace with event-native plan UI |
-| `MessageItem/MarkDown.tsx`               | Used by `Folder`; move to a shared content component location                      |
-| `MessageItem/TokenUtils.tsx`             | Used by Session, HistorySidebar, and Dashboard; move to shared utilities           |
-| `MessageItem/UserMessageRichContent.tsx` | Used by PlanTaskBox; move with its remaining owner or make shared                  |
+| Component                                | External dependency/action                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `TaskBox/TaskCard.tsx`                   | Used by `UserQueryGroup`; replace with its last use                      |
+| `TaskBox/TaskItem.tsx`                   | Child of `TaskCard`; move with it                                        |
+| `TaskBox/PlanTaskBox/`                   | Used by `UserQueryGroup` and `EventNativeProjectTimeline`                |
+| `MessageItem/MarkDown.tsx`               | Used by `Folder`; move to a shared content component location            |
+| `MessageItem/TokenUtils.tsx`             | Used by Session, HistorySidebar, and Dashboard; move to shared utilities |
+| `MessageItem/UserMessageRichContent.tsx` | Used by PlanTaskBox; move with its remaining owner or make shared        |
 
 ### Final cutover changes
 

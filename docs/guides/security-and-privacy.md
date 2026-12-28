@@ -224,4 +224,4 @@ a quote can be on the page while the claim says something else. Read the sources
 Don't open a public issue. Use GitHub's
 [private vulnerability reporting](https://github.com/VenkataAnilKumar/NorthGTM/security/advisories/new)
 with a description, steps to reproduce and the impact. See the
-[security policy](../../SECURITY.md).
+[security policy](../../.github/SECURITY.md).

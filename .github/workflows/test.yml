@@ -131,7 +131,7 @@ jobs:
         env:
           VITE_CHATBOX_EVENT_BUS: 'false'
         run: >-
-          npx vitest run --config vitest.config.ts
+          npx vitest run --config config/vitest.config.ts
           test/unit/components/ChatBox
           test/unit/store/chatStore.test.ts
           test/unit/store/restoredRunApproval.test.ts

@@ -14,25 +14,25 @@ Report security problems privately, as [SECURITY.md](./SECURITY.md) describes.
 
 ## Set up
 
-Follow [run from source](./docs/guides/getting-started.md#run-from-source): it covers the
+Follow [run from source](../docs/guides/getting-started.md#run-from-source): it covers the
 local server, `.env.development` and the desktop app.
 
 ## Make a change
 
 1. Link the pull request to the issue where the change was agreed.
-2. Read [AGENTS.md](./AGENTS.md) before changing anything a user sees; it
+2. Read [AGENTS.md](../AGENTS.md) before changing anything a user sees; it
    names the design and wording rules. For docs, read the
-   [writing rules](./docs/writing-rules.md).
+   [writing rules](../docs/writing-rules.md).
 3. Add or update a test that fails without your change.
 4. Run the checks for the parts you touched:
 
-   | Part    | Commands                                                                                                  |
-   | ------- | --------------------------------------------------------------------------------------------------------- |
-   | App     | `npm run type-check`, `npm run lint`, `npm run check:i18n`, `npm run check:boundaries`, `npm test`        |
-   | Brain   | in `backend/`: `uv run pytest`, `uv run ruff check`, `uv run lint-imports`                                |
-   | Library | in `libs/`: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports` |
-   | Server  | in `server/`: `uv sync --extra dev`, `uv run pytest`                                                      |
-   | Docs    | `npx prettier --check "docs/**/*.md"`, `npx --yes markdownlint-cli2 "docs/**/*.md"`                       |
+   | Part    | Commands                                                                                                               |
+   | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+   | App     | `npm run type-check`, `npm run lint`, `npm run check:i18n`, `npm run check:boundaries`, `npm test`                     |
+   | Brain   | in `backend/`: `uv run pytest`, `uv run ruff check`, `uv run lint-imports`                                             |
+   | Library | in `libs/`: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`              |
+   | Server  | in `server/`: `uv sync --extra dev`, `uv run pytest`                                                                   |
+   | Docs    | `npx prettier --check "docs/**/*.md"`, `npx --yes markdownlint-cli2 --config config/.markdownlint.json "docs/**/*.md"` |
 
 5. In the pull request, say what you ran and what you didn't. For a visible
    change, add a screenshot.
@@ -46,4 +46,4 @@ changing `package.json`, commit `package-lock.json` too.
 - A new paid or closed-source dependency.
 - Generated code or text nobody has read, run and tested.
 
-Contributions are licensed under the [Apache License 2.0](./LICENSE).
+Contributions are licensed under the [Apache License 2.0](../LICENSE).

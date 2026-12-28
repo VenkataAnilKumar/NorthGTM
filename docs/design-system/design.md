@@ -538,7 +538,7 @@ Run checks in proportion to the change:
 ```bash
 npm run check:design-tokens
 npm run type-check
-npx vitest run <focused-test-file>
+npm test -- <focused-test-file>
 git diff --check
 ```
 

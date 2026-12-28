@@ -8,8 +8,8 @@ import tailwindcssAnimate from 'tailwindcss-animate';
 // Shared with the code surfaces that need the stack as a plain string
 // (Monaco can't read Tailwind classes). Single source of truth for `font-code`.
 const require = createRequire(import.meta.url);
-const fontStacks = require('./src/style/fontStacks.json');
-const dsGeneratedTokens = require('./src/style/generated/tokens.tailwind.cjs');
+const fontStacks = require('../src/style/fontStacks.json');
+const dsGeneratedTokens = require('../src/style/generated/tokens.tailwind.cjs');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -79,6 +79,7 @@ function loadTokenManifest() {
 
   const manifestPath = path.join(
     __dirname,
+    '..',
     'src',
     'style',
     'tokens',
@@ -185,11 +186,9 @@ function neutralDsSemanticSafelist() {
 export default {
   darkMode: ['class'],
   content: [
-    './index.html',
-    './src/**/*.{js,ts,jsx,tsx}',
-    './web-ui/index.html',
-    './web-ui/src/**/*.{js,ts,jsx,tsx}',
-    './.storybook/**/*.{js,ts,jsx,tsx}',
+    '../index.html',
+    '../src/**/*.{js,ts,jsx,tsx}',
+    '../.storybook/**/*.{js,ts,jsx,tsx}',
   ],
   safelist: neutralDsSemanticSafelist(),
   theme: {

@@ -9,7 +9,7 @@
   "include": [
     "vite.config.ts",
     "vite.config.web.ts",
-    "package.json",
-    "scripts/**/*.ts"
+    "../package.json",
+    "../scripts/**/*.ts"
   ]
 }

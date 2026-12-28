@@ -76,12 +76,12 @@ keys, in all 11 locales, sentence case. Use "Session", "Space", "Task"; never
 **Validation for every part:**
 
 ```bash
-npx vitest run src/features/gtm
+npm test -- src/features/gtm
 npm run type-check
 npm run check:design-tokens
 npm run check:i18n
 npm run check:boundaries
-npx eslint src/features/gtm
+npx eslint --config config/eslint.config.js src/features/gtm
 git diff --check
 ```
 

@@ -4,7 +4,8 @@
   suite takes about 13 minutes (4,683 passed on 2026-12-07).
 - `src/features/gtm/types.contract.test.ts` reads enums such as `RunState`
   from `backend/app/gtm/store.py`. Change both sides in one commit.
-- `markdownlint` isn't a package script: use `npx --yes markdownlint-cli2`.
+- `markdownlint` isn't a package script: use
+  `npx --yes markdownlint-cli2 --config config/.markdownlint.json`.
   `[S12]`-style references trip MD052; write `(S12)`.
 - Prettier realigns whole Markdown tables; run it before committing docs.
 - Locale changes go in all 11 `src/i18n/locales/*` folders;

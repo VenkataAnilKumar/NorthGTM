@@ -85,6 +85,7 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 | `src/features/gtm`                                            | GTM UI (Accounts, account page, Review)                      |
 | `src/components/ui`                                           | Design-system primitives                                     |
 | `server/`                                                     | Platform server (accounts, models, Sessions history)         |
+| `config/`                                                     | App build, test, lint and Tailwind settings                  |
 | `docs/`                                                       | Product, reference and planning docs; index `docs/README.md` |
 
 ## Checks
@@ -94,11 +95,11 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 - Backend: `cd backend && uv run pytest tests/app/gtm tests/e2e_scripted -q`
   (full suite about 13 minutes; no `-n auto`, xdist isn't installed),
   `uv run ruff check`, `uv run lint-imports`.
-- Frontend: `npx vitest run <paths>`, `npm run type-check`,
+- Frontend: `npm test -- <paths>`, `npm run type-check`,
   `npm run check:boundaries`, `npm run check:i18n`,
-  `npm run check:design-tokens`, `npx eslint <files>`.
+  `npm run check:design-tokens`, `npx eslint --config config/eslint.config.js <files>`.
 - Docs: `npx prettier --check "docs/**/*.md"`,
-  `npx --yes markdownlint-cli2 "docs/**/*.md"`, `git diff --check`.
+  `npx --yes markdownlint-cli2 --config config/.markdownlint.json "docs/**/*.md"`, `git diff --check`.
 
 ## Current work
 

@@ -1023,3 +1023,41 @@ stand-in for `gh`.
 
 **Not checked.** The draft release step on GitHub, which runs only on a tag; the
 installers on a person's own Windows computer or Mac (owner checks 11 and 12).
+
+## 2026-12-28: product and root cleanup
+
+The owner asked to remove files that aren't needed and to put the files at the
+root into one folder. No feature is removed.
+
+**Removed.** Nothing in the app, its scripts or its docs used these:
+
+- 44 source files in `src/`, 11 images, 4 old test screenshots, and the tests of
+  4 of those files.
+- 15 npm packages, among them `three`, `lottie-web`, `react-markdown` and
+  `lodash-es`.
+- 39 texts, in each of the 11 languages, that only the removed files showed.
+- Two one-off scripts, the empty command-line entry points in `backend/` and
+  `server/`, and `config/browser-profiles.json`.
+- `.npmrc`, `.markdownlintignore` and `components.json`.
+
+**Moved.** Build, test, lint and Tailwind settings are in `config/`.
+`CONTRIBUTING.md` and `SECURITY.md` are in `.github/`, where GitHub also finds
+them. Prettier, lint-staged and PostCSS settings are in `package.json`, and
+`.env.installer` is one line in `config/vite.config.ts`. A file is at the root
+only if a tool or GitHub looks for it there.
+
+**Kept.** The first event timeline (`ChatBox/EventTimeline/EventTimeline.tsx`
+and seven files it uses): only tests use it, and those tests also cover code the
+app runs. The Stack sign-in package and the hosted-mode code: the app imports
+them.
+
+**Checked.** After the moves, the built page was identical to the one built
+before them. App tests (6,724 passed), rollback tests, type check, lint,
+boundaries, translations, design tokens, Tailwind, Markdown lint, the web build
+and its dev server, and Storybook's build; the preview browser and stream relay
+tests; 295 server tests; the Brain's GTM and end-to-end tests (478).
+
+**Not checked.** The Brain's other tests: the only Brain files removed are two
+that nothing imports and one script. `npm run dev` with the desktop window.
+`test:terminal-scrollback` doesn't finish within 100 seconds here, with or
+without this change; GitHub doesn't run it.

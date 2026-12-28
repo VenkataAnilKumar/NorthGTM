@@ -7,8 +7,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import electron from 'vite-plugin-electron/simple';
-import pkg from './package.json';
-import { emojiData } from './scripts/vite-emoji-data';
+import pkg from '../package.json';
+import { emojiData } from '../scripts/vite-emoji-data';
+
+const ROOT = path.resolve(__dirname, '..');
 
 // Git hash of the last commit that touched server/ — used for stale-server detection.
 // Set as VITE_ env var so Vite exposes it to import.meta.env automatically.
@@ -27,11 +29,13 @@ export default defineConfig(({ command, mode }) => {
   const isServe = command === 'serve';
   const isBuild = command === 'build';
   const sourcemap = isServe || !!process.env.VSCODE_DEBUG;
+  // The installed app signs in to its own local server.
+  if (mode === 'installer') process.env.VITE_USE_LOCAL_PROXY = 'true';
   const env = loadEnv(mode, process.cwd(), '');
   return {
     resolve: {
       alias: {
-        '@': path.join(__dirname, 'src'),
+        '@': path.join(ROOT, 'src'),
       },
     },
     optimizeDeps: {
@@ -40,7 +44,7 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       react(),
-      emojiData(__dirname),
+      emojiData(ROOT),
       {
         name: 'northgtm-backend-shutdown',
         apply: 'serve',
@@ -50,7 +54,7 @@ export default defineConfig(({ command, mode }) => {
           // for validation must not install a process-wide signal handler.
           const onSigint = () => {
             try {
-              const backend = path.join(__dirname, 'backend');
+              const backend = path.join(ROOT, 'backend');
               const pid = readFileSync(backend + '/runtime/run.pid', 'utf-8');
               process.kill(parseInt(pid), 'SIGINT');
             } catch (e) {

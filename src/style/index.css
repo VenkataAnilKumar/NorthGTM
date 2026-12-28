@@ -6,7 +6,7 @@
 @import './token.css';
 @import './generated/tokens.css';
 
-@config '../../tailwind.config.js';
+@config '../../config/tailwind.config.js';
 @source '../../index.html';
 @source '../../src';
 @source '../../.storybook';

@@ -4,14 +4,16 @@
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
+const ROOT = path.resolve(__dirname, '..');
+
 export default defineConfig({
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.join(ROOT, 'src'),
     },
   },
   test: {
-    root: __dirname,
+    root: ROOT,
     environment: 'jsdom',
     include: [
       'test/**/*.{test,spec}.?(c|m)[jt]s?(x)',

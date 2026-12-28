@@ -8,7 +8,9 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
-import { emojiData } from './scripts/vite-emoji-data';
+import { emojiData } from '../scripts/vite-emoji-data';
+
+const ROOT = path.resolve(__dirname, '..');
 
 const proxyHttpsAgent = new https.Agent({
   keepAlive: true,
@@ -24,10 +26,10 @@ export default defineConfig(({ mode }) => {
   return {
     resolve: {
       alias: {
-        '@': path.join(__dirname, 'src'),
+        '@': path.join(ROOT, 'src'),
       },
     },
-    plugins: [react(), emojiData(__dirname)],
+    plugins: [react(), emojiData(ROOT)],
     optimizeDeps: {
       exclude: ['@stackframe/react'],
       force: true,

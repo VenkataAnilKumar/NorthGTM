@@ -66,15 +66,8 @@ export default [
       '.cache/**',
       '.vite/**',
       // Config files
-      'vite.config.ts',
-      'vite.config.*.ts',
+      'config/**',
       '**/vite.config.ts',
-      'vitest.config.ts',
-      '**/vitest.config.ts',
-      'tailwind.config.js',
-      '**/tailwind.config.js',
-      'postcss.config.cjs',
-      '**/postcss.config.cjs',
       // Generated files
       '**/*.d.ts',
       '**/*.map',

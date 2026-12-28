@@ -39,7 +39,7 @@ function fixture() {
   );
   fixtures.push(root);
   for (const file of [
-    'vite.config.ts',
+    'config/vite.config.ts',
     'package.json',
     // Local modules the config imports.
     'scripts/vite-emoji-data.ts',
@@ -131,7 +131,7 @@ describe('Electron build output ownership', () => {
       import assert from 'node:assert/strict';
       const env = ${JSON.stringify(env)};
       const listeners = process.listeners('SIGINT');
-      const loaded = await loadConfigFromFile(env);
+      const loaded = await loadConfigFromFile(env, 'config/vite.config.ts');
       if (!loaded) throw new Error('Config was not loaded');
       // Resolve plugin promises/hooks as well as evaluating the config factory.
       await resolveConfig({
@@ -157,7 +157,7 @@ describe('Electron build output ownership', () => {
       import { EventEmitter } from 'node:events';
       import { resolveConfig } from 'vite';
       const listeners = process.listeners('SIGINT');
-      const config = await resolveConfig({}, 'serve');
+      const config = await resolveConfig({ configFile: 'config/vite.config.ts' }, 'serve');
       const plugin = config.plugins.find(p => p.name === 'northgtm-backend-shutdown');
       assert.ok(plugin);
       const configure = typeof plugin.configureServer === 'function'
@@ -188,7 +188,7 @@ describe('Electron build output ownership', () => {
       writeFileSync(path.join(dir, 'index.ts'), 'console.log("fixture");');
     }
     writeFileSync(
-      path.join(root, 'vitest.config.ts'),
+      path.join(root, 'config/vitest.config.ts'),
       `
       import { defineConfig } from 'vitest/config';
       export default defineConfig({
@@ -221,7 +221,7 @@ describe('Electron build output ownership', () => {
     (withDesktopConfig) => {
       const root = fixture();
       writeFileSync(
-        path.join(root, 'vitest.config.ts'),
+        path.join(root, 'config/vitest.config.ts'),
         `
       import { defineConfig, mergeConfig } from 'vitest/config';
       ${withDesktopConfig ? "import desktopConfig from './vite.config';" : ''}
@@ -249,7 +249,7 @@ describe('Electron build output ownership', () => {
           path.join(repository, 'node_modules/vitest/vitest.mjs'),
           'list',
           '--config',
-          'vitest.config.ts',
+          'config/vitest.config.ts',
         ],
         { cwd: root, encoding: 'utf8', stdio: 'pipe', timeout: 25_000 }
       );
@@ -265,7 +265,7 @@ describe('Electron build output ownership', () => {
       root,
       `
       import { build } from 'vite';
-      await build({ cacheDir: '.cache/vite', logLevel: 'warn' });
+      await build({ configFile: 'config/vite.config.ts', cacheDir: '.cache/vite', logLevel: 'warn' });
     `
     );
     expectPreserved(root, [
@@ -370,7 +370,7 @@ describe('Electron build output ownership', () => {
       syncBuiltinESMExports();
       process.env.VSCODE_DEBUG = '1';
       process.electronApp = { send() {} }; // Mock reload IPC; no real Electron process.
-      const config = await resolveConfig({ cacheDir: '.cache/vite', logLevel: 'warn' }, 'serve');
+      const config = await resolveConfig({ configFile: 'config/vite.config.ts', cacheDir: '.cache/vite', logLevel: 'warn' }, 'serve');
       const plugin = config.plugins.find(p => p.name === 'vite-plugin-electron' && p.apply === 'serve');
       const httpServer = new EventEmitter();
       httpServer.address = () => ({ address: '127.0.0.1', port: 0 });

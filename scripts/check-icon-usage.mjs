@@ -225,12 +225,12 @@ const ALLOWED_TAGS = new Set([...DS_TAGS, 'DsMorphIcon']);
 function typedLucideTags() {
   const require = createRequire(import.meta.url);
   const ts = require('typescript');
-  const configPath = join(REPO_ROOT, 'tsconfig.build.json');
+  const configPath = join(REPO_ROOT, 'config/tsconfig.build.json');
   const config = ts.readConfigFile(configPath, ts.sys.readFile);
   const parsed = ts.parseJsonConfigFileContent(
     config.config,
     ts.sys,
-    REPO_ROOT
+    dirname(configPath)
   );
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const checker = program.getTypeChecker();
