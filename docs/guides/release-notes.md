@@ -2,7 +2,7 @@
 
 ## 1.1.0
 
-The first release with installers.
+Released 2026-12-28. The first release with installers.
 
 ### Known limits
 

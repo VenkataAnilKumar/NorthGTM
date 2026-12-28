@@ -60,13 +60,14 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
   release (owner, 2026-12-23). `installers.yml` is started by hand, on
   `main`, and makes a draft release. Publishing the draft creates the tag
   (owner, 2026-12-28).
-- The next release is 1.1.0, the first with installers (owner, 2026-12-28).
-  Order: `main` to the prepared commit, start **Installers** on `main`,
-  publish the draft. Until then the docs' `git clone --branch v1.1.0` fails.
-- The owner publishes a draft on GitHub's release page or by starting
-  `publish-release.yml` on `main` (owner, 2026-12-28).
-- The owner publishes releases and changes repository settings in the browser:
-  a cloud session can't push tags or do either through the API.
+- Release 1.1.0, the first with installers, was published 2026-12-28. Order for
+  a release: `main` to the prepared commit, start **Installers** on `main`,
+  publish the draft.
+- The owner decides when a draft is published, then starts
+  `publish-release.yml` on `main` or asks a session to start it (owner,
+  2026-12-28).
+- A cloud session can't push tags, and the owner changes repository settings in
+  the browser.
 
 ## Engineering decisions
 

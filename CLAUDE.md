@@ -142,8 +142,8 @@ outside agent on a real machine is open
 ([memory/projects/phase-12.md](memory/projects/phase-12.md)).
 Release 1.0.0: published by the owner 2026-12-23 as tag `v1.0.0` (`6cab179`).
 Source only (owner, 2026-12-23).
-Release 1.1.0, the first with installers: prepared 2026-12-28; the owner tags
-and publishes it ([review log](docs/07-implementation/review-log.md)).
+Release 1.1.0, the first with installers: published 2026-12-28 as tag `v1.1.0`
+(`69234e1`) ([review log](docs/07-implementation/review-log.md)).
 Phase 13, installers: accepted by the owner 2026-12-25; a person installing it
 on a real Windows computer and a real Mac is open, and signing waits for
 certificates ([phase-13.md](docs/07-implementation/phases/phase-13.md)).

@@ -1134,5 +1134,13 @@ stops for a published version, an unknown version, a version typed wrongly, a
 missing installer, a wrong checksum, a missing update file and a commit that
 isn't on `main`.
 
-**Not checked.** The publish step on GitHub, which 1.1.0 runs for the first
-time.
+**1.1.0 published 2026-12-28.** The owner's start of the workflow didn't reach
+GitHub either, so they asked for it to be started for them. It published the
+draft and created the `v1.1.0` tag at `69234e1`, the commit the installers were
+built from. Afterwards: 1.1.0 is the latest release, all four installers can be
+downloaded, the Ubuntu one matches its checksum in full, the update files name
+1.1.0, cloning the tag gives version 1.1.0, and the links in the release text
+open.
+
+**Not checked.** The published installers on a person's own Windows computer or
+Mac, and an update from 1.1.0 to a later version.
