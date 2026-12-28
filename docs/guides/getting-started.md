@@ -7,12 +7,11 @@ GTM research runs in the desktop app only.
 
 ## Install the app
 
-Releases after 1.0.0 have an installer with everything NorthGTM needs except a
-model. Release 1.0.0 [runs from source](#run-from-source).
+The installer has everything NorthGTM needs except a model.
 
 Your computer needs 2.4 GB of free disk space, plus room for your data.
 
-1. Open [Releases](https://github.com/VenkataAnilKumar/NorthGTM/releases) and
+1. Open the [latest release](https://github.com/VenkataAnilKumar/NorthGTM/releases/latest) and
    download the file for your system:
 
    | System                       | File ends in       |
@@ -89,7 +88,7 @@ Your data stays on the computer, contacts included. To delete it, see
 
 ## Run from source
 
-Use this to change NorthGTM's code, or to run release 1.0.0. The source version
+Use this to change NorthGTM's code. The source version
 and the installed app keep separate data and can be open at the same time. If
 you installed the app, skip to [Set up GTM on Home](#set-up-gtm-on-home).
 
@@ -107,11 +106,11 @@ You need:
 ### Get the code
 
 ```bash
-git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone --branch v1.1.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 cd NorthGTM
 ```
 
-This gets release 1.0.0. Leave out `--branch v1.0.0` for the current
+This gets release 1.1.0. Leave out `--branch v1.1.0` for the current
 development version.
 
 ### Configure the local server

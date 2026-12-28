@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: What version of NorthGTM are you using?
-      placeholder: E.g., 1.0.0
+      placeholder: E.g., 1.1.0
     validations:
       required: true
 

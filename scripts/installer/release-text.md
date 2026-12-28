@@ -23,3 +23,8 @@ To check a download, compare its SHA-256 with `SHA256SUMS.txt`:
 - Windows (PowerShell): `Get-FileHash NorthGTM-{version}-windows-x64.exe`
 - macOS: `shasum -a 256 NorthGTM-{version}-mac-arm64.dmg`
 - Ubuntu: `sha256sum NorthGTM-{version}-ubuntu-x64.deb`
+
+## What changed
+
+New features, fixes and known limits: [release notes](https://github.com/VenkataAnilKumar/NorthGTM/blob/v{version}/docs/guides/release-notes.md).
+Then follow [Set up GTM](https://github.com/VenkataAnilKumar/NorthGTM/blob/v{version}/docs/guides/getting-started.md#set-up-gtm-on-home).

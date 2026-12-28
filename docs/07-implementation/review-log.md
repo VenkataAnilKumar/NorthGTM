@@ -986,3 +986,21 @@ check, lint, boundaries, translations and design tokens.
 
 **Not checked.** Clicking between two Sessions in the installed app: the test
 uses the app's own module and page, in a test window.
+
+## 2026-12-28: release 1.1.0 preparation
+
+The first release with installers. The version is 1.1.0 in the app and the
+agent terminal; the docs and README install the latest release and clone
+`v1.1.0`. The release text links to the release notes. PostgreSQL 18.7 and
+Electron 45.8.2 are each the newest of their major version.
+
+**Known vulnerabilities in packages.** `axios` is updated (1.21.1 to 1.23.0).
+These stay:
+
+- `pillow` 13.0.0 (CVE-2026-137940): the newest version, with no fix yet.
+- `datasets` 3.6.0 (CVE-2026-66007) and `fsspec` 2025.3.0 (CVE-2026-104851):
+  the fix needs `datasets` 5. NorthGTM's code imports neither; `camel-ai` uses
+  `datasets` in its own data and benchmark modules.
+- 12 npm findings, all moderate or low, in `electron-updater`, `archiver`,
+  `cookie` and `@stackframe`: each fix is a major-version change.
+

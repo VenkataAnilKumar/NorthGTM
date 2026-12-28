@@ -1,6 +1,8 @@
 # Release notes
 
-## Unreleased
+## 1.1.0
+
+The first release with installers.
 
 ### Known limits
 

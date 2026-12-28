@@ -75,8 +75,8 @@ you use one, or nothing with a local model.
 You need a model: Ollama on your computer, or your own key for one of 23 cloud
 providers.
 
-**Install it.** Releases after 1.0.0 have one download each for Windows, macOS
-and Ubuntu, with nothing else to set up:
+**Install it.** One [download](https://github.com/VenkataAnilKumar/NorthGTM/releases/latest)
+each for Windows, macOS and Ubuntu, with nothing else to set up:
 [install the app](./docs/guides/getting-started.md#install-the-app). The
 installers aren't signed yet, so Windows and macOS warn first; the guide has the
 steps.
@@ -85,10 +85,10 @@ steps.
 series, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
-git clone --branch v1.0.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone --branch v1.1.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
-This gets [release 1.0.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.0.0).
+This gets [release 1.1.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.1.0).
 Then follow [run from source](./docs/guides/getting-started.md#run-from-source).
 
 The installers are tested on GitHub's Windows, macOS and Ubuntu machines, not
