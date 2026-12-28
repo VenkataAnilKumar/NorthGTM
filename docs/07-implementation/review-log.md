@@ -1116,3 +1116,23 @@ Firefox with the security headers GitHub sends. Every link and picture
 in the README exists.
 
 **Not checked.** The page on GitHub itself, and Safari.
+
+## 2026-12-28: Publish release workflow
+
+The **Installers** workflow made the 1.1.0 draft release, its first run of that
+step: four installers, their update files and `SHA256SUMS.txt`. The owner's
+two tries to publish the draft on GitHub's release page didn't reach GitHub,
+so the owner approved a **Publish release** workflow. The owner starts it on
+`main` and types the version. It publishes a draft that already exists, and
+stops if the version is already published, the draft's commit isn't on `main`,
+or an installer or update file is missing, or an installer doesn't match its
+checksum.
+
+**Checked.** The four installers' checksums on GitHub match `SHA256SUMS.txt`.
+The workflow's check step, run here on the real draft, passes for 1.1.0 and
+stops for a published version, an unknown version, a version typed wrongly, a
+missing installer, a wrong checksum, a missing update file and a commit that
+isn't on `main`.
+
+**Not checked.** The publish step on GitHub, which 1.1.0 runs for the first
+time.

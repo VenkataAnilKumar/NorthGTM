@@ -63,6 +63,8 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
 - The next release is 1.1.0, the first with installers (owner, 2026-12-28).
   Order: `main` to the prepared commit, start **Installers** on `main`,
   publish the draft. Until then the docs' `git clone --branch v1.1.0` fails.
+- The owner publishes a draft on GitHub's release page or by starting
+  `publish-release.yml` on `main` (owner, 2026-12-28).
 - The owner publishes releases and changes repository settings in the browser:
   a cloud session can't push tags or do either through the API.
 

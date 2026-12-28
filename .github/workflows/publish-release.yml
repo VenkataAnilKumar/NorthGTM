@@ -1,0 +1,75 @@
+name: Publish release
+
+# Publishes a draft that the Installers workflow made. Publishing creates the
+# tag, at the commit the installers were built from.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, such as 1.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Publish the draft
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Check the draft
+        id: check
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          api="repos/$GITHUB_REPOSITORY"
+          version="${VERSION#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "Type a version such as 1.1.0."
+
+          gh api "$api/releases?per_page=100" > releases.json
+          jq --arg tag "v$version" '[.[] | select(.tag_name == $tag)]' releases.json > found.json
+          [ "$(jq length found.json)" = 1 ] || stop "Expected one release for v$version, found $(jq length found.json)."
+          jq -e '.[0].draft' found.json > /dev/null || stop "v$version is already published."
+
+          commit="$(jq -r '.[0].target_commitish' found.json)"
+          status="$(gh api "$api/compare/$commit...main" --jq .status)"
+          [[ "$status" = ahead || "$status" = identical ]] || stop "Commit $commit isn't on main."
+
+          sums="$(jq -r '.[0].assets[] | select(.name == "SHA256SUMS.txt") | .id' found.json)"
+          [ -n "$sums" ] || stop "SHA256SUMS.txt is missing."
+          gh api -H 'Accept: application/octet-stream' "$api/releases/assets/$sums" > SHA256SUMS.txt
+          for file in windows-x64.exe mac-arm64.dmg mac-x64.dmg ubuntu-x64.deb; do
+            name="NorthGTM-$version-$file"
+            digest="$(jq -r --arg name "$name" '.[0].assets[] | select(.name == $name and .state == "uploaded") | .digest' found.json)"
+            [ -n "$digest" ] || stop "$name is missing."
+            grep -qxF "${digest#sha256:}  $name" SHA256SUMS.txt || stop "$name doesn't match SHA256SUMS.txt."
+            echo "$name matches its checksum."
+          done
+          for file in latest.yml latest-arm64-mac.yml latest-x64-mac.yml latest-linux.yml; do
+            jq -e --arg name "$file" 'any(.[0].assets[]; .name == $name)' found.json > /dev/null || stop "$file is missing, so installed apps couldn't update."
+          done
+          echo "id=$(jq -r '.[0].id' found.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish it
+        env:
+          RELEASE_ID: ${{ steps.check.outputs.id }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true --jq .html_url
