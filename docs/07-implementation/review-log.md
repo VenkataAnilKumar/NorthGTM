@@ -1055,9 +1055,10 @@ them.
 before them. App tests (6,724 passed), rollback tests, type check, lint,
 boundaries, translations, design tokens, Tailwind, Markdown lint, the web build
 and its dev server, and Storybook's build; the preview browser and stream relay
-tests; 295 server tests; the Brain's GTM and end-to-end tests (478).
+tests; `npm run dev` opens the desktop window; 295 server tests; the Brain's GTM
+and end-to-end tests (478).
 
 **Not checked.** The Brain's other tests: the only Brain files removed are two
-that nothing imports and one script. `npm run dev` with the desktop window.
+that nothing imports and one script.
 `test:terminal-scrollback` doesn't finish within 100 seconds here, with or
 without this change; GitHub doesn't run it.
