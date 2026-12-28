@@ -55,12 +55,12 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
 ## Release decisions
 
 - The first release is 1.0.0 and runs from source; installers come in a later
-  release (owner, 2026-12-23). `installers.yml` is started by hand, on a
-  tag, and makes a draft release.
+  release (owner, 2026-12-23). `installers.yml` is started by hand, on
+  `main`, and makes a draft release. Publishing the draft creates the tag
+  (owner, 2026-12-28).
 - The next release is 1.1.0, the first with installers (owner, 2026-12-28).
-  Order: `main` to the prepared commit, tag `v1.1.0` on it, start
-  **Installers** on the tag, publish the draft. The tag comes right after
-  `main`, because the docs clone `v1.1.0`.
+  Order: `main` to the prepared commit, start **Installers** on `main`,
+  publish the draft. Until then the docs' `git clone --branch v1.1.0` fails.
 - The owner publishes releases and changes repository settings in the browser:
   a cloud session can't push tags or do either through the API.
 

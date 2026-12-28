@@ -253,8 +253,9 @@ dialog's check moves there too, for the address the person typed, with a
 ### Workflow
 
 `installers.yml` replaces `build.yml`, `pre-build.yml`, `build-view.yml` and the
-workflows they shared. A person starts it on a tag; started on a branch, it
-stops after the tests.
+workflows they shared. A person starts it on `main`; started on another
+branch, it stops after the tests. It started on a tag until 2026-12-28, when
+the owner chose to have publishing the draft create the tag.
 
 1. **Build** on `windows-2025`, `ubuntu-22.04`, `macos-15` and
    `macos-15-intel`. PostgreSQL's build is cached by version and system.

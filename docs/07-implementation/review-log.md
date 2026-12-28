@@ -1055,14 +1055,27 @@ them.
 before them. App tests (6,724 passed), rollback tests, type check, lint,
 boundaries, translations, design tokens, Tailwind, Markdown lint, the web build
 and its dev server, and Storybook's build; the preview browser and stream relay
-tests; `npm run dev` opens the desktop window; 295 server tests; the Brain's GTM
-and end-to-end tests (478).
+tests; `npm run dev` opens the desktop window; 295 server, 328 library and all
+Brain tests. The Brain's ran in parts, where the order-dependent test above
+failed again; it passes in GitHub's order.
 [This run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52380943245)
 builds the four installers with the moved settings and passes on Windows, both
 Macs and Ubuntu 22.04 and 24.04; the Apple silicon test needed a rerun because
 GitHub had no free machine.
 
-**Not checked.** The Brain's other tests: the only Brain files removed are two
-that nothing imports and one script.
-`test:terminal-scrollback` doesn't finish within 100 seconds here, with or
+**Not checked.** `test:terminal-scrollback` doesn't finish within 100 seconds here, with or
 without this change; GitHub doesn't run it.
+
+## 2026-12-28: a release needs no tag first
+
+The owner's attempts to create the `v1.1.0` tag never reached GitHub, so the
+owner chose to release without that step. **Installers** now makes the draft
+release when started on `main`, and publishing the draft creates the tag. It
+stops at the start if the version already has a tag. Release 1.1.0 includes the
+cleanup above.
+
+**Checked.** The two changed steps, run here with stand-in files and a stand-in
+for `gh`: the check stops for 1.0.0, which is released, and passes for 1.1.0.
+
+**Not checked.** The draft release step on GitHub, which this release runs for
+the first time.

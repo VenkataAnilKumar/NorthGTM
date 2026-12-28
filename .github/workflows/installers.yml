@@ -1,8 +1,9 @@
 name: Installers
 
-# Started by hand, on a tag. Builds each system's installer, installs and opens
+# Started by hand, on `main`. Builds each system's installer, installs and opens
 # it on a fresh machine, and attaches all of them to a draft release only if
-# every one passed. Started on a branch, it stops before the release.
+# every one passed. Publishing the draft creates the version's tag. Started on
+# another branch, it stops before the release.
 on:
   workflow_dispatch:
 
@@ -37,9 +38,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check that the tag is the app's version
-        if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - name: Check that this version isn't released
+        if: github.ref == 'refs/heads/main'
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          found="$(git ls-remote origin "refs/tags/$tag")"
+          if [ -n "$found" ]; then echo "$tag is already released"; exit 1; fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -226,7 +230,7 @@ jobs:
 
   attach:
     name: Attach to a draft release
-    if: github.ref_type == 'tag'
+    if: github.ref == 'refs/heads/main'
     needs: [build, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -250,11 +254,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(node -p "require('./package.json').version")"
           sed "s/{version}/$version/g" scripts/installer/release-text.md > "$RUNNER_TEMP/text.md"
           cd release
           sha256sum NorthGTM-*.exe NorthGTM-*.dmg NorthGTM-*.deb > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --verify-tag --title "NorthGTM $version" \
+          gh release create "v$version" --repo "$GITHUB_REPOSITORY" \
+            --draft --target "$GITHUB_SHA" --title "NorthGTM $version" \
             --notes-file "$RUNNER_TEMP/text.md" ./*
