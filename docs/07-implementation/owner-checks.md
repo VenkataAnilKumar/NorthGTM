@@ -155,7 +155,7 @@ lists each call. Record anything Claude says it couldn't do.
 ### 11. Install on Windows 11 (Phase 13)
 
 1. Signed in to GitHub, open
-   [this build](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52332802744)
+   [this build](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52343764666)
    and download `installer-windows` under **Artifacts** (kept until 2027-01-04).
    Unzip it.
 2. Install and open NorthGTM with the

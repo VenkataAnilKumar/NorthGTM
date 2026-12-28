@@ -1009,3 +1009,17 @@ starting asked whether to quit, because it "couldn't check whether anything is
 still running". Nothing can run before the Brain answers, so it now quits at
 once, as the app run from source did. The bug was never in a release. The
 installer test covers it on all five systems.
+
+**Checked.** [This run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52343764666)
+builds the four 1.1.0 installers and passes on Windows, both Macs and Ubuntu
+22.04 and 24.04. The Apple silicon jobs were cancelled three times because
+GitHub had no free machine, and passed when rerun. The steps of `test.yml` pass
+on Linux: 5,184 Brain, 6,736 app, 295 server and 328 library tests. The Brain
+tests ran in parts, and one part showed that
+`test_mutating_chat_routes_require_the_control_principal` fails when
+`test_chat_controller.py` runs before it. It passes in the order GitHub uses.
+That order dependence is open. The step that makes the draft release was run with stand-in files and a
+stand-in for `gh`.
+
+**Not checked.** The draft release step on GitHub, which runs only on a tag; the
+installers on a person's own Windows computer or Mac (owner checks 11 and 12).
