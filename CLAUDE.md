@@ -86,6 +86,7 @@ Full glossary: [memory/glossary.md](memory/glossary.md) and
 | `src/components/ui`                                           | Design-system primitives                                     |
 | `server/`                                                     | Platform server (accounts, models, Sessions history)         |
 | `config/`                                                     | App build, test, lint and Tailwind settings                  |
+| `site/`                                                       | Landing page: plain HTML, CSS and JS, no build               |
 | `docs/`                                                       | Product, reference and planning docs; index `docs/README.md` |
 
 ## Checks

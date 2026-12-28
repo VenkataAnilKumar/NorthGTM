@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>NorthGTM</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A free, open-source desktop app that researches an account, quotes a source for each claim, and blocks any draft that uses a claim without one."
+    />
+    <link rel="icon" href="img/favicon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="star" viewBox="0 0 24 24">
+        <path
+          d="M12 1 14.4 9.6 23 12 14.4 14.4 12 23 9.6 14.4 1 12 9.6 9.6Z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 16 16">
+        <path
+          d="m3 8.5 3.2 3.2L13 4.8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+      </symbol>
+      <symbol id="cross" viewBox="0 0 16 16">
+        <path
+          d="m4 4 8 8m0-8-8 8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+      </symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header id="top">
+      <a class="logo" href="#top"
+        ><svg><use href="#star" /></svg>NorthGTM</a
+      >
+      <nav aria-label="Page">
+        <a href="#how">How it works</a>
+        <a href="#app">The app</a>
+        <a href="#compare">Compare</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <a class="btn quiet" href="https://github.com/VenkataAnilKumar/NorthGTM"
+        >GitHub</a
+      >
+      <a
+        class="btn solid"
+        href="https://github.com/VenkataAnilKumar/NorthGTM/releases/latest"
+        >Download</a
+      >
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="frame">
+          <picture>
+            <source media="(max-width: 600px)" srcset="img/fjord-phone.webp" />
+            <img
+              src="img/fjord.webp"
+              alt="A lit cabin on a small island in a fjord at dusk, with one bright star above it"
+            />
+          </picture>
+          <svg class="north" aria-hidden="true"><use href="#star" /></svg>
+        </div>
+        <div class="say">
+          <p>For founders and small B2B sales teams</p>
+          <h1>AI outreach, <span>with receipts</span></h1>
+          <div class="go">
+            <a class="btn glass" href="#how">See how it works</a>
+            <a
+              class="btn white"
+              href="https://github.com/VenkataAnilKumar/NorthGTM/releases/latest"
+              >Download free</a
+            >
+          </div>
+        </div>
+      </section>
+
+      <section class="facts grid" aria-label="In numbers">
+        <p><b>6</b>checks on every outreach draft</p>
+        <p><b>12</b>pages opened per run, at most</p>
+        <p><b>1,000</b>accounts in one campaign</p>
+        <p><b>$0</b>for the app, for any number of people</p>
+      </section>
+
+      <section class="caught grid">
+        <div class="lead">
+          <h2>
+            It caught two wrong numbers <span>before anyone approved them</span>
+          </h2>
+          <p>
+            A small local model summarized a pipeline of example deals on a
+            4-core processor with no graphics card. NorthGTM had worked out the
+            real figures from the rows, so it named both mistakes and blocked
+            approval.
+          </p>
+        </div>
+        <div class="slot">
+          <figure class="receipt" data-play>
+            <h3>Pipeline digest</h3>
+            <p>A real run, 17 December 2026, Qwen2.5 7B</p>
+            <table>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col">Model wrote</th>
+                  <th scope="col">Computed</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bad">
+                  <th scope="row">Open deals</th>
+                  <td><s>14</s></td>
+                  <td>12</td>
+                </tr>
+                <tr class="bad">
+                  <th scope="row">Open amount</th>
+                  <td><s>243,700</s></td>
+                  <td>244,500</td>
+                </tr>
+                <tr>
+                  <th scope="row">Discovery</th>
+                  <td>93,000</td>
+                  <td>93,000</td>
+                </tr>
+                <tr>
+                  <th scope="row">Proposal</th>
+                  <td>64,700</td>
+                  <td>64,700</td>
+                </tr>
+              </tbody>
+            </table>
+            <figcaption>
+              <b>Approval blocked</b>Figures traced: failed
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="how" id="how">
+        <div>
+          <h2>From a website to a draft you can stand behind</h2>
+          <div id="steps">
+            <details name="step" open>
+              <summary>Research</summary>
+              <p>
+                Give it a company's website. An agent opens up to 12 of its
+                public pages and reads them. What it couldn't find goes on a
+                list of unknowns.
+              </p>
+            </details>
+            <details name="step">
+              <summary>Quote</summary>
+              <p>
+                Each claim shows the page it came from, the words on that page
+                and when it was read. A claim with no quote is marked
+                <b>No source</b>.
+              </p>
+            </details>
+            <details name="step">
+              <summary>Check</summary>
+              <p>
+                A second agent writes a short email from the brief. Six checks
+                run on it, and one failure is enough to block approval.
+              </p>
+            </details>
+            <details name="step">
+              <summary>You decide</summary>
+              <p>
+                Approve, edit or reject it under your own name. Then send it
+                yourself: copy the text, or save it to your mailbox's drafts
+                folder. The app never sends.
+              </p>
+            </details>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="card on">
+            <h3>cal.com</h3>
+            <p class="bar"><i></i></p>
+            <div class="page" aria-hidden="true">
+              <b></b><i></i><i></i><i class="s"></i><b class="m"></b><i></i
+              ><i class="s"></i
+              ><svg viewBox="0 0 64 64">
+                <circle cx="26" cy="26" r="19" />
+                <path d="m40 40 18 18" />
+              </svg>
+            </div>
+            <p class="note">Reading public pages. Nothing is sent.</p>
+          </div>
+          <div class="card">
+            <h3>Research brief</h3>
+            <div class="claim">
+              <em class="ok">Supported</em>
+              <p>
+                Cal.com provides a platform for scheduling and meeting with
+                people.
+              </p>
+              <q>Making time for millions of people every month.</q>
+            </div>
+            <div class="claim">
+              <em class="ok">Supported</em>
+              <p>Cal.com supports sign-up with Google, Microsoft and email.</p>
+              <q
+                >Sign up with Google … Sign up with Microsoft … Sign up with
+                email.</q
+              >
+            </div>
+            <div class="claim">
+              <em class="no">No source</em>
+              <p>Cal.com offers a free trial.</p>
+            </div>
+            <p class="note">From a real run on 17 December 2026.</p>
+          </div>
+          <div class="card">
+            <h3>Checks</h3>
+            <ul>
+              <li class="fail">
+                <svg><use href="#cross" /></svg>Claims cited<em class="ko"
+                  >Failed</em
+                >
+              </li>
+              <li>
+                <svg><use href="#tick" /></svg>No banned phrases<em class="ok"
+                  >Passed</em
+                >
+              </li>
+              <li>
+                <svg><use href="#tick" /></svg>Merge fields filled<em class="ok"
+                  >Passed</em
+                >
+              </li>
+              <li>
+                <svg><use href="#tick" /></svg>Recipient not human-owned<em
+                  class="ok"
+                  >Passed</em
+                >
+              </li>
+              <li>
+                <svg><use href="#tick" /></svg>Recipient not suppressed<em
+                  class="ok"
+                  >Passed</em
+                >
+              </li>
+              <li>
+                <svg><use href="#tick" /></svg>Length<em class="ok">Passed</em>
+              </li>
+            </ul>
+            <p class="note">
+              Approval is blocked until these checks pass: Claims cited
+            </p>
+          </div>
+          <div class="card">
+            <h3>Review</h3>
+            <p class="field"><small>Reviewing as</small>Sam Tester</p>
+            <svg class="sign" viewBox="0 0 260 70" aria-hidden="true">
+              <path
+                d="M12 48c10-34 30-40 28-24S14 38 24 54s30-14 38-22-10 22 2 22 14-24 20-22-8 24 2 22 10-22 18-20-4 20 6 18 30-52 34-44-26 50-16 50 20-30 28-28-8 26 4 26 18-12 30-14"
+                pathLength="1"
+              />
+            </svg>
+            <p class="acts">
+              <span class="yes">Approve</span><span>Reject</span
+              ><span>Edit</span>
+            </p>
+            <p class="note">Decisions are final and recorded with your name.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="app" id="app">
+        <div class="lead">
+          <h2>One app for the work <span>around the send button</span></h2>
+          <div class="arrows">
+            <button type="button" id="prev" aria-label="Previous screen">
+              ←
+            </button>
+            <button type="button" id="next" aria-label="Next screen">→</button>
+          </div>
+        </div>
+        <div
+          class="reel"
+          id="reel"
+          tabindex="0"
+          role="region"
+          aria-label="Screens from the app"
+        >
+          <figure>
+            <img
+              src="img/brief.webp"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              alt="Research brief for cal.com. Each claim is marked Supported with a quote, or No source."
+            />
+            <figcaption>
+              <b>Know the account before you write</b>A brief with quoted
+              claims, and a list of what the agent couldn't find.
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="img/review.webp"
+              width="1600"
+              height="958"
+              loading="lazy"
+              alt="Review page for an email draft. Claims cited has failed, so Approve is unavailable."
+            />
+            <figcaption>
+              <b>Write one email or three</b>A short email, or a sequence for
+              days 1, 4 and 8. Each follow-up has to add a claim the earlier
+              ones didn't use.
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="img/digest.webp"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              alt="Pipeline digest in Review, with the Figures traced check failed."
+            />
+            <figcaption>
+              <b>See what changed in your pipeline</b>New, won, lost and slipped
+              deals from a CSV file or HubSpot, with the deals behind each
+              figure.
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="img/playbooks.webp"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              alt="Playbooks page: account research, battlecard, launch kit, sequence and pipeline digest."
+            />
+            <figcaption>
+              <b>Prepare for a competitor or a launch</b>A battlecard from a
+              competitor's own pages. An announcement, a one-pager and slides.
+            </figcaption>
+          </figure>
+        </div>
+        <div class="also grid">
+          <p>
+            <b>Work through a list</b>Run up to 1,000 accounts as a campaign,
+            now or on a schedule. Every draft still waits for you.
+          </p>
+          <p>
+            <b>Bring your own agent</b>Claude Code and other MCP clients can
+            read the Spaces you pick and start runs. They can't approve or send.
+          </p>
+          <p>
+            <b>Use the model you like</b>A local model through Ollama, or your
+            own key for one of 23 cloud providers.
+          </p>
+        </div>
+      </section>
+
+      <section class="home" id="privacy">
+        <div class="in">
+          <h2>Your pipeline stays <span>on your computer</span></h2>
+          <div class="two">
+            <div>
+              <h3>Kept here</h3>
+              <ul>
+                <li>Briefs, drafts and the pages they quote</li>
+                <li>Who approved what, and when</li>
+                <li>Contacts and deals you import</li>
+                <li>Your mailbox password and HubSpot key</li>
+              </ul>
+            </div>
+            <div>
+              <h3>What goes out</h3>
+              <ul>
+                <li>Requests for the public pages a run opens</li>
+                <li>Prompts, if you choose a cloud model</li>
+                <li>
+                  Searches, HubSpot and mailbox traffic, if you connect them
+                </li>
+                <li>A check with GitHub for updates</li>
+              </ul>
+            </div>
+          </div>
+          <a
+            class="more"
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/security-and-privacy.md"
+            >Read the privacy details</a
+          >
+        </div>
+      </section>
+
+      <section class="compare" id="compare">
+        <h2>
+          It won't send for you.
+          <span>It checks what you're about to send.</span>
+        </h2>
+        <table class="stack">
+          <thead>
+            <tr>
+              <th scope="col">Does it…</th>
+              <th scope="col">NorthGTM</th>
+              <th scope="col">AI sales reps</th>
+              <th scope="col">Research chat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Block a draft that uses an unsourced claim</th>
+              <td data-l="NorthGTM"><b>Yes</b></td>
+              <td data-l="AI sales reps">Not documented</td>
+              <td data-l="Research chat">No</td>
+            </tr>
+            <tr>
+              <th scope="row">Need a person's approval</th>
+              <td data-l="NorthGTM"><b>Always</b></td>
+              <td data-l="AI sales reps">Optional or not documented</td>
+              <td data-l="Research chat">No</td>
+            </tr>
+            <tr>
+              <th scope="row">Run on your own computer</th>
+              <td data-l="NorthGTM"><b>Yes</b></td>
+              <td data-l="AI sales reps">No</td>
+              <td data-l="Research chat">No</td>
+            </tr>
+            <tr>
+              <th scope="row">Send the email for you</th>
+              <td data-l="NorthGTM">No, by design</td>
+              <td data-l="AI sales reps"><b>Yes</b></td>
+              <td data-l="Research chat">No</td>
+            </tr>
+            <tr>
+              <th scope="row">Come with a contact database</th>
+              <td data-l="NorthGTM">No</td>
+              <td data-l="AI sales reps"><b>Yes</b>, for three of the four</td>
+              <td data-l="Research chat">No</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          AI sales reps: 11x, Artisan, AiSDR and Regie.ai. Research chat: the
+          deep research modes of ChatGPT, Perplexity and Claude. From public
+          pages, December 2026.
+          <a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/03-market/competitive-landscape.md"
+            >Sources</a
+          >
+        </p>
+      </section>
+
+      <section class="ask" id="questions">
+        <h2>Questions, <span>answered plainly</span></h2>
+        <div>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>
+              The app is free and open source under the Apache License 2.0. You
+              pay your model provider if you use one, or nothing with a local
+              model.
+            </p>
+          </details>
+          <details>
+            <summary>What do I need to run it?</summary>
+            <p>
+              Windows 11, macOS 15 or later, or Ubuntu 22.04 or 24.04, and a
+              model that can call tools. Small local models write weaker drafts.
+              The checks stop a bad one from being approved; they don't make it
+              good.
+            </p>
+          </details>
+          <details>
+            <summary>Why does my computer warn me about the installer?</summary>
+            <p>
+              The installers aren't signed yet, so Windows and macOS warn before
+              they open one.
+              <a
+                href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/getting-started.md#install-the-app"
+                >The install guide</a
+              >
+              has the steps. Smart App Control on Windows 11 can block it
+              completely.
+            </p>
+          </details>
+          <details>
+            <summary>Does Supported mean the claim is true?</summary>
+            <p>
+              It means the agent opened the page and the quoted words are on it.
+              Whether the page is right, and whether the claim reads it fairly,
+              is for you to judge. That's why the quote is next to it.
+            </p>
+          </details>
+          <details>
+            <summary>What hasn't been tested?</summary>
+            <p>
+              The installers pass on GitHub's Windows, macOS and Ubuntu
+              machines, but haven't been tried on a person's own Windows
+              computer or Mac. NorthGTM hasn't been tested with real HubSpot
+              accounts and mailbox providers.
+            </p>
+          </details>
+          <details>
+            <summary>When is it the wrong choice?</summary>
+            <p>
+              If you want emails sent without a person, need a built-in contact
+              database, or need it in a browser or on a phone.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="end">
+        <div>
+          <h2>Research your first account</h2>
+          <p>
+            Download the app, choose a model and paste in a company's website.
+          </p>
+          <div class="go">
+            <a
+              class="btn quiet"
+              href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/getting-started.md"
+              >Read the guide</a
+            >
+            <a
+              class="btn solid"
+              href="https://github.com/VenkataAnilKumar/NorthGTM/releases/latest"
+              >Download free</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="cols">
+        <a class="logo" href="#top"
+          ><svg><use href="#star" /></svg>NorthGTM</a
+        >
+        <p>
+          <b>Product</b
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/02-product/product-catalogue.md"
+            >All features</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/07-implementation/roadmap.md"
+            >Roadmap</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/release-notes.md"
+            >Release notes</a
+          >
+        </p>
+        <p>
+          <b>Guides</b
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/getting-started.md"
+            >Getting started</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/outreach-compliance.md"
+            >Outreach compliance</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/docs/guides/README.md"
+            >All guides</a
+          >
+        </p>
+        <p>
+          <b>Project</b
+          ><a href="https://github.com/VenkataAnilKumar/NorthGTM">Source code</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/.github/CONTRIBUTING.md"
+            >Contributing</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/.github/SECURITY.md"
+            >Report a security problem</a
+          ><a
+            href="https://github.com/VenkataAnilKumar/NorthGTM/blob/main/LICENSE"
+            >Apache License 2.0</a
+          >
+        </p>
+      </div>
+      <p class="small">
+        Screens show example data and a research run on cal.com's public
+        website. NorthGTM isn't affiliated with Cal.com or the products named
+        above.
+      </p>
+      <p class="word" aria-hidden="true">NorthGTM</p>
+    </footer>
+    <script src="page.js"></script>
+  </body>
+</html>

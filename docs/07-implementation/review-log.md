@@ -1079,3 +1079,22 @@ for `gh`: the check stops for 1.0.0, which is released, and passes for 1.1.0.
 
 **Not checked.** The draft release step on GitHub, which this release runs for
 the first time.
+
+## 2026-12-28: landing page
+
+The owner asked for a landing page and chose Rox's page as the style. It is in
+`site/`: one HTML page, its styles and a short script, with no build step and
+no dependencies. The two typefaces are in `site/font/` with their licences.
+The fjord pictures were rendered by a script for this page. The app screens are
+the README's.
+
+**Checked.** Facts against the product overview, the guides and the competitive
+landscape. In Chromium at 390, 720, 1,280 and 1,720 pixels wide, and in dark
+mode at 1,280: no sideways scroll and no console errors. The steps, screen
+arrows, questions and page links work, no animation runs with reduced motion
+on, and every linked file is on `main`.
+
+**Not checked.** Safari, Firefox, a real phone and a screen reader.
+
+**Open.** Where to host it, which is the owner's decision. **Download** opens
+the latest release, which has no installers until 1.1.0 is published.
