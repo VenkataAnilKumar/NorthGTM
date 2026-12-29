@@ -564,7 +564,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
     return (
       <div className="flex w-full flex-col gap-6">
         {!selectedTrigger && sourceProjectId && (
-          <div className="flex flex-col gap-2 rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default p-3 text-ds-text-base text-ds-ink-default-default">
+          <div className="flex flex-col gap-2 rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default p-3 text-ds-text-base text-ds-ink-default-default">
             <p className="m-0 font-medium">
               {t('chat.automation-source-session', {
                 name: targetProjectMeta?.name || sourceProjectId,
@@ -648,7 +648,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
               // Don't change trigger_type when switching to app tab
               // The actual type will be set when user selects an app
             }}
-            className="w-full rounded-2xl bg-ds-neutral-muted-default"
+            className="w-full rounded-ds-card bg-ds-neutral-muted-default"
           >
             <TabsList appearance="default" className="w-full">
               <TabsTrigger
@@ -798,12 +798,12 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
                     )}
                   </div>
                   {!selectedTrigger || !formData.webhook_url ? (
-                    <div className="rounded-lg bg-ds-neutral-default-default p-3 text-sm text-ds-ink-muted-default">
+                    <div className="rounded-ds-compact-control bg-ds-neutral-default-default p-3 text-sm text-ds-ink-muted-default">
                       {t('triggers.webhook-url-after-creation')}
                     </div>
                   ) : (
                     <div
-                      className={`flex flex-row items-center justify-start gap-4 rounded-xl bg-ds-neutral-subtle-default p-4 ${needsAuth ? 'border border-x border-y border-yellow-500' : ''}`}
+                      className={`flex flex-row items-center justify-start gap-4 rounded-ds-card bg-ds-neutral-subtle-default p-4 ${needsAuth ? 'border border-x border-y border-yellow-500' : ''}`}
                     >
                       <div className="flex w-full items-center gap-2 font-mono text-sm break-all text-ds-ink-default-default">
                         {needsAuth && (
@@ -878,7 +878,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
                             </span>
                           </AccordionTrigger>
                           <AccordionContent>
-                            <div className="flex flex-col gap-4 rounded-xl bg-ds-neutral-strong-default p-4 pt-2">
+                            <div className="flex flex-col gap-4 rounded-ds-card bg-ds-neutral-strong-default p-4 pt-2">
                               <DynamicTriggerConfig
                                 triggerType={TriggerType.Webhook}
                                 value={triggerConfig}
@@ -923,7 +923,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
                 </span>
               </AccordionTrigger>
               <AccordionContent>
-                <div className="flex flex-col gap-4 rounded-lg bg-ds-neutral-muted-disabled p-4 pt-2">
+                <div className="flex flex-col gap-4 rounded-ds-compact-control bg-ds-neutral-muted-disabled p-4 pt-2">
                   <div className="flex items-center gap-2">
                     <Input
                       id="max_per_hour"
@@ -1036,7 +1036,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
           aria-describedby={undefined}
         >
           <DialogHeader
-            className="!rounded-t-xl border-x-0 border-t-0 border-b border-ds-hairline-default-default p-md"
+            className="!rounded-t-ds-dialog border-x-0 border-t-0 border-b border-ds-hairline-default-default p-md"
             title={t('triggers.webhook-created-title')}
           />
 
@@ -1057,7 +1057,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
                 duration: shouldReduceMotion ? 0.16 : 0.24,
                 ease: [0.23, 1, 0.32, 1],
               }}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-ds-bg-status-completed-subtle-default shadow-sm"
+              className="flex h-16 w-16 items-center justify-center rounded-ds-circle bg-ds-bg-status-completed-subtle-default shadow-sm"
             >
               <DsIcon
                 icon={WebhookIcon}
@@ -1111,7 +1111,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
               </TooltipSimple>
             </div>
 
-            <div className="flex flex-row items-center justify-start gap-4 rounded-xl bg-ds-neutral-subtle-default p-4">
+            <div className="flex flex-row items-center justify-start gap-4 rounded-ds-card bg-ds-neutral-subtle-default p-4">
               <div className="w-full font-mono text-sm break-all text-ds-ink-default-default">
                 {`${getServerUrl()}/api${createdWebhookUrl}`}
               </div>
@@ -1128,7 +1128,7 @@ export const TriggerDialog: React.FC<TriggerDialogProps> = ({
 
           {/* Info Tip Section */}
           {/* <div className="flex flex-col p-4">
-                        <div className="flex flex-row items-start justify-start bg-ds-bg-status-splitting-subtle-default rounded-xl p-4">
+                        <div className="flex flex-row items-start justify-start bg-ds-bg-status-splitting-subtle-default rounded-ds-card p-4">
                             <Globe className="w-5 h-5 text-ds-text-status-splitting-strong-default" />
                             <div className="flex flex-col items-start justify-start gap-2 pl-4">
                                 <div className="text-ds-text-base font-semibold text-ds-text-status-splitting-strong-default">

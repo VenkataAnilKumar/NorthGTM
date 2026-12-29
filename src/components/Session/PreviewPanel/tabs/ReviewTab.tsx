@@ -534,7 +534,7 @@ export function ReviewTab({ tab }: { tab: SessionReviewTab }) {
   if (loading) {
     return renderNoticeShell(
       <div className="flex h-full min-h-0 w-full overflow-hidden">
-        <div className="m-3 min-w-0 flex-1 animate-pulse rounded-lg bg-ds-neutral-subtle-default" />
+        <div className="m-3 min-w-0 flex-1 animate-pulse rounded-ds-compact-control bg-ds-neutral-subtle-default" />
         <div className="w-[248px] shrink-0 animate-pulse border-0 border-y-0 border-r-0 border-l border-solid border-ds-hairline-subtle-default bg-ds-neutral-subtle-default" />
       </div>
     );
@@ -1179,7 +1179,7 @@ function CenteredNotice({
 }) {
   return (
     <div className="flex h-full min-h-0 w-full -translate-y-4 flex-col items-center justify-center gap-3 px-6 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-ds-neutral-subtle-default">
+      <div className="flex size-12 items-center justify-center rounded-ds-circle bg-ds-neutral-subtle-default">
         <DsIcon
           icon={FileDiff}
           recipe="illustration"

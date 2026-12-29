@@ -53,9 +53,9 @@ export function UpdateControl({
           aria-valuemax={100}
           aria-valuenow={rounded}
         >
-          <div className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-ds-neutral-subtle-default">
+          <div className="h-1.5 w-16 shrink-0 overflow-hidden rounded-ds-circle bg-ds-neutral-subtle-default">
             <div
-              className="h-full w-full origin-left rounded-full bg-ds-accent-default-default transition-transform duration-200 ease-out motion-reduce:transition-none"
+              className="h-full w-full origin-left rounded-ds-circle bg-ds-accent-default-default transition-transform duration-200 ease-out motion-reduce:transition-none"
               style={{ transform: `scaleX(${rounded / 100})` }}
             />
           </div>

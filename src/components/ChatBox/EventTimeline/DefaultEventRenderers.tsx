@@ -90,9 +90,9 @@ export function MessageEventRenderer({
           : t('chat.timeline-assistant-message')
       }
       className={cn(
-        'w-full rounded-xl px-4 py-3 text-ds-text-base break-words whitespace-pre-wrap text-ds-ink-default-default',
+        'w-full rounded-ds-message px-4 py-3 text-ds-text-base break-words whitespace-pre-wrap text-ds-ink-default-default',
         isUser
-          ? 'rounded-br-sm bg-ds-neutral-strong-default'
+          ? 'rounded-br-ds-message-tail bg-ds-neutral-strong-default'
           : 'bg-ds-neutral-subtle-default'
       )}
       data-message-role={node.role}
@@ -125,7 +125,7 @@ export function NoticeEventRenderer({
   return (
     <aside
       className={cn(
-        'w-full rounded-xl border px-4 py-3 text-ds-text-base break-words whitespace-pre-wrap',
+        'w-full rounded-ds-card border px-4 py-3 text-ds-text-base break-words whitespace-pre-wrap',
         noticeTone(node.severity)
       )}
       data-notice-severity={node.severity}
@@ -150,7 +150,7 @@ export function InteractionEventRenderer({
   return (
     <section
       aria-label={t('chat.control-region-label')}
-      className="rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default px-4 py-3"
+      className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default px-4 py-3"
       data-interaction-id={node.interactionId}
       data-interaction-request-event-id={requestEventId}
       data-interaction-resolution-event-id={node.resolutionEventId}
@@ -198,7 +198,7 @@ export function PlanEventRenderer({
   const taskCount = node.tasks.length;
 
   return (
-    <section className="rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
+    <section className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="block text-ds-text-base font-semibold text-ds-ink-default-default">
           {node.title || t('chat.timeline-plan')}
@@ -223,7 +223,7 @@ export function ActivityEventRenderer({
 }: EventRendererProps<ChatProjectionNodeOfKind<'activity'>>) {
   const { t } = useTranslation();
   return (
-    <section className="rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
+    <section className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="block min-w-0 truncate text-ds-text-base font-medium text-ds-ink-default-default">
           {node.title}
@@ -261,7 +261,7 @@ export function ArtifactEventRenderer({
   );
 
   return (
-    <section className="rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
+    <section className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-ds-text-base font-medium text-ds-ink-default-default">
           <DsIcon

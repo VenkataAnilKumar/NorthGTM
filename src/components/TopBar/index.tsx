@@ -208,7 +208,7 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
             platform === 'darwin' && 'px-0'
           )}
         >
-          <UpdateControl className="no-drag rounded-full" />
+          <UpdateControl className="no-drag" />
           <TooltipSimple
             content={t('layout.support')}
             side="bottom"

@@ -51,7 +51,7 @@ export function SpaceDetailListSkeleton({
             key={rowIndex}
             data-space-detail-skeleton-row
             className={cn(
-              'grid min-h-14 items-center gap-x-4 rounded-xl bg-ds-neutral-default-default py-2.5',
+              'grid min-h-14 items-center gap-x-4 rounded-ds-card bg-ds-neutral-default-default py-2.5',
               rowInsetClass,
               HOME_HUB_LIST_GRID_CLASS[kind]
             )}
@@ -85,15 +85,15 @@ export function SpaceDetailListSkeleton({
 
 function ContextSkeleton() {
   return (
-    <div className="flex h-full min-h-[32rem] flex-col overflow-hidden rounded-xl bg-ds-neutral-subtle-default">
+    <div className="flex h-full min-h-[32rem] flex-col overflow-hidden rounded-ds-card bg-ds-neutral-subtle-default">
       <div className="flex h-ds-layout-row-header shrink-0 items-center justify-between border-x-0 border-t-0 border-r-0 border-b border-l-0 border-solid border-ds-hairline-subtle-default px-3">
         <div className="flex items-center gap-2">
-          <Skeleton className="h-7 w-7 rounded-lg" />
+          <Skeleton className="h-7 w-7 rounded-ds-compact-control" />
           <Skeleton className="h-3 w-28" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-7 w-36 rounded-lg" />
-          <Skeleton className="h-7 w-24 rounded-lg" />
+          <Skeleton className="h-7 w-36 rounded-ds-compact-control" />
+          <Skeleton className="h-7 w-24 rounded-ds-compact-control" />
         </div>
       </div>
       <div className="flex min-h-0 flex-1">
@@ -119,7 +119,7 @@ function ContextSkeleton() {
 
 function SettingsRowsSkeleton({ titles }: { titles: string[] }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-ds-neutral-default-default">
+    <div className="overflow-hidden rounded-ds-card bg-ds-neutral-default-default">
       {titles.map((title, index) => (
         <div
           key={title}
@@ -135,7 +135,7 @@ function SettingsRowsSkeleton({ titles }: { titles: string[] }) {
             </span>
             <Skeleton className="mt-2 h-2.5 w-40 max-w-full" />
           </div>
-          <Skeleton className="h-9 w-full rounded-xl" />
+          <Skeleton className="h-9 w-full rounded-ds-field" />
         </div>
       ))}
     </div>
@@ -157,17 +157,17 @@ export function MemorySettingsSkeleton() {
           }),
         ]}
       />
-      <div className="rounded-2xl bg-ds-neutral-default-default p-4">
+      <div className="rounded-ds-card bg-ds-neutral-default-default p-4">
         <span className="text-ds-text-base font-bold text-ds-ink-default-default">
           {t('setting.memory-saved-title', {
             defaultValue: 'Saved Memory',
           })}
         </span>
         <Skeleton className="mt-2 h-2.5 w-64 max-w-full" />
-        <Skeleton className="mt-4 h-28 w-full rounded-xl" />
+        <Skeleton className="mt-4 h-28 w-full rounded-ds-card" />
         <div className="mt-4 space-y-2">
           {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-16 w-full rounded-xl" />
+            <Skeleton key={index} className="h-16 w-full rounded-ds-card" />
           ))}
         </div>
       </div>
@@ -193,12 +193,12 @@ export function WorkspaceSettingsSkeleton() {
       className="grid gap-6 py-4 md:grid-cols-[180px_minmax(0,1fr)] md:items-start"
       data-workspace-settings-skeleton
     >
-      <div className="rounded-2xl bg-ds-neutral-default-default p-1">
+      <div className="rounded-ds-card bg-ds-neutral-default-default p-1">
         {tabs.map((tab, index) => (
           <div
             key={tab}
             className={cn(
-              'flex h-8 items-center rounded-xl px-3 text-ds-text-base',
+              'flex h-8 items-center rounded-ds-primary-action px-3 text-ds-text-base',
               index === 0
                 ? 'bg-ds-neutral-subtle-default font-medium'
                 : 'text-ds-ink-muted-default'

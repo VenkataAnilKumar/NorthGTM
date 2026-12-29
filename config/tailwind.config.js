@@ -824,10 +824,6 @@ export default {
         ...dsGeneratedTokens.spacing,
       },
       borderRadius: {
-        sm: 'var(--borderRadius-sm, 4px)',
-        lg: 'var(--borderRadius-lg, 8px)',
-        xl: 'var(--borderRadius-xl, 16px)',
-        'multi-value': 'var(--borderRadius-multi-value, 4 8)',
         ...dsGeneratedTokens.borderRadius,
       },
       fontFamily: {

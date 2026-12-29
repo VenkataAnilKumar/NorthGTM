@@ -36,7 +36,7 @@ function RunningDots() {
       {RUNNING_DOT_DELAYS.map((delay) => (
         <motion.span
           key={delay}
-          className="size-1 rounded-full bg-ds-accent-default-default"
+          className="size-1 rounded-ds-circle bg-ds-accent-default-default"
           animate={reducedMotion ? undefined : { y: [0, -3, 0] }}
           transition={
             reducedMotion
@@ -81,7 +81,7 @@ export const FloatingAction = ({
         className
       )}
     >
-      <div className="pointer-events-auto flex items-center gap-ds-4 rounded-full border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default p-1 shadow-button-shadow backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-ds-4 rounded-ds-field border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default p-1 shadow-button-shadow backdrop-blur-md">
         {showStop ? (
           <>
             <Button
@@ -89,7 +89,6 @@ export const FloatingAction = ({
               size="sm"
               onClick={onStop}
               disabled={stopLoading}
-              className="rounded-full"
             >
               <span className="!text-ds-text-base font-semibold">
                 {t('chat.stop-task', { defaultValue: 'Stop Task' })}
@@ -109,7 +108,7 @@ export const FloatingAction = ({
           title={t('chat.scroll-to-bottom', {
             defaultValue: 'Scroll to bottom',
           })}
-          className="group/scroll-bottom rounded-full"
+          className="group/scroll-bottom"
           data-floating-scroll-state={showArrowOnly ? 'arrow' : 'running'}
         >
           {showArrowOnly ? (

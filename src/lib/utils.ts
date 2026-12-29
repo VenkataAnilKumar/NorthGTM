@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { formatAppDate } from '@/lib/appDate';
+import { DS_TOKEN_IDS } from '@/style/generated/tokens.types';
 import { clsx, type ClassValue } from 'clsx';
 import { format, parseISO } from 'date-fns';
 import i18next from 'i18next';
@@ -25,6 +26,10 @@ const mergeTailwindClasses = extendTailwindMerge({
         'ds-code-base',
         'ds-code-large',
       ],
+      // Radius roles (`rounded-ds-card`), so a later one replaces an earlier.
+      radius: DS_TOKEN_IDS.filter((id) => /^(ref\.)?radius\./.test(id)).map(
+        (id) => id.replace(/^(ref\.)?radius\./, 'ds-')
+      ),
     },
   },
 });

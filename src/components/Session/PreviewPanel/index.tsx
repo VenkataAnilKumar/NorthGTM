@@ -225,7 +225,7 @@ export function PreviewPanel({
                     // Every tab uses the selected colors; unselected tabs are
                     // just dimmed (40% at rest, 80% on hover) so selection
                     // reads as full opacity rather than a color change.
-                    'group relative h-7 rounded-full bg-ds-neutral-strong-default text-ds-ink-default-default transition-opacity',
+                    'group relative h-7 rounded-ds-primary-action bg-ds-neutral-strong-default text-ds-ink-default-default transition-opacity',
                     selected ? 'opacity-100' : 'opacity-40 hover:opacity-80'
                   )}
                 >
@@ -252,7 +252,7 @@ export function PreviewPanel({
                       handleCloseTab(tab);
                     }}
                     className={cn(
-                      'absolute inset-y-0 top-1/2 right-1 z-10 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 border-x-0 border-y-0 px-1 text-inherit opacity-0 transition-opacity group-hover:opacity-100',
+                      'absolute inset-y-0 top-1/2 right-1 z-10 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-ds-icon-action border-0 border-x-0 border-y-0 px-1 text-inherit opacity-0 transition-opacity group-hover:opacity-100',
                       // Keyboard users can't hover — reveal on focus too.
                       'group-focus-within:opacity-100 focus-visible:opacity-100',
                       'bg-ds-neutral-subtle-default hover:bg-ds-neutral-muted-default'

@@ -83,7 +83,7 @@ const AgentResultCard: React.FC<{
       {/* Header (always visible) */}
       <button
         type="button"
-        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-ds-ink-default-default transition-colors hover:bg-ds-neutral-default-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus/40 focus-visible:outline-none active:shadow-ds-elevation-control-pressed"
+        className="flex w-full items-center gap-2 rounded-ds-card px-3 py-2 text-left text-sm font-semibold text-ds-ink-default-default transition-colors hover:bg-ds-neutral-default-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus/40 focus-visible:outline-none active:shadow-ds-elevation-control-pressed"
         onClick={() => setIsOpen((v) => !v)}
       >
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -776,7 +776,7 @@ export const UserQueryGroup: React.FC<UserQueryGroupProps> = ({
         <motion.div
           initial={entrance({ opacity: 0, y: 6 })}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-2 flex flex-row items-center gap-2 rounded-xl bg-ds-neutral-default-default px-4 py-3 text-ds-text-base text-ds-ink-muted-default"
+          className="mx-2 flex flex-row items-center gap-2 rounded-ds-card bg-ds-neutral-default-default px-4 py-3 text-ds-text-base text-ds-ink-muted-default"
         >
           <DsIcon icon={InfoIcon} className="text-ds-ink-default-default" />
           {t('chat.run-no-final-response')}

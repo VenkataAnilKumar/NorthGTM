@@ -211,18 +211,18 @@ export function ProviderIcon({
       : size === 'profile'
         ? 'h-16 w-16 rounded-ds-card bg-ds-neutral-default-default shadow-ds-elevation-control'
         : size === 'detail'
-          ? 'h-7 w-7 rounded-lg border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default'
+          ? 'h-7 w-7 rounded-ds-compact-control border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default'
           : size === 'lg'
-            ? 'h-12 w-12 rounded-xl border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default'
-            : 'h-10 w-10 rounded-xl border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default';
+            ? 'h-12 w-12 rounded-ds-media border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default'
+            : 'h-10 w-10 rounded-ds-media border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default';
   const imageClass =
     size === 'list' || size === 'detail'
       ? 'h-5 w-5'
       : size === 'profile'
-        ? 'h-8 w-8 rounded-ds-8'
+        ? 'h-8 w-8 rounded-ds-media'
         : size === 'lg'
-          ? 'h-7 w-7 rounded-lg'
-          : 'h-6 w-6 rounded-lg';
+          ? 'h-7 w-7 rounded-ds-compact-control'
+          : 'h-6 w-6 rounded-ds-compact-control';
 
   return (
     <div className={`flex shrink-0 items-center justify-center ${shellClass}`}>
@@ -247,13 +247,13 @@ export function ProviderIcon({
 
 function CatalogCardSkeleton() {
   return (
-    <div className="flex h-20 items-center gap-3 rounded-2xl bg-ds-neutral-default-default px-4 py-3">
-      <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
+    <div className="flex h-20 items-center gap-3 rounded-ds-card bg-ds-neutral-default-default px-4 py-3">
+      <Skeleton className="h-10 w-10 shrink-0 rounded-ds-media" />
       <div className="min-w-0 flex-1 space-y-2">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-3 w-48 max-w-full" />
       </div>
-      <Skeleton className="h-4 w-4 shrink-0 rounded" />
+      <Skeleton className="h-4 w-4 shrink-0 rounded-ds-tag" />
     </div>
   );
 }
@@ -999,7 +999,7 @@ export default function ConnectorBrowserPage({
                                 key={provider.service}
                                 type="button"
                                 onClick={() => openProvider(provider)}
-                                className="group flex h-20 items-center gap-3 rounded-2xl border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 text-left transition-colors hover:border-ds-hairline-default-default hover:bg-ds-neutral-default-hover"
+                                className="group flex h-20 items-center gap-3 rounded-ds-card border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 text-left transition-colors hover:border-ds-hairline-default-default hover:bg-ds-neutral-default-hover"
                               >
                                 <ProviderIcon provider={provider} />
                                 <div className="min-w-0 flex-1">
@@ -1085,9 +1085,9 @@ export default function ConnectorBrowserPage({
                           setSelectedBuiltIn(item);
                           setFormError(null);
                         }}
-                        className="group flex h-20 items-center gap-3 rounded-2xl border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 text-left transition-colors hover:border-ds-hairline-default-default hover:bg-ds-neutral-subtle-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
+                        className="group flex h-20 items-center gap-3 rounded-ds-card border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 text-left transition-colors hover:border-ds-hairline-default-default hover:bg-ds-neutral-subtle-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-media border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default">
                           <DsIcon
                             icon={Server}
                             className="text-ds-ink-muted-default"

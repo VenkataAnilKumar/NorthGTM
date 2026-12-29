@@ -705,7 +705,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                 aria-expanded={isExpanded}
                 aria-selected={isRowSelected}
                 className={cn(
-                  'mb-1 flex w-full min-w-0 items-center rounded-lg px-1 py-0.5 transition-colors hover:bg-ds-neutral-subtle-hover',
+                  'mb-1 flex w-full min-w-0 items-center rounded-ds-compact-control px-1 py-0.5 transition-colors hover:bg-ds-neutral-subtle-hover',
                   isRowSelected
                     ? 'bg-ds-neutral-default-default text-ds-ink-default-default'
                     : 'bg-transparent text-ds-ink-muted-default'
@@ -725,7 +725,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                           defaultValue: 'Expand {{name}}',
                         })
                   }
-                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 border-x-0 border-y-0 bg-transparent text-inherit hover:bg-ds-neutral-default-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
+                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-ds-compact-control border-0 border-x-0 border-y-0 bg-transparent text-inherit hover:bg-ds-neutral-default-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
                 >
                   {isExpanded ? (
                     <DsIcon icon={ChevronDown} className={rowIconClass} />
@@ -740,7 +740,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                       ? onToggleFolder(child.path)
                       : onSelectFile(fileInfo)
                   }
-                  className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border-0 border-x-0 border-y-0 bg-transparent px-1 text-left text-inherit focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
+                  className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-ds-compact-control border-0 border-x-0 border-y-0 bg-transparent px-1 text-left text-inherit focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none"
                 >
                   <DsIcon
                     icon={FolderIcon}
@@ -759,7 +759,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                 aria-selected={isRowSelected}
                 onClick={() => onSelectFile(fileInfo)}
                 className={cn(
-                  'mb-1 flex w-full min-w-0 cursor-pointer flex-row items-center justify-start gap-2 rounded-lg border-0 border-x-0 border-y-0 px-2 py-1.5 text-left transition-colors hover:bg-ds-neutral-subtle-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none',
+                  'mb-1 flex w-full min-w-0 cursor-pointer flex-row items-center justify-start gap-2 rounded-ds-compact-control border-0 border-x-0 border-y-0 px-2 py-1.5 text-left transition-colors hover:bg-ds-neutral-subtle-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none',
                   isRowSelected
                     ? 'bg-ds-neutral-default-default text-ds-ink-default-default'
                     : 'bg-transparent text-ds-ink-muted-default'
@@ -798,7 +798,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                 ) : null}
                 {variant === 'review' && reviewCommentCount > 0 ? (
                   <span
-                    className="min-w-ds-control-2xs inline-flex min-h-ds-control-2xs shrink-0 items-center justify-center gap-ds-2 rounded-full bg-ds-accent-subtle-default px-ds-4 text-ds-text-meta font-semibold text-ds-ink-default-default"
+                    className="min-w-ds-control-2xs inline-flex min-h-ds-control-2xs shrink-0 items-center justify-center gap-ds-2 rounded-ds-tag bg-ds-accent-subtle-default px-ds-4 text-ds-text-meta font-semibold text-ds-ink-default-default"
                     aria-label={t('folder.review-comment-count', {
                       count: reviewCommentCount,
                       defaultValue_one: '{{count}} review comment',
@@ -1873,7 +1873,7 @@ export default function Folder({ data: _data, spaceId }: FolderProps) {
                   value={fileSearchQuery}
                   onChange={(event) => setFileSearchQuery(event.target.value)}
                   placeholder={t('chat.search')}
-                  className="h-8 w-full rounded-lg border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default py-0 pr-2 pl-7 text-ds-text-base text-ds-ink-default-default outline-none placeholder:text-ds-ink-muted-default focus:ring-2 focus:ring-ds-ring-focus"
+                  className="h-8 w-full rounded-ds-field border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default py-0 pr-2 pl-7 text-ds-text-base text-ds-ink-default-default outline-none placeholder:text-ds-ink-muted-default focus:ring-2 focus:ring-ds-ring-focus"
                   aria-label={t('folder.search-files', {
                     defaultValue: 'Search files',
                   })}
@@ -1979,7 +1979,7 @@ function ImageLoader({ selectedFile }: { selectedFile: FileInfo }) {
   if (!src) {
     return (
       <div className="flex h-full w-full items-center justify-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full" />
+        <div className="mx-auto h-8 w-8 animate-spin rounded-ds-circle" />
       </div>
     );
   }
@@ -2734,7 +2734,7 @@ function HtmlRenderer({
   if (remoteOrigins.length && !remoteContentAllowed) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-ds-neutral-strong-default p-6">
-        <div className="w-full max-w-[36rem] rounded-2xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default p-5 shadow-sm">
+        <div className="w-full max-w-[36rem] rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default p-5 shadow-sm">
           <div className="flex items-start gap-3">
             <DsIcon
               icon={AlertTriangle}
@@ -2757,7 +2757,7 @@ function HtmlRenderer({
                 {remoteOrigins.map((origin) => (
                   <code
                     key={origin}
-                    className="rounded-md bg-ds-neutral-default-default px-2 py-1 text-ds-text-meta"
+                    className="rounded-ds-tag bg-ds-neutral-default-default px-2 py-1 text-ds-text-meta"
                   >
                     {origin}
                   </code>
@@ -2784,7 +2784,7 @@ function HtmlRenderer({
   if (selectedFile.content && !processedHtml) {
     return (
       <div className="flex h-full w-full items-center justify-center">
-        <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full" />
+        <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-ds-circle" />
       </div>
     );
   }
@@ -2900,7 +2900,7 @@ function TextPreviewNotice({ file }: { file: FileInfo }) {
       as="div"
       role="meta"
       aria-live="polite"
-      className="mb-ds-8 rounded-lg bg-ds-neutral-subtle-default px-ds-12 py-ds-8 text-ds-ink-muted-default"
+      className="mb-ds-8 rounded-ds-compact-control bg-ds-neutral-subtle-default px-ds-12 py-ds-8 text-ds-ink-muted-default"
     >
       {t(
         completeness === 'truncated'
@@ -2924,7 +2924,7 @@ function SourceFilePreview({
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-2">
       <TextPreviewNotice file={file} />
-      <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default">
         <SourceCodeViewer
           value={file.content || ''}
           path={sourcePath}
@@ -3059,7 +3059,7 @@ export function FileViewerPanel({
   return (
     <div
       className={`${
-        embedded ? 'min-w-0' : 'mb-sm min-w-0 rounded-xl'
+        embedded ? 'min-w-0' : 'mb-sm min-w-0 rounded-ds-card'
       } flex min-h-0 flex-1 flex-col overflow-hidden ${surfaceClassName}`}
     >
       {/* head */}
@@ -3168,14 +3168,14 @@ export function FileViewerPanel({
                 aria-label={t('folder.view-mode', {
                   defaultValue: 'View mode',
                 })}
-                className="flex h-8 shrink-0 items-center rounded-[6px] bg-ds-neutral-subtle-default p-0.5"
+                className="flex h-8 shrink-0 items-center rounded-ds-field bg-ds-neutral-subtle-default p-0.5"
               >
                 <button
                   type="button"
                   onClick={isShowSourceCode ? onToggleSourceCode : undefined}
                   aria-pressed={!isShowSourceCode}
                   className={cn(
-                    'flex h-7 items-center gap-1.5 rounded-[5px] border-0 border-x-0 border-y-0 px-2 text-xs transition-colors',
+                    'flex h-7 items-center gap-1.5 rounded-ds-compact-control border-0 border-x-0 border-y-0 px-2 text-xs transition-colors',
                     !isShowSourceCode
                       ? 'bg-ds-neutral-default-default font-medium text-ds-ink-default-default shadow-sm'
                       : 'cursor-pointer bg-transparent text-ds-ink-muted-default hover:text-ds-ink-default-default'
@@ -3189,7 +3189,7 @@ export function FileViewerPanel({
                   onClick={!isShowSourceCode ? onToggleSourceCode : undefined}
                   aria-pressed={isShowSourceCode}
                   className={cn(
-                    'flex h-7 items-center gap-1.5 rounded-[5px] border-0 border-x-0 border-y-0 px-2 text-xs transition-colors',
+                    'flex h-7 items-center gap-1.5 rounded-ds-compact-control border-0 border-x-0 border-y-0 px-2 text-xs transition-colors',
                     isShowSourceCode
                       ? 'bg-ds-neutral-default-default font-medium text-ds-ink-default-default shadow-sm'
                       : 'cursor-pointer bg-transparent text-ds-ink-muted-default hover:text-ds-ink-default-default'
@@ -3390,7 +3390,7 @@ export function FileViewerPanel({
             ) : (
               <div className="flex h-full w-full items-center justify-center">
                 <div className="text-center">
-                  <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full"></div>
+                  <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-ds-circle"></div>
                   <p className="text-ds-text-base text-ds-ink-muted-default">
                     {t('chat.loading')}
                   </p>

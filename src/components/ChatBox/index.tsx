@@ -3378,7 +3378,7 @@ function LegacyChatBox({ accountKey }: { accountKey: string }): JSX.Element {
             data-bottom-box-overlay
             className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-2.5"
           >
-            <div className="pointer-events-auto mx-auto w-full max-w-[736px] rounded-t-3xl bg-ds-neutral-subtle-default pb-1">
+            <div className="pointer-events-auto mx-auto w-full max-w-[736px] rounded-t-ds-sheet bg-ds-neutral-subtle-default pb-1">
               <HumanDecisionCard
                 key={activeProjectId ?? 'no-session'}
                 requestKey={humanDecisionKey}

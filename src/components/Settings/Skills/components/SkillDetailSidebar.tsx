@@ -51,7 +51,6 @@ export default function SkillDetailSidebar({
               type="button"
               variant="primary"
               size="sm"
-              buttonRadius="full"
               buttonContent="icon-only"
               onClick={openUpload}
               disabled={loading || pendingIds.size > 0}

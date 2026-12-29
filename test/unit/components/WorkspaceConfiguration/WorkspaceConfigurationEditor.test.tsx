@@ -793,7 +793,7 @@ describe('WorkspaceConfigurationEditor', () => {
     expect(panelAnchor).toHaveClass('sticky', 'h-0');
     expect(editorPanel).not.toHaveClass('fixed');
     expect(editorPanel).toHaveClass(
-      'rounded-2xl',
+      'rounded-ds-card',
       'shadow-xl',
       'md:w-1/2',
       'md:min-w-[420px]'

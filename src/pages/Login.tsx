@@ -347,7 +347,7 @@ export default function Login() {
         onClick={handleAutoLogin}
         size="lg"
         variant="primary"
-        className="w-full rounded-full"
+        className="w-full"
         disabled={isLoading}
       >
         <span className="flex-1">
@@ -393,7 +393,7 @@ export default function Login() {
         }}
         size="lg"
         variant="primary"
-        className="w-full rounded-full"
+        className="w-full"
       >
         <span className="flex-1">{t('layout.log-in')}</span>
       </Button>
@@ -437,7 +437,7 @@ export default function Login() {
         className={`flex h-full items-center justify-center gap-2 px-1 pt-10 pb-1`}
       >
         <div
-          className="flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-ds-neutral-subtle-default px-2 pb-2"
+          className="flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden rounded-ds-panel bg-ds-neutral-subtle-default px-2 pb-2"
           style={{
             backgroundImage: `url(${background})`,
             backgroundSize: 'cover',

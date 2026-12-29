@@ -63,11 +63,11 @@ export const StepSlider = forwardRef<HTMLInputElement, StepSliderProps>(
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-x-0 top-1/2 h-ds-16 -translate-y-1/2 rounded-full bg-ds-neutral-default-default ring-offset-2 ring-offset-ds-neutral-subtle-default peer-focus-visible:ring-2 peer-focus-visible:ring-ds-ring-focus',
+            'pointer-events-none absolute inset-x-0 top-1/2 h-ds-16 -translate-y-1/2 rounded-ds-circle bg-ds-neutral-default-default ring-offset-2 ring-offset-ds-neutral-subtle-default peer-focus-visible:ring-2 peer-focus-visible:ring-ds-ring-focus',
             props.disabled && 'opacity-50'
           )}
         >
-          <span className="absolute inset-0 overflow-hidden rounded-full">
+          <span className="absolute inset-0 overflow-hidden rounded-ds-circle">
             <span
               className="absolute inset-y-0 start-0 bg-ds-accent-strong-default transition-[width] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
               style={{ width: `${ratio * 100}%` }}
@@ -79,7 +79,7 @@ export const StepSlider = forwardRef<HTMLInputElement, StepSliderProps>(
               <span
                 key={index}
                 className={cn(
-                  'absolute top-1/2 size-ds-2 -translate-x-1/2 -translate-y-1/2 rounded-full rtl:translate-x-1/2',
+                  'absolute top-1/2 size-ds-2 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle rtl:translate-x-1/2',
                   stepRatio <= ratio && ratio > 0
                     ? 'bg-ds-ink-inverse'
                     : 'bg-ds-ink-muted-default'
@@ -92,7 +92,7 @@ export const StepSlider = forwardRef<HTMLInputElement, StepSliderProps>(
         <span
           aria-hidden
           className={cn(
-            'pointer-events-none absolute top-1/2 z-10 size-ds-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default shadow-ds-elevation-control transition-[inset-inline-start] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:translate-x-1/2',
+            'pointer-events-none absolute top-1/2 z-10 size-ds-20 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default shadow-ds-elevation-control transition-[inset-inline-start] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:translate-x-1/2',
             props.disabled && 'opacity-50'
           )}
           style={{ insetInlineStart: position(ratio) }}

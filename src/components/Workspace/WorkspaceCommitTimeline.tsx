@@ -79,7 +79,7 @@ export function WorkspaceCommitTimeline({
   const { t } = useTranslation();
 
   return (
-    <ol className="overflow-hidden rounded-xl border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
+    <ol className="overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
       {events.map((event, index) => {
         const commit = event.type === 'commit' ? event.commit : null;
         const operation = event.type === 'operation' ? event.operation : null;
@@ -124,15 +124,15 @@ export function WorkspaceCommitTimeline({
               <span
                 className={
                   userInitiated
-                    ? 'relative z-10 mt-0.5 flex size-5 items-center justify-center rounded-full border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default'
-                    : 'relative z-10 mt-0.5 flex size-5 items-center justify-center rounded-full border border-x border-y border-ds-border-information-default-default bg-ds-bg-information-subtle-default'
+                    ? 'relative z-10 mt-0.5 flex size-5 items-center justify-center rounded-ds-circle border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default'
+                    : 'relative z-10 mt-0.5 flex size-5 items-center justify-center rounded-ds-circle border border-x border-y border-ds-border-information-default-default bg-ds-bg-information-subtle-default'
                 }
               >
                 <span
                   className={
                     userInitiated
-                      ? 'size-2 rounded-full bg-ds-bg-success-default-default'
-                      : 'size-2 rounded-full bg-ds-bg-information-default-default'
+                      ? 'size-2 rounded-ds-circle bg-ds-bg-success-default-default'
+                      : 'size-2 rounded-ds-circle bg-ds-bg-information-default-default'
                   }
                 />
               </span>
@@ -143,10 +143,10 @@ export function WorkspaceCommitTimeline({
                 <span
                   className={
                     isPush || kind === 'merge'
-                      ? 'rounded-full bg-ds-bg-information-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-information-strong-default'
+                      ? 'rounded-ds-tag bg-ds-bg-information-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-information-strong-default'
                       : kind === 'save_point'
-                        ? 'rounded-full bg-ds-bg-success-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-success-strong-default'
-                        : 'rounded-full bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta'
+                        ? 'rounded-ds-tag bg-ds-bg-success-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-success-strong-default'
+                        : 'rounded-ds-tag bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta'
                   }
                 >
                   {kindLabel}
@@ -154,8 +154,8 @@ export function WorkspaceCommitTimeline({
                 <span
                   className={
                     userInitiated
-                      ? 'inline-flex items-center gap-1 rounded-full bg-ds-bg-success-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-success-strong-default'
-                      : 'inline-flex items-center gap-1 rounded-full bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta'
+                      ? 'inline-flex items-center gap-1 rounded-ds-tag bg-ds-bg-success-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-text-success-strong-default'
+                      : 'inline-flex items-center gap-1 rounded-ds-tag bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta'
                   }
                 >
                   {userInitiated ? (
@@ -185,7 +185,7 @@ export function WorkspaceCommitTimeline({
                   </span>
                 ) : null}
                 {(commit?.oid || operation?.head_oid) && (
-                  <code className="ml-auto rounded-md border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-ink-muted-default">
+                  <code className="ml-auto rounded-ds-tag border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-ink-muted-default">
                     {(commit?.oid || operation?.head_oid || '').slice(0, 8)}
                   </code>
                 )}

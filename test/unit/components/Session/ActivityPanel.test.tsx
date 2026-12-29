@@ -588,7 +588,7 @@ describe('SessionActivityPanel project scope', () => {
       screen.getByRole('heading', { name: 'Subagents' })
     ).toBeInTheDocument();
     expect(container.querySelector('[data-agent-avatar="gemini"]')).toHaveClass(
-      'rounded-sm'
+      'rounded-ds-tag'
     );
     expect(
       screen.getByRole('button', { name: 'Research Agent' })
@@ -598,7 +598,7 @@ describe('SessionActivityPanel project scope', () => {
     ).toBeInTheDocument();
     expect(
       container.querySelector('[data-agent-avatar="subagent-dog"]')
-    ).toHaveClass('rounded-sm');
+    ).toHaveClass('rounded-ds-tag');
     expect(
       screen
         .getByRole('button', { name: 'Research Agent' })

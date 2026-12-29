@@ -721,7 +721,6 @@ export function EventNativeProjectTimeline({
               type="button"
               variant="secondary"
               size="sm"
-              buttonRadius="full"
               onClick={
                 hydration.olderHistoryError
                   ? hydration.loadOlder
@@ -764,7 +763,6 @@ export function EventNativeProjectTimeline({
               type="button"
               variant="secondary"
               size="sm"
-              buttonRadius="full"
               onClick={hydration.retry}
             >
               {t('chat.timeline-history-retry')}

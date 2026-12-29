@@ -57,7 +57,7 @@ const Switch = React.forwardRef<
   ) => (
     <SwitchPrimitives.Root
       className={cn(
-        'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-x-2 border-y-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'peer inline-flex shrink-0 cursor-pointer items-center rounded-ds-circle border-2 border-x-2 border-y-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         DS_FOCUS_RING,
         'focus-visible:ring-offset-ds-neutral-subtle-default',
         sizeClasses[size].root,
@@ -70,7 +70,7 @@ const Switch = React.forwardRef<
     >
       <SwitchPrimitives.Thumb
         className={cn(
-          'pointer-events-none block rounded-full shadow-ds-elevation-control ring-0 transition-transform data-[state=unchecked]:translate-x-0 motion-reduce:transition-none',
+          'pointer-events-none block rounded-ds-circle shadow-ds-elevation-control ring-0 transition-transform data-[state=unchecked]:translate-x-0 motion-reduce:transition-none',
           sizeClasses[size].thumb,
           variantClasses[variant].thumb
         )}

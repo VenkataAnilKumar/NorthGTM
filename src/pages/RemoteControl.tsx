@@ -697,7 +697,7 @@ export default function RemoteControlPage() {
   if (error || !session) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ds-neutral-subtle-default px-4 text-ds-ink-default-default">
-        <div className="w-full max-w-md rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-5">
+        <div className="w-full max-w-md rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-5">
           <h1 className="!text-ds-text-title font-semibold text-ds-ink-default-default">
             {t('layout.remote-control-unavailable', {
               defaultValue: 'Remote control unavailable',
@@ -744,7 +744,7 @@ export default function RemoteControlPage() {
               </p>
             </div>
             <div
-              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              className={`h-2.5 w-2.5 shrink-0 rounded-ds-circle ${
                 bridgeOnline
                   ? 'bg-ds-bg-success-default-default'
                   : 'bg-ds-bg-error-default-default'
@@ -827,7 +827,7 @@ export default function RemoteControlPage() {
         <div className="min-h-0 flex-1 overflow-y-auto py-4">
           <div className="space-y-3">
             {steps.length === 0 ? (
-              <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4 !text-ds-text-base text-ds-ink-muted-default">
+              <div className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4 !text-ds-text-base text-ds-ink-muted-default">
                 {t('layout.remote-control-events-empty', {
                   defaultValue: 'No remote events yet.',
                 })}
@@ -836,7 +836,7 @@ export default function RemoteControlPage() {
               steps.map((step) => (
                 <article
                   key={step.step_id}
-                  className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-3"
+                  className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="!text-ds-text-meta font-medium text-ds-ink-muted-default uppercase">
@@ -857,7 +857,7 @@ export default function RemoteControlPage() {
 
         {lastCommand?.status === 'failed' &&
           lastCommand.type === 'user_message' && (
-            <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-x border-y border-solid border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 !text-ds-text-base text-ds-text-error-strong-default">
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-ds-card border border-x border-y border-solid border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 !text-ds-text-base text-ds-text-error-strong-default">
               <span className="min-w-0 truncate">
                 {t('layout.remote-control-send-error', {
                   defaultValue: 'Send failed: {{error}}',
@@ -887,7 +887,7 @@ export default function RemoteControlPage() {
           }}
         >
           <textarea
-            className="min-h-12 flex-1 resize-none rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default px-3 py-2 !text-ds-text-base text-ds-ink-default-default outline-none focus:border-ds-ring-focus"
+            className="min-h-12 flex-1 resize-none rounded-ds-field border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default px-3 py-2 !text-ds-text-base text-ds-ink-default-default outline-none focus:border-ds-ring-focus"
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder={

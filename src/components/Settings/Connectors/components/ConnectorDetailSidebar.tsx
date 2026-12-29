@@ -76,7 +76,6 @@ export default function ConnectorDetailSidebar({
               type="button"
               variant="primary"
               size="sm"
-              buttonRadius="full"
               buttonContent="icon-only"
               onClick={onAddConnector}
               aria-label={t('connectors.add-connector')}

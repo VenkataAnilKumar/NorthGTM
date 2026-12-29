@@ -118,7 +118,7 @@ describe('PreviewPanel', () => {
       'border-ds-hairline-subtle-disabled'
     );
     expect(header.nextElementSibling).not.toHaveClass(
-      'rounded-xl',
+      'rounded-ds-panel',
       'border-solid'
     );
     // Vertical options use the same product copy users see in the chooser.

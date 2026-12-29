@@ -45,7 +45,10 @@ describe('UserMessageCard', () => {
     const bubble = root?.firstElementChild;
 
     expect(root).toHaveClass('pl-16');
-    expect(bubble).toHaveClass('rounded-xl', 'rounded-br-sm');
+    expect(bubble).toHaveClass(
+      'rounded-ds-message',
+      'rounded-br-ds-message-tail'
+    );
   });
 
   it('keeps rendered skill and connector tags on the body-text baseline', () => {

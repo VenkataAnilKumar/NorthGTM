@@ -293,7 +293,7 @@ export default function WorkforceMenu({
                           }
                           value={agent.agent_id}
                           icon={
-                            <span className="flex size-10 overflow-hidden rounded-xl">
+                            <span className="flex size-10 overflow-hidden rounded-ds-media">
                               <AgentAvatar
                                 agentType={agent.type}
                                 agentName={agent.name}

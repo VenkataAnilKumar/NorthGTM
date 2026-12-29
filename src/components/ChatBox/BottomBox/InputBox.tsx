@@ -426,7 +426,7 @@ export const Inputbox = ({
       className={cn(
         // The edge is a 1px inset ring rather than a border: it composites
         // with the soft shadow and follows the theme's hairline color.
-        'relative flex w-full flex-col items-start rounded-ds-24 bg-ds-neutral-subtle-default px-ds-panel-inset py-ds-12 shadow-ds-elevation-card-subtle ring-1 ring-ds-hairline-subtle-default transition-[box-shadow,background-color] ring-inset',
+        'relative flex w-full flex-col items-start rounded-ds-16 bg-ds-neutral-subtle-default px-ds-panel-inset py-ds-12 shadow-ds-elevation-card-subtle ring-1 ring-ds-hairline-subtle-default transition-[box-shadow,background-color] ring-inset',
         !disabled &&
           (isFocused || hasContent) &&
           'ring-ds-border-information-default-default',
@@ -440,7 +440,7 @@ export const Inputbox = ({
       onDrop={handleDrop}
     >
       {isDragging && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-ds-24 border-2 border-x-2 border-y-2 border-dashed border-ds-hairline-strong-default bg-ds-bg-information-subtle-default text-ds-ink-default-default backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-ds-16 border-2 border-x-2 border-y-2 border-dashed border-ds-hairline-strong-default bg-ds-bg-information-subtle-default text-ds-ink-default-default backdrop-blur-sm">
           <DsIcon icon={UploadCloud} recipe="illustration" />
           <span className="block text-ds-text-base font-semibold">
             {t('chat.drop-files-to-attach')}
@@ -458,7 +458,7 @@ export const Inputbox = ({
               <div
                 key={file.filePath}
                 className={cn(
-                  'relative box-border flex h-auto max-w-24 items-center gap-0.5 rounded-md bg-ds-neutral-default-default pr-1'
+                  'relative box-border flex h-auto max-w-24 items-center gap-0.5 rounded-ds-compact-control bg-ds-neutral-default-default pr-1'
                 )}
                 onMouseEnter={() => setHoveredFilePath(file.filePath)}
                 onMouseLeave={() =>
@@ -471,7 +471,7 @@ export const Inputbox = ({
                 <a
                   href="#"
                   className={cn(
-                    'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md'
+                    'flex h-6 w-6 cursor-pointer items-center justify-center rounded-ds-compact-control'
                   )}
                   onClick={(e) => {
                     e.preventDefault();
@@ -512,8 +512,7 @@ export const Inputbox = ({
                   variant="ghost"
                   buttonContent="text"
                   textWeight="bold"
-                  buttonRadius="full"
-                  className="relative box-border flex h-auto items-center rounded-lg bg-ds-neutral-strong-default"
+                  className="relative box-border flex h-auto items-center bg-ds-neutral-strong-default"
                   onMouseEnter={openRemainingPopover}
                   onMouseLeave={scheduleCloseRemainingPopover}
                   onClick={(e) => {
@@ -529,7 +528,7 @@ export const Inputbox = ({
                 align="end"
                 side="right"
                 sideOffset={4}
-                className="!w-auto max-w-40 rounded-lg border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default p-1 shadow-ds-elevation-popover"
+                className="!w-auto max-w-40 rounded-ds-popover border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default p-1 shadow-ds-elevation-popover"
                 onMouseEnter={openRemainingPopover}
                 onMouseLeave={scheduleCloseRemainingPopover}
               >
@@ -539,7 +538,7 @@ export const Inputbox = ({
                     return (
                       <div
                         key={file.filePath}
-                        className="flex cursor-pointer items-center gap-1 rounded-lg bg-ds-neutral-strong-default px-1 py-0.5 transition-colors duration-300 hover:bg-ds-neutral-default-hover"
+                        className="flex cursor-pointer items-center gap-1 rounded-ds-compact-control bg-ds-neutral-strong-default px-1 py-0.5 transition-colors duration-300 hover:bg-ds-neutral-default-hover"
                         onMouseEnter={() => setHoveredFilePath(file.filePath)}
                         onMouseLeave={() =>
                           setHoveredFilePath((prev) =>
@@ -550,7 +549,7 @@ export const Inputbox = ({
                         <a
                           href="#"
                           className={cn(
-                            'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md'
+                            'flex h-6 w-6 cursor-pointer items-center justify-center rounded-ds-compact-control'
                           )}
                           onClick={(e) => {
                             e.preventDefault();
@@ -637,7 +636,6 @@ export const Inputbox = ({
               size="sm"
               buttonContent="icon-only"
               textWeight="bold"
-              buttonRadius="lg"
               disabled={disabled || (!contextPanel && uploadDisabled)}
               aria-label={addContextLabel}
               aria-haspopup={contextPanel ? 'listbox' : undefined}
@@ -679,7 +677,6 @@ export const Inputbox = ({
               size="sm"
               buttonContent="icon-only"
               textWeight="bold"
-              buttonRadius="full"
               variant="primary"
               tone={
                 primaryAction === 'send' || primaryAction === 'resume'

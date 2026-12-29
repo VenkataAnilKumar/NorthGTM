@@ -147,7 +147,7 @@ export function ToolInputOutputDetails({
   const labelClassName =
     'mb-1 block !text-ds-text-meta font-medium uppercase tracking-wide text-ds-ink-subtle-default';
   const surfaceClassName =
-    'w-full rounded-md bg-ds-neutral-muted-default p-2 opacity-60';
+    'w-full rounded-ds-compact-control bg-ds-neutral-muted-default p-2 opacity-60';
 
   return (
     <div className={`flex w-full flex-col gap-1.5 ${className || ''}`}>

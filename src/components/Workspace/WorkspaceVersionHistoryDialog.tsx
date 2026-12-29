@@ -289,8 +289,8 @@ export function WorkspaceVersionHistoryDialog({
                   </Button>
                 </div>
                 {versionView.currentSpace ? (
-                  <div className="flex items-center gap-3 rounded-xl border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default p-4">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ds-bg-success-subtle-default">
+                  <div className="flex items-center gap-3 rounded-ds-card border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default p-4">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-ds-circle bg-ds-bg-success-subtle-default">
                       <DsIcon
                         icon={CheckCircle2}
                         className="text-ds-icon-success-default-default"
@@ -311,12 +311,12 @@ export function WorkspaceVersionHistoryDialog({
                         · {formatDate(versionView.currentSpace.committed_at)}
                       </span>
                     </div>
-                    <code className="shrink-0 rounded-md border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-2 py-1 text-ds-text-meta text-ds-ink-muted-default">
+                    <code className="shrink-0 rounded-ds-tag border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-2 py-1 text-ds-text-meta text-ds-ink-muted-default">
                       {versionView.currentSpace.oid.slice(0, 8)}
                     </code>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-x border-y border-dashed border-ds-hairline-default-default p-4 text-ds-text-base text-ds-ink-muted-default">
+                  <div className="rounded-ds-card border border-x border-y border-dashed border-ds-hairline-default-default p-4 text-ds-text-base text-ds-ink-muted-default">
                     {t('layout.workspace-no-save-point', {
                       defaultValue:
                         'No save points yet. Save changes from the Space menu to create the first one.',
@@ -326,7 +326,7 @@ export function WorkspaceVersionHistoryDialog({
               </section>
 
               {history.large_repository.warning ? (
-                <div className="flex shrink-0 gap-2 rounded-xl border border-x border-y border-ds-border-warning-default-default p-3 text-ds-text-base">
+                <div className="flex shrink-0 gap-2 rounded-ds-card border border-x border-y border-ds-border-warning-default-default p-3 text-ds-text-base">
                   <DsIcon
                     icon={AlertTriangle}
                     className="shrink-0"
@@ -362,7 +362,7 @@ export function WorkspaceVersionHistoryDialog({
                     {t('layout.workspace-project-versions', {
                       defaultValue: 'Session versions',
                     })}
-                    <span className="rounded-full bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
+                    <span className="rounded-ds-circle bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
                       {versionView.projectVersions.length}
                     </span>
                   </TabsTrigger>
@@ -373,7 +373,7 @@ export function WorkspaceVersionHistoryDialog({
                     {t('layout.workspace-task-versions', {
                       defaultValue: 'Task versions',
                     })}
-                    <span className="rounded-full bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
+                    <span className="rounded-ds-circle bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
                       {versionView.taskVersions.length}
                     </span>
                   </TabsTrigger>
@@ -384,7 +384,7 @@ export function WorkspaceVersionHistoryDialog({
                     {t('layout.workspace-recent-commits', {
                       defaultValue: 'Timeline',
                     })}
-                    <span className="rounded-full bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
+                    <span className="rounded-ds-circle bg-ds-neutral-muted-default px-1.5 py-0.5 !text-ds-text-meta">
                       {timelineEvents.length}
                     </span>
                   </TabsTrigger>
@@ -408,7 +408,7 @@ export function WorkspaceVersionHistoryDialog({
                         'The most recent saved version of each session in this Space.',
                     })}
                   </span>
-                  <div className="overflow-hidden rounded-xl border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
+                  <div className="overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
                     {versionView.projectVersions.map((branch) => (
                       <div
                         key={branch.ref}
@@ -440,7 +440,7 @@ export function WorkspaceVersionHistoryDialog({
                             · {formatDate(branch.committed_at)}
                           </span>
                         </div>
-                        <code className="shrink-0 rounded-md border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-ink-muted-default">
+                        <code className="shrink-0 rounded-ds-tag border border-x border-y border-ds-hairline-default-default bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta text-ds-ink-muted-default">
                           {branch.oid.slice(0, 8)}
                         </code>
                       </div>
@@ -466,7 +466,7 @@ export function WorkspaceVersionHistoryDialog({
                         'One entry per task. NorthGTM groups the internal Git branches behind each task automatically.',
                     })}
                   </span>
-                  <div className="overflow-hidden rounded-xl border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
+                  <div className="overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
                     {(showAllTaskVersions
                       ? versionView.taskVersions
                       : versionView.taskVersions.slice(0, 5)
@@ -515,7 +515,7 @@ export function WorkspaceVersionHistoryDialog({
                                 : ''}
                             </span>
                           </div>
-                          <span className="shrink-0 rounded-full bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta">
+                          <span className="shrink-0 rounded-ds-tag bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta">
                             {taskVersion.archived
                               ? t('layout.workspace-version-retained', {
                                   defaultValue: 'Retained',
@@ -625,7 +625,7 @@ export function WorkspaceVersionHistoryDialog({
                         defaultValue: 'Git references',
                       })}
                     </span>
-                    <div className="overflow-hidden rounded-xl border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
+                    <div className="overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-default-default bg-ds-neutral-default-default px-4">
                       {versionView.technicalBranches.map((branch) => (
                         <div
                           key={branch.ref}
@@ -646,7 +646,7 @@ export function WorkspaceVersionHistoryDialog({
                             </span>
                           </div>
                           {branch.archived ? (
-                            <span className="shrink-0 rounded-full bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta">
+                            <span className="shrink-0 rounded-ds-tag bg-ds-neutral-strong-default px-2 py-0.5 text-ds-text-meta">
                               {t('layout.archived', {
                                 defaultValue: 'Archived',
                               })}
@@ -709,7 +709,7 @@ export function WorkspaceVersionHistoryDialog({
                       spellCheck={false}
                     />
                     {preview ? (
-                      <div className="rounded-lg bg-ds-neutral-strong-default p-3 text-ds-text-meta">
+                      <div className="rounded-ds-compact-control bg-ds-neutral-strong-default p-3 text-ds-text-meta">
                         <span className="block">
                           <strong>{preview.classification}</strong> ·{' '}
                           {preview.effect}
@@ -757,7 +757,7 @@ export function WorkspaceVersionHistoryDialog({
                       </Button>
                     </div>
                     {commandOutput ? (
-                      <pre className="max-h-48 overflow-auto rounded-lg bg-ds-neutral-strong-default p-3 text-ds-text-meta whitespace-pre-wrap">
+                      <pre className="max-h-48 overflow-auto rounded-ds-compact-control bg-ds-neutral-strong-default p-3 text-ds-text-meta whitespace-pre-wrap">
                         {commandOutput}
                       </pre>
                     ) : null}

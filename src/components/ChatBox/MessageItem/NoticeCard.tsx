@@ -49,7 +49,7 @@ export function NoticeCard() {
   }
 
   return (
-    <section className="relative w-full overflow-hidden rounded-xl px-4 py-3 backdrop-blur-[5px]">
+    <section className="relative w-full overflow-hidden rounded-ds-card px-4 py-3 backdrop-blur-[5px]">
       <Button
         size="xs"
         buttonContent="icon-only"
@@ -87,11 +87,11 @@ export function NoticeCard() {
           {cotList.map((cot: string, index: number) => (
             <div
               key={`taskList-${index}`}
-              className="flex items-start gap-2 rounded-lg border border-x border-y border-solid border-transparent duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2"
+              className="flex items-start gap-2 rounded-ds-compact-control border border-x border-y border-solid border-transparent duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2"
             >
               <span
                 aria-hidden
-                className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ds-ink-muted-default"
+                className="mt-2 h-1 w-1 shrink-0 rounded-ds-circle bg-ds-ink-muted-default"
               />
               <span className="min-w-0 flex-1 text-ds-text-base font-normal text-ds-ink-subtle-default">
                 {cot}

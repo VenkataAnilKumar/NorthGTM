@@ -195,7 +195,6 @@ export default function Skills() {
                   variant="secondary"
                   tone="information"
                   size="xs"
-                  buttonRadius="full"
                   disabled={libraryBusy}
                   onClick={refresh}
                   aria-label={t('agents.library-retry-notice', {
@@ -281,7 +280,6 @@ export default function Skills() {
         <Button
           variant="secondary"
           size="sm"
-          buttonRadius="full"
           buttonContent="icon-only"
           disabled={loading || bulkPending || pendingIds.size > 0}
           onClick={refresh}
@@ -292,7 +290,6 @@ export default function Skills() {
         <Button
           variant="primary"
           size="sm"
-          buttonRadius="full"
           disabled={loading || bulkPending || pendingIds.size > 0}
           onClick={openUpload}
         >

@@ -153,7 +153,7 @@ function SessionStatusDot({
       aria-hidden
       data-session-status-dot={kind !== 'idle' ? kind : 'unread'}
       className={cn(
-        'ml-ds-8 size-2 shrink-0 rounded-full bg-current',
+        'ml-ds-8 size-2 shrink-0 rounded-ds-circle bg-current',
         colorClass,
         kind === 'running' && 'motion-safe:animate-status-pulse',
         coveredOnHover &&
@@ -190,7 +190,6 @@ function SessionRowEndButton({
           type="button"
           variant="ghost"
           size="sm"
-          buttonRadius="full"
           buttonContent="icon-only"
           className="no-drag shrink-0"
           aria-label={label}
@@ -359,7 +358,6 @@ function SessionNavRowMenu({
             type="button"
             variant="ghost"
             size="sm"
-            buttonRadius="full"
             buttonContent="icon-only"
             className="no-drag shrink-0"
             aria-label={moreLabel}
@@ -535,7 +533,7 @@ function SessionNavRow({
               : undefined
           }
           className={cn(
-            'group/session-item relative flex h-8 w-full min-w-0 items-center overflow-hidden rounded-xl pr-3',
+            'group/session-item relative flex h-8 w-full min-w-0 items-center overflow-hidden rounded-ds-shell-control pr-3',
             // A nested row keeps its indent inside, so its fill spans the
             // full sidebar width like its parent row.
             nested ? 'pl-ds-40' : 'pl-3',

@@ -215,7 +215,7 @@ export function AgentMessageCard({
   return (
     <div
       key={id}
-      className={`flex w-full flex-col rounded-xl bg-transparent py-3 ${className || ''} overflow-hidden`}
+      className={`flex w-full flex-col rounded-ds-card bg-transparent py-3 ${className || ''} overflow-hidden`}
     >
       <div className="px-ds-panel-inset" data-agent-message-content>
         <MarkDown
@@ -237,7 +237,7 @@ export function AgentMessageCard({
                   );
                 }}
                 key={'attache-' + file.fileName}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-2xl border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default py-1 pl-2"
+                className="flex w-full cursor-pointer items-center gap-2 rounded-ds-card border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default py-1 pl-2"
               >
                 <DsIcon icon={FileText} recipe="illustration" />
                 <div className="flex flex-col">

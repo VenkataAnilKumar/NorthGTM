@@ -94,7 +94,7 @@ export function StartupPanel({ status }: { status: StartupStatus }) {
         <WindowControls />
       </div>
       <main className="absolute inset-0 px-1 pt-10 pb-1">
-        <div className="flex h-full flex-col gap-ds-16 overflow-y-auto rounded-2xl bg-ds-neutral-default-default p-ds-24">
+        <div className="flex h-full flex-col gap-ds-16 overflow-y-auto rounded-ds-panel bg-ds-neutral-default-default p-ds-24">
           {/* DsText does not forward refs, so the focusable heading wraps it. */}
           <h1 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
             <DsText as="span" role="title">

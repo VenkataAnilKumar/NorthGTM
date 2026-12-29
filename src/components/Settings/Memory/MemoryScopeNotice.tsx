@@ -306,7 +306,7 @@ export function MemoryScopeDirectory({
         ) : null}
 
         {error ? (
-          <div className="mb-4 rounded-xl bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
+          <div className="mb-4 rounded-ds-card bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
             {t('setting.memory-directory-load-failed', {
               defaultValue:
                 'Memory locations could not be loaded. Your saved Memory is safe; retry by reopening this tab.',
@@ -325,12 +325,12 @@ export function MemoryScopeDirectory({
             {Array.from({ length: Math.min(items.length, 5) }, (_, index) => (
               <Skeleton
                 key={index}
-                className="mb-2 h-[76px] w-full rounded-xl last:mb-0"
+                className="mb-2 h-[76px] w-full rounded-ds-card last:mb-0"
               />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center rounded-xl bg-ds-neutral-subtle-default px-6 py-10 text-center">
+          <div className="flex flex-col items-center rounded-ds-card bg-ds-neutral-subtle-default px-6 py-10 text-center">
             <DsIcon
               icon={Brain}
               recipe="illustration"
@@ -360,7 +360,7 @@ export function MemoryScopeDirectory({
             </p>
           </div>
         ) : visibleItems.length === 0 ? (
-          <div className="rounded-xl bg-ds-neutral-subtle-default px-6 py-8 text-center text-ds-text-base text-ds-ink-muted-default">
+          <div className="rounded-ds-card bg-ds-neutral-subtle-default px-6 py-8 text-center text-ds-text-base text-ds-ink-muted-default">
             {t('setting.memory-directory-no-match', {
               scope: scopeLabel,
               search: search.trim(),
@@ -383,10 +383,10 @@ export function MemoryScopeDirectory({
               return (
                 <article
                   key={item.scopeId}
-                  className="grid items-center gap-3 rounded-xl border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 transition-colors hover:border-ds-hairline-default-default md:grid-cols-[minmax(0,1fr)_minmax(160px,240px)_auto]"
+                  className="grid items-center gap-3 rounded-ds-card border border-x border-y border-solid border-transparent bg-ds-neutral-subtle-default px-4 py-3 transition-colors hover:border-ds-hairline-default-default md:grid-cols-[minmax(0,1fr)_minmax(160px,240px)_auto]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ds-neutral-default-default text-ds-ink-muted-default">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-compact-control bg-ds-neutral-default-default text-ds-ink-muted-default">
                       <DsIcon icon={ItemIcon} />
                     </div>
                     <div className="min-w-0">
@@ -464,7 +464,6 @@ export function MemoryScopeDirectory({
                     type="button"
                     size="sm"
                     variant={entryCount > 0 ? 'primary' : 'outline'}
-                    buttonRadius="full"
                     aria-label={t('setting.memory-manage-for', {
                       name: item.name,
                       defaultValue: 'Manage Memory for {{name}}',

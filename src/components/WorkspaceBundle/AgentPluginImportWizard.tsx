@@ -471,7 +471,7 @@ export function AgentPluginImportWizard({
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-4 text-ds-text-base text-ds-text-error-strong-default">
+        <div className="rounded-ds-card border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-4 text-ds-text-base text-ds-text-error-strong-default">
           {error}
         </div>
       ) : null}
@@ -548,7 +548,7 @@ export function AgentPluginImportWizard({
                   {inspection.metadata.description}
                 </p>
               ) : null}
-              <div className="rounded-xl border p-3 text-ds-text-meta">
+              <div className="rounded-ds-card border p-3 text-ds-text-meta">
                 <strong>
                   {t('layout.agent-plugin-import-source-tree-digest', {
                     defaultValue: 'Source tree digest',
@@ -567,7 +567,7 @@ export function AgentPluginImportWizard({
                 </code>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-ds-neutral-subtle-default p-3">
+                <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3">
                   <DsIcon icon={Puzzle} aria-hidden />
                   <strong className="mt-2 block text-ds-text-base">
                     {t('agents.skills', { defaultValue: 'Skills' })}
@@ -576,7 +576,7 @@ export function AgentPluginImportWizard({
                     {inspection.skills.length}
                   </span>
                 </div>
-                <div className="rounded-xl bg-ds-neutral-subtle-default p-3">
+                <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3">
                   <DsIcon icon={Server} aria-hidden />
                   <strong className="mt-2 block text-ds-text-base">
                     {t('setting.mcp-servers-title', {
@@ -587,7 +587,7 @@ export function AgentPluginImportWizard({
                     {inspection.mcp_servers.length}
                   </span>
                 </div>
-                <div className="rounded-xl bg-ds-neutral-subtle-default p-3">
+                <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3">
                   <DsIcon icon={PackageSearch} aria-hidden />
                   <strong className="mt-2 block text-ds-text-base">
                     {t('chat.files', { defaultValue: 'Files' })}
@@ -610,7 +610,7 @@ export function AgentPluginImportWizard({
               <CardContent className="space-y-3">
                 {inspection.skills.length ? (
                   inspection.skills.map((skill) => (
-                    <div key={skill.id} className="rounded-xl border p-3">
+                    <div key={skill.id} className="rounded-ds-card border p-3">
                       <strong className="text-ds-text-base">
                         {skill.name}
                       </strong>
@@ -631,7 +631,7 @@ export function AgentPluginImportWizard({
                 {inspection.skipped_skills.map((skill) => (
                   <div
                     key={`${skill.id || skill.name || skill.logical_path}:${skill.reason_code}`}
-                    className="rounded-xl border border-x border-y border-ds-border-warning-default-default p-3"
+                    className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default p-3"
                   >
                     <strong className="text-ds-text-base">
                       {t('layout.agent-plugin-import-skipped-item', {
@@ -658,7 +658,7 @@ export function AgentPluginImportWizard({
               <CardContent className="space-y-3">
                 {inspection.mcp_servers.length ? (
                   inspection.mcp_servers.map((server) => (
-                    <div key={server.id} className="rounded-xl border p-3">
+                    <div key={server.id} className="rounded-ds-card border p-3">
                       <strong className="text-ds-text-base">
                         {server.name || server.id}
                       </strong>
@@ -716,7 +716,7 @@ export function AgentPluginImportWizard({
                       {(server.public_environment || []).map((item) => (
                         <div
                           key={`env:${item.name}`}
-                          className="mt-2 rounded-lg bg-ds-neutral-subtle-default p-2 text-ds-text-meta"
+                          className="mt-2 rounded-ds-compact-control bg-ds-neutral-subtle-default p-2 text-ds-text-meta"
                         >
                           <code className="break-all">
                             env {item.name} = {visibleReviewValue(item.value)}
@@ -732,7 +732,7 @@ export function AgentPluginImportWizard({
                       {(server.public_headers || []).map((item) => (
                         <div
                           key={`header:${item.name}`}
-                          className="mt-2 rounded-lg bg-ds-neutral-subtle-default p-2 text-ds-text-meta"
+                          className="mt-2 rounded-ds-compact-control bg-ds-neutral-subtle-default p-2 text-ds-text-meta"
                         >
                           <code className="break-all">
                             header {item.name} ={' '}
@@ -758,7 +758,7 @@ export function AgentPluginImportWizard({
                 {inspection.skipped_mcp_servers.map((server) => (
                   <div
                     key={`${server.id || server.name || server.logical_path}:${server.reason_code}`}
-                    className="rounded-xl border border-x border-y border-ds-border-warning-default-default p-3"
+                    className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default p-3"
                   >
                     <strong className="text-ds-text-base">
                       {t('layout.agent-plugin-import-skipped-item', {
@@ -794,7 +794,7 @@ export function AgentPluginImportWizard({
                 inspection.credential_requirements.map((requirement) => (
                   <div
                     key={requirement.requirement_key}
-                    className="flex items-start gap-3 rounded-xl border p-3"
+                    className="flex items-start gap-3 rounded-ds-card border p-3"
                   >
                     <DsIcon icon={FileKey2} className="mt-0.5" aria-hidden />
                     <div>
@@ -842,7 +842,7 @@ export function AgentPluginImportWizard({
                 {inspection.warnings.map((warning) => (
                   <div
                     key={`${warning.code}:${warning.message}`}
-                    className="flex gap-3 rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base"
+                    className="flex gap-3 rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base"
                   >
                     <DsIcon icon={AlertTriangle} className="mt-0.5 shrink-0" />
                     <div>
@@ -874,7 +874,7 @@ export function AgentPluginImportWizard({
                 {inspection.diagnostics.map((diagnostic) => (
                   <div
                     key={`${diagnostic.code}:${diagnostic.logical_path || ''}:${diagnostic.message}`}
-                    className="rounded-xl border p-3 text-ds-text-base"
+                    className="rounded-ds-card border p-3 text-ds-text-base"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <strong>{diagnostic.code}</strong>
@@ -915,7 +915,7 @@ export function AgentPluginImportWizard({
                 {inspection.files.map((file) => (
                   <div
                     key={file.logical_path}
-                    className="grid gap-1 rounded-xl border p-3 text-ds-text-meta sm:grid-cols-[minmax(0,1fr)_auto]"
+                    className="grid gap-1 rounded-ds-card border p-3 text-ds-text-meta sm:grid-cols-[minmax(0,1fr)_auto]"
                   >
                     <span className="font-medium break-all">
                       {file.logical_path}
@@ -969,7 +969,7 @@ export function AgentPluginImportWizard({
                     })}
                   </span>
                   <select
-                    className="h-10 w-full rounded-xl border bg-ds-neutral-default-default px-3"
+                    className="h-10 w-full rounded-ds-field border bg-ds-neutral-default-default px-3"
                     value={targetSpaceId}
                     disabled={busy !== null}
                     onChange={(event) => {
@@ -1019,7 +1019,7 @@ export function AgentPluginImportWizard({
                 </span>
               </label>
               {replacementReview ? (
-                <div className="space-y-3 rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4 text-ds-text-base">
+                <div className="space-y-3 rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4 text-ds-text-base">
                   <div>
                     <strong>
                       {t('layout.agent-plugin-import-replace-title', {
@@ -1061,7 +1061,7 @@ export function AgentPluginImportWizard({
                   </label>
                 </div>
               ) : null}
-              <div className="flex items-center gap-3 rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
+              <div className="flex items-center gap-3 rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
                 <DsIcon icon={ShieldCheck} className="shrink-0" aria-hidden />
                 {t('layout.agent-plugin-import-secret-handling', {
                   defaultValue:

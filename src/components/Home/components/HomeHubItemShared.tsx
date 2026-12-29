@@ -77,10 +77,10 @@ export type HomeHubStat = {
 };
 
 export const homeHubSurfaceClass =
-  'rounded-xl bg-ds-neutral-default-default px-6 py-4 shadow-sm hover:bg-ds-neutral-default-hover hover:ring-ds-neutral-muted-default ease-[cubic-bezier(0.23,1,0.32,1)] text-left transition-[background-color,box-shadow] duration-150 hover:ring-4';
+  'rounded-ds-card bg-ds-neutral-default-default px-6 py-4 shadow-sm hover:bg-ds-neutral-default-hover hover:ring-ds-neutral-muted-default ease-[cubic-bezier(0.23,1,0.32,1)] text-left transition-[background-color,box-shadow] duration-150 hover:ring-4';
 
 export const homeHubBoardSurfaceClass =
-  'h-auto w-full rounded-xl bg-ds-neutral-subtle-default px-6 py-4 ring-1 ring-transparent hover:ring-ds-hairline-subtle-disabled ease-[cubic-bezier(0.23,1,0.32,1)] text-left transition-[background-color,box-shadow] duration-150 hover:ring-4';
+  'h-auto w-full rounded-ds-card bg-ds-neutral-subtle-default px-6 py-4 ring-1 ring-transparent hover:ring-ds-hairline-subtle-disabled ease-[cubic-bezier(0.23,1,0.32,1)] text-left transition-[background-color,box-shadow] duration-150 hover:ring-4';
 
 export { getSpaceKindLabel } from '@/service/orchestration/spaceLabel';
 
@@ -110,7 +110,7 @@ export function HomeHubHeaderTag({
       emphasis={emphasis}
       variant="primary"
       text={label}
-      className="w-fit max-w-[12rem] shrink-0 truncate rounded-md"
+      className="w-fit max-w-[12rem] shrink-0 truncate rounded-ds-tag"
     />
   );
 }
@@ -156,7 +156,7 @@ export function HomeHubToneTag({
       emphasis={emphasis}
       variant="primary"
       text={label}
-      className="w-fit shrink-0 truncate rounded-md"
+      className="w-fit shrink-0 truncate rounded-ds-tag"
     />
   );
 }
@@ -412,7 +412,6 @@ export function HomeHubCardMenu({ items }: { items: HomeHubMenuItem[] }) {
           variant="ghost"
           size="xs"
           buttonContent="icon-only"
-          buttonRadius="full"
           className="relative z-10 touch-manipulation before:absolute before:-inset-ds-10 before:content-[''] hover:bg-ds-neutral-subtle-default"
           aria-label={t('layout.more-actions', {
             defaultValue: 'More actions',

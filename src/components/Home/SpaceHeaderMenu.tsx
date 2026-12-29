@@ -187,7 +187,6 @@ export const SpaceHeaderMenu = forwardRef<
               type="button"
               variant="ghost"
               size="sm"
-              buttonRadius="full"
               className="min-w-0 shrink"
               aria-haspopup="menu"
               aria-label={name}

@@ -16,7 +16,7 @@ const Progress = React.forwardRef<
     ref={ref}
     value={value}
     className={cn(
-      'bg-specialty-progress-surface relative h-2 w-full overflow-hidden rounded-full',
+      'bg-specialty-progress-surface relative h-2 w-full overflow-hidden rounded-ds-circle',
       className
     )}
     {...props}

@@ -41,7 +41,7 @@ export function SplitButton({
       role="group"
       aria-label={label}
       data-slot="split-button"
-      className="inline-flex shrink-0 items-center rounded-full"
+      className="inline-flex shrink-0 items-center rounded-ds-primary-action"
     >
       <Button
         type="button"

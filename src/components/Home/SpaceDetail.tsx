@@ -489,7 +489,6 @@ export default function SpaceDetail({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  buttonRadius="full"
                   buttonContent="icon-only"
                   aria-label={pinLabel}
                   data-space-pin-toggle
@@ -505,7 +504,6 @@ export default function SpaceDetail({
                 type="button"
                 variant="primary"
                 size="sm"
-                buttonRadius="full"
                 onClick={() => openSpaceView(spaceId)}
               >
                 {t('layout.open-workspace')}

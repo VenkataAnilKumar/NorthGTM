@@ -96,7 +96,7 @@ export function FoldedAgentCard({
   const agentLabel = preset?.name ?? agent.name;
 
   const shellClass = cn(
-    'rounded-xl bg-ds-neutral-strong-default focus-within:ring-ds-ring-focus ease-[cubic-bezier(0.23,1,0.32,1)] overflow-hidden transition-[border-color,box-shadow,opacity] duration-200 focus-within:ring-2',
+    'rounded-ds-card bg-ds-neutral-strong-default focus-within:ring-ds-ring-focus ease-[cubic-bezier(0.23,1,0.32,1)] overflow-hidden transition-[border-color,box-shadow,opacity] duration-200 focus-within:ring-2',
     borderless
       ? 'border-x-0 border-y-0 border-0'
       : 'border-x border-y border border-solid',
@@ -263,7 +263,7 @@ export function FoldedAgentCard({
           </PopoverTrigger>
           <PopoverContent
             align="end"
-            className="w-[98px] rounded-[12px] border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-sm"
+            className="w-[98px] rounded-ds-popover border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-1">

@@ -83,7 +83,7 @@ export default function Sessions({
               size="sm"
               buttonContent="icon-only"
               onClick={() => setActiveWorkspaceTab('workforce')}
-              className="no-drag shrink-0 rounded-lg text-ds-ink-muted-default hover:bg-ds-neutral-strong-default"
+              className="no-drag shrink-0 text-ds-ink-muted-default hover:bg-ds-neutral-strong-default"
               aria-label={backToWorkspaceTooltip}
             >
               <DsIcon icon={ArrowLeft} aria-hidden />

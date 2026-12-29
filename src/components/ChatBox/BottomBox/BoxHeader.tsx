@@ -113,7 +113,7 @@ export function BoxHeaderDisplay({
           {contextItems.map((item) => (
             <li
               key={item.id}
-              className="flex max-w-full min-w-0 items-center gap-1 rounded-lg bg-ds-neutral-strong-default px-2 py-1"
+              className="flex max-w-full min-w-0 items-center gap-1 rounded-ds-compact-control bg-ds-neutral-strong-default px-2 py-1"
             >
               {(item.kind === 'file' || item.kind === 'command') && (
                 <DsIcon
@@ -159,7 +159,7 @@ export function BoxHeaderDisplay({
       {details.map((detail) => (
         <details
           key={detail.id}
-          className="rounded-xl bg-ds-neutral-strong-default px-3 py-2 text-ds-text-base text-ds-ink-subtle-default"
+          className="rounded-ds-card bg-ds-neutral-strong-default px-3 py-2 text-ds-text-base text-ds-ink-subtle-default"
         >
           <summary className="cursor-pointer font-medium">
             {detail.label}
@@ -226,7 +226,6 @@ export const BoxHeaderConfirm = ({
           size="sm"
           buttonContent="icon-only"
           tone="neutral"
-          buttonRadius="full"
           className="focus:ring-0 focus-visible:outline-none"
           onClick={onEdit}
         >
@@ -248,7 +247,6 @@ export const BoxHeaderConfirm = ({
             variant="primary"
             tone="success"
             size="sm"
-            buttonRadius="full"
             onClick={onStartTask}
             disabled={loading}
           >
@@ -295,7 +293,6 @@ export const BoxHeaderSave = ({
           size="sm"
           buttonContent="icon-only"
           tone="neutral"
-          buttonRadius="full"
           className="focus:ring-0 focus-visible:outline-none"
           onClick={onEdit}
         >
@@ -306,7 +303,6 @@ export const BoxHeaderSave = ({
           variant="primary"
           tone="success"
           size="sm"
-          buttonRadius="full"
           onClick={onSave}
           disabled={loading}
         >

@@ -38,7 +38,7 @@ function WorkforceOverlayCanvas() {
     return (
       <div className="flex h-full w-full flex-1 items-center justify-center">
         <div className="relative flex h-full w-full flex-col">
-          <div className="pointer-events-none absolute inset-0 rounded-xl bg-transparent"></div>
+          <div className="pointer-events-none absolute inset-0 rounded-ds-card bg-transparent"></div>
           <div className="relative z-10 h-full w-full">
             <Workflow taskAssigning={[]} />
           </div>
@@ -59,7 +59,7 @@ function WorkforceOverlayCanvas() {
       {activeWorkSpace === 'workflow' && (
         <div className="flex h-full w-full flex-1 items-center justify-center">
           <div className="relative flex h-full w-full flex-col">
-            <div className="pointer-events-none absolute inset-0 rounded-xl bg-transparent"></div>
+            <div className="pointer-events-none absolute inset-0 rounded-ds-card bg-transparent"></div>
             <div className="relative z-10 h-full w-full">
               <Workflow taskAssigning={activeTask.taskAssigning || []} />
             </div>
@@ -76,7 +76,7 @@ function WorkforceOverlayCanvas() {
       {activeWorkSpace === 'documentWorkSpace' && (
         <div className="flex h-full w-full flex-1 items-center justify-center">
           <div className="relative flex h-full w-full flex-col">
-            <div className="pointer-events-none absolute inset-0 rounded-xl bg-ds-neutral-default-default backdrop-blur-sm"></div>
+            <div className="pointer-events-none absolute inset-0 rounded-ds-card bg-ds-neutral-default-default backdrop-blur-sm"></div>
             <div className="relative z-10 h-full w-full">
               <Folder />
             </div>
@@ -88,7 +88,7 @@ function WorkforceOverlayCanvas() {
       )?.type === 'document_agent' && (
         <div className="flex h-full w-full flex-1 items-center justify-center">
           <div className="relative flex h-full w-full flex-col">
-            <div className="pointer-events-none absolute inset-0 rounded-xl bg-ds-neutral-default-default backdrop-blur-sm"></div>
+            <div className="pointer-events-none absolute inset-0 rounded-ds-card bg-ds-neutral-default-default backdrop-blur-sm"></div>
             <div className="relative z-10 h-full w-full">
               <Folder
                 data={activeTask.taskAssigning?.find(
@@ -102,7 +102,7 @@ function WorkforceOverlayCanvas() {
       {activeWorkSpace === 'inbox' && (
         <div className="flex h-full w-full flex-1 items-center justify-center">
           <div className="relative flex h-full w-full flex-col">
-            <div className="pointer-events-none absolute inset-0 rounded-xl bg-ds-neutral-default-default backdrop-blur-sm"></div>
+            <div className="pointer-events-none absolute inset-0 rounded-ds-card bg-ds-neutral-default-default backdrop-blur-sm"></div>
             <div className="relative z-10 h-full w-full">
               <Folder />
             </div>
@@ -174,7 +174,7 @@ export default function ExpandedOverlay({
             onClick={onClose}
           />
           <motion.div
-            className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-muted-default shadow-ds-elevation-dialog"
+            className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-muted-default shadow-ds-elevation-dialog"
             role="dialog"
             aria-modal="true"
             aria-label={titleLabel}
@@ -213,7 +213,6 @@ export default function ExpandedOverlay({
                     variant="ghost"
                     size="sm"
                     buttonContent="icon-only"
-                    buttonRadius="lg"
                     className="shrink-0"
                     onClick={onClose}
                     aria-pressed={true}

@@ -312,7 +312,7 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
           ref={containerRef}
           onClick={handleContainerClick}
           className={cn(
-            'relative flex w-full min-w-0 cursor-text items-center gap-2 rounded-lg border border-x border-y border-solid px-3 text-ds-ink-default-default shadow-sm transition-[background-color,border-color,box-shadow,opacity] outline-none',
+            'relative flex w-full min-w-0 cursor-text items-center gap-2 rounded-ds-field border border-x border-y border-solid px-3 text-ds-ink-default-default shadow-sm transition-[background-color,border-color,box-shadow,opacity] outline-none',
             formFieldInputSelectSizeClasses[size],
             stateCls.container,
             !disabled &&
@@ -355,7 +355,7 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
         {isOpen && (
           <div
             ref={dropdownRef}
-            className="absolute top-full right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg border border-x border-y border-solid border-transparent bg-ds-neutral-default-default shadow-md"
+            className="absolute top-full right-0 left-0 z-50 mt-1 overflow-hidden rounded-ds-popover border border-x border-y border-solid border-transparent bg-ds-neutral-default-default shadow-md"
           >
             <div
               className="overflow-x-hidden overflow-y-auto overscroll-contain p-1"
@@ -367,7 +367,7 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
                   key={option.value}
                   onClick={() => handleOptionClick(option)}
                   className={cn(
-                    'relative flex w-full cursor-pointer items-center rounded-lg py-1.5 pr-8 pl-2 text-sm transition-colors outline-none select-none hover:bg-ds-neutral-default-hover',
+                    'relative flex w-full cursor-pointer items-center rounded-ds-menu-row py-1.5 pr-8 pl-2 text-sm transition-colors outline-none select-none hover:bg-ds-neutral-default-hover',
                     selectedOption?.value === option.value &&
                       'bg-ds-neutral-default-hover'
                   )}

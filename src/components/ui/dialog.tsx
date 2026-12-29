@@ -188,7 +188,7 @@ const DialogHeader = React.forwardRef<HTMLDivElement, DialogHeaderProps>(
     <div
       ref={ref}
       className={cn(
-        'relative flex w-full shrink-0 items-center justify-between gap-2 overflow-visible rounded-t-[var(--ds-radius-dialog)] bg-ds-neutral-subtle-default p-ds-16',
+        'relative flex w-full shrink-0 items-center justify-between gap-2 overflow-visible rounded-t-ds-dialog bg-ds-neutral-subtle-default p-ds-16',
         className
       )}
       {...props}

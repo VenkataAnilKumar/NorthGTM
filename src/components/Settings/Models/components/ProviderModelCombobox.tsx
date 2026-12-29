@@ -192,7 +192,6 @@ export function ProviderModelCombobox({
         <Button
           type="button"
           variant="secondary"
-          buttonRadius="full"
           onClick={onRefresh}
           disabled={disabled || loading}
           aria-label={t('setting.refresh-provider-models', {

@@ -55,7 +55,7 @@ export default function SettingsSection({
         className={cn(
           // Borderless: the section reads as a filled panel against the
           // subtle content-pane background instead of an outlined card.
-          'flex rounded-2xl border-0 border-x-0 border-y-0 p-4',
+          'flex rounded-ds-card border-0 border-x-0 border-y-0 p-4',
           surface === 'plain'
             ? 'bg-transparent'
             : 'bg-ds-neutral-default-default',

@@ -69,7 +69,7 @@ export function TaskLogPanelContent({
                         window.location.href = toolkit.message;
                       }
                     }}
-                    className="flex flex-col items-start justify-center gap-1 rounded-lg p-1 px-2 transition-opacity duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-50"
+                    className="flex flex-col items-start justify-center gap-1 rounded-ds-compact-control p-1 px-2 transition-opacity duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-50"
                   >
                     <div className="flex w-full items-center justify-start gap-sm">
                       {toolkit.toolkitStatus === AgentStatusValue.RUNNING ? (
@@ -111,7 +111,7 @@ export function TaskLogPanelContent({
                 {toolkit.message && (
                   <TooltipContent
                     align="start"
-                    className="scrollbar pointer-events-auto !fixed left-6 z-[9999] max-h-[200px] w-max max-w-[296px] overflow-y-auto rounded-lg border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-2 text-ds-text-meta text-wrap break-words select-text"
+                    className="scrollbar pointer-events-auto !fixed left-6 z-[9999] max-h-[200px] w-max max-w-[296px] overflow-y-auto rounded-ds-compact-control border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-2 text-ds-text-meta text-wrap break-words select-text"
                     side="bottom"
                     sideOffset={4}
                   >
@@ -133,9 +133,9 @@ export function TaskLogPanelContent({
           onWheel={(e) => {
             e.stopPropagation();
           }}
-          className="group relative my-2 flex w-full flex-col rounded-lg bg-ds-neutral-subtle-default"
+          className="group relative my-2 flex w-full flex-col rounded-ds-compact-control bg-ds-neutral-subtle-default"
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-ds-neutral-subtle-default py-2 pr-2 pl-2">
+          <div className="sticky top-0 z-10 flex items-center justify-between rounded-ds-compact-control bg-ds-neutral-subtle-default py-2 pr-2 pl-2">
             <div className="text-ds-text-base font-bold text-ds-ink-default-default">
               {t('chat.completion-report', {
                 defaultValue: 'Completion Report',

@@ -32,7 +32,7 @@ describe('WorkforceAgentsMenu', () => {
     const circles = Array.from(stack?.children ?? []);
     expect(circles).toHaveLength(3);
     circles.forEach((circle, index) => {
-      expect(circle).toHaveClass('rounded-full', 'ring-2');
+      expect(circle).toHaveClass('rounded-ds-circle', 'ring-2');
       expect(circle.querySelector('[data-agent-avatar]')).not.toBeNull();
       if (index > 0) expect(circle).toHaveClass('-ml-1.5');
     });

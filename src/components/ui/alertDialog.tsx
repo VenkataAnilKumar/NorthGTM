@@ -132,9 +132,9 @@ export default function ConfirmModal({
                   }}
                   transition={ALERT_DIALOG_TRANSITION}
                   style={{ transformOrigin: 'center' }}
-                  className="alert-dialog-wrapper pointer-events-auto w-full max-w-[400px] overflow-hidden rounded-xl"
+                  className="alert-dialog-wrapper pointer-events-auto w-full max-w-[400px] overflow-hidden rounded-ds-dialog"
                 >
-                  <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default p-6 shadow-ds-elevation-dialog">
+                  <div className="rounded-ds-dialog border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default p-6 shadow-ds-elevation-dialog">
                     <DialogPrimitive.Title asChild>
                       <span className="mb-2 block !text-ds-text-section font-bold text-ds-ink-default-default">
                         {title}

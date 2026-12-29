@@ -23,7 +23,7 @@ const TabsContext = React.createContext<{ appearance?: TabsAppearance }>({
 
 /** Shared trigger styles — default and outline use the same dimensions. */
 const tabsTriggerClassName =
-  'ring-offset-ds-neutral-subtle-default inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border-x-0 border-y-0 border-solid bg-ds-neutral-strong-default !px-2 !py-1 !text-ds-text-base font-semibold text-ds-ink-default-default transition-[background-color,color,box-shadow,opacity] focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:outline-none data-[state=active]:bg-ds-neutral-subtle-default data-[state=active]:text-ds-ink-default-default data-[state=active]:shadow-ds-elevation-control disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-ds-ink-default-default';
+  'ring-offset-ds-neutral-subtle-default inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-ds-primary-action border-x-0 border-y-0 border-solid bg-ds-neutral-strong-default !px-2 !py-1 !text-ds-text-base font-semibold text-ds-ink-default-default transition-[background-color,color,box-shadow,opacity] focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:outline-none data-[state=active]:bg-ds-neutral-subtle-default data-[state=active]:text-ds-ink-default-default data-[state=active]:shadow-ds-elevation-control disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-ds-ink-default-default';
 
 /**
  * Transparent triggers with a hover chip; active selection is shown
@@ -34,7 +34,7 @@ const tabsTriggerBorderClassName =
 
 /** Borderless tab strip for sidebar navigation (Agents, Channels, Browser, Settings). */
 const tabsTriggerGhostClassName =
-  'ring-offset-ds-neutral-default-default inline-flex w-full items-center justify-start gap-2 rounded-xl border-x-0 border-y-0 border-solid bg-transparent !px-3 !py-1.5 !text-ds-text-base font-semibold text-ds-ink-muted-default shadow-none ring-0 transition-colors focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:outline-none data-[state=inactive]:bg-transparent data-[state=inactive]:opacity-70 data-[state=inactive]:hover:bg-ds-neutral-default-hover data-[state=inactive]:hover:opacity-100 data-[state=active]:bg-ds-neutral-default-default data-[state=active]:text-ds-ink-default-default data-[state=active]:shadow-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-ds-ink-default-default';
+  'ring-offset-ds-neutral-default-default inline-flex w-full items-center justify-start gap-2 rounded-ds-primary-action border-x-0 border-y-0 border-solid bg-transparent !px-3 !py-1.5 !text-ds-text-base font-semibold text-ds-ink-muted-default shadow-none ring-0 transition-colors focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:outline-none data-[state=inactive]:bg-transparent data-[state=inactive]:opacity-70 data-[state=inactive]:hover:bg-ds-neutral-default-hover data-[state=inactive]:hover:opacity-100 data-[state=active]:bg-ds-neutral-default-default data-[state=active]:text-ds-ink-default-default data-[state=active]:shadow-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-ds-ink-default-default';
 
 /** Gap (px) between the tab row and its underline. */
 const BORDER_TAB_UNDERLINE_GAP_PX = 8;
@@ -159,7 +159,7 @@ const TabsList = React.forwardRef<
             'relative flex',
             appearance === 'border' ? 'pb-2' : 'overflow-hidden',
             appearance === 'default' &&
-              'rounded-xl ring-1 ring-ds-hairline-default-default'
+              'rounded-ds-field ring-1 ring-ds-hairline-default-default'
           )}
         >
           <TabsPrimitive.List
@@ -169,9 +169,9 @@ const TabsList = React.forwardRef<
               appearance === 'border' &&
                 'gap-2 rounded-none border-x-0 border-y-0 border-solid bg-transparent p-0 shadow-none',
               appearance === 'outline' &&
-                'relative rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-0.5',
+                'relative rounded-ds-field border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-0.5',
               appearance === 'default' &&
-                'rounded-xl bg-ds-neutral-strong-default',
+                'rounded-ds-field bg-ds-neutral-strong-default',
               appearance === 'ghost' &&
                 'gap-1.5 rounded-none border-x-0 border-y-0 border-solid bg-transparent p-0 shadow-none ring-0',
               'data-[orientation=vertical]:flex data-[orientation=vertical]:h-full data-[orientation=vertical]:w-full data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-[orientation=vertical]:justify-start',
@@ -198,7 +198,7 @@ const TabsList = React.forwardRef<
           {appearance === 'border' && borderBarStyle.width > 0 && (
             <motion.div
               aria-hidden
-              className="pointer-events-none absolute z-10 h-0.5 rounded-full bg-ds-accent-default-default"
+              className="pointer-events-none absolute z-10 h-0.5 rounded-ds-circle bg-ds-accent-default-default"
               initial={false}
               animate={{
                 left: borderBarStyle.left,

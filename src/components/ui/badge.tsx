@@ -18,7 +18,7 @@ import {
 } from './semanticProps';
 
 const badgeBase = cva(
-  `inline-flex items-center rounded-full border font-semibold transition-colors ${DS_FOCUS_RING}`,
+  `inline-flex items-center rounded-ds-tag border font-semibold transition-colors ${DS_FOCUS_RING}`,
   {
     variants: {
       size: {

@@ -41,7 +41,7 @@ export default function SettingsHeader({ activeSection }: SettingsHeaderProps) {
               variant="ghost"
               size="sm"
               buttonContent="icon-only"
-              className="shrink-0 rounded-lg"
+              className="shrink-0"
               aria-label={backLabel}
               onClick={headerOverride.onBack}
             >

@@ -424,7 +424,7 @@ export const ContextPanel = forwardRef<ContextPanelHandle, ContextPanelProps>(
           aria-disabled={disabled || undefined}
           title={row.kind === 'item' ? row.item.token : undefined}
           className={cn(
-            'flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-ds-text-base transition-colors',
+            'flex w-full items-center gap-2 rounded-ds-card px-2 py-1.5 text-ds-text-base transition-colors',
             disabled
               ? 'cursor-default opacity-50'
               : 'cursor-pointer hover:bg-ds-neutral-default-default',
@@ -481,7 +481,7 @@ export const ContextPanel = forwardRef<ContextPanelHandle, ContextPanelProps>(
               <div
                 key={i}
                 aria-hidden
-                className="h-8 w-full animate-pulse rounded-xl bg-ds-neutral-default-default motion-reduce:animate-none"
+                className="h-8 w-full animate-pulse rounded-ds-card bg-ds-neutral-default-default motion-reduce:animate-none"
               />
             ))}
         </div>
@@ -494,7 +494,7 @@ export const ContextPanel = forwardRef<ContextPanelHandle, ContextPanelProps>(
       !(connectors.loading && connectors.items.length === 0);
 
     return (
-      <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default">
+      <div className="flex w-full flex-col overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default">
         <div
           id={listId}
           role="listbox"

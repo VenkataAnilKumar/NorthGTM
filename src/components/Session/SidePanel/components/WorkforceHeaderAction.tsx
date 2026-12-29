@@ -33,7 +33,6 @@ export function WorkforceHeaderAction({
         variant="ghost"
         size="sm"
         buttonContent="icon-only"
-        buttonRadius="lg"
         className="shrink-0"
         onClick={onToggleExpandedOverlay}
         aria-pressed={isExpandedOverlayOpen}

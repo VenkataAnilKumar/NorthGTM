@@ -199,7 +199,7 @@ describe('HumanDecisionCard', () => {
     // Like the composer: information border while the answer has the cursor
     // (CSS :has) or holds text.
     expect(card).toHaveClass(
-      'rounded-ds-24',
+      'rounded-ds-16',
       'border',
       'border-ds-border-information-default-default',
       'has-[textarea:focus]:border-ds-border-information-default-default'

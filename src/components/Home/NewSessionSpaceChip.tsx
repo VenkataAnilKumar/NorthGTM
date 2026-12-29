@@ -38,7 +38,7 @@ import NewSpaceDialog from './NewSpaceDialog';
  * fill with an icon, a meta-size label and a chevron.
  */
 const FOOTER_TRIGGER_CLASS = cn(
-  'inline-flex max-w-[min(100%,320px)] min-w-0 shrink items-center justify-between gap-1.5 rounded-xl px-2 py-1',
+  'inline-flex max-w-[min(100%,320px)] min-w-0 shrink items-center justify-between gap-1.5 rounded-ds-primary-action px-2 py-1',
   'bg-ds-neutral-subtle-default text-ds-ink-default-default',
   'cursor-pointer border-0 border-x-0 border-y-0 text-left font-semibold transition-colors',
   'hover:bg-ds-neutral-default-default active:shadow-ds-elevation-control-pressed data-[state=open]:bg-ds-neutral-default-default',

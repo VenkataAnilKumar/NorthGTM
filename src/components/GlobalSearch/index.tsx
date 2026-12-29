@@ -546,7 +546,7 @@ function GlobalSearchDialog() {
               type="button"
               aria-label={t('layout.global-search-close')}
               onClick={close}
-              className="flex size-ds-control-xs cursor-pointer items-center justify-center rounded-full border-0 border-x-0 border-y-0 bg-transparent text-ds-ink-muted-default outline-none hover:bg-ds-neutral-default-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
+              className="flex size-ds-control-xs cursor-pointer items-center justify-center rounded-ds-icon-action border-0 border-x-0 border-y-0 bg-transparent text-ds-ink-muted-default outline-none hover:bg-ds-neutral-default-default focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
             >
               <DsIcon icon={X} aria-hidden />
             </button>

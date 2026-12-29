@@ -48,7 +48,7 @@ export function InterruptedRunBanner({
       aria-live="polite"
       className={`${
         compact ? 'mb-2' : 'mb-3'
-      } rounded-2xl border border-x border-y border-solid border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default px-4 py-3 text-ds-text-warning-strong-default shadow-ds-elevation-control`}
+      } rounded-ds-card border border-x border-y border-solid border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default px-4 py-3 text-ds-text-warning-strong-default shadow-ds-elevation-control`}
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">

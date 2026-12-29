@@ -19,12 +19,12 @@ export function ShortcutKeycap({
   return (
     <kbd
       className={cn(
-        'inline-flex shrink-0 items-center justify-center self-center rounded-md border-0 border-x-0 border-y-0 bg-ds-neutral-strong-default px-1 font-sans font-medium text-ds-ink-muted-default ring-1 ring-ds-hairline-default-default ring-offset-0',
+        'inline-flex shrink-0 items-center justify-center self-center rounded-ds-tag border-0 border-x-0 border-y-0 bg-ds-neutral-strong-default px-1 font-sans font-medium text-ds-ink-muted-default ring-1 ring-ds-hairline-default-default ring-offset-0',
         size === 'compact'
           ? 'h-4 min-w-4 text-ds-text-meta leading-none'
           : 'h-5 min-w-5 text-ds-text-meta leading-none',
         appearance === 'button' &&
-          'rounded-full bg-transparent !text-ds-text-meta !text-inherit ring-ds-hairline-muted-default',
+          'rounded-ds-tag bg-transparent !text-ds-text-meta !text-inherit ring-ds-hairline-muted-default',
         className
       )}
       {...props}

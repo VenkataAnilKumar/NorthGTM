@@ -42,7 +42,7 @@ export function SidebarAccordionSection({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex min-w-0 flex-1 items-center gap-1 rounded-lg px-3 py-0.5 text-left"
+          className="flex min-w-0 flex-1 items-center gap-1 rounded-ds-primary-action px-3 py-0.5 text-left"
           aria-expanded={expanded}
         >
           <span className="text-ds-text-base font-normal text-ds-ink-subtle-default">

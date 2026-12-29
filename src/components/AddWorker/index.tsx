@@ -755,7 +755,7 @@ export function AddWorker({
                 </div>
               </DialogContentSection>
               <DialogFooter
-                className="!rounded-b-xl p-md"
+                className="!rounded-b-ds-dialog p-md"
                 showCancelButton={true}
                 showConfirmButton={true}
                 cancelButtonText={t('workforce.cancel')}
@@ -872,7 +872,7 @@ export function AddWorker({
                   </div>
 
                   {showModelConfig && (
-                    <div className="flex flex-row gap-3 rounded-lg bg-ds-neutral-muted-default px-3 py-2">
+                    <div className="flex flex-row gap-3 rounded-ds-compact-control bg-ds-neutral-muted-default px-3 py-2">
                       <div className="flex w-full flex-1 flex-col gap-1">
                         <label className="text-ds-text-meta font-bold text-ds-ink-default-default">
                           {t('workforce.model-platform')}
@@ -950,7 +950,7 @@ export function AddWorker({
                 </div>
               </DialogContentSection>
               <DialogFooter
-                className="!rounded-b-xl bg-ds-neutral-subtle-default p-md"
+                className="!rounded-b-ds-dialog bg-ds-neutral-subtle-default p-md"
                 showCancelButton={true}
                 showConfirmButton={true}
                 cancelButtonText={t('workforce.cancel')}

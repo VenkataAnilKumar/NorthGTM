@@ -691,7 +691,7 @@ export const MarkDown = memo(
               <img
                 src={previewImage}
                 alt="Preview"
-                className="h-auto max-h-[90vh] w-auto max-w-full rounded object-contain"
+                className="h-auto max-h-[90vh] w-auto max-w-full rounded-ds-tag object-contain"
               />
             )}
           </DialogContent>

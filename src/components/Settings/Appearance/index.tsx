@@ -112,7 +112,7 @@ function ColorSeedEditor({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="h-8 w-10 shrink-0 cursor-pointer rounded-md border border-x border-y border-solid border-ds-hairline-default-default focus-visible:ring-2 focus-visible:outline-none"
+              className="h-8 w-10 shrink-0 cursor-pointer rounded-ds-field border border-x border-y border-solid border-ds-hairline-default-default focus-visible:ring-2 focus-visible:outline-none"
               style={{ backgroundColor: normalizedPreview }}
               title={t('setting.pick-color', { color: label })}
               aria-label={t('setting.pick-color', { color: label })}
@@ -120,7 +120,7 @@ function ColorSeedEditor({
           </PopoverTrigger>
 
           <PopoverContent
-            className="flex w-64 flex-col gap-3 rounded-xl bg-ds-neutral-subtle-default p-4"
+            className="flex w-64 flex-col gap-3 rounded-ds-popover bg-ds-neutral-subtle-default p-4"
             side="top"
             align="end"
             sideOffset={8}
@@ -137,7 +137,6 @@ function ColorSeedEditor({
                   variant="outline"
                   size="sm"
                   buttonContent="text"
-                  buttonRadius="full"
                   textWeight="semibold"
                 >
                   {t('layout.cancel')}
@@ -147,7 +146,6 @@ function ColorSeedEditor({
                 variant="primary"
                 size="sm"
                 buttonContent="text"
-                buttonRadius="full"
                 textWeight="semibold"
                 disabled={!normalizeHexColor(pending)}
                 onClick={handleApply}
@@ -183,7 +181,7 @@ function ContrastSlider({
           step={1}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="my-auto h-2 w-full cursor-pointer appearance-none rounded-full bg-ds-neutral-subtle-disabled accent-ds-accent-default-default"
+          className="my-auto h-2 w-full cursor-pointer appearance-none rounded-ds-circle bg-ds-neutral-subtle-disabled accent-ds-accent-default-default"
           aria-label={t('setting.theme-contrast')}
         />
         <span className="w-10 text-center text-ds-text-base font-semibold text-ds-ink-muted-default">
@@ -452,7 +450,7 @@ export default function AppearanceSettings() {
             </div>
           }
         >
-          <div className="flex flex-col rounded-2xl bg-ds-neutral-subtle-default">
+          <div className="flex flex-col rounded-ds-card bg-ds-neutral-subtle-default">
             <ColorSeedEditor
               label={t('setting.theme-accent')}
               value={accent}
@@ -475,7 +473,6 @@ export default function AppearanceSettings() {
               variant="outline"
               size="sm"
               buttonContent="text"
-              buttonRadius="full"
               textWeight="semibold"
               onClick={resetActiveTheme}
             >

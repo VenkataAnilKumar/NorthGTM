@@ -179,12 +179,14 @@ describe('EventTimeline', () => {
     expect(screen.getByLabelText("NorthGTM's reply")).toHaveTextContent(
       'Working on it'
     );
-    expect(screen.getByLabelText('Your message')).toHaveClass('rounded-br-sm');
+    expect(screen.getByLabelText('Your message')).toHaveClass(
+      'rounded-br-ds-message-tail'
+    );
     expect(screen.getByLabelText('Your message').parentElement).toHaveClass(
       'pl-16'
     );
     expect(screen.getByLabelText("NorthGTM's reply")).not.toHaveClass(
-      'rounded-br-sm'
+      'rounded-br-ds-message-tail'
     );
   });
 

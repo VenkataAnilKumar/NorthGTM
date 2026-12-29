@@ -48,7 +48,7 @@ interface ApprovalOption {
 const MENU_CONTENT_WIDTH_CLASS = 'w-[280px]';
 
 const triggerShellClass = cn(
-  'rounded-xl px-2 py-1 inline-flex max-w-[min(100%,320px)] shrink-0 items-center gap-1.5',
+  'rounded-ds-primary-action px-2 py-1 inline-flex max-w-[min(100%,320px)] shrink-0 items-center gap-1.5',
   'bg-ds-neutral-subtle-default text-ds-ink-default-default'
 );
 

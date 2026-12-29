@@ -50,7 +50,7 @@ export function HumanDecisionCard({
         'mb-ds-12 w-full border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default',
         isQuestion
           ? cn(
-              'rounded-ds-24 px-ds-16 py-ds-12 transition-colors has-[textarea:focus]:border-ds-border-information-default-default',
+              'rounded-ds-16 px-ds-16 py-ds-12 transition-colors has-[textarea:focus]:border-ds-border-information-default-default',
               answerHasContent && 'border-ds-border-information-default-default'
             )
           : 'rounded-ds-card p-ds-12'
@@ -64,7 +64,6 @@ export function HumanDecisionCard({
           type="button"
           variant="secondary"
           size="sm"
-          buttonRadius="full"
           onClick={() => setReviewedKey(requestKey)}
         >
           {t('chat.control-review-next-request')}

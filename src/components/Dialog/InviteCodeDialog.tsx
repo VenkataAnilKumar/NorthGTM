@@ -87,7 +87,7 @@ export default function InviteCodeDialog({
       <DialogContent
         size="sm"
         overlayClassName="pointer-events-none invisible backdrop-blur-none"
-        className="min-h-[360px] gap-0 !rounded-xl border border-x border-y border-ds-hairline-default-default p-0 shadow-sm sm:max-w-[360px]"
+        className="min-h-[360px] gap-0 !rounded-ds-dialog border border-x border-y border-ds-hairline-default-default p-0 shadow-sm sm:max-w-[360px]"
       >
         <div className="mt-10 flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-md px-md pt-2 pb-md text-center">
           <span className="m-0 text-ds-text-page font-bold text-ds-ink-default-default">
@@ -107,7 +107,7 @@ export default function InviteCodeDialog({
               />
             ) : (
               inviteCode && (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl bg-ds-neutral-default-default px-8 py-4">
+                <div className="flex flex-col items-center justify-center gap-4 rounded-ds-card bg-ds-neutral-default-default px-8 py-4">
                   <p
                     className="m-0 font-mono text-ds-text-page font-bold tracking-wide text-ds-accent-muted-default"
                     aria-label={t('layout.invitation-code-label')}

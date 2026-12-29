@@ -59,20 +59,20 @@ export default function HomeHubBoard({
           <section
             key={columnId}
             className={cn(
-              'flex min-h-[320px] min-w-0 flex-col rounded-2xl !bg-ds-neutral-default-default px-3 pb-3',
+              'flex min-h-[320px] min-w-0 flex-col rounded-ds-card !bg-ds-neutral-default-default px-3 pb-3',
               styles.column
             )}
           >
             <header
               className={cn(
-                'sticky top-0 z-[9] -mx-3 mb-3 flex items-center gap-2 rounded-t-2xl px-3 pt-3 pb-3',
+                'sticky top-0 z-[9] -mx-3 mb-3 flex items-center gap-2 rounded-t-ds-card px-3 pt-3 pb-3',
                 '!bg-ds-neutral-default-default',
                 styles.column
               )}
             >
               <span
                 className={cn(
-                  'rounded-full px-2.5 py-1 !text-ds-text-base !font-semibold',
+                  'rounded-ds-circle px-2.5 py-1 !text-ds-text-base !font-semibold',
                   styles.pill
                 )}
               >
@@ -92,7 +92,7 @@ export default function HomeHubBoard({
               {items.length > 0 ? (
                 items
               ) : (
-                <div className="rounded-2xl border border-x border-y border-dashed border-ds-hairline-muted-default px-3 py-8 text-center !text-ds-text-base text-ds-ink-muted-default">
+                <div className="rounded-ds-card border border-x border-y border-dashed border-ds-hairline-muted-default px-3 py-8 text-center !text-ds-text-base text-ds-ink-muted-default">
                   {t('layout.home-board-column-empty')}
                 </div>
               )}

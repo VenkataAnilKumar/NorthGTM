@@ -1463,7 +1463,7 @@ const HumanInputReceiptRow = memo(function HumanInputReceiptRow({
   return (
     <div
       data-human-input-receipt
-      className="w-full rounded-md bg-ds-neutral-muted-default p-2 opacity-60"
+      className="w-full rounded-ds-compact-control bg-ds-neutral-muted-default p-2 opacity-60"
     >
       <span className={labelClassName}>
         {t('chat.input-required', { defaultValue: 'Input required' })}

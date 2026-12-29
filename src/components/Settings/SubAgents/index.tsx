@@ -285,7 +285,7 @@ export default function SubAgents() {
                 data-sub-agent-provider={id}
                 aria-label={name}
                 aria-busy={busy === id}
-                className="overflow-hidden rounded-2xl bg-ds-neutral-default-default"
+                className="overflow-hidden rounded-ds-card bg-ds-neutral-default-default"
               >
                 <header className="flex flex-wrap items-center justify-between gap-ds-control-gap px-ds-card-inset py-ds-12">
                   <div className="flex min-w-0 items-center gap-ds-control-gap">

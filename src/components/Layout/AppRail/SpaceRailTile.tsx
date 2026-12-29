@@ -133,7 +133,7 @@ export function SpaceRailTile({
             data-space-rail-status={status}
             className={cn(
               // The 2px ring cuts the mark out of the surface behind it.
-              'absolute -top-1 -right-1 size-2 rounded-full ring-2 ring-ds-neutral-strong-default',
+              'absolute -top-1 -right-1 size-2 rounded-ds-circle ring-2 ring-ds-neutral-strong-default',
               'group-hover/space-tile:ring-ds-neutral-subtle-default',
               selected && 'ring-ds-neutral-subtle-default',
               status === 'waiting'

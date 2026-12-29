@@ -21,7 +21,7 @@ export function CsvPreviewTable({ preview }: { preview: CsvFilePreview }) {
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      <div className="rounded-lg bg-ds-neutral-subtle-default px-3 py-2 text-ds-text-meta text-ds-ink-muted-default">
+      <div className="rounded-ds-compact-control bg-ds-neutral-subtle-default px-3 py-2 text-ds-text-meta text-ds-ink-muted-default">
         {t('layout.csv-preview-summary', {
           rows: t('layout.csv-row-count', {
             count: preview.rows.length,
@@ -60,7 +60,7 @@ export function CsvPreviewTable({ preview }: { preview: CsvFilePreview }) {
           })}
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-x border-y border-solid border-ds-hairline-subtle-default">
+        <div className="min-h-0 flex-1 overflow-auto rounded-ds-compact-control border border-x border-y border-solid border-ds-hairline-subtle-default">
           <table className="min-w-full border-collapse text-left text-ds-text-meta">
             <thead className="sticky top-0 z-10 bg-ds-neutral-default-default">
               <tr>

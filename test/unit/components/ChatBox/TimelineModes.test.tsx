@@ -1828,7 +1828,7 @@ describe('ChatBox timeline modes', () => {
       const trigger = row.querySelector('[data-narrative-subagent-trigger]');
       expect(row).toHaveClass('flex', 'w-full', 'items-start');
       expect(avatar).toBeInTheDocument();
-      expect(avatar).toHaveClass('rounded-sm');
+      expect(avatar).toHaveClass('rounded-ds-tag');
       expect(name).not.toHaveClass('flex-1');
       expect(trigger).toHaveAttribute('aria-expanded');
       expect(trigger).toHaveClass('gap-ds-6', 'py-ds-4');
@@ -1922,7 +1922,7 @@ describe('ChatBox timeline modes', () => {
       })
     ).toBeInTheDocument();
     expect(row.querySelector('[data-agent-avatar="subagent-dog"]')).toHaveClass(
-      'rounded-sm'
+      'rounded-ds-tag'
     );
     expect(
       within(row).getByText('Research personal-training UX patterns')

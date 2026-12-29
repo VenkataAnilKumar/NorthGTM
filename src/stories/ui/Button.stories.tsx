@@ -41,7 +41,7 @@ const meta: Meta<typeof Button> = {
     },
     buttonRadius: {
       control: 'select',
-      options: ['lg', 'full'],
+      options: ['shell'],
     },
     disabled: {
       control: 'boolean',

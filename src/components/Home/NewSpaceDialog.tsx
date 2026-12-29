@@ -85,13 +85,13 @@ function NewSpaceOption({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'group flex w-full min-w-0 items-center gap-ds-12 rounded-2xl border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default p-ds-8 pr-ds-16 text-left transition-colors',
+        'group flex w-full min-w-0 items-center gap-ds-12 rounded-ds-card border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default p-ds-8 pr-ds-16 text-left transition-colors',
         'hover:bg-ds-neutral-subtle-default focus-visible:ring-2 focus-visible:ring-ds-border-information-default-default focus-visible:outline-none',
         'disabled:opacity-60',
         busy ? 'cursor-wait' : 'disabled:cursor-not-allowed'
       )}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ds-neutral-subtle-default text-ds-ink-default-default">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-compact-control bg-ds-neutral-subtle-default text-ds-ink-default-default">
         {busy ? (
           <DsIcon icon={LoaderCircle} className="animate-spin" aria-hidden />
         ) : (

@@ -96,7 +96,7 @@ const THINKING_EFFORT_TRACK_PATH =
   'M115 68C115 61.3011 120.297 55.8013 126.992 55.5503L488.019 42.0118C502.754 41.4592 515 53.2548 515 68C515 82.7452 502.754 94.5408 488.019 93.9882L126.992 80.4497C120.297 80.1987 115 74.6989 115 68Z';
 
 const triggerShellClass = cn(
-  'rounded-xl px-2 py-1 inline-flex max-w-[min(100%,320px)] shrink-0 items-center gap-ds-8',
+  'rounded-ds-primary-action px-2 py-1 inline-flex max-w-[min(100%,320px)] shrink-0 items-center gap-ds-8',
   'bg-ds-neutral-subtle-default text-ds-ink-default-default'
 );
 
@@ -177,7 +177,7 @@ function ThinkingEffortSlider({
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-1/2 h-7 -translate-y-1/2 rounded-full ring-offset-2 ring-offset-ds-neutral-subtle-default peer-focus-visible:ring-2 peer-focus-visible:ring-ds-ring-focus"
+          className="pointer-events-none absolute inset-x-0 top-1/2 h-7 -translate-y-1/2 rounded-ds-circle ring-offset-2 ring-offset-ds-neutral-subtle-default peer-focus-visible:ring-2 peer-focus-visible:ring-ds-ring-focus"
         >
           <svg
             className="absolute inset-0 size-full"
@@ -207,7 +207,7 @@ function ThinkingEffortSlider({
           {EFFORTS.map((effort, index) => (
             <span
               key={effort}
-              className="absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ds-neutral-subtle-default"
+              className="absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle bg-ds-neutral-subtle-default"
               style={{ left: sliderPosition(index) }}
             />
           ))}
@@ -215,7 +215,7 @@ function ThinkingEffortSlider({
         <span
           aria-hidden
           className={cn(
-            'pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default shadow-ds-elevation-control transition-[left,width,height] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+            'pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-default-default shadow-ds-elevation-control transition-[left,width,height] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
             EFFORT_THUMB_SIZE_CLASSES[inputIndex]
           )}
           style={{ left: sliderPosition(inputIndex) }}

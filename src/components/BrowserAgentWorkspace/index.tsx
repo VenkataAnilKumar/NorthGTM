@@ -157,9 +157,9 @@ export default function BrowserAgentWorkspace() {
   }
 
   return isTakeControl ? (
-    <div className="flex h-full w-full flex-col items-center justify-start rounded-xl border border-x border-y border-solid border-ds-border-status-completed-default-default bg-ds-neutral-strong-default">
+    <div className="flex h-full w-full flex-col items-center justify-start rounded-ds-card border border-x border-y border-solid border-ds-border-status-completed-default-default bg-ds-neutral-strong-default">
       <div className="flex w-full items-start justify-start gap-sm p-sm">
-        <div className="rounded-full border border-x border-y border-solid border-ds-hairline-strong-default bg-transparent p-1">
+        <div className="rounded-ds-field border border-x border-y border-solid border-ds-hairline-strong-default bg-transparent p-1">
           <Button
             onClick={() => {
               fetchPut(`/task/${sessionProjectId}/take-control`, {
@@ -170,7 +170,6 @@ export default function BrowserAgentWorkspace() {
             }}
             size="sm"
             variant="success"
-            className="rounded-full"
           >
             <DsIcon icon={ChevronLeft} />
             <span>{t('chat.give-back-to-agent')}</span>
@@ -182,8 +181,8 @@ export default function BrowserAgentWorkspace() {
     </div>
   ) : (
     <div className="flex h-full w-full flex-1 items-center justify-center">
-      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-ds-neutral-default-default backdrop-blur-sm">
-        <div className="flex shrink-0 items-center justify-between rounded-t-2xl px-2 pt-3 pb-2">
+      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-ds-card bg-ds-neutral-default-default backdrop-blur-sm">
+        <div className="flex shrink-0 items-center justify-between rounded-t-ds-card px-2 pt-3 pb-2">
           <div className="flex items-center justify-start gap-sm">
             <Button
               size="xs"
@@ -264,18 +263,18 @@ export default function BrowserAgentWorkspace() {
                     activeAgent?.activeWebviewIds?.[0]?.id || ''
                   )
                 }
-                className="group relative h-full w-full cursor-pointer rounded-b-2xl pt-sm"
+                className="group relative h-full w-full cursor-pointer rounded-b-ds-card pt-sm"
               >
                 <img
                   src={activeAgent?.activeWebviewIds[0]?.img}
                   alt=""
-                  className="h-full w-full rounded-b-2xl object-contain"
+                  className="h-full w-full rounded-b-ds-card object-contain"
                 />
-                <div className="bg-dialog-overlay-dark pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center rounded-b-lg opacity-0 transition-opacity group-hover:opacity-[0.67]">
+                <div className="bg-dialog-overlay-dark pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center rounded-b-ds-media opacity-0 transition-opacity group-hover:opacity-[0.67]">
                   <Button
                     size="sm"
                     variant="primary"
-                    className="cursor-pointer rounded-full"
+                    className="cursor-pointer"
                   >
                     <DsIcon icon={Hand} />
                     <span className="text-base leading-9 font-medium">
@@ -302,7 +301,7 @@ export default function BrowserAgentWorkspace() {
                   <div
                     key={index}
                     onClick={() => handleTakeControl(item.id)}
-                    className={`card-box group relative cursor-pointer rounded-lg ${
+                    className={`card-box group relative cursor-pointer rounded-ds-media ${
                       isSingleMode
                         ? 'h-[calc(100%)] w-[calc(100%)]'
                         : 'h-[calc(50%-8px)] w-[calc(50%-8px)]'
@@ -312,7 +311,7 @@ export default function BrowserAgentWorkspace() {
                       <img
                         src={item.img}
                         alt=""
-                        className="h-full w-full rounded-2xl object-contain"
+                        className="h-full w-full rounded-ds-card object-contain"
                       />
                     )}
                     <div
@@ -321,12 +320,12 @@ export default function BrowserAgentWorkspace() {
                           activeAgent?.activeWebviewIds?.[0]?.id || ''
                         )
                       }
-                      className="bg-dialog-overlay-dark pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center rounded-lg opacity-0 transition-opacity group-hover:opacity-[0.67]"
+                      className="bg-dialog-overlay-dark pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center rounded-ds-media opacity-0 transition-opacity group-hover:opacity-[0.67]"
                     >
                       <Button
                         size="sm"
                         variant="primary"
-                        className="cursor-pointer rounded-full"
+                        className="cursor-pointer"
                       >
                         <DsIcon icon={Hand} />
                         <span className="text-base leading-9 font-medium">
@@ -342,7 +341,7 @@ export default function BrowserAgentWorkspace() {
           </div>
         )}
         {activeAgent?.activeWebviewIds?.length !== 1 && (
-          <div className="absolute right-2 bottom-2 z-100 flex w-auto items-center gap-1 rounded-lg border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-strong-default p-1">
+          <div className="absolute right-2 bottom-2 z-100 flex w-auto items-center gap-1 rounded-ds-media border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-strong-default p-1">
             <Button
               size="xs"
               buttonContent="icon-only"

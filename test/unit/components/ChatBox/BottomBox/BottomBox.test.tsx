@@ -390,7 +390,7 @@ describe('BottomBox structure', () => {
     );
     expect(approvalButtons).toHaveLength(2);
     approvalButtons.forEach((button) =>
-      expect(button).toHaveClass('!rounded-full')
+      expect(button).toHaveClass('rounded-[var(--ds-button-sm-radius)]')
     );
     expect(
       screen.queryByText('This action supports one-time approval only.')

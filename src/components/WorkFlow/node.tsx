@@ -399,7 +399,7 @@ export function Node({ id, data }: NodeProps) {
               : 'w-[342px]'
         } ${
           data.isEditMode ? 'h-full' : 'max-h-[calc(100vh-200px)]'
-        } flex overflow-hidden rounded-xl border border-solid border-ds-hairline-subtle-default bg-ds-neutral-subtle-default shadow-sm ${
+        } flex overflow-hidden rounded-ds-card border border-solid border-ds-hairline-subtle-default bg-ds-neutral-subtle-default shadow-sm ${
           getCurrentTask()?.activeAgent === id
             ? `${displayInfo?.borderColor} z-50`
             : 'z-10 border-ds-hairline-default-default'
@@ -445,7 +445,7 @@ export function Node({ id, data }: NodeProps) {
                         <DsIcon icon={Ellipsis} recipe="main-compact" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[98px] rounded-[12px] border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-sm">
+                    <PopoverContent className="w-[98px] rounded-ds-popover border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-strong-default p-sm">
                       <div className="space-y-1">
                         <PopoverClose asChild>
                           <AddWorker
@@ -510,7 +510,7 @@ export function Node({ id, data }: NodeProps) {
                 {browserImages.map((img, index) => (
                   <div
                     key={`${img.img}-${index}`}
-                    className="relative h-full w-full overflow-hidden rounded-lg"
+                    className="relative h-full w-full overflow-hidden rounded-ds-media"
                   >
                     <img
                       className="absolute top-0 left-0 h-[250%] w-[250%] origin-top-left scale-[0.4] object-cover"
@@ -523,7 +523,7 @@ export function Node({ id, data }: NodeProps) {
                   (_, index) => (
                     <div
                       key={`browser-placeholder-${index}`}
-                      className="h-full w-full rounded-sm bg-ds-neutral-subtle-default"
+                      className="h-full w-full rounded-ds-tag bg-ds-neutral-subtle-default"
                     />
                   )
                 )}
@@ -532,7 +532,7 @@ export function Node({ id, data }: NodeProps) {
             {data.type === 'document_agent' &&
               data?.agent?.tasks &&
               data.agent.tasks.length > 0 && (
-                <div className="relative h-[180px] w-full overflow-hidden rounded-sm">
+                <div className="relative h-[180px] w-full overflow-hidden rounded-ds-tag">
                   <div className="absolute top-0 left-0 h-[500px] w-[900px] origin-top-left scale-[0.36]">
                     <Folder data={data.agent as Agent} />
                   </div>
@@ -546,7 +546,7 @@ export function Node({ id, data }: NodeProps) {
                 {terminalTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="relative h-full w-full overflow-hidden rounded-lg object-cover"
+                    className="relative h-full w-full overflow-hidden rounded-ds-media object-cover"
                   >
                     <div className="absolute top-0 left-0 h-[250%] w-[250%] origin-top-left scale-[0.4]">
                       <Terminal content={task.terminal} />
@@ -557,7 +557,7 @@ export function Node({ id, data }: NodeProps) {
                   (_, index) => (
                     <div
                       key={`terminal-placeholder-${index}`}
-                      className="h-full w-full rounded-lg bg-ds-neutral-subtle-default"
+                      className="h-full w-full rounded-ds-media bg-ds-neutral-subtle-default"
                     />
                   )
                 )}
@@ -679,7 +679,7 @@ export function Node({ id, data }: NodeProps) {
                       }
                     }}
                     key={`taskList-${task.id}-${task.failure_count}`}
-                    className={`flex gap-2 rounded-xl px-sm py-sm transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2 ${taskRowBgHover} cursor-pointer border border-solid border-transparent ${
+                    className={`flex gap-2 rounded-ds-card px-sm py-sm transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2 ${taskRowBgHover} cursor-pointer border border-solid border-transparent ${
                       task.status === TaskStatus.COMPLETED
                         ? 'hover:border-ds-border-status-completed-subtle-hover'
                         : task.status === TaskStatus.FAILED
@@ -707,7 +707,7 @@ export function Node({ id, data }: NodeProps) {
                         : 'border-transparent'
                     }`}
                   >
-                    <div className="">
+                    <div>
                       {task.reAssignTo ? (
                         //  reassign to other agent
                         <DsIcon
@@ -768,7 +768,7 @@ export function Node({ id, data }: NodeProps) {
                             No. {getTaskId(task.id)}
                           </div>
                           {task.reAssignTo ? (
-                            <div className="rounded-lg bg-ds-bg-document-subtle-default px-1 py-0.5 text-xs leading-none font-bold text-ds-text-document-default-default hover:bg-ds-bg-document-subtle-hover">
+                            <div className="rounded-ds-menu-row bg-ds-bg-document-subtle-default px-1 py-0.5 text-xs leading-none font-bold text-ds-text-document-default-default hover:bg-ds-bg-document-subtle-hover">
                               {t('chat.reassigned-to', {
                                 name: task.reAssignTo,
                                 defaultValue: 'Reassigned to {{name}}',
@@ -783,7 +783,7 @@ export function Node({ id, data }: NodeProps) {
                                     : task.status === TaskStatus.COMPLETED
                                       ? 'bg-ds-neutral-subtle-default text-ds-text-status-completed-default-default'
                                       : 'bg-ds-neutral-subtle-default text-ds-ink-default-default hover:bg-ds-neutral-subtle-hover'
-                                } rounded-lg px-1 py-0.5 text-xs leading-none font-bold`}
+                                } rounded-ds-menu-row px-1 py-0.5 text-xs leading-none font-bold`}
                               >
                                 Attempt {task.failure_count}
                               </div>
@@ -846,14 +846,14 @@ export function Node({ id, data }: NodeProps) {
                 duration: shouldReduceMotion ? 0.16 : 0.2,
                 ease: [0.23, 1, 0.32, 1],
               }}
-              className="flex w-[342px] shrink-0 flex-col gap-sm overflow-hidden rounded-r-xl bg-ds-neutral-subtle-default py-2 pl-sm"
+              className="flex w-[342px] shrink-0 flex-col gap-sm overflow-hidden rounded-r-ds-card bg-ds-neutral-subtle-default py-2 pl-sm"
             >
               <div
                 ref={logRef}
                 onWheel={(e) => {
                   e.stopPropagation();
                 }}
-                className="scrollbar scrollbar-always-visible max-h-[calc(100vh-200px)] overflow-y-scroll rounded-xl pr-sm"
+                className="scrollbar scrollbar-always-visible max-h-[calc(100vh-200px)] overflow-y-scroll rounded-ds-card pr-sm"
               >
                 <AnimatePresence mode="wait">
                   {selectedTask && (

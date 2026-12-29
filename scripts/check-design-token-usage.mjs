@@ -4,7 +4,9 @@
 /**
  * Fails if UI source contains hard-coded colors instead of design tokens
  * (CSS variables such as var(--ds-...), var(--colors-...), component vars, or
- * Tailwind classes that map to those vars — not raw #hex / rgb() / hsl()).
+ * Tailwind classes that map to those vars — not raw #hex / rgb() / hsl()), or
+ * a plain corner radius (rounded-lg, rounded-full, rounded-[6px]) instead of a
+ * radius role (rounded-ds-card).
  *
  * Usage:
  *   node scripts/check-design-token-usage.mjs
@@ -37,6 +39,10 @@ const HSL_NUM_RE = /\bhsla?\(\s*[\d.]/;
 const ARBITRARY_HEX_RE =
   /\[[^\]]*#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b[^\]]*\]/;
 const ARBITRARY_RGB_RE = /\[[^\]]*rgba?\([^\]]*\]/;
+
+// Allowed: rounded-ds-*, rounded-none and the recipes' rounded-[var(--ds-…)].
+const PLAIN_RADIUS_RE =
+  /(?<![\w-])rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?(?:-(?:xs|sm|md|lg|[2-4]?xl|full)|-\[(?!var\(--ds-)[^\]]*\])(?![\w-])/;
 
 function loadAllowlist() {
   const path = join(REPO_ROOT, 'scripts/design-token-usage.allowlist');
@@ -88,6 +94,16 @@ function lineHasExemption(line) {
 function checkLine(rawLine, lineNum, fileRel, out) {
   if (lineHasExemption(rawLine)) return;
   const line = stripTrailingLineComment(rawLine);
+
+  const radius = PLAIN_RADIUS_RE.exec(line);
+  if (radius) {
+    out.push({
+      file: fileRel,
+      line: lineNum,
+      message: `Plain radius "${radius[0]}" — use a radius role such as rounded-ds-card.`,
+      snippet: rawLine.trim(),
+    });
+  }
 
   if (RGB_NUM_RE.test(line) || HSL_NUM_RE.test(line)) {
     out.push({
@@ -163,11 +179,15 @@ function main() {
   }
 
   if (violations.length === 0) {
-    console.log('check-design-token-usage: OK (no hard-coded colors found).');
+    console.log(
+      'check-design-token-usage: OK (no hard-coded colors or plain radii found).'
+    );
     process.exit(0);
   }
 
-  console.error('check-design-token-usage: hard-coded colors detected:\n');
+  console.error(
+    'check-design-token-usage: hard-coded colors or plain radii detected:\n'
+  );
   for (const v of violations) {
     console.error(`  ${v.file}:${v.line}`);
     console.error(`    ${v.message}`);

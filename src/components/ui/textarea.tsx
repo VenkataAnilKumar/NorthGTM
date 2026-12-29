@@ -159,7 +159,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, BaseTextareaProps>(
 
           <div
             className={cn(
-              'relative flex items-start rounded-lg border border-x border-y border-solid shadow-sm transition-[background-color,border-color,box-shadow,opacity]',
+              'relative flex items-start rounded-ds-field border border-x border-y border-solid shadow-sm transition-[background-color,border-color,box-shadow,opacity]',
               stateCls.field,
               variant === 'outlined' &&
                 formFieldInputStateClasses(disabled ? 'disabled' : state).field,

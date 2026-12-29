@@ -81,7 +81,10 @@ describe('NewSessionSpaceChip', () => {
       name: 'Space for this session, Research',
     });
     expect(chip).toHaveTextContent('Research');
-    expect(chip).toHaveClass('rounded-xl', 'bg-ds-neutral-subtle-default');
+    expect(chip).toHaveClass(
+      'rounded-ds-primary-action',
+      'bg-ds-neutral-subtle-default'
+    );
   });
 
   it('collapses to a named folder icon button in a narrow footer', () => {

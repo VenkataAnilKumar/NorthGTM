@@ -334,7 +334,7 @@ export function FilesChangedSummaryRow({
         'flex min-h-10 w-full items-center gap-2 px-3 py-2',
         embedded
           ? 'border-x-0 border-t border-b-0 border-solid border-ds-hairline-subtle-default bg-transparent'
-          : 'rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default'
+          : 'rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default'
       )}
       data-files-changed-summary
     >

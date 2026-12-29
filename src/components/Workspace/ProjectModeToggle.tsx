@@ -88,7 +88,7 @@ export function ProjectModeToggle({
   }, [chevronScale]);
 
   const shellClass = cn(
-    'rounded-xl px-2 py-1 inline-flex items-center gap-1.5',
+    'rounded-ds-primary-action px-2 py-1 inline-flex items-center gap-1.5',
     'bg-ds-neutral-subtle-default text-ds-ink-default-default',
     compact && FOOTER_COMPACT_TRIGGER_CLASS,
     className

@@ -57,12 +57,12 @@ export function ChooserTab({ onChoose, kinds }: ChooserTabProps) {
                   type="button"
                   onClick={() => onChoose(kind)}
                   className={cn(
-                    'group flex w-full items-center gap-3 rounded-xl border border-x border-y border-solid border-transparent bg-ds-neutral-default-default px-3 py-2.5 text-left transition-colors',
+                    'group flex w-full items-center gap-3 rounded-ds-card border border-x border-y border-solid border-transparent bg-ds-neutral-default-default px-3 py-2.5 text-left transition-colors',
                     'hover:border-ds-hairline-default-hover hover:bg-ds-neutral-default-hover',
                     DS_FOCUS_RING
                   )}
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ds-neutral-subtle-default text-ds-ink-default-default">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-compact-control bg-ds-neutral-subtle-default text-ds-ink-default-default">
                     <DsIcon icon={Icon} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">

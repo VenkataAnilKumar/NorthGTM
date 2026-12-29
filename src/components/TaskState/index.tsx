@@ -52,7 +52,7 @@ export const TaskState = ({
     return selectedState === state;
   };
 
-  const numberClass = `rounded-lg inline-block align-bottom max-w-[40px] group-hover:max-w-[40px] group-hover:opacity-100`;
+  const numberClass = `rounded-ds-compact-control inline-block align-bottom max-w-[40px] group-hover:max-w-[40px] group-hover:opacity-100`;
 
   if (!chatStore) {
     return <div>Loading...</div>;
@@ -64,7 +64,7 @@ export const TaskState = ({
         {/* All */}
         {all && (forceVisible || all > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-2 py-0.5 transition-colors duration-200 hover:bg-ds-neutral-subtle-default ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-2 py-0.5 transition-colors duration-200 hover:bg-ds-neutral-subtle-default ${
               isSelected('all')
                 ? 'bg-ds-neutral-subtle-default'
                 : 'bg-transparent'
@@ -80,7 +80,7 @@ export const TaskState = ({
         {/* Done */}
         {done && (forceVisible || done > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
               isSelected('done') && 'bg-ds-neutral-subtle-default'
             } ${clickable && 'cursor-pointer hover:opacity-80'}`}
             onClick={() => handleStateClick('done')}
@@ -104,7 +104,7 @@ export const TaskState = ({
         {/* Reassigned */}
         {reAssignTo && (forceVisible || reAssignTo > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
               isSelected('reassigned') && 'bg-ds-neutral-subtle-default'
             } ${clickable && 'cursor-pointer hover:opacity-80'}`}
             onClick={() => handleStateClick('reassigned')}
@@ -129,7 +129,7 @@ export const TaskState = ({
         {/* Ongoing */}
         {progress && (forceVisible || progress > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-0.5 py-0.5 hover:bg-ds-neutral-subtle-default ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-0.5 py-0.5 hover:bg-ds-neutral-subtle-default ${
               isSelected('ongoing') && 'bg-ds-neutral-subtle-default'
             } ${
               clickable && 'cursor-pointer transition-opacity hover:opacity-80'
@@ -156,7 +156,7 @@ export const TaskState = ({
         {/* Failed */}
         {failed && (forceVisible || failed > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-0.5 py-0.5 transition-[background-color,opacity] duration-200 hover:bg-ds-neutral-subtle-default ${
               isSelected('failed') && 'bg-ds-neutral-subtle-default'
             } ${clickable && 'cursor-pointer hover:opacity-80'}`}
             onClick={() => handleStateClick('failed')}
@@ -179,7 +179,7 @@ export const TaskState = ({
         {/* Pending */}
         {skipped && (forceVisible || skipped > 0) ? (
           <div
-            className={`group flex items-center gap-xs rounded-md px-0.5 py-0.5 hover:bg-ds-bg-status-pending-subtle-hover ${
+            className={`group flex items-center gap-xs rounded-ds-compact-control px-0.5 py-0.5 hover:bg-ds-bg-status-pending-subtle-hover ${
               isSelected('pending')
                 ? 'bg-ds-bg-status-pending-subtle-default'
                 : 'bg-transparent'

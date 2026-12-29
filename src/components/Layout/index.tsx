@@ -152,7 +152,7 @@ const Layout = () => {
         <div className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden">
           {showOnboarding ? (
             <div className="absolute inset-0 px-1 pt-10 pb-1">
-              <div className="h-full overflow-hidden rounded-2xl bg-ds-neutral-default-default p-1">
+              <div className="h-full overflow-hidden rounded-ds-panel bg-ds-neutral-default-default p-1">
                 <OnboardingSteps
                   onComplete={() => {
                     setOnboardingCompleted(true);

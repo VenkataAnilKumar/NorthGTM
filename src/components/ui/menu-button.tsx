@@ -15,7 +15,7 @@ export type MenuButtonVariant = 'default' | 'clear' | 'info';
 export type MenuButtonTone = 'default' | 'information';
 
 const menuButtonVariants = cva(
-  'relative inline-flex items-center justify-center select-none transition-colors duration-200 ease-in-out outline-none disabled:opacity-30 disabled:pointer-events-none bg-ds-neutral-subtle-default hover:bg-ds-neutral-default-hover hover:text-ds-ink-default-default focus-visible:text-ds-ink-default-default data-[state=on]:bg-ds-neutral-default-default data-[state=on]:text-ds-ink-default-default text-ds-ink-muted-default disabled:text-ds-ink-muted-disabled cursor-pointer data-[state=on]:shadow-button-shadow rounded-lg',
+  'relative inline-flex items-center justify-center select-none transition-colors duration-200 ease-in-out outline-none disabled:opacity-30 disabled:pointer-events-none bg-ds-neutral-subtle-default hover:bg-ds-neutral-default-hover hover:text-ds-ink-default-default focus-visible:text-ds-ink-default-default data-[state=on]:bg-ds-neutral-default-default data-[state=on]:text-ds-ink-default-default text-ds-ink-muted-default disabled:text-ds-ink-muted-disabled cursor-pointer data-[state=on]:shadow-button-shadow rounded-ds-primary-action',
   {
     variants: {
       look: {
@@ -28,10 +28,11 @@ const menuButtonVariants = cva(
           'border-x border-y border border-solid text-ds-ink-default-default border-ds-hairline-default-default hover:border-ds-hairline-strong-default focus-visible:border-ds-hairline-default-default data-[state=on]:shadow-button-shadow !font-medium data-[state=on]:!font-bold',
       },
       size: {
-        xs: 'px-2 py-1 text-ds-text-base font-bold [&_svg]:size-[16px] rounded-lg',
-        sm: 'p-2 gap-1 text-ds-text-base font-bold [&_svg]:size-[20px] rounded-lg',
-        md: 'w-10 h-10 text-ds-text-body-large font-bold [&_svg]:size-[24px] rounded-xl',
-        iconxs: 'w-8 h-8 gap-1 font-bold [&_svg]:size-[16px] rounded-lg',
+        xs: 'px-2 py-1 text-ds-text-base font-bold [&_svg]:size-[16px] rounded-ds-primary-action',
+        sm: 'p-2 gap-1 text-ds-text-base font-bold [&_svg]:size-[20px] rounded-ds-primary-action',
+        md: 'w-10 h-10 text-ds-text-body-large font-bold [&_svg]:size-[24px] rounded-ds-primary-action',
+        iconxs:
+          'w-8 h-8 gap-1 font-bold [&_svg]:size-[16px] rounded-ds-primary-action',
       },
     },
     defaultVariants: {

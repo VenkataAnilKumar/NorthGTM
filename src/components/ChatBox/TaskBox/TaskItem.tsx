@@ -57,7 +57,7 @@ export function TaskItem({
     <div key={`task-item-${taskIndex}`} className="w-full">
       <div
         onDoubleClick={(e) => handleFocus(e, true)}
-        className={`group relative mb-2 flex min-h-2 w-full items-start gap-0 rounded-lg border border-solid p-2 hover:bg-ds-neutral-default-hover ${
+        className={`group relative mb-2 flex min-h-2 w-full items-start gap-0 rounded-ds-compact-control border border-solid p-2 hover:bg-ds-neutral-default-hover ${
           isFocus
             ? 'border-ds-hairline-subtle-disabled bg-ds-neutral-subtle-default'
             : 'border-ds-hairline-subtle-default group-hover:border-transparent'
@@ -71,7 +71,7 @@ export function TaskItem({
               className="text-ds-ink-muted-default"
             />
           ) : (
-            <div className="h-2 w-2 rounded-full bg-ds-icon-information-default-default"></div>
+            <div className="h-2 w-2 rounded-ds-circle bg-ds-icon-information-default-default"></div>
           )}
         </div>
         <div className="relative flex min-h-4 min-w-0 flex-1 items-center self-stretch overflow-hidden py-0.5">
@@ -103,7 +103,6 @@ export function TaskItem({
           {!isFocus ? (
             <Button
               onClick={(e) => handleFocus(e, true)}
-              className="rounded-full"
               variant="outline"
               size="xs"
               buttonContent="icon-only"
@@ -116,7 +115,6 @@ export function TaskItem({
                 onSave();
                 handleFocus(e, false);
               }}
-              className="rounded-full"
               variant="success"
               size="xs"
               buttonContent="icon-only"
@@ -130,7 +128,6 @@ export function TaskItem({
           )}
           <Button
             onClick={() => onDelete()}
-            className="rounded-full"
             variant="primary"
             tone="error"
             size="xs"

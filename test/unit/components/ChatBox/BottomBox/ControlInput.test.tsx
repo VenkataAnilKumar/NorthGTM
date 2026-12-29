@@ -186,7 +186,7 @@ describe('BottomBox approval keyboard safety', () => {
     });
     expect(within(sendFeedback).getByText('Enter')).toHaveClass(
       'bg-transparent',
-      'rounded-full',
+      'rounded-ds-tag',
       '!text-ds-text-meta',
       '!text-inherit',
       'ring-ds-hairline-muted-default'

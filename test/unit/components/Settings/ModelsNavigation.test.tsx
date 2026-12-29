@@ -242,7 +242,10 @@ describe('Models collections and configuration dialogs', () => {
       'error'
     );
     const openAi = screen.getByRole('region', { name: 'OpenAI' });
-    expect(openAi).toHaveClass('rounded-2xl', 'bg-ds-neutral-default-default');
+    expect(openAi).toHaveClass(
+      'rounded-ds-card',
+      'bg-ds-neutral-default-default'
+    );
     expect(within(openAi).getByLabelText('2 Models')).toBeInTheDocument();
     expect(
       within(openAi).queryByText('Your own credentials')
@@ -301,7 +304,7 @@ describe('Models collections and configuration dialogs', () => {
     );
     expect(providerBanner.parentElement).toHaveClass('gap-ds-24');
     expect(defaultSetting).toHaveClass(
-      'rounded-2xl',
+      'rounded-ds-card',
       'bg-ds-neutral-default-default'
     );
 

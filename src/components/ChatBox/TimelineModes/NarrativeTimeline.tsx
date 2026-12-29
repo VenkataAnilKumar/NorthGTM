@@ -668,7 +668,7 @@ function NarrativeSubagentRow({
           agentName={agentName}
           agentType="subagent"
           avatarSeed={subagentIdentity.avatarSeed}
-          className="rounded-sm"
+          className="rounded-ds-tag"
           model={call.agentModel}
           provider={call.agentProvider}
           size="md"

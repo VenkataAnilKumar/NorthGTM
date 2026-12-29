@@ -490,7 +490,7 @@ export function HumanInteractionCard({
   return (
     <div
       data-human-input-receipt={timelineReceipt ? '' : undefined}
-      className={`${timelineReceipt ? 'w-full' : 'mx-6 my-3'} rounded-2xl border border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4`}
+      className={`${timelineReceipt ? 'w-full' : 'mx-6 my-3'} rounded-ds-card border border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4`}
     >
       <div className="flex items-start gap-3">
         <DsIcon
@@ -511,7 +511,7 @@ export function HumanInteractionCard({
           </div>
 
           {!timelineReceipt && interaction.operation ? (
-            <div className="rounded-xl bg-ds-neutral-default-default px-3 py-2 text-xs text-ds-ink-subtle-default">
+            <div className="rounded-ds-card bg-ds-neutral-default-default px-3 py-2 text-xs text-ds-ink-subtle-default">
               <span className="block font-normal">{interaction.operation}</span>
               {targets.slice(0, 3).map((target) => (
                 <span
@@ -528,7 +528,7 @@ export function HumanInteractionCard({
           {!timelineReceipt &&
           interaction.display_arguments &&
           Object.keys(interaction.display_arguments).length > 0 ? (
-            <details className="rounded-xl bg-ds-neutral-default-default px-3 py-2 text-xs text-ds-ink-subtle-default">
+            <details className="rounded-ds-card bg-ds-neutral-default-default px-3 py-2 text-xs text-ds-ink-subtle-default">
               <summary className="cursor-pointer font-medium">
                 {t('chat.control-review-arguments')}
               </summary>
@@ -539,7 +539,7 @@ export function HumanInteractionCard({
           ) : null}
 
           {!timelineReceipt && interaction.rule_matcher?.resource_pattern ? (
-            <div className="rounded-xl border border-x border-y border-ds-border-warning-subtle-default px-3 py-2 text-xs text-ds-ink-subtle-default">
+            <div className="rounded-ds-card border border-x border-y border-ds-border-warning-subtle-default px-3 py-2 text-xs text-ds-ink-subtle-default">
               <span className="block font-medium">
                 {t('chat.control-persistent-approval-applies-to')}
               </span>
@@ -557,7 +557,7 @@ export function HumanInteractionCard({
           {displayedResponse ? (
             <div
               data-interaction-response
-              className="rounded-xl bg-ds-neutral-default-default px-3 py-2"
+              className="rounded-ds-card bg-ds-neutral-default-default px-3 py-2"
             >
               <span className="block text-xs font-medium text-ds-ink-muted-default">
                 {t('chat.control-your-response')}
@@ -599,7 +599,6 @@ export function HumanInteractionCard({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    buttonRadius="full"
                     disabled={disabled}
                     onClick={() =>
                       void submit({ decision: 'rejected', scope: 'once' })
@@ -612,7 +611,6 @@ export function HumanInteractionCard({
                     size="sm"
                     variant="primary"
                     tone="success"
-                    buttonRadius="full"
                     disabled={disabled}
                     onClick={() =>
                       void submit({ decision: 'approved', scope: 'once' })
@@ -628,7 +626,6 @@ export function HumanInteractionCard({
                       size="sm"
                       variant="primary"
                       tone="success"
-                      buttonRadius="full"
                       disabled={disabled}
                       onClick={() =>
                         void submit({ decision: 'approved', scope: 'space' })
@@ -645,7 +642,6 @@ export function HumanInteractionCard({
                     key={option.option_id || option.id || option.label}
                     size="sm"
                     variant="secondary"
-                    buttonRadius="full"
                     disabled={disabled}
                     onClick={() =>
                       void submit({
@@ -662,7 +658,6 @@ export function HumanInteractionCard({
                   type="button"
                   size="sm"
                   variant="primary"
-                  buttonRadius="full"
                   disabled={disabled}
                   onClick={() => void submit({ values: formValues })}
                 >
@@ -676,7 +671,6 @@ export function HumanInteractionCard({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    buttonRadius="full"
                     disabled={disabled}
                     onClick={() => void submit({ decision: 'rejected' })}
                   >
@@ -687,7 +681,6 @@ export function HumanInteractionCard({
                     size="sm"
                     variant="primary"
                     tone="success"
-                    buttonRadius="full"
                     disabled={disabled}
                     onClick={() => void submit({ decision: 'approved' })}
                   >

@@ -252,7 +252,7 @@ export function TaskCard({
   return (
     <div>
       <div className="flex h-auto w-full flex-col gap-2 px-2 py-2">
-        <div className="relative h-auto w-full overflow-hidden rounded-xl bg-ds-neutral-default-default py-2">
+        <div className="relative h-auto w-full overflow-hidden rounded-ds-card bg-ds-neutral-default-default py-2">
           <div className="absolute top-0 left-0 w-full bg-transparent">
             <Progress value={progressValue} className="h-[2px] w-full" />
           </div>
@@ -464,7 +464,7 @@ export function TaskCard({
                           }
                         }}
                         key={`taskList-${task.id}`}
-                        className={`flex gap-2 rounded-lg px-2 py-2 transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2 ${
+                        className={`flex gap-2 rounded-ds-compact-control px-2 py-2 transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-left-2 ${
                           task.status === TaskStatus.COMPLETED
                             ? 'bg-ds-bg-completed-subtle-default'
                             : task.status === TaskStatus.FAILED

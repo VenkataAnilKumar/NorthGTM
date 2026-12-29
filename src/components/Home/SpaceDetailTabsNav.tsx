@@ -99,7 +99,7 @@ const SPACE_DETAIL_TAB_OPTIONS: SpaceDetailTabConfig[] = [
 ];
 
 const tabButtonClass =
-  "group relative z-10 inline-flex h-8 min-h-8 shrink-0 touch-manipulation items-center gap-2 rounded-full border-x-0 border-y-0 border-solid bg-transparent !px-2 !py-0 !text-ds-text-base font-bold outline-none before:absolute before:inset-x-0 before:-inset-y-ds-6 before:content-[''] focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ds-neutral-subtle-default";
+  "group relative z-10 inline-flex h-8 min-h-8 shrink-0 touch-manipulation items-center gap-2 rounded-ds-primary-action border-x-0 border-y-0 border-solid bg-transparent !px-2 !py-0 !text-ds-text-base font-bold outline-none before:absolute before:inset-x-0 before:-inset-y-ds-6 before:content-[''] focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ds-neutral-subtle-default";
 
 const iconSlotClass =
   'relative z-10 inline-flex size-4 shrink-0 items-center justify-center [&_svg]:size-4';
@@ -212,14 +212,14 @@ export function SpaceDetailTabsNav({
               <span
                 data-space-detail-tab-hover
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 rounded-full bg-ds-neutral-default-default shadow-sm ring-1 ring-ds-hairline-default-default"
+                className="pointer-events-none absolute inset-0 z-0 rounded-ds-primary-action bg-ds-neutral-default-default shadow-sm ring-1 ring-ds-hairline-default-default"
               />
             ) : null}
             {selected ? (
               <span
                 data-space-detail-tab-indicator
                 aria-hidden
-                className="pointer-events-none absolute top-[calc(100%+8px)] left-0 z-[11] h-0.5 w-full rounded-full bg-ds-accent-default-default"
+                className="pointer-events-none absolute top-[calc(100%+8px)] left-0 z-[11] h-0.5 w-full rounded-ds-circle bg-ds-accent-default-default"
               />
             ) : null}
             <span className={iconSlotClass} aria-hidden>

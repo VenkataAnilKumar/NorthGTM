@@ -36,7 +36,7 @@ interface InputVariantRouterProps {
 }
 
 const controlSurfaceClassName =
-  'flex w-full flex-col gap-3 rounded-ds-24 border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default p-3';
+  'flex w-full flex-col gap-3 rounded-ds-16 border-x border-y border border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default p-3';
 
 function ControlActions({ children }: { children: React.ReactNode }) {
   return (
@@ -69,7 +69,6 @@ function ConfirmationInput({
           type="button"
           variant="ghost"
           size="sm"
-          buttonRadius="full"
           disabled={variant.disabled || variant.submitting}
           onClick={variant.onReject}
         >
@@ -80,7 +79,6 @@ function ConfirmationInput({
           variant="primary"
           tone="success"
           size="sm"
-          buttonRadius="full"
           disabled={variant.disabled || variant.submitting}
           onClick={variant.onConfirm}
         >
@@ -132,7 +130,6 @@ function ApprovalInput({
             type="button"
             variant="ghost"
             size="sm"
-            buttonRadius="full"
             disabled={variant.disabled || variant.submitting}
             onClick={variant.onReject}
           >
@@ -152,7 +149,6 @@ function ApprovalInput({
                 }
                 tone={option.scope === 'once' ? 'success' : 'neutral'}
                 size="sm"
-                buttonRadius="full"
                 title={option.description}
                 disabled={variant.disabled || variant.submitting}
                 onClick={() => variant.onApprove(option.scope)}
@@ -265,7 +261,7 @@ function SelectionInput({ variant }: { variant: BottomBoxSelectionVariant }) {
                 aria-hidden
                 className={cn(
                   'flex size-4 shrink-0 items-center justify-center border border-x border-y border-solid border-ds-hairline-default-default',
-                  multiple ? 'rounded' : 'rounded-full',
+                  multiple ? 'rounded-ds-tag' : 'rounded-ds-circle',
                   isSelected &&
                     'border-ds-border-status-completed-default-default bg-ds-bg-success-default-default'
                 )}
@@ -297,7 +293,6 @@ function SelectionInput({ variant }: { variant: BottomBoxSelectionVariant }) {
           type="button"
           variant="primary"
           size="sm"
-          buttonRadius="full"
           disabled={
             variant.disabled ||
             variant.submitting ||
@@ -354,7 +349,6 @@ function FeedbackInput({
             type="button"
             variant="ghost"
             size="sm"
-            buttonRadius="full"
             disabled={variant.disabled || variant.submitting}
             onClick={variant.onSkip}
           >
@@ -365,7 +359,6 @@ function FeedbackInput({
           type="button"
           variant="primary"
           size="sm"
-          buttonRadius="full"
           disabled={
             variant.disabled ||
             variant.submitting ||
@@ -452,7 +445,6 @@ function FormInput({ variant }: { variant: BottomBoxFormVariant }) {
           type="button"
           variant="primary"
           size="sm"
-          buttonRadius="full"
           disabled={variant.disabled || variant.submitting}
           onClick={submit}
         >
@@ -480,7 +472,6 @@ function BlockedInput({ variant }: { variant: BottomBoxBlockedVariant }) {
             type="button"
             variant="secondary"
             size="sm"
-            buttonRadius="full"
             disabled={variant.disabled || variant.submitting}
             onClick={variant.onRecover}
           >
@@ -526,7 +517,6 @@ function RunControlInput({ variant }: { variant: BottomBoxRunControlVariant }) {
             variant="ghost"
             tone="error"
             size="sm"
-            buttonRadius="full"
             disabled={
               locked || variant.state !== 'interrupted' || !variant.onCancel
             }
@@ -540,7 +530,6 @@ function RunControlInput({ variant }: { variant: BottomBoxRunControlVariant }) {
             type="button"
             variant="primary"
             size="sm"
-            buttonRadius="full"
             disabled={
               locked || variant.state !== 'interrupted' || !variant.onResume
             }

@@ -100,7 +100,7 @@ const SelectTrigger = React.forwardRef<
           disabled={disabled}
           className={cn(
             // Base styles
-            'relative flex w-full items-center justify-between gap-2 rounded-xl border border-x border-y border-solid px-3 text-ds-ink-default-default transition-[background-color,border-color,box-shadow,opacity] outline-none',
+            'relative flex w-full items-center justify-between gap-2 rounded-ds-field border border-x border-y border-solid px-3 text-ds-ink-default-default transition-[background-color,border-color,box-shadow,opacity] outline-none',
             formFieldSelectSizeClasses[size],
             'whitespace-nowrap [&>span]:line-clamp-1',
             // Default surface (when no error/success)

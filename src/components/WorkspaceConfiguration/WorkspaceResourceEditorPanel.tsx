@@ -283,10 +283,10 @@ function PickerOption({
     <button
       type="button"
       aria-label={title}
-      className="flex w-full items-start gap-3 rounded-xl bg-ds-neutral-default-default p-3 text-left transition-colors outline-none hover:bg-ds-neutral-default-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
+      className="flex w-full items-start gap-3 rounded-ds-card bg-ds-neutral-default-default p-3 text-left transition-colors outline-none hover:bg-ds-neutral-default-hover focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
       onClick={onClick}
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ds-neutral-subtle-default text-ds-ink-default-default">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-compact-control bg-ds-neutral-subtle-default text-ds-ink-default-default">
         {icon}
       </span>
       <span className="min-w-0">
@@ -529,7 +529,7 @@ function EditorFields({
           }
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex min-h-10 items-center gap-2 rounded-xl bg-ds-neutral-default-default px-3 text-ds-text-meta font-bold">
+          <label className="flex min-h-10 items-center gap-2 rounded-ds-field bg-ds-neutral-default-default px-3 text-ds-text-meta font-bold">
             <Switch
               size="sm"
               aria-label={t('layout.workspace-resource-required-label', {
@@ -550,7 +550,7 @@ function EditorFields({
               })}
             </span>
           </label>
-          <label className="flex min-h-10 items-center gap-2 rounded-xl bg-ds-neutral-default-default px-3 text-ds-text-meta font-bold">
+          <label className="flex min-h-10 items-center gap-2 rounded-ds-field bg-ds-neutral-default-default px-3 text-ds-text-meta font-bold">
             <Switch
               size="sm"
               aria-label={t('layout.workspace-resource-sensitive-label', {
@@ -899,7 +899,7 @@ function EditorFields({
             })}
           </div>
           <div className="mt-2 space-y-2 text-ds-text-meta text-ds-ink-muted-default">
-            <div className="rounded-xl bg-ds-neutral-default-default p-3">
+            <div className="rounded-ds-card bg-ds-neutral-default-default p-3">
               <span className="font-semibold text-ds-ink-default-default">
                 {t('layout.workspace-resource-instruction-label', {
                   defaultValue: 'Instruction',
@@ -912,7 +912,7 @@ function EditorFields({
                   })}
               </span>
             </div>
-            <div className="rounded-xl bg-ds-neutral-default-default p-3">
+            <div className="rounded-ds-card bg-ds-neutral-default-default p-3">
               <span className="font-semibold text-ds-ink-default-default">
                 {t('layout.workspace-resource-skills', {
                   defaultValue: 'Skills',
@@ -926,7 +926,7 @@ function EditorFields({
                     })}
               </span>
             </div>
-            <div className="rounded-xl bg-ds-neutral-default-default p-3">
+            <div className="rounded-ds-card bg-ds-neutral-default-default p-3">
               <span className="font-semibold text-ds-ink-default-default">
                 {t('layout.workspace-resource-mcp-servers', {
                   defaultValue: 'MCP servers',
@@ -1082,7 +1082,7 @@ export function WorkspaceResourceEditorPanel({
         maxHeight: panelAvailableHeight,
         minHeight: `min(80dvh, ${panelAvailableHeight})`,
       }}
-      className="pointer-events-auto ml-auto flex w-full flex-col overflow-hidden rounded-2xl border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-subtle-default shadow-xl md:w-1/2 md:min-w-[420px]"
+      className="pointer-events-auto ml-auto flex w-full flex-col overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-subtle-default bg-ds-neutral-subtle-default shadow-xl md:w-1/2 md:min-w-[420px]"
     >
       <header className="flex shrink-0 items-start justify-between gap-4 border-x-0 border-t-0 border-r-0 border-b border-l-0 border-solid border-ds-hairline-subtle-default px-5 py-4">
         <div className="flex min-w-0 items-start gap-2">

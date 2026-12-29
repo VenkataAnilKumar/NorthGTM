@@ -126,7 +126,7 @@ function StepLanguage({
               key={key}
               onClick={() => onSelect(key)}
               className={cn(
-                'transition-color flex items-center justify-between rounded-xl border border-x border-y border-solid px-6 py-3 text-ds-text-base font-medium duration-100',
+                'transition-color flex items-center justify-between rounded-ds-card border border-x border-y border-solid px-6 py-3 text-ds-text-base font-medium duration-100',
                 active
                   ? 'border-ds-hairline-default-default bg-ds-neutral-default-default text-ds-ink-default-default'
                   : 'border-transparent bg-ds-neutral-default-default text-ds-ink-muted-default hover:border-ds-hairline-default-hover hover:bg-ds-neutral-default-hover hover:text-ds-ink-muted-hover'
@@ -179,7 +179,7 @@ function StepProfile({
                 aria-pressed={active}
                 onClick={() => onSelect(id)}
                 className={cn(
-                  'flex min-w-0 items-center justify-between gap-2 rounded-xl border border-x border-y border-solid px-6 py-3 text-left text-ds-text-base font-medium transition-colors duration-100',
+                  'flex min-w-0 items-center justify-between gap-2 rounded-ds-card border border-x border-y border-solid px-6 py-3 text-left text-ds-text-base font-medium transition-colors duration-100',
                   DS_FOCUS_RING,
                   active
                     ? 'border-ds-hairline-default-default bg-ds-neutral-default-default text-ds-ink-default-default'
@@ -252,7 +252,7 @@ function StepTheme({
                 key={id}
                 onClick={() => onModeChange(id)}
                 className={cn(
-                  'flex flex-1 flex-col items-center gap-2 rounded-xl border border-x border-y border-solid py-4 transition-colors duration-100',
+                  'flex flex-1 flex-col items-center gap-2 rounded-ds-card border border-x border-y border-solid py-4 transition-colors duration-100',
                   active
                     ? 'border-ds-hairline-default-default bg-ds-neutral-default-default text-ds-ink-default-default'
                     : 'border-transparent bg-ds-neutral-default-default text-ds-ink-muted-default hover:border-ds-hairline-default-hover hover:bg-ds-neutral-default-hover hover:text-ds-ink-muted-hover'
@@ -282,14 +282,14 @@ function StepTheme({
                 key={id}
                 onClick={() => onThemeChange(id)}
                 className={cn(
-                  'flex flex-col items-center gap-3 rounded-xl border border-x border-y border-solid p-4 transition-colors duration-100',
+                  'flex flex-col items-center gap-3 rounded-ds-card border border-x border-y border-solid p-4 transition-colors duration-100',
                   active
                     ? 'border-ds-hairline-default-default bg-ds-neutral-default-default'
                     : 'border-transparent bg-ds-neutral-default-default hover:border-ds-hairline-default-hover hover:bg-ds-neutral-default-hover'
                 )}
               >
                 <div
-                  className="h-10 w-10 rounded-lg ring-2 ring-offset-2 transition-[background-color,box-shadow]"
+                  className="h-10 w-10 rounded-ds-compact-control ring-2 ring-offset-2 transition-[background-color,box-shadow]"
                   style={
                     {
                       backgroundColor: accent,
@@ -337,17 +337,17 @@ function PatternPreviewCard({
     <button
       onClick={onSelect}
       className={cn(
-        'ition-colors flex flex-col items-center gap-2 rounded-xl border border-x border-y border-solid p-2',
+        'ition-colors flex flex-col items-center gap-2 rounded-ds-card border border-x border-y border-solid p-2',
         selected
           ? 'border-ds-hairline-default-default bg-ds-neutral-default-default'
           : 'border-transparent bg-ds-neutral-default-default hover:border-ds-hairline-default-default'
       )}
     >
-      <div className="relative isolate h-24 w-full overflow-hidden rounded-xl bg-ds-neutral-subtle-default">
+      <div className="relative isolate h-24 w-full overflow-hidden rounded-ds-media bg-ds-neutral-subtle-default">
         {Component && <Component />}
         {selected && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="h-6 w-6 rounded-full bg-ds-neutral-strong-default p-1 shadow-sm">
+            <div className="h-6 w-6 rounded-ds-circle bg-ds-neutral-strong-default p-1 shadow-sm">
               {/* ds-icon:allow heavier check mark inside a filled selection badge */}
               <Check
                 size={12}
@@ -526,7 +526,7 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
   };
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-ds-neutral-subtle-default">
+    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-ds-panel bg-ds-neutral-subtle-default">
       {LivePatternComponent && <LivePatternComponent />}
 
       <div className="relative z-[1] flex h-full flex-col px-8 py-6">
@@ -536,7 +536,7 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
             <div
               key={s}
               className={cn(
-                'h-1.5 rounded-full transition-[background-color,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                'h-1.5 rounded-ds-circle transition-[background-color,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
                 s === step
                   ? 'w-8 bg-ds-text-neutral-default-default'
                   : s < step
@@ -594,7 +594,6 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
             variant="ghost"
             size="md"
             buttonContent="text"
-            buttonRadius="lg"
             className={cn(
               step === 1 ? 'pointer-events-none opacity-0' : 'opacity-100'
             )}
@@ -614,7 +613,6 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
                   variant="ghost"
                   size="md"
                   buttonContent="text"
-                  buttonRadius="lg"
                   onClick={handleSkipProfile}
                 >
                   {t('layout.onboarding-setup-profile-skip')}
@@ -625,7 +623,6 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
                 size="md"
                 textWeight="semibold"
                 buttonContent="text"
-                buttonRadius="lg"
                 disabled={!canContinue}
                 onClick={handleContinue}
               >
@@ -639,7 +636,6 @@ export function OnboardingSteps({ onComplete }: { onComplete: () => void }) {
               size="md"
               textWeight="semibold"
               buttonContent="text"
-              buttonRadius="lg"
               onClick={handleComplete}
             >
               {t('layout.onboarding-setup-get-started')}

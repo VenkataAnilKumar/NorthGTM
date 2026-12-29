@@ -234,7 +234,7 @@ function AgentCategorySection({
               model={item.model}
               avatarSeed={item.avatarSeed}
               size="sm"
-              className="rounded-sm"
+              className="rounded-ds-tag"
             />
           }
           onClick={() => onSelect(item)}
@@ -321,7 +321,7 @@ function ContextSubcategory({
       titleSuffix={<CountPill count={items.length} />}
       leading={
         <span
-          className="size-1.5 shrink-0 rounded-full bg-ds-border-neutral-default-default"
+          className="size-1.5 shrink-0 rounded-ds-circle bg-ds-border-neutral-default-default"
           aria-hidden
         />
       }
@@ -961,7 +961,6 @@ export function SessionActivityPanel({
                         variant="ghost"
                         size="sm"
                         buttonContent="icon-only"
-                        buttonRadius="lg"
                         disabled={addingFiles || !canAddFiles}
                         aria-label={addFilesLabel}
                         onClick={() => void addFiles()}

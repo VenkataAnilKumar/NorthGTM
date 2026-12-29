@@ -90,7 +90,6 @@ export default function HomeHubEmptyState({
               type="button"
               variant={actionVariant}
               size="sm"
-              className="rounded-full"
               onClick={onAction}
             >
               {actionLabel}
@@ -101,7 +100,6 @@ export default function HomeHubEmptyState({
               type="button"
               variant={hasPrimary ? 'outline' : 'secondary'}
               size="sm"
-              className="rounded-full"
               onClick={onSecondaryAction}
             >
               {secondaryActionLabel}
@@ -112,7 +110,6 @@ export default function HomeHubEmptyState({
               type="button"
               variant={hasPrimary ? 'outline' : 'secondary'}
               size="sm"
-              className="rounded-full"
               onClick={onTertiaryAction}
             >
               {tertiaryActionLabel}

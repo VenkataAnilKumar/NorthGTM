@@ -291,7 +291,7 @@ export function SearchSettingsPanel({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-x border-y border-solid border-ds-hairline-default-default p-4">
+      <div className="space-y-4 rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default p-4">
         <div className="flex items-start gap-ds-control-gap">
           <div className="min-w-0 flex-1">
             <DsText as="h3" role="base" weight="semibold">
@@ -404,7 +404,7 @@ export function SearchSettingsPanel({
             ))}
           </div>
         ) : (
-          <div className="rounded-xl bg-ds-neutral-subtle-default px-4 py-3">
+          <div className="rounded-ds-card bg-ds-neutral-subtle-default px-4 py-3">
             <DsText as="p" role="base" className="text-ds-ink-muted-default">
               {t('connectors.google-search-default-desc')}
             </DsText>

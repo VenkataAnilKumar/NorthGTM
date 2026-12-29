@@ -226,7 +226,6 @@ export default function SettingGeneral({
                   variant="primary"
                   textWeight="semibold"
                   buttonContent="text"
-                  buttonRadius="full"
                   tone="neutral"
                   size="sm"
                 >
@@ -237,7 +236,6 @@ export default function SettingGeneral({
                   variant="outline"
                   textWeight="semibold"
                   buttonContent="text"
-                  buttonRadius="full"
                   tone="neutral"
                   size="sm"
                   onClick={() => {
@@ -364,7 +362,6 @@ export default function SettingGeneral({
                     type="button"
                     variant="outline"
                     size="sm"
-                    buttonRadius="full"
                     onClick={() => {
                       setProxyUrl(savedProxyUrl);
                     }}
@@ -378,7 +375,6 @@ export default function SettingGeneral({
                     type="button"
                     variant="primary"
                     size="sm"
-                    buttonRadius="full"
                     onClick={handleSaveProxy}
                     disabled={
                       proxyLoading || isProxySaving || !hasUnsavedProxyChanges

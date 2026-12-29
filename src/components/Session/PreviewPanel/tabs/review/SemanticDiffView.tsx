@@ -229,7 +229,7 @@ function StructuredJsonDiff({
 
   return (
     <div className="h-full overflow-auto p-3">
-      <table className="w-full table-fixed border-collapse overflow-hidden rounded-lg text-left font-code text-ds-code-small">
+      <table className="w-full table-fixed border-collapse overflow-hidden rounded-ds-compact-control text-left font-code text-ds-code-small">
         <thead className="sticky top-0 z-10 bg-ds-neutral-subtle-default text-ds-ink-muted-default">
           <tr>
             <th className="w-[34%] border border-x border-y border-solid border-ds-hairline-subtle-default px-3 py-2 font-medium">

@@ -20,12 +20,11 @@ import { buttonTokenAliases, mergeAliasStyles } from './tokenAliases';
 
 export type ButtonContent = 'text' | 'icon-only';
 export type ButtonTextWeight = 'normal' | 'medium' | 'semibold' | 'bold';
-/** Corner style; uses Tailwind important so it wins over variant/size radii. */
 /**
  * `shell`: the window shell's navigation controls (app rail, top bar), a
  * rounded square concentric with the rail's 24px Space tiles.
  */
-export type ButtonRadius = 'lg' | 'full' | 'shell';
+export type ButtonRadius = 'shell';
 
 /** Semantic tone; use `neutral` (preferred) instead of the legacy `default`. */
 export type ButtonTone = UiTone;
@@ -158,8 +157,6 @@ const TEXT_WEIGHT_CLASSES: Record<ButtonTextWeight, string> = {
 };
 
 const RADIUS_CLASSES: Record<ButtonRadius, string> = {
-  lg: '!rounded-lg',
-  full: '!rounded-full',
   shell: '!rounded-ds-shell-control',
 };
 
@@ -421,11 +418,11 @@ const SIZE_TEXT: Record<Exclude<ButtonSize, 'xxs'>, string> = {
 };
 
 const SIZE_ICON: Record<Exclude<ButtonSize, 'xxs'>, string> = {
-  xs: 'box-border !size-[var(--ds-button-xs-height)] !min-h-[var(--ds-button-xs-height)] !min-w-[var(--ds-button-xs-height)] shrink-0 !p-0 rounded-full [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-xs-icon)]',
-  sm: 'box-border !size-[var(--ds-button-sm-height)] !min-h-[var(--ds-button-sm-height)] !min-w-[var(--ds-button-sm-height)] shrink-0 !p-0 rounded-full [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-sm-icon)]',
-  md: 'box-border !size-[var(--ds-button-md-height)] !min-h-[var(--ds-button-md-height)] !min-w-[var(--ds-button-md-height)] shrink-0 !p-0 rounded-full [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-md-icon)]',
-  lg: 'box-border !size-[var(--ds-button-lg-height)] !min-h-[var(--ds-button-lg-height)] !min-w-[var(--ds-button-lg-height)] shrink-0 !p-0 rounded-full [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-lg-icon)]',
-  xl: 'box-border !size-[var(--ds-button-xl-height)] !min-h-[var(--ds-button-xl-height)] !min-w-[var(--ds-button-xl-height)] shrink-0 !p-0 rounded-full [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-xl-icon)]',
+  xs: 'box-border !size-[var(--ds-button-xs-height)] !min-h-[var(--ds-button-xs-height)] !min-w-[var(--ds-button-xs-height)] shrink-0 !p-0 rounded-ds-icon-action [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-xs-icon)]',
+  sm: 'box-border !size-[var(--ds-button-sm-height)] !min-h-[var(--ds-button-sm-height)] !min-w-[var(--ds-button-sm-height)] shrink-0 !p-0 rounded-ds-icon-action [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-sm-icon)]',
+  md: 'box-border !size-[var(--ds-button-md-height)] !min-h-[var(--ds-button-md-height)] !min-w-[var(--ds-button-md-height)] shrink-0 !p-0 rounded-ds-icon-action [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-md-icon)]',
+  lg: 'box-border !size-[var(--ds-button-lg-height)] !min-h-[var(--ds-button-lg-height)] !min-w-[var(--ds-button-lg-height)] shrink-0 !p-0 rounded-ds-icon-action [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-lg-icon)]',
+  xl: 'box-border !size-[var(--ds-button-xl-height)] !min-h-[var(--ds-button-xl-height)] !min-w-[var(--ds-button-xl-height)] shrink-0 !p-0 rounded-ds-icon-action [&_svg:not([class*="size-"])]:size-[length:var(--ds-button-xl-icon)]',
 };
 
 const buttonVariants = cva(
@@ -540,7 +537,6 @@ export type ButtonProps = React.ComponentProps<'button'> &
     buttonContent?: ButtonContent;
     /** Overrides label weight and default icon size (when SVG has no explicit size class). */
     textWeight?: ButtonTextWeight;
-    /** `lg` = rounded corners; `full` = pill / circle (icon-only). */
     buttonRadius?: ButtonRadius;
     /**
      * @deprecated Use `size="xs"` with `buttonContent="icon-only"` instead.

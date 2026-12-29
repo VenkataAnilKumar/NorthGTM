@@ -104,7 +104,7 @@ const Input = React.forwardRef<HTMLInputElement, BaseInputProps>(
 
         <div
           className={cn(
-            'relative flex items-center rounded-xl border border-x border-y border-solid shadow-sm transition-colors',
+            'relative flex items-center rounded-ds-field border border-x border-y border-solid shadow-sm transition-colors',
             stateCls.field,
             formFieldSizeClasses[size],
             // After field base so hover / focus background wins; subtle surface on interaction
@@ -163,7 +163,7 @@ const Input = React.forwardRef<HTMLInputElement, BaseInputProps>(
               size="xs"
               buttonContent="icon-only"
               tabIndex={-1}
-              className="absolute right-2 inline-flex items-center justify-center rounded-full text-ds-ink-default-default focus:ring-0 disabled:opacity-50"
+              className="absolute right-2 inline-flex items-center justify-center rounded-ds-circle text-ds-ink-default-default focus:ring-0 disabled:opacity-50"
               aria-label={backIconAriaLabel}
               disabled={disabled}
               onClick={onBackIconClick}

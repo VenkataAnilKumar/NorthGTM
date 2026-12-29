@@ -1359,13 +1359,13 @@ export default function ConnectorGateway() {
     const provider = openDetail || item.provider;
     if (detailLoading) {
       return (
-        <div className="h-32 animate-pulse rounded-xl bg-ds-neutral-strong-default" />
+        <div className="h-32 animate-pulse rounded-ds-card bg-ds-neutral-strong-default" />
       );
     }
     return (
       <>
         {provider.connection?.profile?.displayName ? (
-          <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
+          <div className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
             <span className="block text-ds-text-meta font-bold tracking-wide text-ds-ink-muted-default uppercase">
               {t('connectors.connected-account')}
             </span>
@@ -1385,7 +1385,7 @@ export default function ConnectorGateway() {
                 {provider.actions.length || providerActionCount(provider)}
               </span>
             </div>
-            <div className="overflow-hidden rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default">
+            <div className="overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default">
               <div className="relative">
                 <div
                   ref={actionsListRef}
@@ -1396,7 +1396,7 @@ export default function ConnectorGateway() {
                   {provider.actions.map((action, index) => (
                     <span
                       key={action.id || action.name || index}
-                      className="inline-flex items-center rounded-full bg-ds-neutral-subtle-default px-3 py-1 text-ds-text-meta text-ds-ink-default-default"
+                      className="inline-flex items-center rounded-ds-tag bg-ds-neutral-subtle-default px-3 py-1 text-ds-text-meta text-ds-ink-default-default"
                     >
                       {actionLabel(action, t)}
                     </span>
@@ -1445,13 +1445,13 @@ export default function ConnectorGateway() {
   ) => {
     if (item.item.key === 'Search') {
       return (
-        <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default">
+        <div className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default">
           <SearchSettingsPanel onConfigured={() => void refreshBuiltIns()} />
         </div>
       );
     }
     return (
-      <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
+      <div className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
         <span className="block text-ds-text-base font-bold text-ds-ink-default-default">
           {t('connectors.built-in-title')}
         </span>
@@ -1474,7 +1474,7 @@ export default function ConnectorGateway() {
   ) => {
     const mcp = item.item;
     return (
-      <div className="rounded-xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
+      <div className="rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-default-default p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-ds-text-base font-bold text-ds-ink-default-default">
             {t('connectors.status')}
@@ -1566,7 +1566,7 @@ export default function ConnectorGateway() {
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
-              className="rounded-ds-control h-ds-control-sm w-28 animate-pulse bg-ds-neutral-strong-default motion-reduce:animate-none"
+              className="h-ds-control-sm w-28 animate-pulse rounded-ds-compact-control bg-ds-neutral-strong-default motion-reduce:animate-none"
             />
           ))}
         </div>
@@ -1638,7 +1638,6 @@ export default function ConnectorGateway() {
             <Button
               variant="secondary"
               size="sm"
-              buttonRadius="full"
               onClick={() => openBrowsePage()}
             >
               {t('connectors.add-connector')}
@@ -2100,7 +2099,6 @@ export default function ConnectorGateway() {
           type="button"
           variant="secondary"
           size="sm"
-          buttonRadius="full"
           buttonContent="icon-only"
           disabled={pageLoading}
           onClick={() => void refreshAll()}
@@ -2112,7 +2110,6 @@ export default function ConnectorGateway() {
           type="button"
           variant="primary"
           size="sm"
-          buttonRadius="full"
           onClick={() => openBrowsePage()}
         >
           {t('connectors.add-connector')}

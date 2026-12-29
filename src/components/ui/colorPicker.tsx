@@ -111,7 +111,7 @@ export function ColorPicker({
   return (
     <div className="flex flex-col gap-3 select-none">
       <div
-        className="relative h-40 w-full cursor-crosshair overflow-hidden rounded-lg"
+        className="relative h-40 w-full cursor-crosshair overflow-hidden rounded-ds-field"
         style={{ backgroundColor: hueHex }}
         onPointerDown={handleSvPointer}
         onPointerMove={handleSvPointer}
@@ -127,7 +127,7 @@ export function ColorPicker({
           }}
         />
         <div
-          className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-x-2 border-y-2 border-ds-hairline-default-default bg-white shadow-lg"
+          className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle border-2 border-x-2 border-y-2 border-ds-hairline-default-default bg-white shadow-lg"
           style={{
             left: `${sat * 100}%`,
             top: `${(1 - val) * 100}%`,
@@ -136,7 +136,7 @@ export function ColorPicker({
       </div>
 
       <div
-        className="relative h-4 w-full cursor-pointer overflow-hidden rounded-full"
+        className="relative h-4 w-full cursor-pointer overflow-hidden rounded-ds-circle"
         style={{
           background:
             'linear-gradient(to right,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)',
@@ -145,7 +145,7 @@ export function ColorPicker({
         onPointerMove={handleHuePointer}
       >
         <div
-          className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-x-2 border-y-2 border-ds-hairline-default-default bg-white shadow-lg"
+          className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-ds-circle border-2 border-x-2 border-y-2 border-ds-hairline-default-default bg-white shadow-lg"
           style={{
             left: `${(hue / 360) * 100}%`,
           }}
@@ -154,7 +154,7 @@ export function ColorPicker({
 
       <div className="flex items-center gap-2">
         <div
-          className="h-8 w-8 shrink-0 rounded-md border border-x border-y border-solid border-ds-hairline-default-default"
+          className="h-8 w-8 shrink-0 rounded-ds-field border border-x border-y border-solid border-ds-hairline-default-default"
           style={{ backgroundColor: currentHex }}
         />
         <Input

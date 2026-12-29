@@ -192,7 +192,7 @@ export function UserMessageCard({
       data-message-role={embedded ? undefined : 'user'}
       data-user-query-anchor={embedded ? undefined : true}
     >
-      <div className="w-full overflow-visible rounded-xl rounded-br-sm bg-ds-neutral-strong-default px-4 py-2">
+      <div className="w-full overflow-visible rounded-ds-message rounded-br-ds-message-tail bg-ds-neutral-strong-default px-4 py-2">
         {attaches && attaches.length > 0 && (
           <div className="relative mb-2 box-border flex w-full flex-wrap items-start gap-1">
             {(() => {
@@ -215,7 +215,7 @@ export function UserMessageCard({
                           canReveal ? 'reveal' : 'display-only'
                         }
                         className={cn(
-                          'relative box-border flex h-auto max-w-24 items-center gap-0.5 rounded-lg bg-ds-neutral-default-default',
+                          'relative box-border flex h-auto max-w-24 items-center gap-0.5 rounded-ds-compact-control bg-ds-neutral-default-default',
                           canReveal &&
                             'cursor-pointer transition-colors duration-300 hover:bg-ds-neutral-default-hover'
                         )}
@@ -237,7 +237,7 @@ export function UserMessageCard({
                         }
                       >
                         {/* File icon */}
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-ds-compact-control">
                           {getFileIcon(file.fileName)}
                         </div>
 
@@ -265,7 +265,7 @@ export function UserMessageCard({
                           size="xs"
                           buttonContent="text"
                           variant="ghost"
-                          className="relative flex items-center rounded-lg bg-ds-neutral-strong-default"
+                          className="relative flex items-center bg-ds-neutral-strong-default"
                           onMouseEnter={openRemainingPopover}
                           onMouseLeave={scheduleCloseRemainingPopover}
                           onClick={(e) => {
@@ -280,7 +280,7 @@ export function UserMessageCard({
                       <PopoverContent
                         align="end"
                         sideOffset={4}
-                        className="!w-auto max-w-40 rounded-md border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-default-default p-1 shadow-ds-elevation-popover"
+                        className="!w-auto max-w-40 rounded-ds-compact-control border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-default-default p-1 shadow-ds-elevation-popover"
                         onMouseEnter={openRemainingPopover}
                         onMouseLeave={scheduleCloseRemainingPopover}
                       >
@@ -294,7 +294,7 @@ export function UserMessageCard({
                                   canReveal ? 'reveal' : 'display-only'
                                 }
                                 className={cn(
-                                  'flex items-center gap-1 rounded-lg bg-ds-neutral-strong-default py-0.5',
+                                  'flex items-center gap-1 rounded-ds-compact-control bg-ds-neutral-strong-default py-0.5',
                                   canReveal &&
                                     'cursor-pointer transition-colors duration-300 hover:bg-ds-neutral-default-hover'
                                 )}
@@ -313,7 +313,7 @@ export function UserMessageCard({
                                     : undefined
                                 }
                               >
-                                <div className="flex h-6 w-6 items-center justify-center rounded-md">
+                                <div className="flex h-6 w-6 items-center justify-center rounded-ds-compact-control">
                                   {getFileIcon(file.fileName)}
                                 </div>
                                 <span className="block flex-1 overflow-hidden font-['Inter'] !text-ds-text-meta font-bold text-ellipsis whitespace-nowrap text-ds-ink-default-default">

@@ -191,7 +191,7 @@ function SpaceStatusMark({ attention }: { attention?: SpaceAttention }) {
       aria-hidden
       data-home-space-status={status}
       className={cn(
-        'size-2 shrink-0 rounded-full',
+        'size-2 shrink-0 rounded-ds-circle',
         status === 'waiting'
           ? 'bg-ds-text-status-error-strong-default'
           : 'border border-x border-y border-solid border-ds-border-information-default-default'
@@ -286,7 +286,7 @@ function HomeSpaceGroup({
       <div
         data-sidebar-row
         className={cn(
-          'group/space-row relative flex h-8 w-full min-w-0 items-center rounded-xl pr-3 transition-colors duration-150',
+          'group/space-row relative flex h-8 w-full min-w-0 items-center rounded-ds-shell-control pr-3 transition-colors duration-150',
           selected
             ? 'bg-ds-neutral-subtle-default'
             : 'hover:bg-ds-neutral-subtle-default'
@@ -337,7 +337,7 @@ function HomeSpaceGroup({
             aria-label={nameLabel}
             aria-current={selected ? 'page' : undefined}
             className={cn(
-              'no-drag flex h-full min-w-0 flex-1 items-center gap-ds-8 rounded-xl pl-ds-8 text-left',
+              'no-drag flex h-full min-w-0 flex-1 items-center gap-ds-8 rounded-ds-shell-control pl-ds-8 text-left',
               SPACE_ROW_FOCUS_CLASS
             )}
           >

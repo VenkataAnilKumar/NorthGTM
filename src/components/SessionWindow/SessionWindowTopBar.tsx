@@ -69,10 +69,7 @@ export function SessionWindowTopBar({
               variant="ghost"
               size="sm"
               buttonContent="icon-only"
-              className={cn(
-                'no-drag rounded-full',
-                TOP_BAR_CONTROL_STATE_CLASS
-              )}
+              className={cn('no-drag', TOP_BAR_CONTROL_STATE_CLASS)}
               aria-label={openInMainLabel}
               onClick={onOpenInMainWindow}
             >

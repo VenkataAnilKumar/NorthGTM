@@ -286,7 +286,7 @@ export default function AddCustomConnectorPage({
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-x border-y border-solid border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4 text-ds-text-base text-ds-text-warning-strong-default">
+          <div className="rounded-ds-card border border-x border-y border-solid border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-4 text-ds-text-base text-ds-text-warning-strong-default">
             {t('connectors.custom-warning')}
           </div>
 
@@ -308,7 +308,7 @@ export default function AddCustomConnectorPage({
                   {jsonError}
                 </span>
               ) : null}
-              <div className="overflow-hidden rounded-xl border border-x border-y border-solid border-ds-hairline-strong-default">
+              <div className="overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-strong-default">
                 <MonacoEditor
                   height="300px"
                   width="100%"
@@ -349,7 +349,7 @@ export default function AddCustomConnectorPage({
           )}
 
           {formError ? (
-            <div className="rounded-xl bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
+            <div className="rounded-ds-card bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
               {formError}
             </div>
           ) : null}

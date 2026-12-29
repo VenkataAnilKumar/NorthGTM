@@ -425,7 +425,7 @@ const MultiSelectField: React.FC<FieldProps> = ({
                   >
                     <div
                       className={cn(
-                        'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-x border-y border-solid border-ds-hairline-default-default',
+                        'mr-2 flex h-4 w-4 items-center justify-center rounded-ds-tag border border-x border-y border-solid border-ds-hairline-default-default',
                         selectedValues.includes(option.value)
                           ? 'bg-ds-accent-default-default !text-ds-accent-on-default'
                           : 'opacity-50'
@@ -1154,7 +1154,7 @@ export const DynamicTriggerConfig: React.FC<DynamicTriggerConfigProps> = ({
           {credentials.map(([key, prop]) => renderField(key, prop))}
 
           {hasAllCredentialsSaved() && (
-            <div className="flex items-center gap-2 rounded-lg bg-ds-bg-status-completed-subtle-default/20 p-2">
+            <div className="flex items-center gap-2 rounded-ds-compact-control bg-ds-bg-status-completed-subtle-default/20 p-2">
               <DsIcon
                 icon={Check}
                 className="text-ds-icon-status-completed-default-default"

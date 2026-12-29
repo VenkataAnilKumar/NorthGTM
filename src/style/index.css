@@ -357,10 +357,6 @@ body {
     --spacing-multi-value: 8 64;
     /* Tailwind spacing-2 / `px-2` — scrollbar track of every product recipe. */
     --scrollbar-size: 0.5rem;
-    --borderRadius-sm: var(--ds-ref-radius-4);
-    --borderRadius-lg: var(--ds-ref-radius-8);
-    --borderRadius-xl: var(--ds-ref-radius-16);
-    --borderRadius-multi-value: 4 8;
     --fontSize-xs: 10px;
     --fontSize-sm: var(--ds-text-base-size);
     --fontSize-base: 15px;

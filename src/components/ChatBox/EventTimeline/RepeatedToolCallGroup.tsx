@@ -72,7 +72,7 @@ export function RepeatedToolCallGroup({ group }: RepeatedToolCallGroupProps) {
   return (
     <section
       aria-label={t('chat.repeated-tool-calls-label', { tool: toolTitle })}
-      className="overflow-hidden rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default"
+      className="overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default"
       data-tool-call-group
       data-tool-call-count={group.calls.length}
       data-tool-call-method={group.methodName}
@@ -118,7 +118,7 @@ export function RepeatedToolCallGroup({ group }: RepeatedToolCallGroupProps) {
               return (
                 <li
                   key={call.id}
-                  className="rounded-lg bg-ds-neutral-default-default px-3 py-2"
+                  className="rounded-ds-compact-control bg-ds-neutral-default-default px-3 py-2"
                   data-tool-call-id={node.toolCallId || call.id}
                   data-tool-call-index={index + 1}
                   data-tool-call-status={node.status}

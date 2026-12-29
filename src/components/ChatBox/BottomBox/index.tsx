@@ -447,7 +447,7 @@ export default function BottomBox({
         inline ? 'z-10' : 'z-50',
         showQueuedBox
           ? 'gap-0'
-          : 'gap-1 rounded-ds-24 bg-ds-neutral-subtle-default'
+          : 'gap-1 rounded-ds-16 bg-ds-neutral-subtle-default'
       )}
     >
       {/* QueryBox — queued user requests remain separate from BoxMain. */}
@@ -505,7 +505,7 @@ export default function BottomBox({
           instantLayout || boxMainResized ? 'follow' : 'animate'
         }
         className={cn(
-          'relative z-[1] flex w-full flex-col rounded-ds-24',
+          'relative z-[1] flex w-full flex-col rounded-ds-16',
           backgroundClass,
           boxMainMoving && 'overflow-clip'
         )}
@@ -624,7 +624,7 @@ export default function BottomBox({
         normalizedVariant.kind === 'input' ? (
           <motion.div
             key="no-model-overlay"
-            className="absolute inset-0 z-[15] flex flex-row items-center justify-center gap-3 rounded-ds-24 bg-ds-bg-warning-subtle-default px-4 py-5 backdrop-blur-lg"
+            className="absolute inset-0 z-[15] flex flex-row items-center justify-center gap-3 rounded-ds-16 bg-ds-bg-warning-subtle-default px-4 py-5 backdrop-blur-lg"
             role="alert"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -643,7 +643,6 @@ export default function BottomBox({
               variant="primary"
               tone="warning"
               size="sm"
-              buttonRadius="full"
               onClick={onSelectModel}
             >
               {t('layout.select-model-cta', {

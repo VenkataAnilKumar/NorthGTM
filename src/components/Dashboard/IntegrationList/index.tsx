@@ -294,8 +294,8 @@ export default function IntegrationList({
     : 'flex flex-col w-full items-start justify-start gap-4';
 
   const itemClassName = isSelectMode
-    ? 'cursor-pointer gap-2 rounded-lg bg-ds-neutral-subtle-default px-3 py-2 min-h-0 flex w-full items-center justify-between'
-    : 'w-full px-6 py-4 bg-ds-neutral-subtle-default rounded-2xl';
+    ? 'cursor-pointer gap-2 rounded-ds-compact-control bg-ds-neutral-subtle-default px-3 py-2 min-h-0 flex w-full items-center justify-between'
+    : 'w-full px-6 py-4 bg-ds-neutral-subtle-default rounded-ds-card';
 
   const titleClassName = isSelectMode
     ? 'min-w-0 flex-1 text-sm font-bold leading-5 text-ds-ink-default-default sm:text-base line-clamp-2 break-words'

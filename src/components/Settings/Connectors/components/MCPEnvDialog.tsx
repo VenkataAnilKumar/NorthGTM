@@ -379,7 +379,7 @@ export const MCPEnvDialog: FC<MCPEnvDialogProps> = ({
             </div>
           </div>
           <DialogFooter
-            className="!rounded-b-xl p-md"
+            className="!rounded-b-ds-dialog p-md"
             showCancelButton
             cancelButtonText={t('setting.cancel')}
             onCancel={handleCloseMcpEnvSetting}

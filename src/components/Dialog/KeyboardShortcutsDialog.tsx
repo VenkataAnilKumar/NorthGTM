@@ -49,7 +49,7 @@ export default function KeyboardShortcutsDialog({
             {groups.map((group) => (
               <section
                 key={group.id}
-                className="flex min-w-0 flex-col gap-2 rounded-xl bg-ds-neutral-default-default p-4"
+                className="flex min-w-0 flex-col gap-2 rounded-ds-card bg-ds-neutral-default-default p-4"
                 aria-labelledby={`shortcut-group-${group.id}`}
               >
                 <span

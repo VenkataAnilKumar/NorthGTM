@@ -922,7 +922,7 @@ describe('SettingsPage', () => {
       name: 'Add skill',
     });
     expect(addSkill).toHaveAttribute('data-variant', 'primary');
-    expect(addSkill).toHaveClass('!rounded-full');
+    expect(addSkill).toHaveClass('rounded-ds-icon-action');
     const skillSearch = within(skillSidebar).getByRole('searchbox', {
       name: 'Search skills…',
     });
@@ -1226,7 +1226,6 @@ describe('SettingsPage', () => {
     expect(cardWorkspaceButtons[0]).toHaveAttribute('data-variant', 'ghost');
     expect(cardWorkspaceButtons[0]).toHaveClass(
       'cursor-pointer',
-      'rounded-lg',
       'font-medium'
     );
     expect(cardWorkspaceButtons[0].parentElement).not.toHaveTextContent(
@@ -1278,7 +1277,9 @@ describe('SettingsPage', () => {
       name: 'Open workspace',
     });
     expect(openInSpaceViewButton).toHaveAttribute('data-variant', 'primary');
-    expect(openInSpaceViewButton).toHaveClass('!rounded-full');
+    expect(openInSpaceViewButton).toHaveClass(
+      'rounded-[var(--ds-button-sm-radius)]'
+    );
     expect(
       within(detailContent).getByText('Product design work')
     ).toBeInTheDocument();
@@ -1323,11 +1324,11 @@ describe('SettingsPage', () => {
       pointerType: 'mouse',
     });
     expect(document.querySelector('[data-space-detail-tab-hover]')).toHaveClass(
-      'rounded-full',
+      'rounded-ds-primary-action',
       'bg-ds-neutral-default-default'
     );
     expect(screen.getByRole('tab', { name: 'Memory' })).toHaveClass(
-      'rounded-full'
+      'rounded-ds-primary-action'
     );
     const stickyTabs = document.querySelector('[data-space-tabs-sticky]');
     expect(stickyTabs).toHaveClass(
@@ -1382,11 +1383,7 @@ describe('SettingsPage', () => {
     const listWorkspaceButton = document.querySelector<HTMLButtonElement>(
       '[data-home-space-open-workspace][data-layout="list"]'
     );
-    expect(listWorkspaceButton).toHaveClass(
-      'cursor-pointer',
-      'rounded-lg',
-      'font-medium'
-    );
+    expect(listWorkspaceButton).toHaveClass('cursor-pointer', 'font-medium');
     expect(listWorkspaceButton?.parentElement).toHaveClass('justify-self-end');
     expect(listWorkspaceButton).toHaveAttribute('data-variant', 'ghost');
     expect(listWorkspaceButton?.parentElement?.lastElementChild).toBe(
@@ -1525,7 +1522,7 @@ describe('SettingsPage', () => {
 
     expect(screen.queryByText('Section title')).not.toBeInTheDocument();
     expect(screen.getByText('Section content').parentElement).toHaveClass(
-      'rounded-2xl',
+      'rounded-ds-card',
       'border-0',
       'bg-ds-neutral-default-default',
       'p-4'

@@ -531,7 +531,7 @@ export function AutomationDashboardView({
                   >
                     <span
                       className={cn(
-                        'flex size-ds-control-xs shrink-0 items-center justify-center rounded-ds-full',
+                        'flex size-ds-control-xs shrink-0 items-center justify-center rounded-ds-circle',
                         style.surfaceClass
                       )}
                     >

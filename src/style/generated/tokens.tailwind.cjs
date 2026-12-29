@@ -128,6 +128,7 @@ module.exports = {
   },
   "borderRadius": {
     "ds-card": "var(--ds-radius-card)",
+    "ds-circle": "var(--ds-radius-circle)",
     "ds-compact-control": "var(--ds-radius-compact-control)",
     "ds-dialog": "var(--ds-radius-dialog)",
     "ds-field": "var(--ds-radius-field)",
@@ -139,12 +140,15 @@ module.exports = {
     "ds-panel": "var(--ds-radius-panel)",
     "ds-popover": "var(--ds-radius-popover)",
     "ds-primary-action": "var(--ds-radius-primary-action)",
+    "ds-sheet": "var(--ds-radius-sheet)",
     "ds-shell-control": "var(--ds-radius-shell-control)",
+    "ds-tag": "var(--ds-radius-tag)",
     "ds-0": "var(--ds-ref-radius-0)",
     "ds-12": "var(--ds-ref-radius-12)",
     "ds-16": "var(--ds-ref-radius-16)",
     "ds-24": "var(--ds-ref-radius-24)",
     "ds-4": "var(--ds-ref-radius-4)",
+    "ds-6": "var(--ds-ref-radius-6)",
     "ds-8": "var(--ds-ref-radius-8)",
     "ds-full": "var(--ds-ref-radius-full)"
   },

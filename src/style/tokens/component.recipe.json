@@ -9,7 +9,7 @@
         "icon": "{ref.iconSize.xs}",
         "gap": "{ref.space.4}",
         "paddingInline": "{ref.space.6}",
-        "radius": "{ref.radius.full}",
+        "radius": "{radius.primary-action}",
         "weight": "{ref.weight.semibold}"
       },
       "sm": {
@@ -19,7 +19,7 @@
         "icon": "{ref.iconSize.md}",
         "gap": "{ref.space.6}",
         "paddingInline": "{ref.space.10}",
-        "radius": "{ref.radius.full}",
+        "radius": "{radius.primary-action}",
         "weight": "{ref.weight.medium}"
       },
       "md": {
@@ -29,7 +29,7 @@
         "icon": "{ref.iconSize.md}",
         "gap": "{ref.space.8}",
         "paddingInline": "{ref.space.10}",
-        "radius": "{ref.radius.full}",
+        "radius": "{radius.primary-action}",
         "weight": "{ref.weight.medium}"
       },
       "lg": {
@@ -39,7 +39,7 @@
         "icon": "{ref.iconSize.md}",
         "gap": "{ref.space.8}",
         "paddingInline": "{ref.space.14}",
-        "radius": "{ref.radius.full}",
+        "radius": "{radius.primary-action}",
         "weight": "{ref.weight.semibold}"
       },
       "xl": {
@@ -49,12 +49,12 @@
         "icon": "{ref.iconSize.md}",
         "gap": "{ref.space.8}",
         "paddingInline": "{ref.space.16}",
-        "radius": "{ref.radius.full}",
+        "radius": "{radius.primary-action}",
         "weight": "{ref.weight.semibold}"
       }
     },
     "variants": ["text", "ghost", "outline", "secondary", "primary"],
-    "iconOnlyRadius": "{ref.radius.full}",
+    "iconOnlyRadius": "{radius.icon-action}",
     "compat": {
       "xxs": "xs"
     }
@@ -156,7 +156,7 @@
     "titleRole": "text.title"
   },
   "tag": {
-    "radius": "{ref.radius.full}",
+    "radius": "{radius.tag}",
     "xs": {
       "typeRole": "text.meta",
       "icon": "{ref.iconSize.xs}",
@@ -171,7 +171,7 @@
     }
   },
   "badge": {
-    "radius": "{ref.radius.full}",
+    "radius": "{radius.tag}",
     "typeRole": "text.meta",
     "paddingInline": "{ref.space.8}"
   },
@@ -187,12 +187,12 @@
   },
   "checkbox": {
     "size": "{ref.iconSize.md}",
-    "radius": "{ref.radius.4}",
+    "radius": "{radius.tag}",
     "icon": "{ref.iconSize.sm}"
   },
   "switch": {
-    "trackRadius": "{ref.radius.full}",
-    "thumbRadius": "{ref.radius.full}",
+    "trackRadius": "{radius.circle}",
+    "thumbRadius": "{radius.circle}",
     "sm": {
       "height": "{ref.controlHeight.2xs}",
       "width": "{ref.space.32}"

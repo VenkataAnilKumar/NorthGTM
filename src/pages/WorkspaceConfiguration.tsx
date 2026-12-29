@@ -172,7 +172,6 @@ function AddSectionButton({
       type="button"
       variant="primary"
       size="sm"
-      buttonRadius="full"
       textWeight="semibold"
       onClick={onClick}
     >
@@ -200,7 +199,6 @@ function CollectionActions({
           variant="ghost"
           size="sm"
           buttonContent="icon-only"
-          buttonRadius="full"
           aria-label={t('layout.workspace-configuration-collection-actions', {
             defaultValue: '{{label}} actions',
             label,
@@ -269,7 +267,8 @@ const workspaceSettingSections = [
 type WorkspaceSettingSectionId =
   (typeof workspaceSettingSections)[number]['id'];
 
-const tableBoxClassName = 'w-full rounded-xl bg-ds-neutral-subtle-default p-0';
+const tableBoxClassName =
+  'w-full rounded-ds-card bg-ds-neutral-subtle-default p-0';
 
 function CollectionSummaryTitle({
   label,
@@ -283,7 +282,7 @@ function CollectionSummaryTitle({
       <span>{label}</span>
       <span
         data-workspace-collection-count
-        className="rounded-lg bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default tabular-nums"
+        className="rounded-ds-tag bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default tabular-nums"
       >
         {count}
       </span>
@@ -1057,7 +1056,7 @@ export function WorkspaceConfigurationEditor({
               aria-label={t('layout.workspace-configuration-sections', {
                 defaultValue: 'Space settings sections',
               })}
-              className="w-full min-w-0 rounded-2xl bg-ds-neutral-default-default p-1"
+              className="w-full min-w-0 rounded-ds-card bg-ds-neutral-default-default p-1"
             >
               <ul
                 data-workspace-settings-tab-list
@@ -1082,7 +1081,7 @@ export function WorkspaceConfigurationEditor({
                           <span
                             data-workspace-settings-tab-count={section.id}
                             aria-hidden
-                            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-lg bg-ds-bg-information-subtle-default px-1.5 text-ds-text-meta font-bold text-ds-text-information-strong-default tabular-nums"
+                            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-ds-circle bg-ds-bg-information-subtle-default px-1.5 text-ds-text-meta font-bold text-ds-text-information-strong-default tabular-nums"
                           >
                             {itemCount}
                           </span>
@@ -1127,7 +1126,7 @@ export function WorkspaceConfigurationEditor({
             </AnimatePresence>
 
             {error ? (
-              <div className="flex items-center justify-between gap-4 rounded-xl bg-ds-bg-error-subtle-default px-4 py-3 text-ds-text-base text-ds-text-error-strong-default">
+              <div className="flex items-center justify-between gap-4 rounded-ds-card bg-ds-bg-error-subtle-default px-4 py-3 text-ds-text-base text-ds-text-error-strong-default">
                 <span>{error}</span>
                 <Button
                   type="button"
@@ -1197,7 +1196,6 @@ export function WorkspaceConfigurationEditor({
                       variant="secondary"
                       size="sm"
                       buttonContent="icon-only"
-                      buttonRadius="full"
                       aria-label={t(
                         'layout.workspace-configuration-share-profile',
                         { defaultValue: 'Share Space profile' }

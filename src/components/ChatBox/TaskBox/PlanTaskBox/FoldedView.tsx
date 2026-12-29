@@ -70,7 +70,7 @@ export function FoldedView({
       exit={planBlurFadeMotion.exit}
       transition={planBlurFadeMotion.transition}
       className={cn(
-        'relative flex flex-col overflow-hidden rounded-2xl bg-ds-bg-splitting-subtle-default'
+        'relative flex flex-col overflow-hidden rounded-ds-card bg-ds-bg-splitting-subtle-default'
       )}
     >
       <div className="flex items-center gap-2 border-x-0 border-t-0 border-b border-solid border-ds-hairline-subtle-default px-3 py-2">
@@ -92,7 +92,6 @@ export function FoldedView({
             variant="ghost"
             size="sm"
             buttonContent="icon-only"
-            buttonRadius="full"
             onClick={onExpand}
             aria-label={t('chat.expand-plan')}
           >
@@ -110,7 +109,7 @@ export function FoldedView({
       {showPreview && (
         <div
           className={cn(
-            'relative m-2 rounded-xl bg-transparent',
+            'relative m-2 rounded-ds-card bg-transparent',
             canExpand ? 'overflow-hidden' : 'scrollbar overflow-y-auto'
           )}
           style={{ height: PREVIEW_MAX_HEIGHT_PX }}
@@ -147,7 +146,6 @@ export function FoldedView({
               <Button
                 variant="secondary"
                 size="xs"
-                buttonRadius="full"
                 onClick={onExpand}
                 aria-label={t('chat.expand-subtasks')}
                 className="pointer-events-auto absolute bottom-3 left-1/2 -translate-x-1/2"

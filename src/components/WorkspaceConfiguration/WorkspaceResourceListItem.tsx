@@ -34,18 +34,18 @@ export function WorkspaceResourceListItem({
     <div
       data-workspace-resource-list-item
       className={cn(
-        'flex w-full min-w-0 items-center gap-2 rounded-xl bg-ds-neutral-subtle-default px-3 py-2',
+        'flex w-full min-w-0 items-center gap-2 rounded-ds-card bg-ds-neutral-subtle-default px-3 py-2',
         className
       )}
     >
       <button
         type="button"
         aria-label={editLabel}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-ds-compact-control px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ds-ring-focus"
         onClick={onEdit}
       >
         {leading ? (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ds-neutral-default-default text-ds-ink-default-default">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ds-compact-control bg-ds-neutral-default-default text-ds-ink-default-default">
             {leading}
           </span>
         ) : null}

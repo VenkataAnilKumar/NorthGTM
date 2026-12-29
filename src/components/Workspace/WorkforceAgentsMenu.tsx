@@ -72,7 +72,6 @@ export function WorkforceAgentsMenu({
             tone="information"
             size="sm"
             textWeight="semibold"
-            buttonRadius="lg"
             disabled={disabled}
             aria-label={triggerLabel}
             className="group"
@@ -88,7 +87,7 @@ export function WorkforceAgentsMenu({
                   className={cn(
                     // The ring matches the button fill, so each avatar reads
                     // as cut out of the one before it.
-                    'flex size-5 shrink-0 overflow-hidden rounded-full ring-2 ring-ds-bg-information-subtle-default transition-[box-shadow] group-hover:ring-ds-bg-information-subtle-hover',
+                    'flex size-5 shrink-0 overflow-hidden rounded-ds-circle ring-2 ring-ds-bg-information-subtle-default transition-[box-shadow] group-hover:ring-ds-bg-information-subtle-hover',
                     index > 0 && '-ml-1.5'
                   )}
                 >

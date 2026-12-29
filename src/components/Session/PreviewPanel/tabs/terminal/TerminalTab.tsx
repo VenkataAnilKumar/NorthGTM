@@ -211,7 +211,7 @@ function AgentStreamTerminal({ sourceId }: { sourceId: string }) {
         <span
           aria-hidden
           className={cn(
-            'h-2 w-2 shrink-0 rounded-full',
+            'h-2 w-2 shrink-0 rounded-ds-circle',
             source.status === 'running'
               ? 'animate-pulse bg-ds-bg-status-running-default-default'
               : 'bg-ds-neutral-muted-default'

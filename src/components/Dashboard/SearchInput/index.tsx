@@ -80,7 +80,7 @@ export default function SearchInput({
     return (
       <motion.div
         className={cn(
-          'flex items-center justify-center overflow-hidden rounded-lg border border-x border-y border-solid border-transparent bg-transparent py-0.5',
+          'flex items-center justify-center overflow-hidden rounded-ds-field border border-x border-y border-solid border-transparent bg-transparent py-0.5',
           'focus-within:border-ds-ring-focus focus-within:bg-ds-neutral-strong-default',
           'hover:border-transparent hover:bg-ds-neutral-strong-hover'
         )}
@@ -161,7 +161,7 @@ export default function SearchInput({
                   variant="ghost"
                   size="xs"
                   buttonContent="icon-only"
-                  className="shrink-0 rounded-full text-ds-ink-muted-default"
+                  className="shrink-0 text-ds-ink-muted-default"
                   onClick={collapse}
                   aria-label={clearLabel}
                 >

@@ -20,7 +20,7 @@ export function SettingsRowGroup({
       {...props}
       data-settings-row-group
       className={cn(
-        'overflow-hidden rounded-2xl bg-ds-neutral-default-default',
+        'overflow-hidden rounded-ds-card bg-ds-neutral-default-default',
         className
       )}
     >

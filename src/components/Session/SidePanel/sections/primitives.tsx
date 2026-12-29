@@ -20,7 +20,7 @@ const SESSION_ROW_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 /** Shared SidePanel row variants. */
 export const sessionPanelRowVariants = cva(
   [
-    'group flex h-10 min-h-10 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-0 text-left',
+    'group flex h-10 min-h-10 w-full min-w-0 items-center gap-2 rounded-ds-shell-control px-2 py-0 text-left',
     'transition-colors duration-150',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-ring-focus/40',
   ],
@@ -217,7 +217,7 @@ export function SessionPanelCollapse({
  */
 export function CountPill({ count }: { count: number }) {
   return (
-    <span className="inline-flex items-center justify-center rounded-full bg-ds-neutral-subtle-default px-1.5 text-ds-text-meta font-bold text-ds-ink-subtle-default">
+    <span className="inline-flex items-center justify-center rounded-ds-circle bg-ds-neutral-subtle-default px-1.5 text-ds-text-meta font-bold text-ds-ink-subtle-default">
       {count}
     </span>
   );
@@ -332,7 +332,7 @@ export function ProgressCircle({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full border-[0.5px] border-x-[0.5px] border-y-[0.5px] border-solid',
+        'inline-flex shrink-0 items-center justify-center rounded-ds-circle border-[0.5px] border-x-[0.5px] border-y-[0.5px] border-solid',
         done
           ? 'border-ds-bg-success-strong-default bg-ds-bg-success-strong-default text-ds-success-on-strong [&_svg]:!text-ds-success-on-strong'
           : 'border-ds-hairline-default-default bg-ds-neutral-subtle-default'

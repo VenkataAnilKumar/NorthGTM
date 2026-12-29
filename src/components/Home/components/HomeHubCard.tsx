@@ -114,7 +114,7 @@ function SpaceItemContent({
         type="button"
         variant="ghost"
         size="sm"
-        className="relative z-10 h-7 cursor-pointer rounded-lg font-medium"
+        className="relative z-10 h-7 cursor-pointer font-medium"
         data-home-space-open-workspace
         data-layout={layout}
         onClick={handleOpenWorkspace}

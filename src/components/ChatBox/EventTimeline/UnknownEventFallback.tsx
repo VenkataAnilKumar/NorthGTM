@@ -57,7 +57,7 @@ export function UnknownEventFallback({
   return (
     <section
       aria-label={t('chat.timeline-unsupported-event-label')}
-      className="rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3"
+      className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-ds-neutral-subtle-default px-4 py-3"
       data-event-fallback={reason}
       role="status"
     >

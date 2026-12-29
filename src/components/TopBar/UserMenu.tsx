@@ -181,7 +181,6 @@ export function UserMenu() {
             variant="ghost"
             buttonContent="icon-only"
             size="md"
-            buttonRadius="full"
             className={cn(
               'no-drag',
               TOP_BAR_CONTROL_STATE_CLASS,
@@ -191,7 +190,7 @@ export function UserMenu() {
             aria-expanded={open}
           >
             <span
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ds-accent-default-default text-[10px] leading-none font-semibold text-ds-accent-on-default"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-ds-circle bg-ds-accent-default-default text-[10px] leading-none font-semibold text-ds-accent-on-default"
               aria-hidden
             >
               {profileInitial}

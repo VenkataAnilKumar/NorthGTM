@@ -99,7 +99,6 @@ export function HomeSpaceRowMenu({
             type="button"
             variant="ghost"
             size="sm"
-            buttonRadius="full"
             buttonContent="icon-only"
             className="no-drag shrink-0"
             aria-label={t('layout.space-more-actions', { name: spaceName })}

@@ -588,9 +588,9 @@ export default function Memory({
           ) : null}
           <div
             data-memory-scope-summary={scopeType}
-            className="flex flex-col gap-3 rounded-2xl bg-ds-bg-information-subtle-default p-4 sm:flex-row sm:items-start"
+            className="flex flex-col gap-3 rounded-ds-card bg-ds-bg-information-subtle-default p-4 sm:flex-row sm:items-start"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ds-neutral-subtle-default text-ds-icon-information-default-default">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-media bg-ds-neutral-subtle-default text-ds-icon-information-default-default">
               <DsIcon icon={ScopeIcon} />
             </div>
             <div className="min-w-0 flex-1">
@@ -598,7 +598,7 @@ export default function Memory({
                 <div className="text-ds-text-base font-semibold text-ds-ink-default-default">
                   {scopePresentation.title}
                 </div>
-                <span className="rounded-full bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta font-medium text-ds-ink-muted-default">
+                <span className="rounded-ds-circle bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta font-medium text-ds-ink-muted-default">
                   {scopePresentation.eyebrow}
                 </span>
               </div>
@@ -618,11 +618,11 @@ export default function Memory({
                     'NorthGTM did not overwrite either version. Choose which content to keep for each item.',
                 })}
               >
-                <div className="flex flex-col gap-3 rounded-2xl bg-ds-bg-warning-subtle-default p-4">
+                <div className="flex flex-col gap-3 rounded-ds-card bg-ds-bg-warning-subtle-default p-4">
                   {reconciliationItems.map((item) => (
                     <article
                       key={item.reconciliation_id}
-                      className="rounded-xl bg-ds-neutral-default-default p-4"
+                      className="rounded-ds-card bg-ds-neutral-default-default p-4"
                     >
                       <div className="grid gap-3 md:grid-cols-2">
                         <div>
@@ -651,7 +651,6 @@ export default function Memory({
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button
                           size="sm"
-                          buttonRadius="full"
                           onClick={() =>
                             void runAndReload(() =>
                               resolveMemoryReconciliation(
@@ -668,7 +667,6 @@ export default function Memory({
                         <Button
                           size="sm"
                           variant="outline"
-                          buttonRadius="full"
                           onClick={() =>
                             void runAndReload(() =>
                               resolveMemoryReconciliation(
@@ -702,7 +700,7 @@ export default function Memory({
                     aria-label={t('setting.memory-auto-loading', {
                       defaultValue: 'Loading Auto Memory setting',
                     })}
-                    className="h-6 w-11 rounded-full"
+                    className="h-6 w-11 rounded-ds-circle"
                   />
                 ) : (
                   <Switch
@@ -726,7 +724,7 @@ export default function Memory({
                     aria-label={t('setting.memory-use-loading', {
                       defaultValue: 'Loading Use Memory setting',
                     })}
-                    className="h-6 w-11 rounded-full"
+                    className="h-6 w-11 rounded-ds-circle"
                   />
                 ) : (
                   <Switch
@@ -772,11 +770,11 @@ export default function Memory({
               }
               action={
                 initialLoading ? (
-                  <Skeleton className="h-7 w-24 rounded-full" />
+                  <Skeleton className="h-7 w-24 rounded-ds-tag" />
                 ) : syncStatus === 'synced' ? (
                   <span
                     role="status"
-                    className="inline-flex items-center gap-1 rounded-full border border-x border-y border-solid border-ds-hairline-default-default px-3 py-1 text-ds-text-base font-medium text-ds-ink-muted-default"
+                    className="inline-flex items-center gap-1 rounded-ds-tag border border-x border-y border-solid border-ds-hairline-default-default px-3 py-1 text-ds-text-base font-medium text-ds-ink-muted-default"
                   >
                     <DsIcon icon={Check} recipe="main-compact" aria-hidden />{' '}
                     {t('setting.memory-sync-synced', {
@@ -788,7 +786,6 @@ export default function Memory({
                     type="button"
                     size="sm"
                     variant="outline"
-                    buttonRadius="full"
                     onClick={() => void reload()}
                   >
                     {syncStatusLabel}
@@ -808,7 +805,7 @@ export default function Memory({
               action={
                 initialLoading ? (
                   <div className="w-full">
-                    <Skeleton className="h-2 w-full rounded-full" />
+                    <Skeleton className="h-2 w-full rounded-ds-circle" />
                     <div className="mt-2 flex justify-between">
                       <Skeleton className="h-2.5 w-12" />
                       <Skeleton className="h-2.5 w-24" />
@@ -860,12 +857,11 @@ export default function Memory({
               }
               action={
                 initialLoading ? (
-                  <Skeleton className="h-7 w-24 rounded-full" />
+                  <Skeleton className="h-7 w-24 rounded-ds-tag" />
                 ) : (
                   <Button
                     size="sm"
                     variant="outline"
-                    buttonRadius="full"
                     disabled={loading || activeEntryCount < 2}
                     onClick={() =>
                       void runAndReload(() =>
@@ -889,7 +885,7 @@ export default function Memory({
                 <span className="flex items-center gap-2">
                   <span>{scopePresentation.collectionTitle}</span>
                   {!initialLoading ? (
-                    <span className="rounded-full bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta font-medium text-ds-ink-muted-default">
+                    <span className="rounded-ds-circle bg-ds-neutral-subtle-default px-2 py-0.5 text-ds-text-meta font-medium text-ds-ink-muted-default">
                       {activeEntryCount}
                     </span>
                   ) : null}
@@ -899,7 +895,7 @@ export default function Memory({
             >
               <div
                 data-memory-composer
-                className="overflow-hidden rounded-2xl border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default"
+                className="overflow-hidden rounded-ds-card border border-x border-y border-solid border-ds-hairline-default-default bg-ds-neutral-subtle-default"
               >
                 <Textarea
                   aria-label={t('setting.memory-new', {
@@ -940,7 +936,6 @@ export default function Memory({
                   </Select>
                   <Button
                     size="sm"
-                    buttonRadius="full"
                     disabled={!draft.trim()}
                     onClick={() => {
                       if (!scopeId || !draft.trim()) return;
@@ -1019,7 +1014,6 @@ export default function Memory({
                       size="md"
                       buttonContent="icon-only"
                       textWeight="bold"
-                      buttonRadius="lg"
                       aria-label={
                         showArchived
                           ? t('setting.memory-hide-archived', {
@@ -1060,12 +1054,15 @@ export default function Memory({
                   className="mt-4 flex flex-col gap-3"
                 >
                   {Array.from({ length: 3 }, (_, index) => (
-                    <Skeleton key={index} className="h-16 w-full rounded-xl" />
+                    <Skeleton
+                      key={index}
+                      className="h-16 w-full rounded-ds-card"
+                    />
                   ))}
                 </div>
               ) : visibleEntries.length === 0 ? (
-                <div className="mt-4 flex flex-col items-center rounded-2xl bg-ds-neutral-subtle-default px-6 py-8 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ds-neutral-default-default text-ds-ink-muted-default">
+                <div className="mt-4 flex flex-col items-center rounded-ds-card bg-ds-neutral-subtle-default px-6 py-8 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-ds-media bg-ds-neutral-default-default text-ds-ink-muted-default">
                     <DsIcon icon={Lightbulb} aria-hidden />
                   </div>
                   <div className="mt-3 text-ds-text-base font-semibold text-ds-ink-default-default">
@@ -1086,7 +1083,6 @@ export default function Memory({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        buttonRadius="full"
                         className="mt-2"
                         onClick={() => setShowArchived(true)}
                       >
@@ -1103,7 +1099,7 @@ export default function Memory({
                   {visibleEntries.map((entry) => (
                     <article
                       key={entry.memory_id}
-                      className={`rounded-xl bg-ds-neutral-subtle-default p-3 ${entry.deleted_at ? 'opacity-70' : ''}`}
+                      className={`rounded-ds-card bg-ds-neutral-subtle-default p-3 ${entry.deleted_at ? 'opacity-70' : ''}`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div
@@ -1153,7 +1149,6 @@ export default function Memory({
                                 type="button"
                                 size="sm"
                                 variant="primary"
-                                buttonRadius="lg"
                                 disabled={!editingText.trim()}
                                 onClick={() =>
                                   void runAndReload(() =>
@@ -1173,7 +1168,6 @@ export default function Memory({
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                buttonRadius="lg"
                                 className="opacity-50 transition-opacity hover:opacity-100"
                                 onClick={() => {
                                   setEditingId(entry.memory_id);
@@ -1210,7 +1204,6 @@ export default function Memory({
                                 size="sm"
                                 variant="ghost"
                                 buttonContent="icon-only"
-                                buttonRadius="lg"
                                 aria-label={t('setting.memory-star', {
                                   defaultValue: 'Star Memory',
                                 })}
@@ -1234,7 +1227,6 @@ export default function Memory({
                                 size="sm"
                                 variant="ghost"
                                 buttonContent="icon-only"
-                                buttonRadius="lg"
                                 aria-label={t('setting.memory-more-actions', {
                                   defaultValue: 'More Memory actions',
                                 })}

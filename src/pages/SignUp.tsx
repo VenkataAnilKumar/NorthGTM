@@ -320,7 +320,7 @@ export default function SignUp() {
         className={`flex h-full items-center justify-center gap-2 px-1 pt-10 pb-1`}
       >
         <div
-          className="flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden rounded-2xl bg-ds-neutral-subtle-default px-2 pb-2"
+          className="flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden rounded-ds-panel bg-ds-neutral-subtle-default px-2 pb-2"
           style={{
             backgroundImage: `url(${background})`,
             backgroundSize: 'cover',
@@ -350,7 +350,7 @@ export default function SignUp() {
                   variant="primary"
                   size="lg"
                   onClick={() => handleReloadBtn('google')}
-                  className="mb-4 w-full justify-center rounded-2xl text-center font-inter text-ds-text-body-large font-bold text-ds-accent-on-strong"
+                  className="mb-4 w-full justify-center rounded-ds-card text-center text-ds-text-body-large font-bold text-ds-accent-on-strong"
                   disabled={isLoading}
                 >
                   <img src={google} className="h-5 w-5" />
@@ -362,7 +362,7 @@ export default function SignUp() {
                   variant="primary"
                   size="lg"
                   onClick={() => handleReloadBtn('github')}
-                  className="mb-4 w-full justify-center rounded-2xl text-center font-inter text-ds-text-body-large font-bold text-ds-accent-on-strong"
+                  className="mb-4 w-full justify-center rounded-ds-card text-center text-ds-text-body-large font-bold text-ds-accent-on-strong"
                   disabled={isLoading}
                 >
                   <img src={github2} className="h-5 w-5" />
@@ -440,7 +440,7 @@ export default function SignUp() {
               size="md"
               variant="primary"
               type="submit"
-              className="w-full rounded-full"
+              className="w-full"
               disabled={isLoading}
             >
               <span className="flex-1">

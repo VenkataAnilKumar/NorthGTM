@@ -112,7 +112,7 @@ export default function TerminalAgentWorkspace() {
   return isTakeControl ? (
     <div className="flex h-full w-full flex-col items-center justify-start border border-x border-y border-solid border-ds-border-status-completed-default-default bg-ds-neutral-strong-default">
       <div className="flex w-full items-start justify-start p-sm">
-        <div className="rounded-full border border-x border-y border-solid border-ds-hairline-strong-default bg-transparent p-1">
+        <div className="rounded-ds-field border border-x border-y border-solid border-ds-hairline-strong-default bg-transparent p-1">
           <Button
             size="sm"
             variant="success"
@@ -123,7 +123,6 @@ export default function TerminalAgentWorkspace() {
               setIsTakeControl(false);
               electronAPI?.hideAllWebview();
             }}
-            className="rounded-full"
           >
             <DsIcon icon={ChevronLeft} />
             <span className="text-sm leading-13 font-bold">
@@ -136,8 +135,8 @@ export default function TerminalAgentWorkspace() {
     </div>
   ) : (
     <div className="flex h-full w-full flex-1 items-center justify-center">
-      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl bg-ds-neutral-default-default backdrop-blur-sm">
-        <div className="flex shrink-0 items-center justify-between rounded-t-2xl px-2 pt-3 pb-2">
+      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-ds-card bg-ds-neutral-default-default backdrop-blur-sm">
+        <div className="flex shrink-0 items-center justify-between rounded-t-ds-card px-2 pt-3 pb-2">
           <div className="flex items-center justify-start gap-sm">
             <Button
               size="xs"
@@ -153,7 +152,7 @@ export default function TerminalAgentWorkspace() {
               <DsIcon recipe="main-compact" icon={ChevronLeft} />
             </Button>
             <div
-              className={`flex h-[26px] items-center gap-xs rounded-lg px-2 py-0.5 ${
+              className={`flex h-[26px] items-center gap-xs rounded-ds-compact-control px-2 py-0.5 ${
                 agentMap[activeAgent?.type as keyof typeof agentMap]
                   ?.bgColorLight
               }`}
@@ -195,7 +194,7 @@ export default function TerminalAgentWorkspace() {
                 // 		activeAgent?.activeWebviewIds?.[0]?.id || ""
                 // 	)
                 // }
-                className="group relative h-full w-full cursor-pointer rounded-b-2xl pt-sm"
+                className="group relative h-full w-full cursor-pointer rounded-b-ds-card pt-sm"
               >
                 <Terminal
                   instanceId={activeAgent?.activeWebviewIds?.[0]?.id}
@@ -205,8 +204,8 @@ export default function TerminalAgentWorkspace() {
                     )[0].terminal
                   }
                 />
-                {/* <div className=" flex justify-center items-center opacity-0  transition-all group-hover:opacity-[0.67] rounded-b-lg absolute inset-0 w-full h-full bg-dialog-overlay-dark pointer-events-none">
-									<Button className="cursor-pointer px-md py-sm h-auto flex gap-sm rounded-full bg-ds-accent-default-default">
+                {/* <div className=" flex justify-center items-center opacity-0  transition-all group-hover:opacity-[0.67] rounded-b-ds-media absolute inset-0 w-full h-full bg-dialog-overlay-dark pointer-events-none">
+									<Button className="cursor-pointer px-md py-sm h-auto flex gap-sm bg-ds-accent-default-default">
 										<Hand size={24} className="text-ds-neutral-on-strong" />
 										<span className="text-base leading-9 font-medium text-ds-neutral-on-strong">
 											Take Control
@@ -232,7 +231,7 @@ export default function TerminalAgentWorkspace() {
                   return (
                     <div
                       key={task.id}
-                      className={`card-box group relative cursor-pointer rounded-lg ${
+                      className={`card-box group relative cursor-pointer rounded-ds-media ${
                         isSingleMode
                           ? 'h-[calc(100%)] w-[calc(100%)]'
                           : 'h-[calc(50%-8px)] w-[calc(50%-8px)]'
@@ -241,9 +240,9 @@ export default function TerminalAgentWorkspace() {
                       <Terminal instanceId={task.id} content={task.terminal} />
                       {/* <div
 												onClick={() => handleTakeControl(task.id)}
-										className="flex justify-center items-center opacity-0  transition-all group-hover:opacity-[0.67] rounded-lg absolute inset-0 w-full h-full bg-dialog-overlay-dark pointer-events-none"
+										className="flex justify-center items-center opacity-0  transition-all group-hover:opacity-[0.67] rounded-ds-media absolute inset-0 w-full h-full bg-dialog-overlay-dark pointer-events-none"
 											>
-												<Button className="cursor-pointer px-md py-sm h-auto flex gap-sm rounded-full bg-ds-accent-default-default">
+												<Button className="cursor-pointer px-md py-sm h-auto flex gap-sm bg-ds-accent-default-default">
 													<Hand
 														size={24}
 														className="text-ds-neutral-on-strong"
@@ -262,7 +261,7 @@ export default function TerminalAgentWorkspace() {
         {activeAgent?.tasks.filter(
           (task) => task?.terminal && task?.terminal.length > 0
         ).length !== 1 && (
-          <div className="absolute right-2 bottom-2 z-[200] flex w-auto items-center gap-1 rounded-lg border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-strong-default p-1">
+          <div className="absolute right-2 bottom-2 z-[200] flex w-auto items-center gap-1 rounded-ds-media border border-x border-y border-solid border-ds-hairline-strong-default bg-ds-neutral-strong-default p-1">
             {isSingleMode && (
               <Button
                 size="xs"

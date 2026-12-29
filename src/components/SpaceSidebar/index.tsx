@@ -519,7 +519,6 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      buttonRadius="full"
                       buttonContent="icon-only"
                       aria-label={spaceSettingsLabel}
                       aria-pressed={isSpaceSettingsActive}
@@ -567,7 +566,7 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
                     <DsIcon icon={Inbox} className="shrink-0" aria-hidden />
                     {filesTabHasUnviewedFiles && !isActiveSpaceUnbound ? (
                       <span
-                        className="absolute -top-1 -right-1 h-2 w-2 shrink-0 rounded-full bg-ds-text-error-default-default ease-in-out"
+                        className="absolute -top-1 -right-1 h-2 w-2 shrink-0 rounded-ds-circle bg-ds-text-error-default-default ease-in-out"
                         aria-hidden
                       />
                     ) : null}
@@ -586,7 +585,7 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
                 trailing={
                   filesTabBinding ? (
                     <>
-                      <div className="flex shrink-0 flex-col items-center rounded-xl bg-ds-neutral-muted-default px-1.5">
+                      <div className="flex shrink-0 flex-col items-center rounded-ds-circle bg-ds-neutral-muted-default px-1.5">
                         <span className="text-ds-text-meta font-medium text-ds-ink-muted-default">
                           {filesTabBinding.label}
                         </span>
@@ -644,7 +643,7 @@ function SpaceSidebar({ className }: SpaceSidebarProps) {
                       size="sm"
                       buttonContent="icon-only"
                       className={cn(
-                        'no-drag mr-1 shrink-0 rounded-xl hover:bg-ds-neutral-strong-default',
+                        'no-drag mr-1 shrink-0 hover:bg-ds-neutral-strong-default',
                         'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-hairline-default-default focus-visible:outline-none'
                       )}
                       aria-label={t('triggers.add-trigger')}

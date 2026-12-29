@@ -746,7 +746,7 @@ export const SchedulePicker: React.FC<SchedulePickerProps> = ({
             </span>
           </AccordionTrigger>
           <AccordionContent>
-            <div className="space-y-2 rounded-lg bg-ds-neutral-subtle-default p-4">
+            <div className="space-y-2 rounded-ds-compact-control bg-ds-neutral-subtle-default p-4">
               {nextScheduledTimes.map((time, index) => (
                 <div
                   key={index}

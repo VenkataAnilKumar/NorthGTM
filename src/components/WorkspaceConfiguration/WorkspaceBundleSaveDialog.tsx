@@ -805,7 +805,7 @@ export function WorkspaceBundleSaveDialog({
           ) : null}
 
           {error ? (
-            <div className="rounded-xl border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
+            <div className="rounded-ds-card border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
               {error}
             </div>
           ) : null}
@@ -856,7 +856,7 @@ export function WorkspaceBundleSaveDialog({
                 </section>
               ) : null}
               {recoverablePublishedRevision && !publishedHandle ? (
-                <div className="rounded-xl border border-x border-y border-ds-border-information-default-default bg-ds-bg-information-subtle-default p-4">
+                <div className="rounded-ds-card border border-x border-y border-ds-border-information-default-default bg-ds-bg-information-subtle-default p-4">
                   <p className="text-ds-text-base font-bold">
                     {t('layout.workspace-bundle-save-already-published-title', {
                       defaultValue: 'This version is already published',
@@ -873,7 +873,7 @@ export function WorkspaceBundleSaveDialog({
                   </p>
                 </div>
               ) : null}
-              <div className="rounded-xl border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-4">
+              <div className="rounded-ds-card border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-4">
                 <div className="flex items-start gap-3">
                   <DsIcon icon={ShieldCheck} className="mt-0.5" aria-hidden />
                   <div>
@@ -916,7 +916,7 @@ export function WorkspaceBundleSaveDialog({
                     {review.requirements.environment_variables.map((item) => (
                       <div
                         key={item.name}
-                        className="rounded-xl bg-ds-neutral-subtle-default p-3"
+                        className="rounded-ds-card bg-ds-neutral-subtle-default p-3"
                       >
                         <p className="font-mono text-ds-text-base">
                           {item.name}
@@ -943,7 +943,7 @@ export function WorkspaceBundleSaveDialog({
                     {review.requirements.secret_slots.map((slot) => (
                       <div
                         key={slot}
-                        className="rounded-xl bg-ds-neutral-subtle-default p-3"
+                        className="rounded-ds-card bg-ds-neutral-subtle-default p-3"
                       >
                         <p className="font-mono text-ds-text-base">{slot}</p>
                         <p className="mt-1 text-ds-text-meta text-ds-ink-muted-default">
@@ -956,7 +956,7 @@ export function WorkspaceBundleSaveDialog({
                   </div>
                 )}
                 {!requirementsReady ? (
-                  <div className="rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
+                  <div className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
                     <p>
                       {t('layout.workspace-bundle-save-unsafe-requirements', {
                         defaultValue:
@@ -996,7 +996,7 @@ export function WorkspaceBundleSaveDialog({
                   })}
                 </h3>
                 {recoverablePublishedRevision ? (
-                  <p className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
+                  <p className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
                     {t('layout.workspace-bundle-save-assets-already-verified', {
                       defaultValue:
                         'Assets are already verified in Cloud. No re-selection or upload is required to finish saving locally.',
@@ -1011,12 +1011,12 @@ export function WorkspaceBundleSaveDialog({
                   </p>
                 )}
                 {!recoverablePublishedRevision && assetLimitError ? (
-                  <div className="rounded-xl border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
+                  <div className="rounded-ds-card border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
                     {assetLimitError}
                   </div>
                 ) : null}
                 {recoverablePublishedRevision ? null : totalAssetCount === 0 ? (
-                  <p className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
+                  <p className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-meta text-ds-ink-muted-default">
                     {t('layout.workspace-bundle-save-no-assets', {
                       defaultValue: 'This Bundle has no file assets.',
                     })}
@@ -1025,7 +1025,7 @@ export function WorkspaceBundleSaveDialog({
                   manualAssetPaths.map((path) => (
                     <label
                       key={path}
-                      className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3"
+                      className="flex cursor-pointer items-center justify-between gap-3 rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3"
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-mono text-ds-text-base">
@@ -1081,7 +1081,7 @@ export function WorkspaceBundleSaveDialog({
                 ) : null}
 
                 {preparedAssets.length > 0 ? (
-                  <div className="space-y-3 rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3">
+                  <div className="space-y-3 rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3">
                     <div>
                       <p className="text-ds-text-base font-bold">
                         {t(
@@ -1112,7 +1112,7 @@ export function WorkspaceBundleSaveDialog({
                       {preparedAssets.map((asset) => (
                         <div
                           key={assetDescriptorKey(asset)}
-                          className="rounded-lg bg-ds-neutral-subtle-default p-2"
+                          className="rounded-ds-compact-control bg-ds-neutral-subtle-default p-2"
                         >
                           <p className="truncate font-mono text-ds-text-meta">
                             {logicalAssetPath(asset.logical_path)}
@@ -1134,7 +1134,7 @@ export function WorkspaceBundleSaveDialog({
                       ))}
                     </div>
                     {!recoverablePublishedRevision ? (
-                      <label className="flex items-start gap-3 rounded-lg bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
+                      <label className="flex items-start gap-3 rounded-ds-compact-control bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
                         <Switch
                           size="sm"
                           checked={preparedUploadConfirmed}
@@ -1193,7 +1193,7 @@ export function WorkspaceBundleSaveDialog({
                       key={option}
                       type="button"
                       aria-pressed={visibility === option}
-                      className={`scroll-m-ds-6 rounded-xl border p-3 text-left focus-visible:outline-hidden ${DS_FOCUS_RING} ${
+                      className={`scroll-m-ds-6 rounded-ds-card border p-3 text-left focus-visible:outline-hidden ${DS_FOCUS_RING} ${
                         visibility === option
                           ? 'border-ds-accent-default-default bg-ds-accent-subtle-default text-ds-accent-on-subtle'
                           : 'border-ds-hairline-subtle-default'
@@ -1249,13 +1249,13 @@ export function WorkspaceBundleSaveDialog({
               {review.warnings.map((warning) => (
                 <div
                   key={warning.code}
-                  className="rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base"
+                  className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base"
                 >
                   {warning.message}
                 </div>
               ))}
 
-              <label className="flex items-start gap-3 rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+              <label className="flex items-start gap-3 rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                 <Switch
                   size="sm"
                   checked={reviewed}
@@ -1275,7 +1275,7 @@ export function WorkspaceBundleSaveDialog({
               </label>
 
               {publishedHandle ? (
-                <div className="rounded-xl border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-4">
+                <div className="rounded-ds-card border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-4">
                   <p className="flex items-center gap-2 text-ds-text-base font-bold">
                     <DsIcon icon={Check} aria-hidden />{' '}
                     {t('layout.workspace-bundle-save-published', {

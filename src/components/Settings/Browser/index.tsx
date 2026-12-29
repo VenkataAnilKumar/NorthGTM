@@ -321,7 +321,6 @@ export default function CDP() {
                 variant="primary"
                 size="sm"
                 buttonContent="text"
-                buttonRadius="full"
                 tone="neutral"
                 textWeight="semibold"
                 onClick={handleOpenNewBrowser}
@@ -334,7 +333,6 @@ export default function CDP() {
                 variant="outline"
                 textWeight="semibold"
                 buttonContent="text"
-                buttonRadius="full"
                 tone="neutral"
                 size="sm"
                 onClick={handleConnectExistingBrowser}
@@ -352,7 +350,7 @@ export default function CDP() {
               <span>
                 {t('layout.browser-pool', { defaultValue: 'Browser Pool' })}
               </span>
-              <span className="rounded-lg bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default">
+              <span className="rounded-ds-tag bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default">
                 {cdpBrowsers.length}
               </span>
             </span>
@@ -365,7 +363,6 @@ export default function CDP() {
               variant="ghost"
               size="sm"
               buttonContent="text"
-              buttonRadius="full"
               textWeight="semibold"
               onClick={handleCloseAllBrowsers}
               disabled={
@@ -400,10 +397,10 @@ export default function CDP() {
               {cdpBrowsers.map((browser) => (
                 <div
                   key={browser.id}
-                  className="flex items-center justify-between rounded-xl bg-ds-neutral-subtle-default px-4 py-2"
+                  className="flex items-center justify-between rounded-ds-card bg-ds-neutral-subtle-default px-4 py-2"
                 >
                   <div className="flex w-full flex-row items-center gap-3">
-                    <div className="h-2 w-2 shrink-0 rounded-full bg-ds-text-success-default-default" />
+                    <div className="h-2 w-2 shrink-0 rounded-ds-circle bg-ds-text-success-default-default" />
                     <div className="flex flex-col items-start justify-start">
                       <span className="text-ds-text-base font-bold text-ds-ink-default-default">
                         {browser.name ||
@@ -497,7 +494,7 @@ export default function CDP() {
             placeholder={t('layout.enter-port-number')}
             aria-invalid={connectError ? true : undefined}
             aria-describedby={connectError ? connectErrorId : undefined}
-            className="w-full rounded-lg border border-x border-y border-ds-hairline-muted-disabled bg-ds-neutral-default-default px-4 py-2 text-ds-text-base text-ds-ink-default-default outline-none focus:border-ds-ring-focus"
+            className="w-full rounded-ds-field border border-x border-y border-ds-hairline-muted-disabled bg-ds-neutral-default-default px-4 py-2 text-ds-text-base text-ds-ink-default-default outline-none focus:border-ds-ring-focus"
             onKeyDown={(event) => {
               if (event.key === 'Enter') void handleCheckAndConnect();
             }}

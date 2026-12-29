@@ -201,9 +201,9 @@ export default function ReportBugDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="md"
-        className="gap-0 !rounded-xl border border-x border-y border-ds-hairline-default-default p-0 shadow-sm sm:max-w-[560px]"
+        className="gap-0 !rounded-ds-dialog border border-x border-y border-ds-hairline-default-default p-0 shadow-sm sm:max-w-[560px]"
       >
-        <div className="w-full rounded-t-xl pt-md pr-12 pb-2 pl-md text-left">
+        <div className="w-full rounded-t-ds-dialog pt-md pr-12 pb-2 pl-md text-left">
           <DialogTitle className="m-0 block w-full text-left text-ds-text-body-large font-bold text-ds-ink-default-default">
             {t('layout.support', { defaultValue: 'Support' })}
           </DialogTitle>
@@ -335,7 +335,7 @@ export default function ReportBugDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="flex !flex-col gap-sm !rounded-b-xl !border-0 !border-x-0 !border-y-0 !border-t-0 bg-transparent p-md shadow-none sm:!flex-col">
+        <DialogFooter className="flex !flex-col gap-sm !rounded-b-ds-dialog !border-0 !border-x-0 !border-y-0 !border-t-0 bg-transparent p-md shadow-none sm:!flex-col">
           {hasElectron && (
             <p className="m-0 w-full text-right text-ds-text-meta text-ds-ink-subtle-default">
               {t('layout.report-bug-zip-hint', {

@@ -101,7 +101,6 @@ export default function HomeHeader() {
                 variant="secondary"
                 buttonContent="icon-only"
                 size="sm"
-                className="rounded-full"
                 aria-label={sortLabel}
               >
                 <DsIcon icon={ArrowUpDown} />
@@ -167,7 +166,6 @@ export default function HomeHeader() {
         variant="primary"
         size="sm"
         buttonContent="text"
-        className="rounded-full"
         onClick={openNewSpaceDialog}
       >
         {t('layout.spaces-new-space')}

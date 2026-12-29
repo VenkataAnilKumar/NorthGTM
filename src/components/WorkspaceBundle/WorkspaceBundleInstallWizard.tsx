@@ -137,7 +137,7 @@ function RuntimeReadinessStatus({
 
   if (status === 'ready') {
     return (
-      <div className="mt-4 rounded-xl bg-ds-bg-success-subtle-default p-3 text-ds-text-base text-ds-text-success-default-default">
+      <div className="mt-4 rounded-ds-card bg-ds-bg-success-subtle-default p-3 text-ds-text-base text-ds-text-success-default-default">
         <p className="font-semibold">
           {t('layout.workspace-bundle-runtime-ready', {
             defaultValue: 'Runtime ready',
@@ -154,7 +154,7 @@ function RuntimeReadinessStatus({
   }
   if (status === 'needs_confirmation') {
     return (
-      <div className="mt-4 rounded-xl border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
+      <div className="mt-4 rounded-ds-card border border-x border-y border-ds-border-warning-default-default bg-ds-bg-warning-subtle-default p-3 text-ds-text-base">
         <p className="font-semibold">
           {t('layout.workspace-bundle-mcp-review-required', {
             defaultValue: 'MCP target review required',
@@ -172,7 +172,7 @@ function RuntimeReadinessStatus({
   }
   if (status === 'unavailable') {
     return (
-      <div className="mt-4 rounded-xl border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
+      <div className="mt-4 rounded-ds-card border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-3 text-ds-text-base text-ds-text-error-strong-default">
         <p className="font-semibold">
           {t('layout.workspace-bundle-runtime-unavailable', {
             defaultValue: 'Runtime unavailable',
@@ -189,7 +189,7 @@ function RuntimeReadinessStatus({
     );
   }
   return (
-    <div className="mt-4 rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+    <div className="mt-4 rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
       <p className="font-semibold">
         {t('layout.workspace-bundle-runtime-check-unavailable', {
           defaultValue: 'Runtime check unavailable',
@@ -233,7 +233,7 @@ function McpDestinationReview({
   const secretBindings = destination.secret_environment_bindings ?? [];
 
   return (
-    <div className="rounded-xl border border-x border-y border-ds-border-warning-default-default p-3">
+    <div className="rounded-ds-card border border-x border-y border-ds-border-warning-default-default p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-ds-text-base font-semibold">
@@ -276,7 +276,7 @@ function McpDestinationReview({
                 defaultValue: 'Command and arguments',
               })}
             </dt>
-            <dd className="mt-1 rounded-lg bg-ds-neutral-subtle-default p-2 font-mono break-all">
+            <dd className="mt-1 rounded-ds-compact-control bg-ds-neutral-subtle-default p-2 font-mono break-all">
               <span>
                 {destination.executable_command ||
                   t('layout.unavailable', { defaultValue: 'Unavailable' })}
@@ -389,7 +389,7 @@ function McpDestinationReview({
                     defaultValue: 'Public environment for {{name}}',
                   }
                 )}
-                className="max-h-32 overflow-y-auto rounded-lg bg-ds-neutral-subtle-default p-2"
+                className="max-h-32 overflow-y-auto rounded-ds-compact-control bg-ds-neutral-subtle-default p-2"
               >
                 <ul className="space-y-1">
                   {destination.public_environment.map((item, index) => (
@@ -420,7 +420,7 @@ function McpDestinationReview({
                   name: destination.mcp_id,
                   defaultValue: 'Public headers for {{name}}',
                 })}
-                className="max-h-32 overflow-y-auto rounded-lg bg-ds-neutral-subtle-default p-2"
+                className="max-h-32 overflow-y-auto rounded-ds-compact-control bg-ds-neutral-subtle-default p-2"
               >
                 <ul className="space-y-1">
                   {destination.public_headers.map((item, index) => (
@@ -440,7 +440,7 @@ function McpDestinationReview({
       </dl>
 
       {!approved && canApprove && missingSecretSlots.length > 0 ? (
-        <p className="mt-3 rounded-lg bg-ds-bg-warning-subtle-default p-2 text-ds-text-meta">
+        <p className="mt-3 rounded-ds-compact-control bg-ds-bg-warning-subtle-default p-2 text-ds-text-meta">
           {t('layout.workspace-bundle-add-required-secrets', {
             names: missingSecretSlots.join(', '),
             defaultValue:
@@ -450,7 +450,7 @@ function McpDestinationReview({
       ) : null}
 
       {!approved && !canApprove ? (
-        <p className="mt-3 rounded-lg bg-ds-bg-error-subtle-default p-2 text-ds-text-meta text-ds-text-error-strong-default">
+        <p className="mt-3 rounded-ds-compact-control bg-ds-bg-error-subtle-default p-2 text-ds-text-meta text-ds-text-error-strong-default">
           {destination.destination_kind === 'stdio_unstable'
             ? t('layout.workspace-bundle-mcp-executable-unpinned', {
                 defaultValue:
@@ -594,7 +594,7 @@ function LocalValueRow({
   const label = requirementLabel(item);
   return (
     <form
-      className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3"
+      className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3"
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -1700,7 +1700,7 @@ function WorkspaceBundleInstallContent({
       {error ? (
         <div
           role="alert"
-          className="rounded-xl border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-4 text-ds-text-base text-ds-text-error-strong-default"
+          className="rounded-ds-card border border-x border-y border-ds-border-error-default-default bg-ds-bg-error-subtle-default p-4 text-ds-text-base text-ds-text-error-strong-default"
         >
           <p>{error}</p>
           {retryMode === 'start' && installSeed ? (
@@ -1786,7 +1786,7 @@ function WorkspaceBundleInstallContent({
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+              <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                 <strong>
                   {t('layout.workspace-bundle-approval-mode', {
                     defaultValue: 'Approval mode',
@@ -1796,7 +1796,7 @@ function WorkspaceBundleInstallContent({
                   {review.revision.manifest.spec.permissions.profile}
                 </p>
               </div>
-              <div className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+              <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                 <strong>
                   {t('layout.workspace-bundle-assets', {
                     defaultValue: 'Assets',
@@ -1810,7 +1810,7 @@ function WorkspaceBundleInstallContent({
                   })}
                 </p>
               </div>
-              <div className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+              <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                 <strong>
                   {t('setting.connectors', { defaultValue: 'Connectors' })}
                 </strong>
@@ -1822,7 +1822,7 @@ function WorkspaceBundleInstallContent({
                   })}
                 </p>
               </div>
-              <div className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+              <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                 <strong>
                   {t('layout.workspace-bundle-local-requirements', {
                     defaultValue: 'Local requirements',
@@ -1844,7 +1844,7 @@ function WorkspaceBundleInstallContent({
               </div>
             </div>
             {reviewedSetup.length > 0 ? (
-              <section className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3">
+              <section className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3">
                 <p className="text-ds-text-base font-semibold">
                   {t('layout.workspace-bundle-required-setup', {
                     defaultValue: 'Required local setup and actions',
@@ -1860,7 +1860,7 @@ function WorkspaceBundleInstallContent({
             {review.revision.manifest.spec.connectors.map((connector) => (
               <div
                 key={connector.connectionSlot}
-                className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3"
+                className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3"
               >
                 <p className="text-ds-text-base font-semibold">
                   {connector.connector}
@@ -1877,7 +1877,7 @@ function WorkspaceBundleInstallContent({
                 </p>
               </div>
             ))}
-            <details className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3">
+            <details className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3">
               <summary className="cursor-pointer text-ds-text-base font-semibold">
                 {t('layout.workspace-bundle-inspect-manifest', {
                   defaultValue: 'Inspect manifest and verified assets',
@@ -1888,7 +1888,7 @@ function WorkspaceBundleInstallContent({
                   Manifest SHA-256: {review.revision.manifest_digest}
                 </p>
                 {review.revision.assets.length > 0 ? (
-                  <ul className="max-h-48 space-y-2 overflow-y-auto rounded-lg bg-ds-neutral-subtle-default p-3">
+                  <ul className="max-h-48 space-y-2 overflow-y-auto rounded-ds-compact-control bg-ds-neutral-subtle-default p-3">
                     {review.revision.assets.map((asset) => (
                       <li key={asset.id}>
                         <p className="font-mono break-all">
@@ -1908,12 +1908,12 @@ function WorkspaceBundleInstallContent({
                     })}
                   </p>
                 )}
-                <pre className="max-h-72 overflow-auto rounded-lg bg-ds-neutral-subtle-default p-3 font-mono break-words whitespace-pre-wrap">
+                <pre className="max-h-72 overflow-auto rounded-ds-compact-control bg-ds-neutral-subtle-default p-3 font-mono break-words whitespace-pre-wrap">
                   {JSON.stringify(review.revision.manifest, null, 2)}
                 </pre>
               </div>
             </details>
-            <div className="rounded-xl border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-3 text-ds-text-base">
+            <div className="rounded-ds-card border border-x border-y border-ds-border-success-default-default bg-ds-bg-success-subtle-default p-3 text-ds-text-base">
               <p className="flex items-center gap-2 font-semibold">
                 <DsIcon icon={ShieldCheck} aria-hidden />{' '}
                 {t('layout.workspace-bundle-secrets-excluded', {
@@ -1993,7 +1993,7 @@ function WorkspaceBundleInstallContent({
                     }
                   )}
                 </p>
-                <div className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3 text-ds-text-base">
+                <div className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3 text-ds-text-base">
                   <p>
                     {t('layout.workspace-bundle-approval-mode-label', {
                       defaultValue: 'Approval mode:',
@@ -2047,7 +2047,7 @@ function WorkspaceBundleInstallContent({
                     (destination) => (
                       <div
                         key={destination.mcp_id}
-                        className="mt-2 rounded-lg bg-ds-neutral-subtle-default p-2"
+                        className="mt-2 rounded-ds-compact-control bg-ds-neutral-subtle-default p-2"
                       >
                         <p className="font-semibold">
                           {t('layout.workspace-bundle-mcp-item', {
@@ -2160,7 +2160,7 @@ function WorkspaceBundleInstallContent({
                   {proposal.install_plan.local_path_slots.map((slotId) => (
                     <div
                       key={slotId}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3"
+                      className="flex items-center justify-between gap-3 rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3"
                     >
                       <div>
                         <p className="font-mono text-ds-text-base">{slotId}</p>
@@ -2200,7 +2200,7 @@ function WorkspaceBundleInstallContent({
                     return (
                       <div
                         key={slot.slot_id}
-                        className="rounded-xl border border-x border-y border-ds-hairline-subtle-default p-3"
+                        className="rounded-ds-card border border-x border-y border-ds-hairline-subtle-default p-3"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div>
@@ -2303,7 +2303,7 @@ function WorkspaceBundleInstallContent({
                     .map((actionId) => (
                       <div
                         key={actionId}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-x border-y border-ds-border-warning-default-default p-3"
+                        className="flex items-center justify-between gap-3 rounded-ds-card border border-x border-y border-ds-border-warning-default-default p-3"
                       >
                         <div>
                           <p className="font-mono text-ds-text-base">
@@ -2334,7 +2334,7 @@ function WorkspaceBundleInstallContent({
                       </div>
                     ))}
                   {!snapshot.readiness.ready ? (
-                    <div className="rounded-xl bg-ds-neutral-subtle-default p-3 text-ds-text-base">
+                    <div className="rounded-ds-card bg-ds-neutral-subtle-default p-3 text-ds-text-base">
                       <p className="font-semibold">
                         {t('layout.workspace-bundle-still-required', {
                           defaultValue: 'Still required',
@@ -2347,7 +2347,7 @@ function WorkspaceBundleInstallContent({
                       </ul>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-ds-bg-success-subtle-default p-3 text-ds-text-base text-ds-text-success-default-default">
+                    <div className="rounded-ds-card bg-ds-bg-success-subtle-default p-3 text-ds-text-base text-ds-text-success-default-default">
                       {t('layout.workspace-bundle-bindings-available', {
                         defaultValue:
                           'All declared local bindings are currently available.',

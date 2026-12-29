@@ -246,7 +246,7 @@ function TraceRow({
         <span className="flex w-28 shrink-0 justify-end" data-trace-tag-column>
           <span
             className={cn(
-              'inline-flex h-6 max-w-full min-w-0 items-center justify-end rounded-md px-2 text-right !text-ds-text-meta leading-none !font-semibold tracking-wide uppercase',
+              'inline-flex h-6 max-w-full min-w-0 items-center justify-end rounded-ds-compact-control px-2 text-right !text-ds-text-meta leading-none !font-semibold tracking-wide uppercase',
               categoryTone(category)
             )}
             data-trace-tag
@@ -332,7 +332,7 @@ function ToolTraceDetails({
         outputLabel={t('chat.output', { defaultValue: 'Output' })}
       >
         {!invocation.input && !invocation.output && invocation.detail ? (
-          <span className="block rounded-md bg-ds-neutral-muted-default p-2 !text-ds-text-meta !font-normal break-words whitespace-pre-wrap text-ds-ink-default-default opacity-60">
+          <span className="block rounded-ds-compact-control bg-ds-neutral-muted-default p-2 !text-ds-text-meta !font-normal break-words whitespace-pre-wrap text-ds-ink-default-default opacity-60">
             {invocation.detail}
           </span>
         ) : null}
@@ -633,7 +633,7 @@ function DetailedRun({
   return (
     <section data-run-id={run.runId}>
       {run.traceRows.length > 0 ? (
-        <ol className="m-0 w-full list-none overflow-hidden rounded-xl border border-x border-y border-ds-hairline-subtle-default bg-transparent p-0">
+        <ol className="m-0 w-full list-none overflow-hidden rounded-ds-card border border-x border-y border-ds-hairline-subtle-default bg-transparent p-0">
           {run.traceRows.map((row) => {
             if (
               row.kind === 'node' &&

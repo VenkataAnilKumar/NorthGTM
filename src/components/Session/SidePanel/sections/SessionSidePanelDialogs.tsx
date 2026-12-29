@@ -61,7 +61,7 @@ export function AgentInformationDialog({
           {agent ? (
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 overflow-hidden rounded-lg bg-ds-neutral-muted-default">
+                <span className="flex size-9 shrink-0 overflow-hidden rounded-ds-compact-control bg-ds-neutral-muted-default">
                   <AgentAvatar
                     agentType={agent.type}
                     agentName={agent.name}
@@ -84,7 +84,7 @@ export function AgentInformationDialog({
                     {agent.tools.map((tool) => (
                       <span
                         key={tool}
-                        className="rounded-md bg-ds-neutral-muted-default px-2 py-1 text-ds-text-meta text-ds-ink-default-default"
+                        className="rounded-ds-compact-control bg-ds-neutral-muted-default px-2 py-1 text-ds-text-meta text-ds-ink-default-default"
                       >
                         {tool}
                       </span>
@@ -128,7 +128,7 @@ export function ToolCallsDialog({
               {item.calls.map((call, index) => (
                 <div
                   key={call.id}
-                  className="flex min-w-0 flex-col gap-2 rounded-xl border border-x border-y border-solid border-ds-hairline-subtle-disabled bg-ds-neutral-default-default p-3"
+                  className="flex min-w-0 flex-col gap-2 rounded-ds-card border border-x border-y border-solid border-ds-hairline-subtle-disabled bg-ds-neutral-default-default p-3"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="flex shrink-0 items-center">
@@ -144,7 +144,7 @@ export function ToolCallsDialog({
                     </span>
                   </div>
                   {call.input ? (
-                    <div className="min-w-0 rounded-lg bg-ds-neutral-muted-default p-3">
+                    <div className="min-w-0 rounded-ds-compact-control bg-ds-neutral-muted-default p-3">
                       <div className="mb-1 text-ds-text-meta font-medium tracking-wide text-ds-ink-muted-default uppercase">
                         {t('layout.session-panel-request', {
                           defaultValue: 'Request',
@@ -158,7 +158,7 @@ export function ToolCallsDialog({
                     </div>
                   ) : null}
                   {call.output ? (
-                    <div className="min-w-0 rounded-lg bg-ds-neutral-muted-default p-3">
+                    <div className="min-w-0 rounded-ds-compact-control bg-ds-neutral-muted-default p-3">
                       <div className="mb-1 text-ds-text-meta font-medium tracking-wide text-ds-ink-muted-default uppercase">
                         {t('layout.session-panel-response', {
                           defaultValue: 'Response',

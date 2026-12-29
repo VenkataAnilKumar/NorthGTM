@@ -343,11 +343,11 @@ export default function TerminalComponent({
   return (
     <div
       ref={terminalContainerRef}
-      className="rounded-2xl relative flex h-full w-full flex-col overflow-hidden"
+      className="relative flex h-full w-full flex-col overflow-hidden rounded-ds-card"
       style={{ fontFamily: '"Courier New", Courier, monospace' }}
     >
       {/* background blur effect */}
-      <div className="blur-bg inset-0 rounded-xl bg-terminal-viewport-surface pointer-events-none absolute"></div>
+      <div className="blur-bg pointer-events-none absolute inset-0 rounded-ds-card bg-terminal-viewport-surface"></div>
 
       {/* terminal container */}
       <div

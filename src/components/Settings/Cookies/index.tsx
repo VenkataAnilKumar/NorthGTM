@@ -242,7 +242,6 @@ export default function Cookies() {
             <Button
               variant="primary"
               size="sm"
-              buttonRadius="full"
               onClick={handleBrowserLogin}
               disabled={loginLoading}
             >
@@ -259,7 +258,7 @@ export default function Cookies() {
                 {t('layout.saved-cookies', { defaultValue: 'Saved cookies' })}
               </span>
               {groupedDomains.length > 0 ? (
-                <span className="rounded-lg bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default">
+                <span className="rounded-ds-tag bg-ds-bg-information-subtle-default px-2 text-ds-text-base font-bold text-ds-text-information-strong-default">
                   {groupedDomains.length}
                 </span>
               ) : null}
@@ -273,7 +272,6 @@ export default function Cookies() {
               <Button
                 variant="ghost"
                 size="sm"
-                buttonRadius="full"
                 onClick={handleDeleteAll}
                 disabled={deletingAll || cookieDomains.length === 0}
                 className="!text-ds-text-status-error-strong-default uppercase"
@@ -283,7 +281,6 @@ export default function Cookies() {
               <Button
                 variant="ghost"
                 size="sm"
-                buttonRadius="full"
                 onClick={handleLoadCookies}
                 disabled={cookiesLoading}
                 aria-label={t('setting.refresh')}
@@ -308,7 +305,7 @@ export default function Cookies() {
               {groupedDomains.map((group, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between rounded-xl bg-ds-neutral-subtle-default px-4 py-2"
+                  className="flex items-center justify-between rounded-ds-card bg-ds-neutral-subtle-default px-4 py-2"
                 >
                   <div className="flex w-full flex-col items-start justify-start">
                     <span className="truncate text-ds-text-base font-bold text-ds-ink-default-default">
