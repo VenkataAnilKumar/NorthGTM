@@ -73,7 +73,7 @@ export default function GtmSuppressionList({
 }: {
   spaceId: string;
   readOnly: boolean;
-  headingLevel: 'h2' | 'h4';
+  headingLevel: 'h2' | 'h3';
 }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();

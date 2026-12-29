@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { Scene } from '@/components/Scene';
+import { SceneLayout } from '@/components/Scene/SceneLayout';
 import WindowControls from '@/components/WindowControls';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { useHost } from '@/host';
@@ -15,6 +18,7 @@ import type {
   StartupReason,
   StartupStatus,
 } from '@/shared/startup';
+import { useScene } from '@/store/sceneStore';
 import type { TFunction } from 'i18next';
 import {
   Circle,
@@ -73,6 +77,7 @@ export function StartupPanel({ status }: { status: StartupStatus }) {
   const { t } = useTranslation();
   const { problem } = status;
   const headingRef = useRef<HTMLHeadingElement>(null);
+  useScene({ placement: 'full' });
   const slow = useSlow(status);
   const announcement = useReadyAnnouncement(status);
 
@@ -89,34 +94,36 @@ export function StartupPanel({ status }: { status: StartupStatus }) {
         : null;
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-ds-neutral-strong-default">
-      <div className="drag absolute top-0 right-0 left-0 z-50 flex !h-10 justify-end">
+    <div className="relative flex h-full flex-col overflow-hidden bg-ds-frame-surface">
+      <Scene />
+      <div
+        data-frame
+        className="drag absolute top-0 right-0 left-0 z-50 flex !h-10 justify-end bg-ds-frame-bar"
+      >
         <WindowControls />
       </div>
-      <main className="absolute inset-0 px-1 pt-10 pb-1">
-        <div className="flex h-full flex-col gap-ds-16 overflow-y-auto rounded-ds-panel bg-ds-neutral-default-default p-ds-24">
-          {/* DsText does not forward refs, so the focusable heading wraps it. */}
-          <h1 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
-            <DsText as="span" role="title">
-              {headingText(t, problem)}
-            </DsText>
-          </h1>
-          {text ? (
-            <DsText className="text-ds-ink-muted-default">{text}</DsText>
-          ) : null}
-          {!problem || problem.kind === 'part' ? (
-            <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-ds-24 gap-y-ds-12">
-              {status.parts.map(({ id, state }) => (
-                <PartRow key={id} id={id} state={state} />
-              ))}
-            </dl>
-          ) : null}
-          {problem ? (
-            <ProblemActions problem={problem} />
-          ) : slow ? (
-            <SlowNotice status={status} />
-          ) : null}
-        </div>
+      <main className="relative flex h-full flex-col pt-10">
+        <SceneLayout
+          titleRef={headingRef}
+          title={headingText(t, problem)}
+          text={text ? <DsText role="body-large">{text}</DsText> : null}
+          card={
+            <Card className="scrollbar-always-visible flex min-h-0 flex-col gap-ds-16 overflow-y-auto p-ds-card-inset">
+              {!problem || problem.kind === 'part' ? (
+                <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-ds-24 gap-y-ds-12">
+                  {status.parts.map(({ id, state }) => (
+                    <PartRow key={id} id={id} state={state} />
+                  ))}
+                </dl>
+              ) : null}
+              {problem ? (
+                <ProblemActions problem={problem} />
+              ) : slow ? (
+                <SlowNotice status={status} />
+              ) : null}
+            </Card>
+          }
+        />
       </main>
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}

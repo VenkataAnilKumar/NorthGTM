@@ -5,6 +5,7 @@ import { StartupPanel } from '@/components/Startup/StartupPanel';
 import { HostProvider } from '@/host';
 import '@/i18n';
 import type { StartupProblem, StartupStatus } from '@/shared/startup';
+import { useSceneStore } from '@/store/sceneStore';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,6 +73,16 @@ describe('StartupPanel', () => {
       screen.getAllByRole('definition').map((state) => state.textContent)
     ).toEqual(['Ready', 'Starting', 'Waiting', 'Waiting']);
     expect(screen.getByRole('status')).toHaveTextContent('Database ready.');
+  });
+
+  it('is on the full scene with the windows dark, and gives it back', () => {
+    const view = render(panel(starting));
+    expect(useSceneStore.getState()).toMatchObject({
+      placement: 'full',
+      lit: false,
+    });
+    view.unmount();
+    expect(useSceneStore.getState().placement).toBe('frame');
   });
 
   it('says what a first launch and an update take', () => {

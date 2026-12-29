@@ -46,7 +46,7 @@ export default function GtmRetentionSettings({
 }: {
   spaceId: string;
   readOnly: boolean;
-  headingLevel: 'h2' | 'h4';
+  headingLevel: 'h2' | 'h3';
   /** A save ran a pass; the deletion log may have a new line. */
   onDeleted: () => void;
 }) {

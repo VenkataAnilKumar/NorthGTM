@@ -12,7 +12,6 @@ import GtmSidebar, {
 import { useGtmSpace } from '@/features/gtm/components/GtmSpaceSwitcher';
 import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
 import { useGtmRuns, useReviewPage } from '@/features/gtm/hooks';
-import { useGtmOnboardingStore } from '@/features/gtm/onboarding';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useSceneStore } from '@/store/sceneStore';
@@ -144,11 +143,10 @@ function GtmPage() {
       ? null
       : pendingReview.total;
 
-  // Home's headline and the approval scene are on the scene, in place of a
-  // page header.
-  const settingUp = useGtmOnboardingStore((state) => state.status) === 'active';
+  // Home's headline and the full scenes are on the scene, in place of a page
+  // header.
   const fullScene = useSceneStore((state) => state.placement === 'full');
-  const onScene = fullScene || (view === 'home' && !settingUp);
+  const onScene = fullScene || view === 'home';
 
   return (
     <AppShellLayout

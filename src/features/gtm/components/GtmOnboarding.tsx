@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { SceneLayout } from '@/components/Scene/SceneLayout';
 import { ModelConfigurationDialog } from '@/components/Settings/Models/ModelConfigurationDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { formFieldNoteTextClassName } from '@/components/ui/formFieldSurface';
 import { Input } from '@/components/ui/input';
@@ -21,10 +21,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { providerDefinition } from '@/lib/configuredModels';
+import { cn } from '@/lib/utils';
 import { isPlaceholderSpaceNameStatic } from '@/service/orchestration/spaceLabel';
+import { useScene } from '@/store/sceneStore';
 import { openSettings } from '@/store/settingsStore';
 import type { Space } from '@/store/spaceStore';
-import { Rocket } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -32,10 +33,11 @@ import {
   useState,
   type FormEvent,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountDomain } from '../accounts';
+import { accountDomain, researchingCount } from '../accounts';
 import { gtmErrorMessage, type GtmApiError } from '../api';
 import { researchFormFromRun, type ResearchAccountForm } from '../hooks';
 import {
@@ -47,7 +49,7 @@ import {
   type OnboardingStep,
 } from '../onboarding';
 import type { RunRecord, SpaceSettingsRecord } from '../types';
-import { RunStatusTag } from './Evidence';
+import { ROW_LINE_CLASS, RunStatusTag } from './Evidence';
 import GtmSpaceSettings from './GtmSpaceSettings';
 import { OllamaSetup } from './OllamaSetup';
 import { RunStateAnnouncer } from './RunActivity';
@@ -56,6 +58,7 @@ import { RunStateAnnouncer } from './RunActivity';
 const DEFAULT_PROVIDER_ID = 'ollama';
 
 interface GtmOnboardingProps {
+  titleRef: Ref<HTMLHeadingElement>;
   /** The current GTM Space; null until one is set up. */
   space: Space | null;
   /** The current Space's GTM settings, as GTM loaded them. */
@@ -84,6 +87,7 @@ interface GtmOnboardingProps {
  * gate: **Skip for now** and the sidebar stay available throughout.
  */
 export default function GtmOnboarding({
+  titleRef,
   space,
   settings,
   runs,
@@ -93,6 +97,7 @@ export default function GtmOnboarding({
   onFinish,
 }: GtmOnboardingProps) {
   const { t } = useTranslation();
+  useScene({ placement: 'full', lit: researchingCount(runs) > 0 });
   const model = useGtmModel();
   // Settings still held for a Space that is no longer current don't count.
   const spaceSettings =
@@ -105,7 +110,6 @@ export default function GtmOnboarding({
   // Until the model and the Space's settings have loaded, the current step
   // is not known yet.
   const known = !model.loading && !(space && settings.loading);
-  const titleId = useId();
   const step1Heading = useRef<HTMLHeadingElement>(null);
   const step2Heading = useRef<HTMLHeadingElement>(null);
   const step3Heading = useRef<HTMLHeadingElement>(null);
@@ -129,82 +133,72 @@ export default function GtmOnboarding({
   }, [known, currentStep]);
 
   return (
-    <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col overflow-y-auto px-ds-page-gutter py-ds-24">
-      <RunStateAnnouncer runs={runs} ready={runsReady} />
-      <section
-        aria-labelledby={titleId}
-        className="flex flex-col gap-ds-stack-section"
-      >
-        <div className="flex flex-wrap items-center gap-ds-stack-related">
-          <DsIcon
-            icon={Rocket}
-            recipe="illustration"
-            illustrationSize={32}
-            aria-hidden
-            className="text-ds-ink-muted-default"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-ds-2">
-            <DsText as="h2" id={titleId} role="section" weight="semibold">
-              {t('layout.gtm-onboarding-title')}
-            </DsText>
-            <DsText role="meta" className="m-0 text-ds-ink-muted-default">
-              {t('layout.gtm-onboarding-step', {
-                step: progress.current,
-                total: ONBOARDING_STEP_COUNT,
-              })}
-            </DsText>
-          </div>
-          <Button type="button" variant="ghost" size="sm" onClick={onSkip}>
+    <SceneLayout
+      titleRef={titleRef}
+      title={t('layout.gtm-onboarding-title')}
+      text={
+        <>
+          <RunStateAnnouncer runs={runs} ready={runsReady} />
+          <DsText role="body-large">
+            {t('layout.gtm-onboarding-description')}
+          </DsText>
+          <DsText className="text-ds-ink-muted-default">
+            {t('layout.gtm-onboarding-step', {
+              step: progress.current,
+              total: ONBOARDING_STEP_COUNT,
+            })}
+          </DsText>
+          <Button type="button" variant="outline" size="sm" onClick={onSkip}>
             {t('layout.gtm-onboarding-skip')}
           </Button>
-        </div>
-        <DsText role="base" className="m-0 text-ds-ink-muted-default">
-          {t('layout.gtm-onboarding-description')}
-        </DsText>
-
-        <ol className="m-0 flex list-none flex-col gap-ds-stack-related p-0">
-          <Step
-            number={1}
-            title={t('layout.gtm-onboarding-model')}
-            done={progress.modelDone}
-            current={progress.current === 1}
-            headingRef={step1Heading}
-          >
-            <ModelStep model={model} />
-          </Step>
-          <Step
-            number={2}
-            title={t('layout.gtm-onboarding-space')}
-            done={progress.spaceDone}
-            current={progress.current === 2}
-            headingRef={step2Heading}
-          >
-            <SpaceStep
-              space={space}
-              settings={settings}
-              settingsData={spaceSettings}
+        </>
+      }
+      card={
+        <Card className="scrollbar-always-visible min-h-0 overflow-y-auto px-ds-card-inset">
+          <ol className="m-0 list-none p-0">
+            <Step
+              number={1}
+              title={t('layout.gtm-onboarding-model')}
+              done={progress.modelDone}
+              current={progress.current === 1}
+              headingRef={step1Heading}
+            >
+              <ModelStep model={model} />
+            </Step>
+            <Step
+              number={2}
+              title={t('layout.gtm-onboarding-space')}
               done={progress.spaceDone}
-              onCreated={() => step2Heading.current?.focus()}
-            />
-          </Step>
-          <Step
-            number={3}
-            title={t('layout.gtm-onboarding-first-account')}
-            done={progress.researchDone}
-            current={progress.current === 3}
-            headingRef={step3Heading}
-          >
-            <ResearchStep
-              hasModel={progress.modelDone}
-              modelLoading={model.loading}
-              run={progress.run}
-              onStartResearch={onStartResearch}
-              onFinish={onFinish}
-            />
-          </Step>
-        </ol>
-      </section>
-    </div>
+              current={progress.current === 2}
+              headingRef={step2Heading}
+            >
+              <SpaceStep
+                space={space}
+                settings={settings}
+                settingsData={spaceSettings}
+                done={progress.spaceDone}
+                onCreated={() => step2Heading.current?.focus()}
+              />
+            </Step>
+            <Step
+              number={3}
+              title={t('layout.gtm-onboarding-first-account')}
+              done={progress.researchDone}
+              current={progress.current === 3}
+              headingRef={step3Heading}
+            >
+              <ResearchStep
+                hasModel={progress.modelDone}
+                modelLoading={model.loading}
+                run={progress.run}
+                onStartResearch={onStartResearch}
+                onFinish={onFinish}
+              />
+            </Step>
+          </ol>
+        </Card>
+      }
+    />
   );
 }
 
@@ -226,31 +220,35 @@ function Step({
 }) {
   const { t } = useTranslation();
   return (
-    <li aria-current={current ? 'step' : undefined}>
-      <Card className="flex flex-col gap-ds-stack-related p-ds-card-inset">
-        <div className="flex flex-wrap items-center gap-ds-stack-related">
-          {/* DsText does not forward refs, so the focusable heading wraps it. */}
-          <h3
-            ref={headingRef}
-            tabIndex={-1}
-            className="m-0 min-w-0 flex-1 outline-none"
-          >
-            <DsText as="span" role="title" weight="semibold">
-              {t('layout.gtm-onboarding-step-title', { number, title })}
-            </DsText>
-          </h3>
-          {done ? (
-            <Tag
-              size="xs"
-              variant="primary"
-              emphasis="default"
-              tone="success"
-              text={t('layout.gtm-onboarding-done')}
-            />
-          ) : null}
-        </div>
-        {children}
-      </Card>
+    <li
+      aria-current={current ? 'step' : undefined}
+      className={cn(
+        'flex flex-col gap-ds-stack-related py-ds-card-inset',
+        number > 1 && ROW_LINE_CLASS
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-ds-stack-related">
+        {/* DsText does not forward refs, so the focusable heading wraps it. */}
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="m-0 min-w-0 flex-1 outline-none"
+        >
+          <DsText as="span" role="title" weight="semibold">
+            {t('layout.gtm-onboarding-step-title', { number, title })}
+          </DsText>
+        </h2>
+        {done ? (
+          <Tag
+            size="xs"
+            variant="primary"
+            emphasis="default"
+            tone="success"
+            text={t('layout.gtm-onboarding-done')}
+          />
+        ) : null}
+      </div>
+      {children}
     </li>
   );
 }
@@ -508,7 +506,7 @@ function SpaceStep({
         key={space.id}
         spaceId={space.id}
         variant="basics"
-        groupHeadingLevel="h4"
+        groupHeadingLevel="h3"
         onSaved={() => void settings.reload()}
       />
     </div>

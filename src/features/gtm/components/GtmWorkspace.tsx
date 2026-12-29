@@ -113,7 +113,7 @@ export default function GtmWorkspace({
   onOpenDeals = () => undefined,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
-  // The approval scene has its own headline, in place of a page header.
+  // A full scene has its own headline, in place of a page header.
   const onScene = useSceneStore((state) => state.placement === 'full');
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [researchOpen, setResearchOpen] = useState(false);
@@ -296,7 +296,7 @@ export default function GtmWorkspace({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {onScene || (view === 'home' && !showOnboarding) ? null : (
+      {onScene || view === 'home' ? null : (
         <ContentHeader
           persistent
           titleAsChild
@@ -324,6 +324,7 @@ export default function GtmWorkspace({
         <>
           {showOnboarding ? (
             <GtmOnboarding
+              titleRef={headingRef}
               space={space}
               settings={settings}
               runs={inSpace}

@@ -75,7 +75,7 @@ function DeletionSections({
 }: {
   spaceId: string;
   readOnly: boolean;
-  headingLevel: 'h2' | 'h4';
+  headingLevel: 'h2' | 'h3';
 }) {
   const log = useDeletionLog(spaceId);
   return (
@@ -99,7 +99,7 @@ interface GtmSpaceSettingsProps {
    */
   variant?: 'full' | 'basics';
   /** Heading level of each group: 2 on the Space page, deeper when nested. */
-  groupHeadingLevel?: 'h2' | 'h4';
+  groupHeadingLevel?: 'h2' | 'h3';
   /** Called after a save succeeds. */
   onSaved?: (saved: SpaceSettingsSaved) => void;
 }
@@ -618,7 +618,7 @@ function Group({
   children,
 }: {
   id: string;
-  level: 'h2' | 'h4';
+  level: 'h2' | 'h3';
   title: string;
   children: ReactNode;
 }) {

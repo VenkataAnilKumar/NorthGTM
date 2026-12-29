@@ -38,21 +38,17 @@ export default function ApprovalScene({
 
   return (
     <SceneLayout
+      titleRef={heading}
+      title={
+        <>
+          <span>{t('layout.gtm-approved-title')}</span>{' '}
+          <span className="text-ds-ink-muted-default">
+            {t('layout.gtm-approved-nothing-sent')}
+          </span>
+        </>
+      }
       text={
         <>
-          <h1 ref={heading} tabIndex={-1} className="m-0 outline-none">
-            <DsText
-              as="span"
-              serif
-              role="page"
-              className="flex flex-col text-ds-ink-default-default @min-[960px]:!text-ds-text-display"
-            >
-              <span>{t('layout.gtm-approved-title')}</span>{' '}
-              <span className="text-ds-ink-muted-default">
-                {t('layout.gtm-approved-nothing-sent')}
-              </span>
-            </DsText>
-          </h1>
           {isMail ? (
             <DsText role="body-large">{t('layout.gtm-approved-next')}</DsText>
           ) : null}

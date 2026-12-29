@@ -751,7 +751,7 @@ describe('GTM setup on Home', () => {
     api.listRuns.mockResolvedValue([]);
     render(<LiveHome />);
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Set up GTM' })
+      await screen.findByRole('heading', { level: 1, name: 'Set up GTM' })
     ).toBeInTheDocument();
     expect(useGtmOnboardingStore.getState().status).toBe('active');
     // The steps carry Research account; the header does not repeat it.
@@ -808,7 +808,7 @@ describe('GTM setup on Home', () => {
 
     await user.click(screen.getByRole('button', { name: 'Set up this Space' }));
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Set up GTM' })
+      await screen.findByRole('heading', { level: 1, name: 'Set up GTM' })
     ).toBeInTheDocument();
     expect(useGtmOnboardingStore.getState().status).toBe('active');
   });

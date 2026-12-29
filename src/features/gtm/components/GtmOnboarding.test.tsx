@@ -76,6 +76,7 @@ vi.mock('../api', async (importOriginal) => ({
   ...api,
 }));
 
+import { useSceneStore } from '@/store/sceneStore';
 import type { Space } from '@/store/spaceStore';
 import { sampleRun } from '../mocks/fixtures';
 import type { RunRecord, SpaceSettingsRecord } from '../types';
@@ -123,6 +124,7 @@ function setup(overrides: Partial<Props> = {}) {
       error: null,
       reload: vi.fn(async () => undefined),
     },
+    titleRef: null,
     runs: [],
     runsReady: true,
     onStartResearch: vi.fn(),
@@ -135,7 +137,7 @@ function setup(overrides: Partial<Props> = {}) {
 }
 
 const step = (name: RegExp) =>
-  screen.getByRole('heading', { level: 3, name }).closest('li') as HTMLElement;
+  screen.getByRole('heading', { level: 2, name }).closest('li') as HTMLElement;
 
 // jsdom has no pointer capture or scrolling; the Select's list uses both.
 Element.prototype.hasPointerCapture ??= () => false;
@@ -157,10 +159,21 @@ beforeEach(() => {
 });
 
 describe('GtmOnboarding', () => {
+  it('is on the full scene, lit while an account is researched', () => {
+    const { unmount } = setup();
+    expect(useSceneStore.getState()).toMatchObject({
+      placement: 'full',
+      lit: false,
+    });
+    unmount();
+    setup({ runs: [sampleRun({ state: 'running', result: null })] });
+    expect(useSceneStore.getState().lit).toBe(true);
+  });
+
   it('shows three numbered steps, the current one as text, and Skip', async () => {
     const { props, user } = setup();
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Set up GTM' })
+      screen.getByRole('heading', { level: 1, name: 'Set up GTM' })
     ).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
@@ -254,7 +267,7 @@ describe('GtmOnboarding', () => {
       models.current = { ...models.current, records: [OLLAMA] };
       rerender(<GtmOnboarding {...props} />);
       expect(
-        screen.getByRole('heading', { level: 3, name: /2\. Create your/ })
+        screen.getByRole('heading', { level: 2, name: /2\. Create your/ })
       ).toHaveFocus();
     });
   });
@@ -282,7 +295,7 @@ describe('GtmOnboarding', () => {
       );
       await waitFor(() =>
         expect(
-          screen.getByRole('heading', { level: 3, name: /2\. Create your/ })
+          screen.getByRole('heading', { level: 2, name: /2\. Create your/ })
         ).toHaveFocus()
       );
     });
