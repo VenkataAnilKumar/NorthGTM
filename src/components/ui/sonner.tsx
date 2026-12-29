@@ -61,7 +61,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     </>
   );
 
-  // Render into <body>, not inside #root. #root has `backdrop-filter`, which
+  // Render into <body>, not inside #root. #root has `isolation`, which
   // creates a stacking context that would trap toasts *below* dialog/overlay
   // portals (also body-level) no matter how high their z-index is.
   if (typeof document === 'undefined') return toaster;

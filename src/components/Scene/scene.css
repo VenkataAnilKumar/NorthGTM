@@ -60,18 +60,6 @@
   height: 19.926%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .scene-windows[data-glow] {
-    animation: scene-glow 5s ease-in-out infinite;
-  }
-}
-
-@keyframes scene-glow {
-  50% {
-    opacity: 0.55;
-  }
-}
-
 /* No empty strip beside the sheet while nothing scrolls. */
 .scene-page.scrollbar-always-visible {
   scrollbar-gutter: auto;

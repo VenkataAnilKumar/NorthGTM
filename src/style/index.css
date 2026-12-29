@@ -168,7 +168,6 @@ body {
     -2px -2px 100px rgba(255, 255, 255, 0.1) inset,
     2px 2px 100px rgba(29, 29, 29, 0.1) inset;
   background-color: var(--ds-bg-neutral-subtle-default) !important;
-  backdrop-filter: blur(75px);
   z-index: 0;
   color: var(--ds-text-neutral-default-default);
   position: relative;

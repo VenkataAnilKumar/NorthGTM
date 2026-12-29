@@ -6,7 +6,7 @@ import '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { useScene } from '@/store/sceneStore';
 import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function Page(props: Parameters<typeof useScene>[0]) {
   useScene(props);
@@ -14,7 +14,19 @@ function Page(props: Parameters<typeof useScene>[0]) {
 }
 
 const scene = () => document.querySelector('.scene');
-const windows = () => document.querySelector('.scene-windows');
+const windows = () => document.querySelector<HTMLElement>('.scene-windows');
+
+/** The strengths the light takes over one 5-second glow. */
+function glow() {
+  const seen = new Set<string>();
+  for (let step = 0; step < 20; step += 1) {
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    seen.add(windows()!.style.opacity);
+  }
+  return [...seen];
+}
 
 let visibility: DocumentVisibilityState = 'visible';
 Object.defineProperty(document, 'visibilityState', {
@@ -31,8 +43,13 @@ function setVisibility(value: DocumentVisibilityState) {
   });
 }
 
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.matchMedia = matchMedia;
   useAuthStore.setState({ sceneEnabled: true });
 });
@@ -52,11 +69,25 @@ describe('Scene', () => {
       </>
     );
     expect(scene()).toHaveAttribute('data-placement', 'full');
-    expect(windows()).toHaveAttribute('data-glow');
+    expect(windows()).toBeInTheDocument();
 
     rerender(<Scene />);
     expect(scene()).toHaveAttribute('data-placement', 'frame');
     expect(windows()).toBeNull();
+  });
+
+  it('glows between 55% and full strength, four steps a second', () => {
+    render(
+      <>
+        <Scene />
+        <Page lit />
+      </>
+    );
+    const strengths = glow().map(Number);
+    expect(Math.min(...strengths)).toBe(0.55);
+    expect(Math.max(...strengths)).toBe(1);
+    // A cosine passes each strength twice, so 20 steps give 11.
+    expect(strengths).toHaveLength(11);
   });
 
   it('stops the glow, not the light, when the cabin is covered', () => {
@@ -66,8 +97,7 @@ describe('Scene', () => {
         <Page lit covered />
       </>
     );
-    expect(windows()).toBeInTheDocument();
-    expect(windows()).not.toHaveAttribute('data-glow');
+    expect(glow()).toEqual(['']);
   });
 
   it('stops the glow while the window is hidden', () => {
@@ -77,10 +107,34 @@ describe('Scene', () => {
         <Page lit />
       </>
     );
+    expect(glow()).toHaveLength(11);
     setVisibility('hidden');
-    expect(windows()).not.toHaveAttribute('data-glow');
+    expect(glow()).toEqual(['']);
     setVisibility('visible');
-    expect(windows()).toHaveAttribute('data-glow');
+    expect(glow()).toHaveLength(11);
+  });
+
+  it('keeps a steady light with reduced motion, from the moment it is set', () => {
+    let reduced = false;
+    let change = () => {};
+    window.matchMedia = (query) =>
+      ({
+        matches: reduced && query === '(prefers-reduced-motion: reduce)',
+        addEventListener: (_: string, listener: () => void) => {
+          if (query === '(prefers-reduced-motion: reduce)') change = listener;
+        },
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList;
+    render(
+      <>
+        <Scene />
+        <Page lit />
+      </>
+    );
+    expect(glow()).toHaveLength(11);
+    reduced = true;
+    act(() => change());
+    expect(glow()).toEqual(['']);
   });
 
   it('is not drawn when the person turned it off', () => {
