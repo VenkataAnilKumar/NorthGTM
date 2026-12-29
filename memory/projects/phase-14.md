@@ -27,8 +27,10 @@ The landing page's look in the app. Plan:
 - `:lang()` with a list of languages does nothing in the app's Chromium. Use one
   `:lang()` for each.
 - Tested 2026-12-29; results in the plan's section 5. Six faults fixed, two of
-  them also in 1.1.0 (weak focus marks, text fading under the pointer). Waiting
-  for the owner to start the review stage. V-18's new pictures come from the
-  final build.
+  them also in 1.1.0 (weak focus marks, text fading under the pointer). V-18's new
+  pictures come from the final build.
 - Measure an animation's cost over all of the app's processes. The page's main
   thread showed 7 ms while the graphics process used a whole core.
+- Reviewed 2026-12-29: 4 findings, in the plan's section 6, none fixed yet.
+  All are in Review: Space switch, rejection reason, sidebar click during an
+  edit, and the status filter after Open in Review.

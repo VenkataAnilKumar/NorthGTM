@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; waiting for the owner to start the review stage · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, 4 findings to fix · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -640,4 +640,18 @@ Fixes 2, 3 and 5 have a test that fails without them.
 
 ## 6. Review
 
-Not started.
+Code review of the Phase 14 change (`1d482da..3b807db`), 2026-12-29: 4
+findings, all new in this phase, none fixed yet.
+
+1. An approval stays on screen after a switch to another Space, and hides that
+   Space's drafts (`ReviewView.tsx`).
+2. A typed rejection reason is lost, without a question, when another draft or
+   filter is chosen (`ReviewView.tsx`).
+3. With a campaign filter on, **Review** in the sidebar drops an open edit
+   without asking (`useReviewSelection.ts`).
+4. After **Open in Review** on a decided draft, Review stays on **Approved** or
+   **Rejected** on later visits, so **Open Review** on Home doesn't show the
+   pending drafts (`GtmWorkspace.tsx`).
+
+Throwaway tests showed all four failing. The app itself wasn't run for the
+review.

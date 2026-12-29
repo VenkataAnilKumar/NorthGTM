@@ -1,6 +1,6 @@
 # Review log
 
-Status: Current · Updated: 2026-12-25
+Status: Current · Updated: 2026-12-29
 
 Dated record of work done, what was checked, and every known mismatch between
 the docs and the code. Newest entries last. Product docs link here instead of
@@ -27,7 +27,6 @@ Code that doesn't match the product intent yet.
 | 36  | Arabic ships as a locale but there is no document-level right-to-left handling.                                                                                                                                                                                                                                                                                                                         | `src/`                                                                                 | RTL support                                               |
 | 38  | `POSTGRES_PASSWORD` defaults to `123456` (PostgreSQL is on loopback only).                                                                                                                                                                                                                                                                                                                              | `server/docker-compose.yml`                                                            | Require it, or generate one                               |
 | 41  | The pending Review count shows on the GTM sidebar's **Review** tab only, not on the Session sidebar's **GTM** tab.                                                                                                                                                                                                                                                                                      | `src/components/Home/HomeSidebar.tsx`                                                  | Count on the GTM tab                                      |
-| 42  | Home's playbook button takes its name from the locale key `gtm-playbook-account-outreach`, not from `GET /gtm/playbooks`.                                                                                                                                                                                                                                                                               | `src/features/gtm/components/GtmHome.tsx`                                              | Playbook picker (Phase 4)                                 |
 | 43  | The app loads `GET /gtm/session-links` once without filters, so it sees only the newest 500 links.                                                                                                                                                                                                                                                                                                      | `src/store/sessionLinkStore.ts`                                                        | Per-account or paged query                                |
 | 44  | Once **Search** is removed from a Researcher agent, it can't be added back by hand in **Add agent**.                                                                                                                                                                                                                                                                                                    | `src/components/AddWorker`, `src/lib/agentRolePresets.ts`                              | List local toolkits in the picker                         |
 | 46  | No Space runs without a company domain aren't listed in the No Space group, so they can't be moved.                                                                                                                                                                                                                                                                                                     | `src/features/gtm/components/NoSpaceGroup.tsx`                                         | List or move them by run                                  |
@@ -1144,3 +1143,20 @@ open.
 
 **Not checked.** The published installers on a person's own Windows computer or
 Mac, and an update from 1.1.0 to a later version.
+
+## 2026-12-29: Phase 14, the cinematic look
+
+The app has the landing page's look: the scene around the window, new
+typefaces and squarer controls everywhere, and new layouts for Home, account
+pages, Review and **Set up GTM**. Results of each stage are in the
+[phase 14 plan](./phases/phase-14.md).
+
+**Checked.** The test stage's results are in the plan's section 5. The code
+review read the whole change and found four faults in Review, listed in
+section 6. Throwaway tests showed each one failing. None is fixed yet.
+
+Open issue 42 is closed: Home now lists all five playbooks by the names
+`GET /gtm/playbooks` gives.
+
+**Not checked.** The app wasn't run for the review. The new pictures for the
+README, guides and landing page wait for the final build.
