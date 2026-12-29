@@ -1161,6 +1161,7 @@ Open issue 42 is closed: Home now lists all five playbooks by the names
 `GET /gtm/playbooks` gives.
 
 The docs step replaced the pictures in the README and on the landing page, and
-rewrote the guides for the new pages; see section 7.
+rewrote the guides for the new pages; see section 7. The owner accepted the phase
+the same day.
 
 **Not checked.** The new look on a person's own Windows computer or Mac.

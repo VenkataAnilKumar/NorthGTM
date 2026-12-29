@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed; docs step done 2026-12-29, waiting for acceptance · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed; docs step done 2026-12-29; accepted by the owner 2026-12-29 · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It

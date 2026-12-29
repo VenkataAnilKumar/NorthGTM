@@ -28,7 +28,7 @@ from source. The first with installers, 1.1.0, was published 2026-12-28.
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
 | 12    | MCP server                    | Accepted 2026-12-22            |
 | 13    | Installers                    | Accepted 2026-12-25            |
-| 14    | The cinematic look            | In progress                    |
+| 14    | The cinematic look            | Accepted 2026-12-29            |
 
 ## Phase 0: Base platform
 
@@ -343,9 +343,7 @@ open:
 **Goal:** the app looks like the landing page: a dusk scene around the window,
 the work on a plain sheet in front of it, and Review usable without scrolling
 to **Approve**.
-**Status:** Requirements, design and architecture approved 2026-12-29;
-built, tested and reviewed 2026-12-29, all 4 findings fixed; docs step
-done, waiting for acceptance: [phase 14 plan](./phases/phase-14.md).
+**Status:** Accepted by the owner 2026-12-29: [phase 14 plan](./phases/phase-14.md).
 
 **Exit criteria**
 
