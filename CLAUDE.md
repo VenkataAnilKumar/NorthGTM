@@ -147,8 +147,8 @@ Release 1.1.0, the first with installers: published 2026-12-28 as tag `v1.1.0`
 Phase 13, installers: accepted by the owner 2026-12-25; a person installing it
 on a real Windows computer and a real Mac is open, and signing waits for
 certificates ([phase-13.md](docs/07-implementation/phases/phase-13.md)).
-Phase 14, the cinematic look: requirements approved 2026-12-29; design waiting for
-owner approval ([memory/projects/phase-14.md](memory/projects/phase-14.md)).
+Phase 14, the cinematic look: requirements and design approved 2026-12-29;
+architecture waiting for owner approval ([memory/projects/phase-14.md](memory/projects/phase-14.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8, 9, 12 and 13 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

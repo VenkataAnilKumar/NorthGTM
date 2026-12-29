@@ -14,7 +14,11 @@ The landing page's look in the app. Plan:
   opens at 1,440 × 810, shorter than the mock-up; `src/style/index.css` loads
   Palatino files that were never shipped.
 - Requirements approved by the owner 2026-12-29.
-- Design written and reviewed 2026-12-29, waiting for owner approval. Nine
+- Design approved by the owner 2026-12-29. Nine
   screens on the private canvas "NorthGTM app redesign". A 72% dark layer keeps
   frame text at 5.2:1 over any part of the picture; Review shows one item at a
   time in three columns from 960 px; all radii move one step, not only buttons.
+- Architecture written 2026-12-29 (ADR 0016), waiting for owner approval. App
+  only: no Brain, server or saved-data change. Scene is one dark picture plus a
+  small lit-windows overlay; frame colours are the NorthGTM dark theme applied
+  to `data-frame` parts; the `* { font-family }` rule must go first.

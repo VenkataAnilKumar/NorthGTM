@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design written and reviewed 2026-12-29, waiting for owner approval · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture written and reviewed 2026-12-29, waiting for owner approval · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -420,7 +420,65 @@ Checked against the code, and by measuring the nine drawn screens in Chromium:
 
 ## 3. Architecture
 
-Not started.
+[ADR 0016](../../architecture/0016-cinematic-look.md). In short:
+
+- **Only the app changes.** The Brain, the server, the databases and saved data
+  stay as they are.
+- **The scene** is one dark picture with a small overlay for the lit windows.
+  One component draws it behind the window; a small store says where it sits and
+  whether it's lit.
+- **The frame's colours** come from the existing theme engine: the NorthGTM dark
+  theme, applied only to the top bar, rail, sidebar and text on the scene. The
+  switch changes one attribute.
+- **Typefaces** are files in the app, not packages. One old style rule that
+  forces Inter on everything goes first.
+- **Radii** become design-token roles in all 514 places, and a check stops new
+  plain ones.
+- **Layouts** follow the sheet's width, not the window's. Review is split into
+  list, item and decision, and opens one draft by its run.
+
+### Order of work
+
+Each step leaves a working app and is committed on its own.
+
+1. **Before any change:** list every page, action and setting in 1.1.0 (V-13),
+   and time Home's first rows 20 times (V-16).
+2. Tokens, typefaces and radii, with the check.
+3. The scene, the frame and the **Scene** switch.
+4. Home, then the account page.
+5. Review, then the approval scene.
+6. **Set up GTM** and the start-up window.
+7. New wording in the other 10 languages, the design guideline and its viewer.
+
+New pictures of the app (V-18) come after the test stage, from the final build.
+
+### How each requirement is tested
+
+| Requirement          | Test                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| V-1, V-3, V-13       | Component tests for the frame's parts and the switch; the 1.1.0 list ticked off in the app                     |
+| V-2, V-14            | A unit test of the frame's text colours over white; screenshots measured in 5 themes, light and dark, 3 sizes  |
+| V-4, V-5             | Component tests with runs starting and ending; processor use over 60 seconds; reduced motion                   |
+| V-6, V-7, V-17       | `check:design-tokens`; a screenshot in each of the 11 languages                                                |
+| V-8, V-9, V-10, V-11 | Component tests for each state in the design; the real app with a scripted model; a Space with over 100 drafts |
+| V-12                 | Today's setup and start-up tests, unchanged; the real app's first run                                          |
+| V-15                 | `check:i18n`; German at 1,100 × 700                                                                            |
+| V-16                 | Home timed 20 times against step 1; the installers workflow's sizes                                            |
+
+### Review of the architecture (2026-12-29)
+
+- **The lit and dark pictures (V-4)** were two full pictures in the design. One
+  picture and an overlay look the same and also carry the glow.
+- **Code text** changes from Inter to a code typeface in 54 places. The design
+  says code doesn't change. It's a side effect of the typeface fix and matches
+  the design system, so it's kept and noted here.
+- **The six languages** use Inter for all text, not only titles: Schibsted
+  Grotesk lacks their letters too, and mixing would happen in every line.
+- **Contrast setting:** the frame ignores it, or a low setting would break V-2.
+- **Approving with a campaign filter:** today the Space's count is read again in
+  the background. The full scene needs the new count, so Review now waits for it.
+- **Two runs on one account** count as one account in the headline and as two
+  rows under **Researching**, as now.
 
 ## 4. Implementation
 
