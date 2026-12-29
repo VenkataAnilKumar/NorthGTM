@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built 2026-12-29; waiting for the owner to start the test stage · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; waiting for the owner to start the review stage · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -546,7 +546,7 @@ changed.
   window, at 1,440 × 810 and 1,100 × 700. The account page and Review were also
   seen in dark and with the scene off. Review was seen in German, Arabic and Japanese.
 
-Not checked yet, and left for the test stage: the other colour themes, high contrast,
+Left for the test stage: the other colour themes, high contrast,
 200% zoom, a screen reader, a Session's own window, saving to drafts from the
 approval scene, the start-up window's update and newer-data messages, V-13 and
 V-16 against 1.1.0, all four systems in the installers workflow, and V-18's new
@@ -554,7 +554,89 @@ pictures.
 
 ## 5. Test
 
-Not started.
+Run 2026-12-29 in this container (4 cores, 16 GB, Ubuntu 24.04, no desktop).
+The by-hand part drove the real app, run from source in Electron, with
+Playwright. It used the real Brain and server, runs saved in earlier phases and
+a scripted model.
+
+| Requirement or criterion                                 | Result                           | Evidence                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V-1, V-13: every 1.1.0 page, action and setting is there | Passed                           | All 42 listed page states opened with their controls; only headings and wording changed as planned                                                                                                                                                                                |
+| V-2: text on the scene                                   | Passed                           | Lowest 8.2:1 on the frame, in the 5 themes, light and dark, at 3 sizes and in a 480 × 480 Session window                                                                                                                                                                          |
+| V-3: the switch                                          | Passed                           | At once, after a restart, with a custom theme, and off by itself in high contrast                                                                                                                                                                                                 |
+| V-4: lit windows                                         | Passed                           | Lit 0.4 s after a run started and dark 0.8 s after it ended; the headline says the same                                                                                                                                                                                           |
+| V-5: processor use and motion                            | Passed, after fix 1              | 3.4% of one core while lit; nothing moves with reduced motion; a hidden window by component test only                                                                                                                                                                             |
+| V-6: type                                                | Passed                           | Home seen in all 11 languages, with no empty boxes                                                                                                                                                                                                                                |
+| V-7, V-17: shape, tokens                                 | Passed                           | `check:design-tokens`                                                                                                                                                                                                                                                             |
+| V-8, V-9: Home, account page                             | Passed                           | Component tests; both used by hand                                                                                                                                                                                                                                                |
+| V-10: Review                                             | Passed                           | All five kinds of output at 1,440 × 810 and 1,100 × 700; a 90-word email with its checks and buttons needs no scrolling at 1,440 × 810                                                                                                                                            |
+| V-11: approval                                           | Passed, after fix 5              | Below                                                                                                                                                                                                                                                                             |
+| V-12: first run                                          | Passed                           | The Ubuntu installer from the run below, in a new home folder: **Set up GTM** after 15.4 s, then **Skip for now** to Home                                                                                                                                                         |
+| V-14: contrast, keyboard, 200% zoom                      | Passed, after fixes 2 to 4       | Below                                                                                                                                                                                                                                                                             |
+| V-15: German at 1,100 × 700                              | Passed, after fix 4              | Home, account, Review, editing, Settings, **Set up GTM**, the approval and the start-up window; Japanese too, except start-up                                                                                                                                                     |
+| V-16: Home's speed                                       | Passed                           | Medians of 632 and 664 ms against 597 and 600 ms for 1.1.0, 10 loads each in turn; the limit is 100 ms more                                                                                                                                                                       |
+| V-16: installer sizes                                    | Passed                           | Against 1.1.0: Windows 0.9 MB larger; Ubuntu 0.6 MB, Mac (Apple) 0.3 MB and Mac (Intel) 1.7 MB smaller; the limit is 2 MB more                                                                                                                                                    |
+| Four installers                                          | **Open: Mac with an Apple chip** | [Run 52438295460](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52438295460), commit `f03a3d8`: all four build, and the start-up test passes on Windows, an Intel Mac, Ubuntu 22.04 and 24.04. GitHub had no free Apple-chip machine for the fifth; it's queued again |
+| Earlier phases' tests                                    | Passed                           | App 6,771 passed, 16 skipped, none failed; no test file removed; the rest below                                                                                                                                                                                                   |
+| V-18: new pictures                                       | **Open**                         | Taken after this stage, from the final build                                                                                                                                                                                                                                      |
+
+**Approving (V-11):**
+
+- With drafts waiting, the approval shows in place. After the last one, the
+  scene shows. Rejecting the last one shows the empty Review, without a scene.
+- **Save to drafts** on the scene put the email, with its unsubscribe line, in
+  the drafts folder of a real mail server (Dovecot, in this container). Nothing
+  was sent.
+- With 120 drafts waiting, Home says 120 and Review shows 100, then **Show 20
+  more**.
+
+**Contrast, keyboard and zoom (V-14):**
+
+- **At rest:** 7,730 measurements on Home, an account, Review and Settings in the
+  5 themes, light and dark, and the full scenes besides. None is below 4.5:1.
+- **Under the pointer:** 129 controls each in NorthGTM, Claw and Camel dark and
+  Claw light. The lowest is 4.55:1. Starfish and Whale are covered by a test of
+  their colours.
+- **Focus mark:** 3.29:1 or more in the 5 themes, light and dark.
+- **Keyboard:** Home, an account, Review, **Set up GTM** and the approval have
+  22 to 38 stops, the page's first and then the frame's. Each has a name and is
+  on screen.
+- **200% zoom:** nothing is cut off on the same screens, or on the start-up
+  window with each of its data messages.
+
+### Found and fixed
+
+1. **The lit windows used a whole processor core.** The animation's cost was in
+   the graphics process, which the first measurement missed. A timer now
+   changes the light four times a second.
+2. **Keyboard focus was hard to see.** The mark was 1.98 to 2.44:1 in Claw,
+   Starfish and Whale, and hidden on sidebar rows and links. 1.1.0 had this too.
+3. **Text faded under the pointer.** Text buttons fell to 1.0 to 1.3:1, as two
+   colours were mixed the wrong way round. 1.1.0 had this too. The primary
+   button's text fell to 3.4:1 in three dark themes.
+4. **Labels were cut off.** Long blocked labels at 200% zoom, the theme list in
+   German and **Color mode** in Japanese now wrap or widen.
+5. **Next draft lost the keyboard focus** when it turned off a campaign filter
+   that had nothing left.
+6. **High contrast hid what was selected.** Selection, focus and a switch's
+   position now show in the system's colours.
+
+Fixes 2, 3 and 5 have a test that fails without them.
+
+### Known and not changed
+
+- The seconds in "Worked for 4s" in a Session are 3.86 to 4.48:1 in three light
+  themes. The colour is the one 1.1.0 has and is used in 80 places.
+- Arabic is still laid out from left to right, as in 1.1.0.
+
+### Not run
+
+- **A screen reader.** Names, order and announcements were checked in the page
+  itself.
+- **The Brain's, server's and libraries' tests.** Nothing in `backend/`,
+  `server/`, `libs/`, `content/` or `electron/` changed in this phase.
+- **A person using it on Windows or a Mac.** The installers workflow starts the
+  app there, but nobody looks at it.
 
 ## 6. Review
 

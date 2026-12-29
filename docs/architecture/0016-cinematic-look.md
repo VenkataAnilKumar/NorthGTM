@@ -36,14 +36,14 @@ databases and the Electron main process stay as they are.
   reader (`alt=""`).
 - **One picture and one small overlay.** The dark scene is the base. The lit
   windows and their reflection are a 262 × 269 px cut-out with soft edges, laid
-  over it. Lighting the cabin shows the overlay, and the glow is an animation of
+  over it. Lighting the cabin shows the overlay, and the glow is a slow change of
   the overlay's opacity. So there's no second large picture to load or swap.
 - Until the picture is decoded, the frame shows its base colour, `#12141b`.
 - `src/store/sceneStore.ts`, not saved, holds `placement` (`frame` or `full`)
   and `lit`. A page sets them with `useScene(...)` while it's mounted; without
   one they are `frame` and dark. GTM decides `lit` from the runs it already
   polls: 3 seconds while one is running, 15 otherwise.
-- The glow is a CSS animation, on only while `lit`, the cabin is on screen
+- The glow is set by a timer, a few times a second, on only while `lit`, the cabin is on screen
   (`IntersectionObserver` on Home's band), the page is visible and
   `prefers-reduced-motion` isn't set.
 
@@ -162,7 +162,9 @@ In Chromium, on this development computer, outside the app:
 - The dark picture is 145 kB and the overlay 16 kB. Together they differ from
   the lit picture by 1.6 of 255 on average. The dark windows' edges are rough
   when enlarged, so that picture is cleaned up before it ships.
-- 5 seconds of glow used 7 ms of the page's main thread.
+- 5 seconds of glow as a CSS animation used 7 ms of the page's main thread. That
+  missed the graphics process: in the real app the animation used a whole core.
+  The test stage replaced it with a timer, which uses 3.4% of one.
 - In the app's compiled styles, `font-code` and `font-text` both give Inter
   today. With the `*` rule in the `base` layer, a serif title, its children, a button,
   an input and code each got the right typeface, and Japanese switched both.
