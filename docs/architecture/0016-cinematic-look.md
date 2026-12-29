@@ -1,6 +1,6 @@
 # ADR 0016: The cinematic look
 
-- **Status:** Proposed (2026-12-29)
+- **Status:** Accepted (2026-12-29)
 - **Date:** 2026-12-29
 - **Deciders:** project owner
 - **Scope:** the app's window frame, typefaces, radii and motion, and how Home,

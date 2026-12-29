@@ -18,7 +18,7 @@ The landing page's look in the app. Plan:
   screens on the private canvas "NorthGTM app redesign". A 72% dark layer keeps
   frame text at 5.2:1 over any part of the picture; Review shows one item at a
   time in three columns from 960 px; all radii move one step, not only buttons.
-- Architecture written 2026-12-29 (ADR 0016), waiting for owner approval. App
+- Architecture approved by the owner 2026-12-29 (ADR 0016). App
   only: no Brain, server or saved-data change. Scene is one dark picture plus a
   small lit-windows overlay; frame colours are the NorthGTM dark theme applied
   to `data-frame` parts; the `* { font-family }` rule must go first.
