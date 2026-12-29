@@ -31,7 +31,7 @@ const sameIds = (a: string[], b: string[]) =>
 
 /**
  * Which of Review's items is shown. It stays the same item when the list
- * refreshes. `openId` is the item a person came for from Home or an account.
+ * refreshes or is filtered another way. `openId` is the item a person came for from Home or an account.
  */
 export function useReviewSelection(
   items: ReviewItemView[],
@@ -45,10 +45,9 @@ export function useReviewSelection(
     id: null,
     order: [],
   });
+  // Another list keeps the item too when it has it, else starts at its first.
   const kept =
-    state.listKey === listKey
-      ? state
-      : { listKey, openId: state.openId, id: null, order: [] };
+    state.listKey === listKey ? state : { ...state, listKey, order: [] };
   let id = kept.id;
   let opened = kept.openId;
   if (openId !== opened && (openId === null || ids.includes(openId))) {

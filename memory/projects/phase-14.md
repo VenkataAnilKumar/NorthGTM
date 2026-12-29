@@ -31,6 +31,10 @@ The landing page's look in the app. Plan:
   pictures come from the final build.
 - Measure an animation's cost over all of the app's processes. The page's main
   thread showed 7 ms while the graphics process used a whole core.
-- Reviewed 2026-12-29: 4 findings, in the plan's section 6, none fixed yet.
+- Reviewed 2026-12-29: 4 findings, in the plan's section 6, all fixed.
   All are in Review: Space switch, rejection reason, sidebar click during an
   edit, and the status filter after Open in Review.
+- Read the test run's exit code, not only its counts: a stray error had made
+  the app suite fail since the scene was added, with every test passing.
+- Left before acceptance: V-18's pictures from the final build, and the guides
+  and release notes for the new Review.

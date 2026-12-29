@@ -149,6 +149,50 @@ describe('Review list', () => {
     expect(props.onStatusChange).not.toHaveBeenCalled();
     await user.click(button('Discard'));
     expect(props.onStatusChange).toHaveBeenCalledWith('approved');
+    // Discarded, though the item is still listed.
+    expect(screen.queryByRole('textbox', { name: 'Body' })).toBeNull();
+  });
+
+  it('keeps an edit when a campaign filter goes from the sidebar', async () => {
+    const user = userEvent.setup();
+    const { update } = setup({ items: [b, c], campaign: 'camp-1' });
+    await user.click(screen.getAllByRole('option')[1]);
+    await user.click(button('Edit'));
+    await user.type(screen.getByRole('textbox', { name: 'Body' }), ' More.');
+    const typed =
+      'Hi Dana, Acme sells logistics software. Worth a short chat? More.';
+
+    update({ items: [a, b, c], campaign: null });
+    expect(selected()).toHaveTextContent('c.example');
+    expect(screen.getByRole('textbox', { name: 'Body' })).toHaveValue(typed);
+
+    // Older than the items loaded, it stays until the person leaves it.
+    update({ items: [a, b] });
+    expect(
+      screen.getByRole('heading', { name: 'c.example' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Body' })).toHaveValue(typed);
+    await user.click(screen.getAllByRole('option')[0]);
+    await screen.findByRole('alertdialog');
+    await user.click(button('Discard'));
+    await waitFor(() => expect(selected()).toHaveTextContent('a.example'));
+    expect(screen.queryByRole('textbox', { name: 'Body' })).toBeNull();
+  });
+
+  it('keeps the reason typed for each item while others show', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(button('Reject'));
+    await user.type(screen.getByLabelText('Reason for rejecting'), 'Too long');
+    await user.click(screen.getAllByRole('option')[1]);
+    expect(screen.queryByLabelText('Reason for rejecting')).toBeNull();
+    await user.click(screen.getAllByRole('option')[0]);
+    expect(screen.getByLabelText('Reason for rejecting')).toHaveValue(
+      'Too long'
+    );
+    await user.click(button('Cancel'));
+    await user.click(button('Reject'));
+    expect(screen.getByLabelText('Reason for rejecting')).toHaveValue('');
   });
 });
 

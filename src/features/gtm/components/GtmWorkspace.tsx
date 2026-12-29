@@ -116,6 +116,7 @@ export default function GtmWorkspace({
   // A full scene has its own headline, in place of a page header.
   const onScene = useSceneStore((state) => state.placement === 'full');
   const [status, setStatus] = useState<ReviewStatus>('pending');
+  const openedRun = view === 'review' ? run : null;
   const [researchOpen, setResearchOpen] = useState(false);
   // Set when an account page removes its imported account: Accounts then
   // puts focus on Import CSV.
@@ -128,6 +129,20 @@ export default function GtmWorkspace({
     setResearchOpen(true);
   };
   const spaceId = space?.id ?? null;
+  // Opening a decided item picks its filter for that visit only. `at` is the
+  // visit, known once the address has dropped the run.
+  const [openedDecided, setOpenedDecided] = useState<{
+    at: string | null;
+  } | null>(null);
+  const at = `${spaceId ?? ''}:${view}:${visit ?? ''}`;
+  if (openedDecided && !openedRun && openedDecided.at !== at) {
+    if (openedDecided.at === null) {
+      setOpenedDecided({ at });
+    } else {
+      setOpenedDecided(null);
+      setStatus('pending');
+    }
+  }
   // The Accounts search outlives an open account page; a Space starts empty.
   const [accountQuery, setAccountQuery] = useState('');
   const [querySpace, setQuerySpace] = useState(spaceId);
@@ -190,13 +205,15 @@ export default function GtmWorkspace({
   };
   // The one draft a person came for from Home or an account, on top of the
   // list when it's older than the items loaded.
-  const openedRun = view === 'review' ? run : null;
   const {
     item: opened,
     refresh: refreshOpened,
     close: closeOpened,
   } = useOpenedReviewItem(openedRun, spaceId, (item) => {
-    if (item) setStatus(item.item.status);
+    if (item) {
+      setStatus(item.item.status);
+      setOpenedDecided(item.item.status === 'pending' ? null : { at: null });
+    }
     onReviewRunHandled();
   });
   useEffect(() => {
@@ -445,11 +462,19 @@ export default function GtmWorkspace({
         </>
       ) : view === 'review' ? (
         <ReviewView
+          // Another Space starts Review again, with nothing of the last one's.
+          key={spaceId ?? ''}
           status={status}
-          onStatusChange={setStatus}
+          onStatusChange={(next) => {
+            setOpenedDecided(null);
+            setStatus(next);
+          }}
           campaigns={campaigns.data}
           campaign={reviewCampaign}
-          onCampaignChange={onOpenReviewOf}
+          onCampaignChange={(id) => {
+            setOpenedDecided(null);
+            onOpenReviewOf(id);
+          }}
           moreCount={review.moreCount}
           onShowMore={review.showMore}
           items={openedRun ? [] : reviewItems}

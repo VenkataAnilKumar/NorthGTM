@@ -1153,10 +1153,12 @@ pages, Review and **Set up GTM**. Results of each stage are in the
 
 **Checked.** The test stage's results are in the plan's section 5. The code
 review read the whole change and found four faults in Review, listed in
-section 6. Throwaway tests showed each one failing. None is fixed yet.
+section 6. All four are fixed, each with a test that fails without the fix,
+and were tried in the running app. The app's test suite had ended with an error
+since the scene was added, though every test passed; that's fixed too.
 
 Open issue 42 is closed: Home now lists all five playbooks by the names
 `GET /gtm/playbooks` gives.
 
-**Not checked.** The app wasn't run for the review. The new pictures for the
-README, guides and landing page wait for the final build.
+**Not checked.** The new pictures for the README, guides and landing page wait
+for the final build, and the guides still describe the old Review.

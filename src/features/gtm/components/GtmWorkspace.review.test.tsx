@@ -5,6 +5,7 @@
 // and i18n settle their import cycle in the same order.
 import '@/api/http';
 
+import type { Space } from '@/store/spaceStore';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -58,6 +59,39 @@ function Review({ openRun = null }: { openRun?: string | null }) {
   );
 }
 
+/** The page with its address: a visit changes with every navigation. */
+function Page({ space = null }: { space?: Space | null }) {
+  const [at, setAt] = useState<{
+    view: 'home' | 'review';
+    run: string | null;
+    visit: number;
+  }>({ view: 'review', run: 'run-done', visit: 0 });
+  const go = (view: 'home' | 'review') => () =>
+    setAt((prev) => ({ view, run: null, visit: prev.visit + 1 }));
+  return (
+    <>
+      <button onClick={go('home')}>Go to Home</button>
+      <button onClick={go('review')}>Go to Review</button>
+      <GtmWorkspace
+        view={at.view}
+        space={space}
+        account={null}
+        playbook={null}
+        run={at.run}
+        visit={String(at.visit)}
+        onReviewRunHandled={go('review')}
+        onOpenPlaybook={vi.fn()}
+        runs={useGtmRuns(space?.id ?? null)}
+        pendingReview={useReviewPage('pending', space?.id ?? null)}
+        onOpenAccount={vi.fn()}
+        onOpenReview={vi.fn()}
+      />
+    </>
+  );
+}
+
+const space = (id: string) => ({ id, name: id }) as Space;
+
 const selected = () => screen.queryByRole('option', { selected: true });
 
 beforeEach(() => {
@@ -66,7 +100,7 @@ beforeEach(() => {
   useReviewerStore.setState({ reviewer: 'Sam', rememberedName: '' });
   api.pageReviewItems.mockImplementation(
     async (
-      _space: null,
+      _space: string | null,
       status: ReviewStatus,
       { after, limit = 100 }: { after?: string | null; limit?: number }
     ) => {
@@ -151,4 +185,48 @@ describe('Review in the workspace', () => {
     await waitFor(() => expect(selected()).toHaveTextContent('a.example'));
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
+
+  it.each([['Go to Home'], [null]])(
+    'goes back to Pending on the next visit after a decided item (by way of %s)',
+    async (first) => {
+      const user = userEvent.setup();
+      items = [item('a'), item('done', 'approved')];
+      render(<Page />);
+      await waitFor(() => expect(selected()).toHaveTextContent('done.example'));
+      expect(screen.getByRole('radio', { name: 'Approved' })).toBeChecked();
+      if (first) await user.click(screen.getByRole('button', { name: first }));
+      await user.click(screen.getByRole('button', { name: 'Go to Review' }));
+      await waitFor(() => expect(selected()).toHaveTextContent('a.example'));
+      expect(screen.getByRole('radio', { name: 'Pending' })).toBeChecked();
+    }
+  );
+
+  it('keeps a filter the person chose', async () => {
+    const user = userEvent.setup();
+    items = [item('a'), item('done', 'approved'), item('no', 'rejected')];
+    render(<Page />);
+    await waitFor(() => expect(selected()).toHaveTextContent('done.example'));
+    await user.click(screen.getByRole('radio', { name: 'Rejected' }));
+    await user.click(screen.getByRole('button', { name: 'Go to Home' }));
+    await user.click(screen.getByRole('button', { name: 'Go to Review' }));
+    await waitFor(() => expect(selected()).toHaveTextContent('no.example'));
+  });
+
+  it.each([[1], [2]])(
+    'ends an approval when the Space changes (%i drafts)',
+    async (count) => {
+      const user = userEvent.setup();
+      const mine = [item('a'), item('b')].slice(0, count);
+      items = mine;
+      const view = render(<Page space={space('one')} />);
+      await user.click(await screen.findByRole('button', { name: 'Approve' }));
+      await screen.findByText(/^Approved by Sam/);
+      items = [item('other')];
+      view.rerender(<Page space={space('two')} />);
+      await waitFor(() =>
+        expect(selected()).toHaveTextContent('other.example')
+      );
+      expect(screen.queryByText(/^Approved by Sam/)).toBeNull();
+    }
+  );
 });

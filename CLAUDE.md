@@ -148,7 +148,7 @@ Phase 13, installers: accepted by the owner 2026-12-25; a person installing it
 on a real Windows computer and a real Mac is open, and signing waits for
 certificates ([phase-13.md](docs/07-implementation/phases/phase-13.md)).
 Phase 14, the cinematic look: requirements, design and architecture approved
-2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, 4 findings to fix ([memory/projects/phase-14.md](memory/projects/phase-14.md)).
+2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed; new pictures, docs step and acceptance open ([memory/projects/phase-14.md](memory/projects/phase-14.md)).
 The real-machine and real-HubSpot items of Phases 2, 3, 6, 8, 9, 12 and 13 are one
 list for the owner: [owner checks](docs/07-implementation/owner-checks.md).
 Status and open items: [memory/projects/phase-2-5.md](memory/projects/phase-2-5.md)

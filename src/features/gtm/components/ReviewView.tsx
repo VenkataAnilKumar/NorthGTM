@@ -141,7 +141,15 @@ export default function ReviewView({
       ? items.filter((view) => !decidedIds.includes(view.item.id))
       : items;
   const { selected, select } = useReviewSelection(listed, listKey, openId);
-  const shown = approved?.view ?? deciding ?? selected;
+  // An item with unsaved changes stays until the person leaves it, even when
+  // the list no longer has it.
+  const [editing, setEditing] = useState<ReviewItemView | null>(null);
+  const edited =
+    editing &&
+    (listed.find((view) => view.item.id === editing.item.id) ?? editing);
+  const shown = approved?.view ?? deciding ?? edited ?? selected;
+  // The reason typed for each item being rejected, kept while others show.
+  const [reasons, setReasons] = useState<Record<string, string | null>>({});
   const waiting = pendingTotal - (items.length - listed.length);
 
   // After a rejection or Next draft, focus goes to the item now shown, or to
@@ -158,15 +166,15 @@ export default function ReviewView({
     setClearingFilter(false);
   }, [focusItem, clearingFilter, campaign]);
 
-  // Leaving an item with unsaved changes asks first.
-  const dirty = useRef(false);
   const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
+  // Bumped when changes are discarded, so the item starts again without them.
+  const [discards, setDiscards] = useState(0);
   const leave = (go: () => void) => {
-    if (dirty.current) setLeaving({ go });
+    if (editing) setLeaving({ go });
     else go();
   };
   const choose = (id: string) => {
-    if (!approved && id === selected?.item.id) return;
+    if (!approved && id === shown?.item.id) return;
     leave(() => {
       setApproved(null);
       select(id);
@@ -335,7 +343,7 @@ export default function ReviewView({
               />
             ) : null}
             <ReviewItem
-              key={shown.item.id}
+              key={`${shown.item.id}:${discards}`}
               view={shown}
               onApprove={approve}
               onReject={reject}
@@ -347,9 +355,11 @@ export default function ReviewView({
                   ? () => void readApproved(approved.view.run_id)
                   : onRetry
               }
-              onDirty={(value) => {
-                dirty.current = value;
-              }}
+              onEditing={setEditing}
+              reason={reasons[shown.item.id] ?? null}
+              onReasonChange={(reason) =>
+                setReasons((prev) => ({ ...prev, [shown.item.id]: reason }))
+              }
               campaignLine={campaignLine(shown.campaign_id)}
               headingRef={itemHeading}
               next={approved ? { waiting, onNext: leaveApproval } : null}
@@ -398,7 +408,11 @@ export default function ReviewView({
       <ConfirmModal
         isOpen={leaving !== null}
         onClose={() => setLeaving(null)}
-        onConfirm={() => leaving?.go()}
+        onConfirm={() => {
+          setEditing(null);
+          setDiscards((prev) => prev + 1);
+          leaving?.go();
+        }}
         title={t('layout.gtm-cancel-edit-title')}
         message={t('layout.gtm-cancel-edit-body')}
         confirmText={t('layout.gtm-discard')}
@@ -417,7 +431,9 @@ function ReviewItem({
   onDiscardEdit,
   onReload,
   onSaved,
-  onDirty,
+  onEditing,
+  reason,
+  onReasonChange,
   campaignLine,
   headingRef,
   next,
@@ -438,8 +454,10 @@ function ReviewItem({
   onDiscardEdit: DiscardEdit;
   onReload: () => void;
   onSaved: () => void;
-  /** Whether leaving the item would lose changes. */
-  onDirty: (dirty: boolean) => void;
+  /** The item while leaving it would lose changes, else null. */
+  onEditing: (view: ReviewItemView | null) => void;
+  reason: string | null;
+  onReasonChange: (reason: string | null) => void;
   campaignLine: string | null;
   headingRef: Ref<HTMLHeadingElement>;
   next: NextDraft | null;
@@ -456,9 +474,10 @@ function ReviewItem({
     editButton,
   });
   useEffect(() => {
-    onDirty(edit.dirty);
-    return () => onDirty(false);
-  });
+    if (!edit.dirty) return;
+    onEditing(view);
+    return () => onEditing(null);
+  }, [edit.dirty, view, onEditing]);
   return (
     <>
       <ReviewItemPane
@@ -472,6 +491,8 @@ function ReviewItem({
         view={view}
         edit={edit}
         editButton={editButton}
+        reason={reason}
+        onReasonChange={onReasonChange}
         onApprove={(...args) => onApprove(view, ...args)}
         onReject={(...args) => onReject(view, ...args)}
         onReload={onReload}

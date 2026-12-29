@@ -35,6 +35,8 @@ export default function ReviewDecision({
   view,
   edit,
   editButton,
+  reason,
+  onReasonChange,
   onApprove,
   onReject,
   onReload,
@@ -44,6 +46,9 @@ export default function ReviewDecision({
   view: ReviewItemView;
   edit: ReviewEdit;
   editButton: Ref<HTMLButtonElement>;
+  /** The reason typed so far; null while the item isn't being rejected. */
+  reason: string | null;
+  onReasonChange: (reason: string | null) => void;
   /** `revision` is the item's revision as loaded; a newer one is refused. */
   onApprove: (name: string, revision: number) => Promise<unknown>;
   onReject: (
@@ -88,6 +93,8 @@ export default function ReviewDecision({
           view={view}
           edit={edit}
           editButton={editButton}
+          reason={reason}
+          onReasonChange={onReasonChange}
           onApprove={onApprove}
           onReject={onReject}
           onReload={onReload}
@@ -177,6 +184,8 @@ function Decide({
   view,
   edit,
   editButton,
+  reason,
+  onReasonChange,
   onApprove,
   onReject,
   onReload,
@@ -184,6 +193,8 @@ function Decide({
   view: ReviewItemView;
   edit: ReviewEdit;
   editButton: Ref<HTMLButtonElement>;
+  reason: string | null;
+  onReasonChange: (reason: string | null) => void;
   onApprove: (name: string, revision: number) => Promise<unknown>;
   onReject: (
     name: string,
@@ -196,8 +207,7 @@ function Decide({
   const checkLabel = useQualifiedCheckLabel();
   const name = useReviewerStore((state) => state.reviewer).trim();
   const { item } = view;
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState('');
+  const rejecting = reason !== null;
   const [deciding, setDeciding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<'cancel' | 'discard' | null>(
@@ -254,13 +264,13 @@ function Decide({
   return (
     <div className="flex flex-col gap-ds-12">
       <ReviewingAs />
-      {rejecting ? (
+      {reason !== null ? (
         <Textarea
           title={t('layout.gtm-reject-reason')}
           aria-label={t('layout.gtm-reject-reason')}
           required
           value={reason}
-          onChange={(event) => setReason(event.target.value)}
+          onChange={(event) => onReasonChange(event.target.value)}
         />
       ) : null}
       {error ? (
@@ -338,7 +348,7 @@ function Decide({
               {t('layout.cancel')}
             </Button>
           </>
-        ) : rejecting ? (
+        ) : reason !== null ? (
           <>
             <Button
               type="button"
@@ -359,8 +369,7 @@ function Decide({
               size="sm"
               disabled={busy}
               onClick={() => {
-                setRejecting(false);
-                setReason('');
+                onReasonChange(null);
                 setReturnToReject(true);
               }}
             >
@@ -385,7 +394,7 @@ function Decide({
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => setRejecting(true)}
+              onClick={() => onReasonChange('')}
             >
               {t('layout.gtm-reject')}
             </Button>

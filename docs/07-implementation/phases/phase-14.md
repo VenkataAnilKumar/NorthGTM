@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, 4 findings to fix · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -641,17 +641,29 @@ Fixes 2, 3 and 5 have a test that fails without them.
 ## 6. Review
 
 Code review of the Phase 14 change (`1d482da..3b807db`), 2026-12-29: 4
-findings, all new in this phase, none fixed yet.
+findings, all new in this phase. All fixed the same day:
 
-1. An approval stays on screen after a switch to another Space, and hides that
-   Space's drafts (`ReviewView.tsx`).
-2. A typed rejection reason is lost, without a question, when another draft or
-   filter is chosen (`ReviewView.tsx`).
-3. With a campaign filter on, **Review** in the sidebar drops an open edit
-   without asking (`useReviewSelection.ts`).
-4. After **Open in Review** on a decided draft, Review stays on **Approved** or
-   **Rejected** on later visits, so **Open Review** on Home doesn't show the
-   pending drafts (`GtmWorkspace.tsx`).
+1. An approval stayed on screen after a switch to another Space, and hid that
+   Space's drafts. Review now starts again in each Space.
+2. A typed rejection reason was lost, without a question, when another draft or
+   filter was chosen. Each draft now keeps its own reason while Review is open.
+3. With a campaign filter on, **Review** in the sidebar dropped an open edit
+   without asking. The same draft now stays selected when a filter changes and
+   still lists it. One with unsaved changes stays on screen until the person
+   leaves it, even if the list no longer has it.
+4. After **Open in Review** on a decided draft, Review stayed on **Approved** or
+   **Rejected** on later visits, so **Open Review** on Home didn't show the
+   pending drafts. The next visit now opens on **Pending**, unless the person
+   chose a filter.
 
-Throwaway tests showed all four failing. The app itself wasn't run for the
-review.
+Each has a test that fails without the fix. All four were also checked in the
+running app, on the test data.
+
+**Also fixed: the test suite's exit code.** Since the scene was added, the app's
+tests ended with an error although every test passed, because
+`SessionWindow.test.tsx` loaded the real scene. The counts in sections 4 and 5
+are right, but the runs didn't end cleanly. They do now.
+
+**Checked after the fixes:** the app's 6,778 tests passed and 16 were skipped,
+with no error; type check, lint on the changed files, boundaries, translations
+and design tokens. The Brain, libraries and server didn't change.
