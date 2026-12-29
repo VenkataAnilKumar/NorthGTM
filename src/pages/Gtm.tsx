@@ -15,6 +15,7 @@ import { useGtmRuns, useReviewPage } from '@/features/gtm/hooks';
 import { useGtmOnboardingStore } from '@/features/gtm/onboarding';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore } from '@/store/pageTabStore';
+import { useSceneStore } from '@/store/sceneStore';
 import { useCallback, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 
@@ -23,8 +24,8 @@ import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
  * `/gtm?view=home|accounts|campaigns|deals|playbooks|review&account=<domain>`
  * (Accounts), `&campaign=<id>` (a campaign page, or Review's campaign
  * filter), `&schedule=<trigger id>` (a campaign page or Deals, to edit that
- * schedule) or `&playbook=<id>&run=<run id>` (Playbooks); a missing or unknown
- * `view` opens Home. Desktop app only: the web build has no local Brain for
+ * schedule), `&playbook=<id>&run=<run id>` (Playbooks) or `&run=<run id>`
+ * (Review, to open that run's item); a missing or unknown `view` opens Home. Desktop app only: the web build has no local Brain for
  * `/gtm` (every call answers 503), so the route sends a web visitor to the
  * Home page instead.
  */
@@ -42,7 +43,7 @@ function GtmPage() {
   const view = parseGtmView(searchParams.get('view'));
   const account = view === 'accounts' ? searchParams.get('account') : null;
   const playbook = view === 'playbooks' ? searchParams.get('playbook') : null;
-  const run = playbook ? searchParams.get('run') : null;
+  const run = playbook || view === 'review' ? searchParams.get('run') : null;
   const campaign =
     view === 'campaigns' || view === 'review'
       ? searchParams.get('campaign')
@@ -122,13 +123,14 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
-  // The schedule's dialog opens once; the address then drops it.
-  const scheduleHandled = useCallback(
-    () =>
+  // A schedule's dialog, and Review on one run's item, open once; the
+  // address then drops it.
+  const drop = useCallback(
+    (name: 'schedule' | 'run') =>
       setSearchParams(
         (params) => {
           const next = new URLSearchParams(params);
-          next.delete('schedule');
+          next.delete(name);
           return next;
         },
         { replace: true, state: location.state }
@@ -142,9 +144,11 @@ function GtmPage() {
       ? null
       : pendingReview.total;
 
-  // Home's headline is on the scene, in place of a page header.
+  // Home's headline and the approval scene are on the scene, in place of a
+  // page header.
   const settingUp = useGtmOnboardingStore((state) => state.status) === 'active';
-  const onScene = view === 'home' && !settingUp;
+  const fullScene = useSceneStore((state) => state.placement === 'full');
+  const onScene = fullScene || (view === 'home' && !settingUp);
 
   return (
     <AppShellLayout
@@ -171,7 +175,9 @@ function GtmPage() {
             run={run}
             campaign={campaign}
             schedule={schedule}
-            onScheduleHandled={scheduleHandled}
+            onScheduleHandled={() => drop('schedule')}
+            onReviewRunHandled={() => drop('run')}
+            visit={location.key}
             runs={runs}
             pendingReview={pendingReview}
             onOpenAccount={openAccount}

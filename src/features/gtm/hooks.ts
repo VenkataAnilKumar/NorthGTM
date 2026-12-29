@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { normalizeDomain } from './accounts';
 import {
   approveReviewItem,
@@ -11,6 +17,7 @@ import {
   importAccounts as importAccountsApi,
   listAccountRows,
   listPlaybooks,
+  listReviewItems,
   moveRunsToSpace,
   pageReviewItems,
   rejectReviewItem,
@@ -391,6 +398,59 @@ const accountRowsPollMs = (rows: AccountRowRecord[]) =>
     : IDLE_POLL_INTERVAL_MS;
 
 export type GtmRunsState = ReturnType<typeof useGtmRuns>;
+/**
+ * The item one run wrote, whatever its status, for opening Review on it from
+ * Home or an account. It may be older than the items Review lists. `onRead`
+ * runs once per run asked for, with null when the item is gone or unreadable.
+ */
+export function useOpenedReviewItem(
+  runId: string | null,
+  spaceId: string | null,
+  onRead: (item: ReviewItemView | null) => void
+) {
+  const [opened, setOpened] = useState<{
+    spaceId: string | null;
+    view: ReviewItemView;
+  } | null>(null);
+  const report = useRef(onRead);
+  useEffect(() => {
+    report.current = onRead;
+  });
+  useEffect(() => {
+    if (!runId) return;
+    let alive = true;
+    readRunItem(runId)
+      .catch(() => null)
+      .then((view) => {
+        if (!alive) return;
+        setOpened(view && { spaceId, view });
+        report.current(view);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [runId, spaceId]);
+  const item = opened?.spaceId === spaceId ? opened.view : null;
+  const itemRun = item?.run_id ?? null;
+  const refresh = useCallback(async () => {
+    if (!itemRun) return;
+    try {
+      const view = await readRunItem(itemRun);
+      setOpened(view && { spaceId, view });
+    } catch {
+      // Keeps the item shown; the list says the Brain can't be read.
+      return;
+    }
+  }, [itemRun, spaceId]);
+  const close = useCallback(() => setOpened(null), []);
+  return { item, refresh, close };
+}
+
+async function readRunItem(runId: string): Promise<ReviewItemView | null> {
+  const [view] = await listReviewItems(undefined, undefined, [runId]);
+  return view ?? null;
+}
+
 export type ReviewPageState = ReturnType<typeof useReviewPage>;
 export type AccountRowsState = ReturnType<typeof useAccountRows>;
 

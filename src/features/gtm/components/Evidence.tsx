@@ -243,20 +243,20 @@ export function CheckList({
   return (
     <ul
       aria-label={t('layout.gtm-checks-title')}
-      className="m-0 flex list-none flex-col gap-ds-8 p-0"
+      className="m-0 flex list-none flex-col p-0"
     >
       {checks.map((check) => (
         <li
           key={`${check.part ?? ''}:${check.name}`}
-          className="flex items-start gap-ds-8"
+          className={cn(ROW_LINE_CLASS, 'flex items-start gap-ds-8 py-ds-8')}
         >
           <DsIcon
             icon={check.passed ? Check : X}
             className="mt-0.5"
             aria-hidden
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-ds-4">
-            <div className="flex flex-wrap items-center gap-ds-8">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center justify-between gap-ds-8">
               <DsText role="base" weight="medium" className="m-0">
                 {withPart ? qualifiedLabel(check) : checkLabel(check.name)}
               </DsText>
@@ -582,6 +582,31 @@ function BriefNote({ children }: { children: ReactNode }) {
   );
 }
 
+/** A draft's subject and text; `large` where it's what the page is about. */
+export function DraftText({
+  draft,
+  large = false,
+}: {
+  draft: Pick<Draft, 'subject' | 'body'>;
+  large?: boolean;
+}) {
+  return (
+    <>
+      {draft.subject ? (
+        <DsText role={large ? 'section' : 'title'} as="h3" serif>
+          {draft.subject}
+        </DsText>
+      ) : null}
+      <DsText
+        role={large ? 'body-large' : 'base'}
+        className="whitespace-pre-wrap"
+      >
+        {draft.body}
+      </DsText>
+    </>
+  );
+}
+
 /** The draft as a reviewer reads it: channel, subject, body, claims used. */
 export function DraftView({
   draft,
@@ -603,14 +628,7 @@ export function DraftView({
           {t('layout.gtm-draft-claims-used', { count: draft.claim_ids.length })}
         </DsText>
       </div>
-      {draft.subject ? (
-        <DsText role="title" serif className="m-0">
-          {draft.subject}
-        </DsText>
-      ) : null}
-      <DsText role="base" className="m-0 whitespace-pre-wrap">
-        {draft.body}
-      </DsText>
+      <DraftText draft={draft} />
     </div>
   );
 }

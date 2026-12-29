@@ -543,6 +543,13 @@ export interface RunRecord {
   started_by_agent?: boolean;
 }
 
+/** An approval as recorded, and what it leaves to review. */
+export interface ReviewApproval {
+  item: ReviewItem;
+  /** Drafts still pending in the Space; null when they couldn't be counted. */
+  pendingLeft: number | null;
+}
+
 export interface ReviewItemView {
   run_id: string;
   /** Null for items in No Space. */

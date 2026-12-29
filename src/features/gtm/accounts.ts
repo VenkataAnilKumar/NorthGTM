@@ -37,6 +37,16 @@ export function accountDomain(run: RunRecord): string {
   return normalizeDomain(run.request.inputs?.company_domain ?? '');
 }
 
+/** How many accounts are being researched; two runs on one count once. */
+export function researchingCount(runs: RunRecord[]): number {
+  return new Set(
+    runs
+      .filter((run) => run.state === 'running')
+      .map(accountDomain)
+      .filter(Boolean)
+  ).size;
+}
+
 /**
  * What a run is for: the company website, competitor website or launch
  * page's host, as the Brain names its target, or a digest's export.

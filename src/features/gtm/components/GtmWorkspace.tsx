@@ -7,14 +7,16 @@ import ContentHeader, {
 } from '@/components/Layout/ContentHeader';
 import { cn } from '@/lib/utils';
 import { isLegacySpace } from '@/service/orchestration/spaceLabel';
+import { useSceneStore } from '@/store/sceneStore';
 import type { Space } from '@/store/spaceStore';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { normalizeDomain } from '../accounts';
-import { listRuns } from '../api';
+import { normalizeDomain, researchingCount } from '../accounts';
+import { listRuns, pageReviewItems } from '../api';
 import { useCampaignReview, useCampaigns } from '../campaigns';
 import {
   useAccountRows,
+  useOpenedReviewItem,
   usePlaybooks,
   useReviewPage,
   type GtmRunsState,
@@ -24,7 +26,7 @@ import {
 import { useGtmOnboardingStore } from '../onboarding';
 import { useAccountRuns, useImportedAccount } from '../runPages';
 import { useSpaceGtmSettings } from '../spaceSettings';
-import type { ReviewStatus } from '../types';
+import type { ReviewApproval, ReviewStatus } from '../types';
 import AccountDetail from './AccountDetail';
 import AccountSessionMenu from './AccountSessionMenu';
 import AccountsView from './AccountsView';
@@ -45,14 +47,19 @@ interface GtmWorkspaceProps {
   space: Space | null;
   /** Domain of the account page being shown, when one is open. */
   account: string | null;
-  /** On Playbooks: the playbook page, and the run page within it. */
+  /** On Playbooks: the playbook page. */
   playbook: string | null;
+  /** On a playbook page, its run page; on Review, the run whose item opens. */
   run: string | null;
   /** On Campaigns, the campaign page; on Review, the campaign filter. */
   campaign?: string | null;
   /** On a campaign page or Deals, a schedule to open for editing. */
   schedule?: string | null;
   onScheduleHandled?: () => void;
+  /** Review has opened the run's item, or found it gone. */
+  onReviewRunHandled?: () => void;
+  /** Changes with every navigation, one to the same place included. */
+  visit?: string;
   /** Runs, shared with the rest of the GTM page. */
   runs: GtmRunsState;
   /** The pending Review queue, shared with the sidebar count. */
@@ -93,6 +100,8 @@ export default function GtmWorkspace({
   campaign = null,
   schedule = null,
   onScheduleHandled = () => undefined,
+  onReviewRunHandled = () => undefined,
+  visit,
   runs,
   pendingReview,
   onOpenAccount,
@@ -104,6 +113,8 @@ export default function GtmWorkspace({
   onOpenDeals = () => undefined,
 }: GtmWorkspaceProps) {
   const { t } = useTranslation();
+  // The approval scene has its own headline, in place of a page header.
+  const onScene = useSceneStore((state) => state.placement === 'full');
   const [status, setStatus] = useState<ReviewStatus>('pending');
   const [researchOpen, setResearchOpen] = useState(false);
   // Set when an account page removes its imported account: Accounts then
@@ -153,7 +164,7 @@ export default function GtmWorkspace({
         // The sidebar's pending count covers every item, so it reads again.
         approve: async (...args: Parameters<typeof campaignReview.approve>) => {
           const item = await campaignReview.approve(...args);
-          void pendingReview.refresh();
+          await pendingReview.refresh();
           return item;
         },
         reject: async (...args: Parameters<typeof campaignReview.reject>) => {
@@ -165,6 +176,45 @@ export default function GtmWorkspace({
         discardEdit: campaignReview.discardEdit,
       }
     : unfiltered;
+  const approve = async (
+    id: string,
+    reviewer: string,
+    revision: number
+  ): Promise<ReviewApproval> => {
+    const item = await review.approve(id, reviewer, revision);
+    await refreshOpened();
+    const pendingLeft = await pageReviewItems(spaceId, 'pending', { limit: 1 })
+      .then((page) => page.total)
+      .catch(() => null);
+    return { item, pendingLeft };
+  };
+  // The one draft a person came for from Home or an account, on top of the
+  // list when it's older than the items loaded.
+  const openedRun = view === 'review' ? run : null;
+  const {
+    item: opened,
+    refresh: refreshOpened,
+    close: closeOpened,
+  } = useOpenedReviewItem(openedRun, spaceId, (item) => {
+    if (item) setStatus(item.item.status);
+    onReviewRunHandled();
+  });
+  useEffect(() => {
+    if (view !== 'review') closeOpened();
+  }, [view, closeOpened]);
+  const openId =
+    opened && !reviewCampaign && opened.item.status === status
+      ? opened.item.id
+      : null;
+  const reviewItems =
+    opened &&
+    openId &&
+    !review.loading &&
+    !review.items.some((item) => item.item.id === openId)
+      ? [opened, ...review.items]
+      : review.items;
+  const refreshReview = () =>
+    Promise.all([review.refresh(), refreshOpened()]).then(() => undefined);
   const campaigns = useCampaigns(
     view === 'campaigns' || view === 'review' ? spaceId : null
   );
@@ -235,7 +285,7 @@ export default function GtmWorkspace({
   const showOnboarding = view === 'home' && onboarding === 'active';
   const playbooks = usePlaybooks(view === 'home' && !showOnboarding);
   const headingRef = useFocusContentHeading(
-    `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${view === 'campaigns' ? (campaign ?? '') : ''}:${showOnboarding ? 'setup' : ''}`
+    `${view}:${account ?? ''}:${playbook ?? ''}:${openedRun ? '' : (run ?? '')}:${view === 'campaigns' ? (campaign ?? '') : ''}:${showOnboarding ? 'setup' : ''}`
   );
   const accountDomain = account ? normalizeDomain(account) : '';
   // The account page reads its own runs, 100 at a time (L-7); in a Space
@@ -246,7 +296,7 @@ export default function GtmWorkspace({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {view === 'home' && !showOnboarding ? null : (
+      {onScene || (view === 'home' && !showOnboarding) ? null : (
         <ContentHeader
           persistent
           titleAsChild
@@ -264,7 +314,7 @@ export default function GtmWorkspace({
       <div role="status" aria-live="polite" className="sr-only">
         {deleteAnnouncement}
       </div>
-      {view === 'review' || (view === 'accounts' && !account) ? (
+      {!onScene && (view === 'review' || (view === 'accounts' && !account)) ? (
         // Scrolls on its own, so a long group leaves the view below room.
         <div className="scrollbar-always-visible max-h-[50%] shrink-0 overflow-y-auto">
           {noSpaceGroup}
@@ -401,14 +451,30 @@ export default function GtmWorkspace({
           onCampaignChange={onOpenReviewOf}
           moreCount={review.moreCount}
           onShowMore={review.showMore}
-          items={review.items}
-          loading={review.loading}
+          items={openedRun ? [] : reviewItems}
+          loading={review.loading || openedRun !== null}
           error={review.error}
-          onRetry={() => void review.refresh()}
-          onApprove={review.approve}
-          onReject={review.reject}
-          onSaveEdit={review.saveEdit}
-          onDiscardEdit={review.discardEdit}
+          onRetry={() => void refreshReview()}
+          onApprove={approve}
+          onReject={async (...args) => {
+            await review.reject(...args);
+            await refreshOpened();
+          }}
+          onSaveEdit={async (...args) => {
+            await review.saveEdit(...args);
+            await refreshOpened();
+          }}
+          onDiscardEdit={async (...args) => {
+            await review.discardEdit(...args);
+            await refreshOpened();
+          }}
+          pendingTotal={pendingReview.total}
+          researching={researchingCount(inSpace)}
+          openId={openId}
+          onSelect={(id) => {
+            if (id !== openId) closeOpened();
+          }}
+          visit={visit}
           onOpenAccounts={() => onOpenAccount(null)}
         />
       ) : account ? (

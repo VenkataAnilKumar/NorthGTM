@@ -9,20 +9,27 @@ import { useAuthStore } from '@/store/authStore';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FAILING_CHECKS, sampleReviewView } from '../mocks/fixtures';
+import {
+  FAILING_CHECKS,
+  sampleApproval,
+  sampleReviewView,
+} from '../mocks/fixtures';
 import { REVIEWER_NAME_STORAGE_KEY, useReviewerStore } from '../reviewerStore';
 import ReviewView from './ReviewView';
 
 function setup(
   view = sampleReviewView(),
   handlers: Partial<{
-    onApprove: () => Promise<unknown>;
+    onApprove: () => Promise<never>;
     onReject: () => Promise<unknown>;
     onSaveEdit: () => Promise<unknown>;
     onDiscardEdit: () => Promise<unknown>;
   }> = {}
 ) {
-  const onApprove = vi.fn(handlers.onApprove ?? (async () => undefined));
+  const onApprove = vi.fn(
+    handlers.onApprove ??
+      (async (_id: string, name: string) => sampleApproval(view, name))
+  );
   const onReject = vi.fn(handlers.onReject ?? (async () => undefined));
   const onSaveEdit = vi.fn(handlers.onSaveEdit ?? (async () => undefined));
   const onDiscardEdit = vi.fn(
@@ -186,12 +193,12 @@ describe('ReviewView', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
   });
 
-  it('has one reviewer field for the whole queue and echoes it on each card', () => {
+  it('has one reviewer field, beside the decision it names', () => {
     useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
     setup();
     expect(screen.getAllByLabelText('Reviewing as')).toHaveLength(1);
     expect(
-      screen.getByText('Decision will be recorded as Sam Reviewer')
+      screen.getByText(/^Decisions are final and recorded with your name\./)
     ).toBeInTheDocument();
   });
 
@@ -317,14 +324,16 @@ describe('ReviewView', () => {
     ).toBeInTheDocument();
   });
 
-  it('puts the blocked reason right after Approve, in reading order', () => {
+  it('says why Approve is blocked before it, in reading order', () => {
     useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
     setup(sampleReviewView(FAILING_CHECKS));
     const approve = screen.getByRole('button', { name: 'Approve' });
     const reason = screen.getByText(
       'Approval is blocked until these checks pass: Claims cited'
     );
-    expect(approve.nextElementSibling).toBe(reason);
+    expect(
+      reason.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(approve).toHaveAttribute('aria-describedby', reason.id);
   });
 
@@ -335,61 +344,6 @@ describe('ReviewView', () => {
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
-  });
-
-  it('moves focus to the next card, else the previous, else the empty state', async () => {
-    const user = userEvent.setup();
-    useReviewerStore.setState({ reviewer: 'Sam Reviewer' });
-    const card = (id: string, account: string) => {
-      const view = sampleReviewView(undefined, { id });
-      return {
-        ...view,
-        brief: { ...view.brief!, account_id: account },
-      };
-    };
-    const [a, b, c] = [
-      card('a', 'a.example'),
-      card('b', 'b.example'),
-      card('c', 'c.example'),
-    ];
-    const props = {
-      status: 'pending' as const,
-      onStatusChange: vi.fn(),
-      loading: false,
-      error: null,
-      onRetry: vi.fn(),
-      onApprove: vi.fn(async () => undefined),
-      onReject: vi.fn(async () => undefined),
-      onSaveEdit: vi.fn(async () => undefined),
-      onDiscardEdit: vi.fn(async () => undefined),
-    };
-    const { rerender } = render(<ReviewView {...props} items={[a, b, c]} />);
-
-    // Approve the middle card: the next one (c) takes its place.
-    await user.click(screen.getAllByRole('button', { name: 'Approve' })[1]);
-    await waitFor(() =>
-      expect(props.onApprove).toHaveBeenCalledWith('b', 'Sam Reviewer', 0)
-    );
-    rerender(<ReviewView {...props} items={[a, c]} />);
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'c.example' })).toHaveFocus()
-    );
-
-    // Approve the last card: focus goes back to the previous one.
-    await user.click(screen.getAllByRole('button', { name: 'Approve' })[1]);
-    rerender(<ReviewView {...props} items={[a]} />);
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'a.example' })).toHaveFocus()
-    );
-
-    // Approve the only card: the empty state's heading.
-    await user.click(screen.getByRole('button', { name: 'Approve' }));
-    rerender(<ReviewView {...props} items={[]} />);
-    await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Nothing waiting for review' })
-      ).toHaveFocus()
-    );
   });
 
   it('keeps focus on the button when a decision fails', async () => {

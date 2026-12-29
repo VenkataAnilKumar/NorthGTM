@@ -11,6 +11,7 @@ import type {
   PipelineDigest,
   Playbook,
   ResearchBrief,
+  ReviewApproval,
   ReviewItemView,
   RunRecord,
 } from '../types';
@@ -427,3 +428,20 @@ export const SAMPLE_PLAYBOOKS: Playbook[] = [
   requires: [],
   uses: [],
 }));
+
+/** What approving `view` answers, with `pendingLeft` drafts still waiting. */
+export function sampleApproval(
+  view: ReviewItemView,
+  name: string,
+  pendingLeft: number | null = 1
+): ReviewApproval {
+  return {
+    item: {
+      ...view.item,
+      status: 'approved',
+      decided_by: name,
+      decided_at: '2026-12-17T17:52:00Z',
+    },
+    pendingLeft,
+  };
+}

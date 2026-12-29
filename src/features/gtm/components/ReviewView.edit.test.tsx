@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GtmApiError } from '../api';
-import { sampleReviewView } from '../mocks/fixtures';
+import { sampleApproval, sampleReviewView } from '../mocks/fixtures';
 import { useReviewerStore } from '../reviewerStore';
 import type { Battlecard, LaunchKit, ReviewItemView } from '../types';
 import ReviewView from './ReviewView';
@@ -22,7 +22,10 @@ function setup(
   handlers: Partial<Record<'approve' | 'save' | 'discard', Handler>> = {}
 ) {
   const props = {
-    onApprove: vi.fn(handlers.approve ?? (async () => undefined)),
+    onApprove: vi.fn(
+      (handlers.approve as never) ??
+        (async (_id: string, name: string) => sampleApproval(view, name))
+    ),
     onReject: vi.fn(async () => undefined),
     onSaveEdit: vi.fn(handlers.save ?? (async () => undefined)),
     onDiscardEdit: vi.fn(handlers.discard ?? (async () => undefined)),

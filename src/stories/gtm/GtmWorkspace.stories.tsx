@@ -184,7 +184,7 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         loading={false}
         error={null}
         onRetry={noop}
-        onApprove={asyncNoop}
+        onApprove={() => new Promise(() => undefined)}
         onReject={asyncNoop}
         onSaveEdit={asyncNoop}
         onDiscardEdit={asyncNoop}

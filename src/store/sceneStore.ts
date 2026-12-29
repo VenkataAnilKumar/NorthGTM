@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { create } from 'zustand';
 
 /** What the page in front asks of the scene. */
@@ -24,7 +24,7 @@ export function useScene({
   lit = false,
   covered = false,
 }: Partial<SceneView>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const view: SceneView = { placement, lit, covered };
     useSceneStore.setState(view);
     return () => useSceneStore.setState(FRAME);

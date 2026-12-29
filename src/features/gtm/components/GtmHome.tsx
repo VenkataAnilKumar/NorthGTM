@@ -15,7 +15,7 @@ import { ArrowRight, ChevronRight, Telescope } from 'lucide-react';
 import { useInView } from 'motion/react';
 import { useId, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountDomain, deriveAccounts } from '../accounts';
+import { accountDomain, deriveAccounts, researchingCount } from '../accounts';
 import type { GtmApiError } from '../api';
 import type { PlaybooksState } from '../hooks';
 import type { ReviewItemView, RunRecord } from '../types';
@@ -147,10 +147,7 @@ export default function GtmHome({
     !reviewPending && !(pendingReviewError && pendingReview.length === 0);
 
   const draftCount = reviewKnown ? pendingReviewTotal : null;
-  // Two runs on one account are one account being researched.
-  const accountCount = runsKnown
-    ? new Set(running.map(accountDomain)).size
-    : null;
+  const accountCount = runsKnown ? researchingCount(running) : null;
   const bandRef = useRef<HTMLDivElement>(null);
   const bandInView = useInView(bandRef, { initial: true });
   useScene({ lit: Boolean(accountCount), covered: !bandInView });

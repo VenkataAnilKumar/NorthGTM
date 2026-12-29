@@ -657,6 +657,7 @@ function TextField({
         <Textarea
           {...shared}
           variant="outlined"
+          className="field-sizing-content"
           onChange={(event) => onChange(event.target.value)}
         />
       ) : (

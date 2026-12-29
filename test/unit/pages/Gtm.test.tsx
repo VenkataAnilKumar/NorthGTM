@@ -41,8 +41,23 @@ vi.mock('@/components/Layout/ContentHeader', () => ({
   ),
 }));
 vi.mock('@/features/gtm/components/GtmWorkspace', () => ({
-  default: ({ view, account }: { view: string; account: string | null }) => (
-    <div>{`workspace:${view}:${account ?? ''}`}</div>
+  default: ({
+    view,
+    account,
+    run,
+    onReviewRunHandled,
+  }: {
+    view: string;
+    account: string | null;
+    run: string | null;
+    onReviewRunHandled: () => void;
+  }) => (
+    <>
+      <div>{`workspace:${view}:${account ?? ''}`}</div>
+      {run ? (
+        <button onClick={onReviewRunHandled}>{`Run ${run}`}</button>
+      ) : null}
+    </>
   ),
 }));
 vi.mock('@/features/gtm/components/GtmSidebar', async (importOriginal) => ({
@@ -110,6 +125,12 @@ describe('GTM page', () => {
   ])('opens %s as %s', (search, shown) => {
     renderAt(search);
     expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
+  it('passes Review the run to open, and drops it from the address once read', async () => {
+    renderAt('?view=review&run=run-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Run run-1' }));
+    expect(screen.getByTestId('where').textContent).toBe('/gtm?view=review');
   });
 
   it('shows the pending Review count in the sidebar', () => {

@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { Copy, Download } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   exportFileName,
@@ -62,11 +62,17 @@ export default function ApprovedActions({
   view,
   saveAs,
   onSaved,
+  primary = false,
+  children,
 }: {
   view: ReviewItemView;
   /** The name in Reviewing as; Save to drafts shows only with it given. */
   saveAs?: string;
   onSaved?: () => void;
+  /** The first copy is what the page is for. */
+  primary?: boolean;
+  /** Buttons after these. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<string | null>(null);
@@ -161,11 +167,12 @@ export default function ApprovedActions({
   } else if (draft) {
     copies.push({
       id: 'copy',
-      label: t('layout.gtm-copy'),
+      label: t(
+        draft.channel === 'email' ? 'layout.gtm-copy-email' : 'layout.gtm-copy'
+      ),
       text: async () => emailText(draft.subject, draft.body),
     });
   }
-  if (copies.length === 0) return null;
 
   const copy = async (action: CopyAction) => {
     setError(null);
@@ -206,11 +213,11 @@ export default function ApprovedActions({
     <div className="flex flex-col gap-ds-8">
       <DraftSavesLine view={view} />
       <div className="flex flex-wrap items-center gap-ds-8">
-        {copies.map((action) => (
+        {copies.map((action, index) => (
           <Button
             key={action.id}
             type="button"
-            variant="outline"
+            variant={primary && index === 0 ? 'primary' : 'outline'}
             size="sm"
             onClick={() => void copy(action)}
           >
@@ -236,6 +243,7 @@ export default function ApprovedActions({
             onSaved={() => onSaved?.()}
           />
         ) : null}
+        {children}
       </div>
       <span role="status" aria-live="polite" className="sr-only">
         {copied ? t('layout.gtm-copied') : ''}

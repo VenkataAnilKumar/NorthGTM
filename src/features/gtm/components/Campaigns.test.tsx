@@ -1007,7 +1007,7 @@ describe('ReviewView campaigns', () => {
     onDiscardEdit: vi.fn(),
   };
 
-  it('names each draft’s campaign, or says it was deleted', () => {
+  it('names the draft’s campaign, or says it was deleted', async () => {
     const fromCampaign = { ...sampleReviewView(), campaign_id: 'camp-1' };
     const fromDeleted = {
       ...sampleReviewView(),
@@ -1024,6 +1024,7 @@ describe('ReviewView campaigns', () => {
       />
     );
     expect(screen.getByText('Campaign: Q1 logistics')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('option')[1]);
     expect(screen.getByText('Campaign deleted')).toBeInTheDocument();
   });
 
@@ -1053,10 +1054,7 @@ describe('ReviewView campaigns', () => {
       screen.getByRole('button', { name: 'Show 1 more draft' })
     );
     expect(onShowMore).toHaveBeenCalled();
-    const cards = screen
-      .getByRole('list', { name: 'Review' })
-      .querySelectorAll(':scope > li');
-    await waitFor(() => expect(cards[1].querySelector('h3')).toHaveFocus());
+    await waitFor(() => expect(screen.getAllByRole('option')[1]).toHaveFocus());
   });
 
   it('offers more drafts of the filtered campaign', async () => {

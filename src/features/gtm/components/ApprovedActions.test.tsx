@@ -46,7 +46,7 @@ describe('ApprovedActions', () => {
     const user = setupUser();
     const view = approved();
     render(<ApprovedActions view={view} />);
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    await user.click(screen.getByRole('button', { name: 'Copy email' }));
     expect(writeText).toHaveBeenCalledWith(
       `${view.draft!.subject}\n\n${view.draft!.body}`
     );
@@ -58,7 +58,7 @@ describe('ApprovedActions', () => {
     writeText.mockRejectedValue(new Error('denied'));
     const user = setupUser();
     render(<ApprovedActions view={approved()} />);
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    await user.click(screen.getByRole('button', { name: 'Copy email' }));
     expect(
       screen.getByText("Couldn't copy. Select the text and copy it instead.")
     ).toBeInTheDocument();
