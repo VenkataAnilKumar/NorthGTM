@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   cancelRun: vi.fn(),
   getSpaceSettings: vi.fn(),
   listAccounts: vi.fn(),
+  listPlaybooks: vi.fn(),
 }));
 vi.mock('../api', async () => ({
   ...(await vi.importActual<typeof import('../api')>('../api')),
@@ -43,6 +44,7 @@ vi.mock('@/hooks/useConfiguredModels', () => ({
   }),
 }));
 
+import { useSceneStore } from '@/store/sceneStore';
 import type { Space } from '@/store/spaceStore';
 import { GtmApiError } from '../api';
 import {
@@ -51,7 +53,12 @@ import {
   useGtmRuns,
   useReviewPage,
 } from '../hooks';
-import { FAILING_CHECKS, sampleReviewView, sampleRun } from '../mocks/fixtures';
+import {
+  FAILING_CHECKS,
+  SAMPLE_PLAYBOOKS,
+  sampleReviewView,
+  sampleRun,
+} from '../mocks/fixtures';
 import { useGtmOnboardingStore } from '../onboarding';
 import type { ReviewItemView, RunRecord, SpaceSettingsRecord } from '../types';
 import GtmHome, { HOME_LIST_LIMIT } from './GtmHome';
@@ -61,6 +68,7 @@ beforeEach(() => {
   useGtmOnboardingStore.setState({ status: 'new' });
   Object.values(api).forEach((mock) => mock.mockReset());
   api.listAccounts.mockResolvedValue([]);
+  api.listPlaybooks.mockResolvedValue(SAMPLE_PLAYBOOKS);
   api.listAccountRows.mockResolvedValue({
     rows: [],
     total: 0,
@@ -95,9 +103,17 @@ function home(overrides: Partial<HomeProps> = {}) {
     pendingReviewError: null,
     onRetryPendingReview: vi.fn(),
     onStartResearch: vi.fn(),
+    playbooks: {
+      data: SAMPLE_PLAYBOOKS,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+    },
     onOpenReview: vi.fn(),
+    onOpenReviewRun: vi.fn(),
     onOpenAccounts: vi.fn(),
     onOpenAccount: vi.fn(),
+    onOpenPlaybook: vi.fn(),
     ...overrides,
   };
   const view = render(<GtmHome {...props} />);
@@ -126,9 +142,8 @@ describe('GtmHome sections', () => {
     const rows = within(review).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('acme.example');
     expect(rows[0]).toHaveTextContent('Faster dispatch at Acme');
-    expect(rows[0]).toHaveTextContent('Failed');
-    expect(rows[0]).toHaveTextContent('1 check failed');
-    expect(rows[1]).toHaveTextContent('Passed');
+    expect(rows[0]).toHaveTextContent('Draft');
+    expect(rows[0]).toHaveTextContent('Blocked: Claims cited');
     expect(rows[1]).toHaveTextContent('Ready to approve');
 
     const researching = section('Researching (1)');
@@ -266,6 +281,98 @@ describe('GtmHome sections', () => {
   });
 });
 
+const headline = () => screen.getByRole('heading', { level: 1 });
+
+describe('GtmHome headline', () => {
+  it('counts drafts waiting and accounts being researched', () => {
+    const { unmount } = home({
+      runs: [
+        running('gamma.example'),
+        { ...running('gamma.example'), id: 'run-again' },
+      ],
+      pendingReview: [sampleReviewView()],
+      pendingReviewTotal: 250,
+    });
+    expect(headline()).toHaveTextContent(
+      '250 drafts wait for you. Researching 1 account.'
+    );
+    expect(useSceneStore.getState().lit).toBe(true);
+    unmount();
+    expect(useSceneStore.getState().lit).toBe(false);
+
+    home({ runs: [sampleRun()], pendingReview: [sampleReviewView()] });
+    expect(headline()).toHaveTextContent(
+      '1 draft waits for you. No research running.'
+    );
+    expect(useSceneStore.getState().lit).toBe(false);
+  });
+
+  it('is Home while both counts load or when both failed', () => {
+    const { unmount } = home({ runsLoading: true, pendingReviewLoading: true });
+    expect(headline()).toHaveAccessibleName('Home');
+    unmount();
+    const down = new GtmApiError('request', 'brain down');
+    home({ runsError: down, pendingReviewError: down });
+    expect(headline()).toHaveAccessibleName('Home');
+    expect(screen.getByText('Home')).not.toHaveClass('sr-only');
+  });
+
+  it('leaves out the line whose count failed', () => {
+    home({
+      runs: [sampleRun()],
+      pendingReviewError: new GtmApiError('request', 'queue down'),
+    });
+    expect(headline()).toHaveAccessibleName('No research running.');
+  });
+
+  it('offers Research account alone with nothing to review', () => {
+    home({ runs: [sampleRun()] });
+    // Only the section's own link opens Review.
+    expect(screen.getAllByRole('button', { name: 'Open Review' })).toHaveLength(
+      1
+    );
+    expect(
+      screen.getByRole('button', { name: 'Research account' })
+    ).toHaveAttribute('data-variant', 'primary');
+  });
+});
+
+describe('GtmHome playbooks', () => {
+  it('lists all five', () => {
+    home({ runs: [sampleRun()] });
+    expect(
+      within(section('Start from a playbook'))
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(SAMPLE_PLAYBOOKS.map((playbook) => playbook.name));
+  });
+
+  it('loads and fails on its own, with Try again', async () => {
+    const refresh = vi.fn();
+    const { unmount } = home({
+      runs: [sampleRun()],
+      playbooks: { data: [], loading: true, error: null, refresh },
+    });
+    expect(
+      screen.getByRole('status', { name: 'Loading playbooks' })
+    ).toBeInTheDocument();
+    unmount();
+    home({
+      runs: [sampleRun()],
+      playbooks: {
+        data: [],
+        loading: false,
+        error: new GtmApiError('request', 'brain down'),
+        refresh,
+      },
+    });
+    const playbooks = within(section('Start from a playbook'));
+    expect(playbooks.getByRole('alert')).toHaveTextContent('brain down');
+    await userEvent.click(playbooks.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('GtmHome keyboard and links', () => {
   it('reaches every action by Tab in reading order', async () => {
     const user = userEvent.setup();
@@ -275,11 +382,14 @@ describe('GtmHome keyboard and links', () => {
     });
     const order = [
       'Open Review',
+      'Research account',
+      'Open Review',
+      'acme.example',
       'Open gamma.example',
       'All accounts',
       'Open gamma.example',
       'Open acme.example',
-      'Account research and outreach',
+      'Account research and outreach draft',
     ];
     for (const name of order) {
       await user.tab();
@@ -287,7 +397,14 @@ describe('GtmHome keyboard and links', () => {
     }
 
     await user.keyboard('{Enter}');
-    expect(props.onStartResearch).toHaveBeenCalledTimes(1);
+    expect(props.onOpenPlaybook).toHaveBeenCalledWith('account-outreach');
+  });
+
+  it('opens a draft in Review by its run', async () => {
+    const view = sampleReviewView();
+    const { props } = home({ pendingReview: [view] });
+    await userEvent.click(screen.getByRole('button', { name: 'acme.example' }));
+    expect(props.onOpenReviewRun).toHaveBeenCalledWith(view.run_id);
   });
 
   it('opens Review, Accounts and an account', async () => {
@@ -377,7 +494,10 @@ describe('GtmHome with live data', () => {
     render(<LiveHome />);
     await screen.findByRole('region', { name: 'Researching (0)' });
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Home' })
+      screen.getByRole('heading', {
+        level: 1,
+        name: /^No drafts wait for you\. No research running\.$/,
+      })
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Research account' }));
@@ -680,7 +800,7 @@ describe('GTM setup on Home', () => {
       })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Home' })
+      screen.getByRole('heading', { level: 1, name: /No drafts wait/ })
     ).toHaveFocus();
     expect(
       screen.getAllByRole('button', { name: 'Research account' })

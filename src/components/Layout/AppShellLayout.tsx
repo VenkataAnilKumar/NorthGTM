@@ -141,8 +141,12 @@ export default function AppShellLayout({
           {contentSurface ? (
             <div
               className={cn(
-                APP_SHELL_CONTENT_SURFACE_CLASS,
-                besideAppRail && 'rounded-tl-ds-sheet',
+                onScene
+                  ? APP_SHELL_CONTENT_CLASS
+                  : [
+                      APP_SHELL_CONTENT_SURFACE_CLASS,
+                      besideAppRail && 'rounded-tl-ds-sheet',
+                    ],
                 contentClassName
               )}
             >

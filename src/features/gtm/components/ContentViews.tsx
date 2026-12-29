@@ -14,6 +14,7 @@ import type {
   PipelineDigest,
   PlaybookRunResult,
   ResearchBrief,
+  ReviewItemView,
   Sequence,
 } from '../types';
 import {
@@ -40,6 +41,18 @@ export function outputKindOf(output: {
   if (output.launch_kit) return 'launch_kit';
   if (output.digest) return 'pipeline_digest';
   return 'draft';
+}
+
+/** What Home and Review call an item: its account, or a digest's export. */
+export function reviewTitle(view: ReviewItemView): string {
+  const output = view.sequence ?? view.battlecard ?? view.launch_kit;
+  return (
+    view.digest?.export.name ??
+    view.brief?.account_id ??
+    output?.account_id ??
+    view.draft?.account_id ??
+    view.item.subject_id
+  );
 }
 
 /** A run's current output: a person's saved edit, else the model's. */

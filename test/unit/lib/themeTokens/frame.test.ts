@@ -52,6 +52,11 @@ describe('frame colors', () => {
     }
   });
 
+  it('gives the primary button the color of the Review count', () => {
+    expect(variables['--ds-accent-strong-default']).toBe('#ede1db');
+    expect(variables['--ds-accent-default-default']).toBe('#ede1db');
+  });
+
   it('keeps a selected row readable over the picture', () => {
     const row = over(
       role['frame-row-selected'].scene,

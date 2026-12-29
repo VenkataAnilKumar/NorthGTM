@@ -12,6 +12,7 @@ import GtmSidebar, {
 import { useGtmSpace } from '@/features/gtm/components/GtmSpaceSwitcher';
 import GtmWorkspace from '@/features/gtm/components/GtmWorkspace';
 import { useGtmRuns, useReviewPage } from '@/features/gtm/hooks';
+import { useGtmOnboardingStore } from '@/features/gtm/onboarding';
 import { APP_COMMAND } from '@/shared/appCommands';
 import { usePageTabStore } from '@/store/pageTabStore';
 import { useCallback, useEffect, useRef } from 'react';
@@ -115,6 +116,12 @@ function GtmPage() {
     [setSearchParams, location.state]
   );
 
+  const openReviewRun = useCallback(
+    (id: string) =>
+      setSearchParams({ view: 'review', run: id }, { state: location.state }),
+    [setSearchParams, location.state]
+  );
+
   // The schedule's dialog opens once; the address then drops it.
   const scheduleHandled = useCallback(
     () =>
@@ -135,8 +142,13 @@ function GtmPage() {
       ? null
       : pendingReview.total;
 
+  // Home's headline is on the scene, in place of a page header.
+  const settingUp = useGtmOnboardingStore((state) => state.status) === 'active';
+  const onScene = view === 'home' && !settingUp;
+
   return (
     <AppShellLayout
+      onScene={onScene}
       sidebar={
         <GtmSidebar
           view={view}
@@ -150,7 +162,7 @@ function GtmPage() {
       sidebarHidden={sidebarHidden}
     >
       <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-        <ContentHeaderFrame>
+        <ContentHeaderFrame hidden={onScene}>
           <GtmWorkspace
             view={view}
             space={space}
@@ -164,6 +176,7 @@ function GtmPage() {
             pendingReview={pendingReview}
             onOpenAccount={openAccount}
             onOpenReview={() => openView('review')}
+            onOpenReviewRun={openReviewRun}
             onOpenPlaybook={openPlaybook}
             onOpenCampaign={openCampaign}
             onOpenReviewOf={openReviewOf}

@@ -16,6 +16,12 @@ const ON_ACCENT = [
   '--ds-icon-inverse',
 ];
 
+/** The primary button takes the Review count's color, not a deeper one. */
+const PRIMARY = ['default', 'hover'].map((state) => [
+  `--ds-accent-strong-${state}`,
+  `--ds-accent-default-${state}`,
+]);
+
 /** `--ds-ink-*`, and the text and icon variables it is built from. */
 function inkVariables(emphasis: string): string[] {
   return ['--ds-ink', '--ds-text-neutral', '--ds-icon-neutral'].map(
@@ -37,6 +43,7 @@ export function frameVariables(): Record<string, string> {
   }
   for (const name of inkVariables('default')) variables[name] = INK;
   for (const name of ON_ACCENT) variables[name] = ACCENT_INK;
+  for (const [button, count] of PRIMARY) variables[button] = variables[count];
   return variables;
 }
 

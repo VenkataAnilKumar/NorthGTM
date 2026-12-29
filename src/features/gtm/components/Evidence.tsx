@@ -75,6 +75,31 @@ export function useQualifiedCheckLabel() {
       : checkLabel(check.name);
 }
 
+/** Whether an item can be approved, naming the checks that block it. */
+export function ReadinessTag({ checks }: { checks: CheckResult[] }) {
+  const { t } = useTranslation();
+  const checkLabel = useQualifiedCheckLabel();
+  const failed = checks.filter((check) => !check.passed);
+  const text =
+    failed.length > 0
+      ? t('layout.gtm-home-blocked', {
+          checks: failed.map((check) => checkLabel(check)).join(', '),
+        })
+      : t('layout.gtm-home-ready-to-approve');
+  return (
+    <Tag
+      size="xs"
+      variant="primary"
+      emphasis="default"
+      tone={failed.length > 0 ? 'error' : 'success'}
+      className="min-w-0"
+      title={text}
+    >
+      <span className="truncate">{text}</span>
+    </Tag>
+  );
+}
+
 /**
  * The visible label of a check. Known checks are translated; a check the UI
  * does not know yet falls back to its name in words.

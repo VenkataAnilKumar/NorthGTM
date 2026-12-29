@@ -71,3 +71,50 @@
     opacity: 0.55;
   }
 }
+
+/* No empty strip beside the sheet while nothing scrolls. */
+.scene-page.scrollbar-always-visible {
+  scrollbar-gutter: auto;
+}
+
+/* Home's headline, over the open scene above the sheet. */
+.scene-band {
+  display: flex;
+  min-height: 232px;
+}
+
+/* The dark layer is as wide as the text, then fades over 160px. */
+.scene-band-text {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-width: min(46%, 530px);
+}
+
+[data-scene='on'] .scene-band {
+  /* Runs 12px on, behind the sheet's rounded corner. */
+  box-sizing: border-box;
+  min-height: 244px;
+  margin-bottom: -12px;
+  overflow: hidden;
+}
+
+[data-scene='on'] .scene-band-text {
+  padding-bottom: 36px;
+}
+
+[data-scene='on'] .scene-band-text::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -160px 0 0;
+  background: linear-gradient(
+    90deg,
+    var(--ds-frame-bar) calc(100% - 160px),
+    transparent
+  );
+  content: '';
+}
+
+[data-scene='on'] .scene-band + * {
+  position: relative;
+}

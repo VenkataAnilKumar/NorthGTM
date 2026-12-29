@@ -77,7 +77,14 @@ export function useFocusContentHeading(pageKey?: unknown) {
 }
 
 /** Keep the page divider outside keyed content transitions and lazy loading. */
-export function ContentHeaderFrame({ children }: { children: ReactNode }) {
+export function ContentHeaderFrame({
+  hidden = false,
+  children,
+}: {
+  /** The page in front has no header, such as Home on the scene. */
+  hidden?: boolean;
+  children: ReactNode;
+}) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [border, setBorder] = useState(true);
   const value = useMemo(() => ({ element, setBorder }), [element]);
@@ -86,7 +93,11 @@ export function ContentHeaderFrame({ children }: { children: ReactNode }) {
       <header
         ref={setElement}
         data-content-header-frame
-        className="relative min-h-ds-layout-row-header w-full shrink-0"
+        hidden={hidden}
+        className={cn(
+          'relative min-h-ds-layout-row-header w-full shrink-0',
+          hidden && 'hidden'
+        )}
       >
         {border ? (
           <div

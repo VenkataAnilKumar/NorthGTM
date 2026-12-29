@@ -17,6 +17,7 @@ import GtmSidebar, { type GtmView } from '@/features/gtm/components/GtmSidebar';
 import ReviewView from '@/features/gtm/components/ReviewView';
 import {
   FAILING_CHECKS,
+  SAMPLE_PLAYBOOKS,
   sampleAccountRows,
   sampleAccountRowsState,
   sampleReviewView,
@@ -120,9 +121,17 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         pendingReviewError={null}
         onRetryPendingReview={noop}
         onStartResearch={noop}
+        playbooks={{
+          data: SAMPLE_PLAYBOOKS,
+          loading: false,
+          error: null,
+          refresh: asyncNoop,
+        }}
         onOpenReview={noop}
+        onOpenReviewRun={noop}
         onOpenAccounts={noop}
         onOpenAccount={noop}
+        onOpenPlaybook={noop}
       />
     );
   } else if (screen === 'accounts') {
@@ -194,19 +203,17 @@ function Frame({ mode, screen }: { mode: 'light' | 'dark'; screen: Screen }) {
         />
       </div>
       <main className="flex min-w-0 flex-1 flex-col">
-        <ContentHeader
-          persistent
-          titleAsChild
-          title={
-            <h1 className={CONTENT_HEADER_TITLE_CLASS}>
-              {view === 'home'
-                ? 'Home'
-                : view === 'review'
-                  ? 'Review'
-                  : 'Accounts'}
-            </h1>
-          }
-        />
+        {view === 'home' ? null : (
+          <ContentHeader
+            persistent
+            titleAsChild
+            title={
+              <h1 className={CONTENT_HEADER_TITLE_CLASS}>
+                {view === 'review' ? 'Review' : 'Accounts'}
+              </h1>
+            }
+          />
+        )}
         {content}
       </main>
     </div>

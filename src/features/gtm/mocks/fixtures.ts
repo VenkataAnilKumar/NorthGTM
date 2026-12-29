@@ -9,6 +9,7 @@ import type {
   DealExport,
   ImportedAccount,
   PipelineDigest,
+  Playbook,
   ResearchBrief,
   ReviewItemView,
   RunRecord,
@@ -408,3 +409,21 @@ export function sampleAccountRowsState(
     ...overrides,
   };
 }
+
+/** The five playbooks NorthGTM ships, by the names their files give. */
+export const SAMPLE_PLAYBOOKS: Playbook[] = [
+  ['account-outreach', 'Account research and outreach draft'],
+  ['competitive-battlecard', 'Competitive battlecard'],
+  ['launch-kit', 'Launch kit'],
+  ['outbound-sequence', 'Outbound sequence'],
+  ['pipeline-digest', 'Pipeline digest'],
+].map(([id, name]) => ({
+  id,
+  name,
+  description: '',
+  version: 1,
+  inputs: [],
+  outputs: [],
+  requires: [],
+  uses: [],
+}));

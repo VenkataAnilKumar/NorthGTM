@@ -5,12 +5,9 @@ import ContentHeader, {
   CONTENT_HEADER_TITLE_CLASS,
   useFocusContentHeading,
 } from '@/components/Layout/ContentHeader';
-import { Button } from '@/components/ui/button';
-import { DsIcon } from '@/components/ui/ds-icon';
 import { cn } from '@/lib/utils';
 import { isLegacySpace } from '@/service/orchestration/spaceLabel';
 import type { Space } from '@/store/spaceStore';
-import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeDomain } from '../accounts';
@@ -18,6 +15,7 @@ import { listRuns } from '../api';
 import { useCampaignReview, useCampaigns } from '../campaigns';
 import {
   useAccountRows,
+  usePlaybooks,
   useReviewPage,
   type GtmRunsState,
   type ResearchAccountForm,
@@ -33,7 +31,7 @@ import AccountsView from './AccountsView';
 import CampaignPage from './CampaignPage';
 import CampaignsView from './CampaignsView';
 import DealsView from './DealsView';
-import GtmHome, { isHomeEmpty } from './GtmHome';
+import GtmHome from './GtmHome';
 import GtmOnboarding from './GtmOnboarding';
 import type { GtmView } from './GtmSidebar';
 import NoSpaceGroup from './NoSpaceGroup';
@@ -61,6 +59,8 @@ interface GtmWorkspaceProps {
   pendingReview: ReviewPageState;
   onOpenAccount: (domain: string | null) => void;
   onOpenReview: () => void;
+  /** Open Review on the item one run wrote. */
+  onOpenReviewRun?: (runId: string) => void;
   onOpenPlaybook: (playbook: string | null, run?: string) => void;
   onOpenCampaign?: (campaign: string | null) => void;
   /** Open Review filtered to a campaign, or unfiltered with null. */
@@ -97,6 +97,7 @@ export default function GtmWorkspace({
   pendingReview,
   onOpenAccount,
   onOpenReview,
+  onOpenReviewRun = onOpenReview,
   onOpenPlaybook,
   onOpenCampaign = () => undefined,
   onOpenReviewOf = () => undefined,
@@ -232,17 +233,7 @@ export default function GtmWorkspace({
     };
   }, [onboarding, runsLoaded, hasRuns, spaceId, resolveOnboarding]);
   const showOnboarding = view === 'home' && onboarding === 'active';
-  const homeEmpty =
-    view === 'home' &&
-    noSpace.length === 0 &&
-    isHomeEmpty({
-      runs: inSpace,
-      runsLoading: runs.loading,
-      runsError: runs.error,
-      pendingReview: pendingReview.items,
-      pendingReviewLoading: pendingReview.loading,
-      pendingReviewError: pendingReview.error,
-    });
+  const playbooks = usePlaybooks(view === 'home' && !showOnboarding);
   const headingRef = useFocusContentHeading(
     `${view}:${account ?? ''}:${playbook ?? ''}:${run ?? ''}:${view === 'campaigns' ? (campaign ?? '') : ''}:${showOnboarding ? 'setup' : ''}`
   );
@@ -252,37 +243,24 @@ export default function GtmWorkspace({
   const pageDomain = view === 'accounts' ? accountDomain : '';
   const accountRuns = useAccountRuns(spaceId, pageDomain);
   const accountImported = useImportedAccount(spaceId, pageDomain);
-  const title = t(TITLE_KEYS[view]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ContentHeader
-        persistent
-        titleAsChild
-        title={
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className={cn(CONTENT_HEADER_TITLE_CLASS, 'outline-none')}
-          >
-            {title}
-          </h1>
-        }
-        actions={
-          // The setup steps and the empty state carry Research account.
-          view === 'home' && !showOnboarding && !homeEmpty ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => openResearch()}
+      {view === 'home' && !showOnboarding ? null : (
+        <ContentHeader
+          persistent
+          titleAsChild
+          title={
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className={cn(CONTENT_HEADER_TITLE_CLASS, 'outline-none')}
             >
-              <DsIcon icon={Plus} aria-hidden />
-              {t('layout.gtm-research-account')}
-            </Button>
-          ) : undefined
-        }
-      />
+              {t(TITLE_KEYS[view])}
+            </h1>
+          }
+        />
+      )}
       <div role="status" aria-live="polite" className="sr-only">
         {deleteAnnouncement}
       </div>
@@ -310,6 +288,7 @@ export default function GtmWorkspace({
             />
           ) : (
             <GtmHome
+              headingRef={headingRef}
               runs={inSpace}
               runsLoading={runs.loading}
               runsError={runs.error}
@@ -320,9 +299,12 @@ export default function GtmWorkspace({
               pendingReviewError={pendingReview.error}
               onRetryPendingReview={() => void pendingReview.refresh()}
               onStartResearch={() => openResearch()}
+              playbooks={playbooks}
               onOpenReview={onOpenReview}
+              onOpenReviewRun={onOpenReviewRun}
               onOpenAccounts={() => onOpenAccount(null)}
               onOpenAccount={onOpenAccount}
+              onOpenPlaybook={(id) => onOpenPlaybook(id)}
               onSetUp={startOnboarding}
               hasOtherWork={noSpace.length > 0}
             />

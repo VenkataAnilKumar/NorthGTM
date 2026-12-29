@@ -33,7 +33,7 @@ import type {
   ReviewStatus,
 } from '../types';
 import ApprovedActions from './ApprovedActions';
-import { OutputView, outputKindOf } from './ContentViews';
+import { OutputView, outputKindOf, reviewTitle } from './ContentViews';
 import DigestView from './DigestView';
 import EditForm, { editableOutput, emptyFields } from './EditForm';
 import {
@@ -572,11 +572,7 @@ function ReviewCard({
     view.sequence ?? view.battlecard ?? view.launch_kit ?? draft ?? null;
   // A digest's figures stay as made; an edit changes only its summary.
   const digest = shown.digest ?? view.digest ?? null;
-  const title =
-    view.digest?.export.name ??
-    brief?.account_id ??
-    output?.account_id ??
-    item.subject_id;
+  const title = reviewTitle(view);
 
   return (
     <Card

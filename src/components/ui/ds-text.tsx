@@ -80,7 +80,7 @@ export function DsText<T extends React.ElementType = 'p'>({
       : TEXT_ROLE_CLASS[textRole];
   const weightClass =
     serif || weight === 'regular'
-      ? 'font-regular'
+      ? 'font-normal'
       : weight === 'medium'
         ? 'font-medium'
         : weight === 'semibold'

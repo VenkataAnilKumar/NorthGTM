@@ -2,20 +2,25 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import HomeHubEmptyState from '@/components/Home/components/HomeHubEmptyState';
+import { APP_SHELL_CONTENT_SURFACE_CLASS } from '@/components/Layout/AppShellLayout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
-import { ArrowRight, Telescope } from 'lucide-react';
-import { useId, useMemo, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { useScene } from '@/store/sceneStore';
+import { ArrowRight, ChevronRight, Telescope } from 'lucide-react';
+import { useInView } from 'motion/react';
+import { useId, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountDomain, deriveAccounts } from '../accounts';
 import type { GtmApiError } from '../api';
+import type { PlaybooksState } from '../hooks';
 import type { ReviewItemView, RunRecord } from '../types';
-import { RunStatusTag, useFormatTime } from './Evidence';
+import { outputKindOf, reviewTitle } from './ContentViews';
+import { ReadinessTag, RunStatusTag, useFormatTime } from './Evidence';
 import { RunStateAnnouncer } from './RunActivity';
 
 /** Each Home list shows at most this many rows and links to the full view. */
@@ -52,6 +57,8 @@ export function isHomeEmpty({
 }
 
 interface GtmHomeProps {
+  /** The headline, for focus when Home opens. */
+  headingRef?: Ref<HTMLHeadingElement>;
   runs: RunRecord[];
   runsLoading: boolean;
   runsError: GtmApiError | null;
@@ -65,9 +72,14 @@ interface GtmHomeProps {
   onRetryPendingReview: () => void;
   /** Open the Research account dialog. */
   onStartResearch: () => void;
+  /** Every playbook NorthGTM ships. */
+  playbooks: PlaybooksState;
   onOpenReview: () => void;
+  /** Open Review on the item one run wrote. */
+  onOpenReviewRun: (runId: string) => void;
   onOpenAccounts: () => void;
   onOpenAccount: (domain: string) => void;
+  onOpenPlaybook: (playbookId: string) => void;
   /** Open GTM setup for this Space, from the empty state. */
   onSetUp?: () => void;
   /** Runs Home doesn't list (No Space) exist, so Home is not a first run. */
@@ -75,10 +87,12 @@ interface GtmHomeProps {
 }
 
 /**
- * Home: what needs a decision, what is still researching, and the accounts
- * researched last. Each section loads and fails on its own.
+ * Home: a headline on the scene, then a sheet with what needs a decision, what
+ * is still researching, the accounts researched last, and the playbooks. Each
+ * section loads and fails on its own.
  */
 export default function GtmHome({
+  headingRef,
   runs,
   runsLoading,
   runsError,
@@ -89,9 +103,12 @@ export default function GtmHome({
   pendingReviewError,
   onRetryPendingReview,
   onStartResearch,
+  playbooks,
   onOpenReview,
+  onOpenReviewRun,
   onOpenAccounts,
   onOpenAccount,
+  onOpenPlaybook,
   onSetUp,
   hasOtherWork = false,
 }: GtmHomeProps) {
@@ -124,157 +141,300 @@ export default function GtmHome({
   const reviewKnown =
     !reviewPending && !(pendingReviewError && pendingReview.length === 0);
 
+  const draftCount = reviewKnown ? pendingReviewTotal : null;
+  // Two runs on one account are one account being researched.
+  const accountCount = runsKnown
+    ? new Set(running.map(accountDomain)).size
+    : null;
+  const bandRef = useRef<HTMLDivElement>(null);
+  const bandInView = useInView(bandRef, { initial: true });
+  useScene({ lit: Boolean(accountCount), covered: !bandInView });
+
   return (
-    <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-stack-section overflow-y-auto px-ds-page-gutter py-ds-24">
+    <div className="scene-page scrollbar-always-visible @container flex min-h-0 flex-1 flex-col overflow-y-auto">
       <RunStateAnnouncer runs={runs} ready={!runsLoading} />
-      {empty ? (
-        <HomeHubEmptyState
-          icon={Telescope}
-          headingLevel="h2"
-          title={t('layout.gtm-home-empty-title')}
-          description={t('layout.gtm-home-empty-body')}
-          actionLabel={t('layout.gtm-research-account')}
-          actionVariant="primary"
-          onAction={onStartResearch}
-          secondaryActionLabel={
-            onSetUp ? t('layout.gtm-home-empty-set-up') : undefined
-          }
-          onSecondaryAction={onSetUp}
-          announce={false}
-        />
-      ) : (
-        <>
-          <HomeSection
-            title={t('layout.gtm-home-needs-review')}
-            count={reviewKnown ? pendingReviewTotal : null}
-            action={
-              <SectionLink onClick={onOpenReview}>
-                {t('layout.gtm-home-open-review')}
-              </SectionLink>
-            }
-          >
-            <SectionBody
-              loading={reviewPending}
-              loadingLabel={t('layout.gtm-review-loading')}
-              error={
-                pendingReviewError
-                  ? t('layout.gtm-review-error', {
-                      message: pendingReviewError.message,
-                    })
-                  : null
-              }
-              onRetry={onRetryPendingReview}
-              empty={pendingReview.length === 0}
-              emptyText={t('layout.gtm-review-empty-pending')}
-            >
-              <SectionList>
-                {pendingReview.slice(0, HOME_LIST_LIMIT).map((view) => (
-                  <ReviewRow key={view.item.id} view={view} />
-                ))}
-              </SectionList>
-            </SectionBody>
-          </HomeSection>
-
-          <HomeSection
-            title={t('layout.gtm-home-researching')}
-            count={runsKnown ? running.length : null}
-          >
-            <SectionBody
-              loading={runsPending}
-              loadingLabel={t('layout.gtm-home-research-loading')}
-              error={
-                runsError
-                  ? t('layout.gtm-home-research-error', {
-                      message: runsError.message,
-                    })
-                  : null
-              }
-              onRetry={onRetryRuns}
-              empty={running.length === 0}
-              emptyText={t('layout.gtm-home-nothing-researching')}
-            >
-              <SectionList>
-                {running.slice(0, HOME_LIST_LIMIT).map((run) => {
-                  const domain = accountDomain(run);
-                  return (
-                    <SectionRow key={run.id}>
-                      <DomainLink domain={domain} onOpen={onOpenAccount} />
-                      <RunStatusTag state={run.state} />
-                      <DsText role="meta" className="text-ds-ink-muted-default">
-                        {t('layout.gtm-home-started', {
-                          time: formatTime(run.created_at),
-                        })}
-                      </DsText>
-                    </SectionRow>
-                  );
-                })}
-              </SectionList>
-            </SectionBody>
-          </HomeSection>
-
-          <HomeSection
-            title={t('layout.gtm-home-recent-accounts')}
-            action={
-              <SectionLink onClick={onOpenAccounts}>
-                {t('layout.gtm-all-accounts')}
-              </SectionLink>
-            }
-          >
-            <SectionBody
-              loading={runsPending}
-              loadingLabel={t('layout.gtm-accounts-loading')}
-              error={
-                runsError
-                  ? t('layout.gtm-accounts-error', {
-                      message: runsError.message,
-                    })
-                  : null
-              }
-              onRetry={onRetryRuns}
-              empty={accounts.length === 0}
-              emptyText={t('layout.gtm-accounts-empty-title')}
-            >
-              <SectionList>
-                {accounts.slice(0, HOME_LIST_LIMIT).map((account) => (
-                  <SectionRow key={account.domain}>
-                    <DomainLink
-                      domain={account.domain}
-                      onOpen={onOpenAccount}
-                    />
-                    <RunStatusTag state={account.status} />
-                    <DsText role="meta" className="text-ds-ink-muted-default">
-                      {account.status === 'completed'
-                        ? t('layout.gtm-home-account-counts', {
-                            claims: account.claims,
-                            unknowns: account.unknowns,
-                          })
-                        : formatTime(account.lastRunAt)}
-                    </DsText>
-                  </SectionRow>
-                ))}
-              </SectionList>
-            </SectionBody>
-          </HomeSection>
-
-          <HomeSection title={t('layout.gtm-home-start-playbook')}>
+      <div ref={bandRef} data-frame className="scene-band shrink-0">
+        <div className="scene-band-text flex max-w-full flex-col justify-end gap-ds-16 px-ds-32 pt-ds-16 pb-ds-24">
+          <h1 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
+            <Headline
+              drafts={reviewPending ? undefined : draftCount}
+              accounts={runsPending ? undefined : accountCount}
+            />
+          </h1>
+          {empty ? null : (
             <div className="flex flex-wrap items-center gap-ds-control-gap">
+              {draftCount ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={onOpenReview}
+                >
+                  {t('layout.gtm-home-open-review')}
+                </Button>
+              ) : null}
               <Button
                 type="button"
-                variant="secondary"
-                size="sm"
+                variant={draftCount ? 'outline' : 'primary'}
+                size="md"
                 onClick={onStartResearch}
               >
-                {t('layout.gtm-playbook-account-outreach')}
+                {t('layout.gtm-research-account')}
               </Button>
             </div>
-          </HomeSection>
-        </>
-      )}
+          )}
+        </div>
+      </div>
+      <div
+        className={cn(
+          APP_SHELL_CONTENT_SURFACE_CLASS,
+          'h-auto shrink-0 grow rounded-tl-ds-sheet px-ds-32 py-ds-24'
+        )}
+      >
+        {empty ? (
+          <HomeHubEmptyState
+            icon={Telescope}
+            headingLevel="h2"
+            title={t('layout.gtm-home-empty-title')}
+            description={t('layout.gtm-home-empty-body')}
+            actionLabel={t('layout.gtm-research-account')}
+            actionVariant="primary"
+            onAction={onStartResearch}
+            secondaryActionLabel={
+              onSetUp ? t('layout.gtm-home-empty-set-up') : undefined
+            }
+            onSecondaryAction={onSetUp}
+            announce={false}
+          />
+        ) : (
+          <div className="flex flex-col gap-x-ds-48 gap-y-ds-stack-section @min-[960px]:flex-row">
+            <div className="flex min-w-0 flex-col gap-ds-stack-section @min-[960px]:flex-[3_1_0]">
+              <HomeSection
+                title={t('layout.gtm-home-needs-review')}
+                count={reviewKnown ? pendingReviewTotal : null}
+                action={
+                  <SectionLink onClick={onOpenReview}>
+                    {t('layout.gtm-home-open-review')}
+                  </SectionLink>
+                }
+              >
+                <SectionBody
+                  loading={reviewPending}
+                  loadingLabel={t('layout.gtm-review-loading')}
+                  error={
+                    pendingReviewError
+                      ? t('layout.gtm-review-error', {
+                          message: pendingReviewError.message,
+                        })
+                      : null
+                  }
+                  onRetry={onRetryPendingReview}
+                  empty={pendingReview.length === 0}
+                  emptyText={t('layout.gtm-review-empty-pending')}
+                >
+                  <SectionList>
+                    {pendingReview.slice(0, HOME_LIST_LIMIT).map((view) => (
+                      <ReviewRow
+                        key={view.item.id}
+                        view={view}
+                        onOpen={() => onOpenReviewRun(view.run_id)}
+                      />
+                    ))}
+                  </SectionList>
+                </SectionBody>
+              </HomeSection>
+              <HomeSection
+                title={t('layout.gtm-home-researching')}
+                count={runsKnown ? running.length : null}
+              >
+                <SectionBody
+                  loading={runsPending}
+                  loadingLabel={t('layout.gtm-home-research-loading')}
+                  error={
+                    runsError
+                      ? t('layout.gtm-home-research-error', {
+                          message: runsError.message,
+                        })
+                      : null
+                  }
+                  onRetry={onRetryRuns}
+                  empty={running.length === 0}
+                  emptyText={t('layout.gtm-home-nothing-researching')}
+                >
+                  <SectionList>
+                    {running.slice(0, HOME_LIST_LIMIT).map((run) => {
+                      const domain = accountDomain(run);
+                      return (
+                        <SectionRow
+                          key={run.id}
+                          end={
+                            <>
+                              <RunStatusTag state={run.state} />
+                              <RowNote>
+                                {t('layout.gtm-home-started', {
+                                  time: formatTime(run.created_at),
+                                })}
+                              </RowNote>
+                            </>
+                          }
+                        >
+                          <RowName
+                            name={domain}
+                            label={t('layout.gtm-open-account', { domain })}
+                            onOpen={() => onOpenAccount(domain)}
+                          />
+                        </SectionRow>
+                      );
+                    })}
+                  </SectionList>
+                </SectionBody>
+              </HomeSection>
+            </div>
+            <div className="flex min-w-0 flex-col gap-ds-stack-section @min-[960px]:flex-[2_1_0]">
+              <HomeSection
+                title={t('layout.gtm-home-recent-accounts')}
+                action={
+                  <SectionLink onClick={onOpenAccounts}>
+                    {t('layout.gtm-all-accounts')}
+                  </SectionLink>
+                }
+              >
+                <SectionBody
+                  loading={runsPending}
+                  loadingLabel={t('layout.gtm-accounts-loading')}
+                  error={
+                    runsError
+                      ? t('layout.gtm-accounts-error', {
+                          message: runsError.message,
+                        })
+                      : null
+                  }
+                  onRetry={onRetryRuns}
+                  empty={accounts.length === 0}
+                  emptyText={t('layout.gtm-accounts-empty-title')}
+                >
+                  <SectionList>
+                    {accounts.slice(0, HOME_LIST_LIMIT).map((account) => (
+                      <SectionRow
+                        key={account.domain}
+                        end={
+                          <>
+                            <RunStatusTag state={account.status} />
+                            <RowNote>
+                              {account.status === 'completed'
+                                ? t('layout.gtm-home-account-counts', {
+                                    claims: account.claims,
+                                    unknowns: account.unknowns,
+                                  })
+                                : formatTime(account.lastRunAt)}
+                            </RowNote>
+                          </>
+                        }
+                      >
+                        <RowName
+                          name={account.domain}
+                          label={t('layout.gtm-open-account', {
+                            domain: account.domain,
+                          })}
+                          onOpen={() => onOpenAccount(account.domain)}
+                        />
+                      </SectionRow>
+                    ))}
+                  </SectionList>
+                </SectionBody>
+              </HomeSection>
+              <HomeSection title={t('layout.gtm-home-start-playbook')}>
+                <SectionBody
+                  loading={playbooks.loading && playbooks.data.length === 0}
+                  loadingLabel={t('layout.gtm-playbooks-loading')}
+                  error={
+                    playbooks.error
+                      ? t('layout.gtm-playbooks-error', {
+                          message: playbooks.error.message,
+                        })
+                      : null
+                  }
+                  onRetry={() => void playbooks.refresh()}
+                >
+                  <SectionList>
+                    {playbooks.data.map((playbook) => (
+                      <li key={playbook.id} className={ROW_LINE_CLASS}>
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="md"
+                          className="w-full justify-between !px-0 no-underline hover:underline"
+                          onClick={() => onOpenPlaybook(playbook.id)}
+                        >
+                          <span className="truncate">{playbook.name}</span>
+                          <DsIcon icon={ChevronRight} aria-hidden />
+                        </Button>
+                      </li>
+                    ))}
+                  </SectionList>
+                </SectionBody>
+              </HomeSection>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-/** One Home section: a card with a heading, an optional link, and its body. */
+/**
+ * The headline's two lines. A count is undefined while it loads; a line whose
+ * count failed (null) is left out, and its section says why.
+ */
+function Headline({
+  drafts,
+  accounts,
+}: {
+  drafts: number | null | undefined;
+  accounts: number | null | undefined;
+}) {
+  const { t } = useTranslation();
+  const draftLine =
+    drafts === 0
+      ? t('layout.gtm-home-no-drafts')
+      : t('layout.gtm-home-drafts-wait', { count: drafts ?? 0 });
+  const accountLine =
+    accounts === 0
+      ? t('layout.gtm-home-no-research')
+      : t('layout.gtm-home-researching-accounts', { count: accounts ?? 0 });
+  const unknown = drafts == null && accounts == null;
+  const failed = drafts === null && accounts === null;
+  return (
+    <DsText
+      as="span"
+      serif
+      role="page"
+      className="flex flex-col text-ds-ink-default-default @min-[960px]:!text-ds-text-display"
+    >
+      {unknown ? (
+        <span className={failed ? undefined : 'sr-only'}>
+          {t('layout.gtm-home')}
+        </span>
+      ) : null}
+      {drafts === undefined ? (
+        <HeadlineSkeleton />
+      ) : drafts === null ? null : (
+        <span>{draftLine}</span>
+      )}{' '}
+      {accounts === undefined ? (
+        <HeadlineSkeleton />
+      ) : accounts === null ? null : (
+        <span className="text-ds-ink-muted-default">{accountLine}</span>
+      )}
+    </DsText>
+  );
+}
+
+function HeadlineSkeleton() {
+  return <Skeleton className="my-ds-4 h-[1lh] w-1/3" aria-hidden />;
+}
+
+/** One Home section: a heading, an optional link, and its rows. */
 function HomeSection({
   title,
   count = null,
@@ -290,24 +450,25 @@ function HomeSection({
   const { t } = useTranslation();
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId}>
-      <Card className="flex flex-col gap-ds-stack-related p-ds-card-inset">
-        <div className="flex flex-wrap items-center justify-between gap-ds-stack-related">
-          <DsText
-            as="h2"
-            id={headingId}
-            role="section"
-            weight="semibold"
-            className="min-w-0"
-          >
-            {count === null
-              ? title
-              : t('layout.gtm-home-section-count', { title, number: count })}
-          </DsText>
-          {action}
-        </div>
-        {children}
-      </Card>
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-ds-stack-related"
+    >
+      <div className="flex min-h-ds-control-sm flex-wrap items-center justify-between gap-x-ds-12">
+        <DsText
+          as="h2"
+          id={headingId}
+          role="body-large"
+          weight="semibold"
+          className="min-w-0"
+        >
+          {count === null
+            ? title
+            : t('layout.gtm-home-section-count', { title, number: count })}
+        </DsText>
+        {action}
+      </div>
+      {children}
     </section>
   );
 }
@@ -318,7 +479,7 @@ function SectionBody({
   loadingLabel,
   error,
   onRetry,
-  empty,
+  empty = false,
   emptyText,
   children,
 }: {
@@ -326,8 +487,8 @@ function SectionBody({
   loadingLabel: string;
   error: string | null;
   onRetry: () => void;
-  empty: boolean;
-  emptyText: string;
+  empty?: boolean;
+  emptyText?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -367,12 +528,67 @@ function SectionList({ children }: { children: ReactNode }) {
   return <ul className="m-0 flex list-none flex-col p-0">{children}</ul>;
 }
 
-/** A list row: at least the 36px product-row height, wrapping when narrow. */
-function SectionRow({ children }: { children: ReactNode }) {
+const ROW_LINE_CLASS =
+  'border-0 border-x-0 border-y-0 border-t border-solid border-ds-hairline-subtle-default';
+
+/** A list row; its state and time move under the name when it is narrow. */
+function SectionRow({
+  children,
+  end,
+}: {
+  children: ReactNode;
+  end: ReactNode;
+}) {
   return (
-    <li className="flex min-h-ds-control-lg min-w-0 flex-wrap items-center gap-x-ds-12 gap-y-ds-4">
-      {children}
+    <li
+      className={cn(
+        ROW_LINE_CLASS,
+        'flex min-h-ds-control-xl min-w-0 flex-wrap items-center gap-x-ds-12 gap-y-ds-4 py-ds-4'
+      )}
+    >
+      <div className="flex min-w-0 flex-auto items-center gap-ds-12">
+        {children}
+      </div>
+      <div className="flex max-w-full min-w-0 items-center gap-ds-12">
+        {end}
+      </div>
     </li>
+  );
+}
+
+/** A row's time or counts, after its state. */
+function RowNote({ children }: { children: ReactNode }) {
+  return (
+    <DsText role="meta" className="shrink-0 text-ds-ink-muted-default">
+      {children}
+    </DsText>
+  );
+}
+
+/** What a row is about, as a link to it. */
+function RowName({
+  name,
+  label,
+  onOpen,
+}: {
+  name: string;
+  label?: string;
+  onOpen: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="text"
+      size="sm"
+      className="max-w-full min-w-0 !px-0 no-underline hover:underline"
+      title={name}
+      aria-label={label}
+      onClick={onOpen}
+    >
+      <DsText as="span" serif role="title" className="truncate">
+        {name}
+      </DsText>
+    </Button>
   );
 }
 
@@ -385,79 +601,54 @@ function SectionLink({
   children: ReactNode;
 }) {
   return (
-    <Button type="button" variant="text" size="sm" onClick={onClick}>
+    <Button
+      type="button"
+      variant="text"
+      size="sm"
+      className="!px-0 no-underline hover:underline"
+      onClick={onClick}
+    >
       {children}
       <DsIcon icon={ArrowRight} aria-hidden />
     </Button>
   );
 }
 
-function DomainLink({
-  domain,
+function ReviewRow({
+  view,
   onOpen,
 }: {
-  domain: string;
-  onOpen: (domain: string) => void;
+  view: ReviewItemView;
+  onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const formatTime = useFormatTime();
+  const subject = view.draft?.subject;
   return (
-    <Button
-      type="button"
-      variant="text"
-      size="sm"
-      className="max-w-full min-w-0"
-      title={domain}
-      aria-label={t('layout.gtm-open-account', { domain })}
-      onClick={() => onOpen(domain)}
+    <SectionRow
+      end={
+        <>
+          <ReadinessTag checks={view.item.checks} />
+          <RowNote>{formatTime(view.created_at)}</RowNote>
+        </>
+      }
     >
-      <span className="truncate">{domain}</span>
-    </Button>
-  );
-}
-
-function ReviewRow({ view }: { view: ReviewItemView }) {
-  const { t } = useTranslation();
-  const { item, draft, brief } = view;
-  // The same title the Review card shows.
-  const title =
-    view.digest?.export.name ??
-    brief?.account_id ??
-    draft?.account_id ??
-    item.subject_id;
-  const failed = item.checks.filter((check) => !check.passed).length;
-  return (
-    <SectionRow>
-      <DsText
-        role="base"
-        weight="medium"
-        className="max-w-full min-w-0 truncate"
-        title={title}
-      >
-        {title}
-      </DsText>
-      {draft?.subject ? (
+      <RowName name={reviewTitle(view)} onOpen={onOpen} />
+      <Tag
+        size="xxs"
+        variant="outline"
+        className="shrink-0"
+        text={t(`layout.gtm-kind-${outputKindOf(view)}`)}
+      />
+      {subject ? (
         <DsText
           role="base"
-          className="max-w-full min-w-0 truncate text-ds-ink-muted-default"
-          title={draft.subject}
+          className="w-ds-64 min-w-0 grow truncate text-ds-ink-muted-default"
+          title={subject}
         >
-          {draft.subject}
+          {subject}
         </DsText>
       ) : null}
-      <Tag
-        size="xs"
-        variant="primary"
-        emphasis="default"
-        tone={failed > 0 ? 'error' : 'success'}
-        text={t(
-          failed > 0 ? 'layout.gtm-check-failed' : 'layout.gtm-check-passed'
-        )}
-      />
-      <DsText role="meta" className="text-ds-ink-muted-default">
-        {failed > 0
-          ? t('layout.gtm-home-checks-failed', { count: failed })
-          : t('layout.gtm-home-ready-to-approve')}
-      </DsText>
     </SectionRow>
   );
 }

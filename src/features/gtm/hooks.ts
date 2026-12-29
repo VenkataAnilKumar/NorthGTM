@@ -399,7 +399,9 @@ export function isAccountPlaybook(id: string): id is AccountPlaybookId {
 }
 
 /** The playbooks in `content/playbooks`, loaded once per mount. */
-export function usePlaybooks() {
+export type PlaybooksState = ReturnType<typeof usePlaybooks>;
+
+export function usePlaybooks(enabled = true) {
   const [state, setState] = useState<Loadable<Playbook[]>>({
     data: [],
     loading: true,
@@ -415,7 +417,7 @@ export function usePlaybooks() {
     }
   }, []);
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (enabled) void refresh();
+  }, [enabled, refresh]);
   return { ...state, refresh };
 }
