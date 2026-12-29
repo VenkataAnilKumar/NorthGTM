@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements written and reviewed 2026-12-29, waiting for owner approval · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design written and reviewed 2026-12-29, waiting for owner approval · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -118,7 +118,305 @@ Checked against the code and the mock-up:
 
 ## 2. Design
 
-Not started.
+Read first: [design system](../../design-system/design.md) and
+[product terminology](../../product-terminology.md). The nine screens are
+drawn at the app's real sizes on the owner's private canvas, "NorthGTM app
+redesign". Where the canvas and this section differ, this section wins.
+
+It reuses `Button`, `Tag`, `Card`, `Alert`, `Input`, `Select`, `ToggleGroup`,
+`Switch`, `SettingsRow`, `Skeleton`, `ContentHeader`, `DsText`, `DsIcon` and
+the GTM views. It adds one component, `Scene`, which draws the picture behind
+the window, and one `DsText` option, `serif`.
+
+### The frame (V-1, V-2)
+
+| Part                              | With the scene                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Top bar, rail, sidebar            | The picture under a dark layer: `#0e1016` at 72%                                                     |
+| Text, icons and marks on them     | The NorthGTM dark theme's colours, whichever theme is chosen. Default `#d9d2cc`, selected `#faf7f6`  |
+| Selected and hovered rows         | `#faf7f6` at 14% and at 8%                                                                           |
+| Review count, primary button      | `#ede1db` with `#1d1d1d` text                                                                        |
+| Focus ring                        | The dark theme's ring, 2 px with a 2 px gap                                                          |
+| Sheet                             | The theme's `neutral-subtle`, opaque, right of the sidebar, with its top-left corner rounded (12 px) |
+| Menus and tooltips from the frame | The theme's own colours, as now                                                                      |
+
+- At 72%, the default text has a contrast of 5.2:1 even over a white pixel, so
+  V-2 holds for any part of the picture at any window size.
+- The picture is anchored to the window's left edge, is never narrower than
+  2,040 px and grows with a wider window. It fades into `#12141b` at its
+  bottom edge. It stays still while a page scrolls or changes.
+- Every page with this frame gets it from the shell: GTM, Sessions, Agents,
+  Settings and a Session's own window, which has a top bar and no rail.
+- On Windows the picture starts under the system's title bar.
+- The first-launch language and theme steps keep their panel, on the scene.
+
+### Turning it off (V-3)
+
+**Settings** > **Appearance** gets a row under **Color mode**, with
+`Switch size="sm"`:
+
+- Title "Scene". Description "The dusk picture around the window. Off shows a
+  plain frame."
+- Off, the frame has today's colours from the chosen theme. Home's headline
+  sits on that plain frame. The full-scene pages show the same content on it.
+- In high-contrast mode the plain frame shows and the switch keeps its value.
+
+### Lights and motion (V-4, V-5)
+
+- Two pictures: windows lit, and dark. The lit one shows while the Space has at
+  least one account being researched, on every page that shows the cabin: Home,
+  **Set up GTM** and the approval scene. The start-up window's is always dark,
+  as nothing runs yet.
+- The words beside it: Home's second headline line; the running step in **Set
+  up GTM**; "Researching 1 account." on the approval scene.
+- The pictures change at once, with no fade.
+- Lit windows glow between 55% and 100% strength over 5 seconds. The glow
+  stops when the window is hidden or minimized, or the cabin is off screen.
+- On the approval scene the draft rises 26 px into place in 700 ms, once.
+- With reduced motion, the glow is steady and the draft is simply there.
+
+### Type (V-6)
+
+| Text                                            | Typeface                    | Role                                                |
+| ----------------------------------------------- | --------------------------- | --------------------------------------------------- |
+| Home, approval and **Set up GTM** headlines     | Hedvig Letters Serif        | `display`, 44/52 px; `page` on a sheet under 960 px |
+| Account name on its page                        | Hedvig Letters Serif        | `page`, 28/36 px                                    |
+| Draft subject in Review                         | Hedvig Letters Serif        | `section`, 20/28 px                                 |
+| Page title in `ContentHeader`; account in a row | Hedvig Letters Serif        | `title`, 18/24 px                                   |
+| Section headings                                | Schibsted Grotesk, semibold | `body-large`, 15/22 px                              |
+| Everything else                                 | Schibsted Grotesk           | As now                                              |
+
+- The serif has one weight, regular, and is never used under 18 px.
+- `ContentHeader`'s title goes from 15 px semibold to the serif at 18 px; its
+  row stays 40 px.
+- Both cover Latin and Latin Extended, so names such as Łódź and Işık are
+  whole. The files come to about 110 kB.
+- In Russian, Arabic, Japanese, Korean and both Chinese languages, titles use
+  Inter and then the system's typeface, so one line never mixes two.
+- Numbers that line up in columns keep even widths, which Schibsted Grotesk has.
+
+### Shape (V-7)
+
+A 6 px button beside a 12 px field looks wrong, so the whole scale moves one
+step.
+
+| Role                                                     | Now    | Phase 14 |
+| -------------------------------------------------------- | ------ | -------- |
+| Button, icon button, split button, tab, toggle           | Full   | 6 px     |
+| Tag                                                      | Full   | 4 px     |
+| Compact control                                          | 8 px   | 6 px     |
+| Field, menu row, media, rail and top-bar control         | 12 px  | 8 px     |
+| Card, panel, popover, message, sheet                     | 16 px  | 12 px    |
+| Dialog                                                   | 24 px  | 16 px    |
+| Avatar, count badge, switch, radio, status dot, progress | Circle | Circle   |
+
+Each full-round class written in a page is sorted by this table.
+
+### Home (V-8)
+
+Home has no `ContentHeader`. Its `h1` is the headline, 232 px tall with its
+buttons, on the scene. The sheet follows, and both scroll together.
+
+- **Line 1:** "2 drafts wait for you.", "1 draft waits for you." or "No drafts
+  wait for you." The number is the Space's pending count, the one in the
+  sidebar.
+- **Line 2:** "Researching 1 account.", "Researching 2 accounts." or "No
+  research running."
+- **Loading:** a skeleton line for each; the lights are dark. **Failed:** that
+  line is left out and its section on the sheet says why. If both fail, the
+  headline is "Home".
+- **Buttons:** **Open Review** (`primary`) and **Research account**. With
+  nothing to review, **Research account** alone, as `primary`.
+- **Nothing yet:** the headline, no buttons, and today's empty state on the
+  sheet with its own two buttons.
+
+On the sheet, sections are headings with rows between hairlines, not cards. At
+960 px or wider there are two columns, 3 to 2: **Needs review** and
+**Researching**; **Recent accounts** and **Start from a playbook**. Narrower,
+one column in that order.
+
+- **A row in Needs review:** the account's name, a tag with its kind, its
+  subject, then "Ready to approve" (`success`) or "Blocked: Claims cited"
+  (`error`), and its time. Two or more failing checks are listed with commas.
+  The tag shortens when space runs out; its full text is its tooltip and its
+  accessible name. The name opens that item in Review.
+- **Start from a playbook:** all five, named as on **Playbooks**, each opening
+  its page there. While they load, a skeleton; if they fail, today's
+  **Playbooks** message with **Try again**.
+
+### Account page (V-9)
+
+`ContentHeader` keeps "Accounts". Under it: **All accounts**; then the
+account's name, status, time, the Sessions button and the menu; then the
+"Nothing is sent" text as a plain line, not a box. A running, failed or
+cancelled run keeps its card, above both columns.
+
+At 960 px or wider there are two columns:
+
+- **Main:** **Research brief**, signals, unknowns, then **Contacts**.
+- **Side, 344 px:** the draft or sequence card with its review status, **Open
+  in Review**, text and checks, as now; then **Activity**.
+
+Narrower, the main column comes first, then the side. The reading order is the
+same in both.
+
+**A supported claim** shows its **Supported** tag, the claim at 15 px, and its
+quote on a highlight. The page is beside it (176 px): where it came from,
+title, link, time retrieved. If a claim cites several pages, the one with the
+quote is first. Under 640 px the page goes below the quote. A claim from an old
+brief without a quote shows its pages only.
+
+- The highlight is a new colour role, `quote`: `#ffeec2` in light themes and
+  `#4b3d1c` in dark ones, with 15.4:1 and 9.2:1 for its text. It marks quotes
+  and nothing else.
+- **No source (3)** is its own heading after the supported claims, with a plain
+  row for each and no tag. It's left out when there are none.
+
+`BriefView` also draws the brief on run pages and under **Evidence** in Review,
+so both get the same layout, in one column.
+
+### Review (V-10)
+
+`ContentHeader` "Review", then the status and campaign filters, then three
+columns when the sheet is 960 px or wider:
+
+| Column   | Width  | Holds                                                                                                               |
+| -------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
+| List     | 232 px | Each item's account, kind, time, and "Ready to approve" or "Blocked: …"; **Show more** at the end                   |
+| Item     | Rest   | Kind, time, campaign, edit line, **Edited** and **Original**, subject, text at 15 px, **Evidence**                  |
+| Decision | 288 px | **Checks**, then **Reviewing as**, why **Approve** is blocked, **Approve**, **Reject**, **Edit**, and the two notes |
+
+- Each column scrolls by itself, so the decision never leaves the window. On
+  the canvas, a 94-word email with six checks and one failing ends at 567 px
+  and its buttons at 605 px, in an 810 px window.
+- Under 960 px they stack in that order. The list is then 176 px tall and
+  scrolls. At 1,100 × 700 that's the case with the sidebar open; with it folded
+  the sheet is 1,050 px, so the three columns show.
+- **Reviewing as** moves from the top of the page to the decision it names. It
+  shows for pending and approved items, still filled from the last name used.
+- The box at the top that says nothing is sent goes from the page with items;
+  the decision column says it. The empty state keeps it.
+- **Runs in no Space** keep their group above the columns.
+
+**The list** is one stop for Tab. Up and Down move through it, and the item
+shows as you move; Home and End go to the first and last. The first item is
+selected on opening, or the one a person came for from Home or an account.
+**Open in Review** on an account now opens that draft; with one item shown at a
+time, it would otherwise land on another.
+
+- When the list refreshes, the same item stays selected.
+- Choosing another item with unsaved changes asks first, with today's
+  "Discard" question.
+
+**By kind.** A sequence shows each email's checks under that email, as now, and
+the decision column names the failing ones. A battlecard, launch kit and digest
+keep their views in the item column. A wide table scrolls inside it.
+
+**Editing.** The form takes the item column. **Save edit** and **Cancel**
+take the buttons' place. **Reject** opens its reason in the decision column.
+
+**Loading, error and empty** states are as now, in place of the three columns.
+
+### After approving (V-11)
+
+**Drafts still pending in the Space.** The item leaves the list and stays on
+screen. The decision column becomes "Approved by Sam Tester · Dec 17, 2026,
+5:52 PM" (focus moves here), then **Copy email** and the item's other actions,
+**Save to drafts** where the Space has a mailbox, the "Nothing is sent" text,
+and **Next draft** (`primary`) with "2 drafts waiting for review".
+
+- **Next draft** opens the item that followed it, or the last one.
+- With a campaign filter that has nothing left, **Next draft** turns the filter
+  off.
+
+**Nothing pending in the Space.** The sheet goes and the full scene shows. The
+top bar, rail and sidebar stay.
+
+- Left: the headline "Approved." and "Nothing was sent." (`h1`, takes focus);
+  for an email or sequence, "Copy the approved text or save it to your drafts
+  folder, then send it from your mail app."; who approved it and when;
+  "Researching 1 account." if so; then the same actions and **Back to Review**.
+- Right: the draft on its card, up to 540 px wide. One taller than the window
+  scrolls inside its card.
+- Under 960 px the card goes below the actions and the page scrolls.
+- **Back to Review**, or any place in the sidebar, leaves it. It doesn't come
+  back; the item is under **Approved**.
+
+After a rejection the next item opens, as now. Rejecting the last one, or
+opening an empty Review, shows today's empty state.
+
+### First run (V-12)
+
+**Set up GTM** has the approval scene's layout: its title as the headline,
+today's text, "Step 1 of 3" and **Skip for now** on the left; the three steps in
+one card on the right. Finished steps keep their **Done** tag. No wording
+changes.
+
+The start-up window shows the same scene with no rail or sidebar: its heading
+as the headline, its text under it, and the parts, errors and buttons on a
+card.
+
+### Every other page (V-13)
+
+Accounts, Campaigns, Deals, Playbooks, run pages, Sessions, Agents, Settings and
+dialogs keep their layouts. They get the frame, the typefaces, the radii and the
+serif page title. The two titles set in Palatino today use the serif. Charts,
+code, terminals and the browser view don't change.
+
+### New wording (V-15)
+
+| Where          | English                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| Home           | "No drafts wait for you.", "1 draft waits for you.", "{{count}} drafts wait for you."       |
+| Home           | "No research running.", "Researching 1 account.", "Researching {{count}} accounts."         |
+| Home, Review   | "Blocked: {{checks}}"                                                                       |
+| Review         | "Next draft"                                                                                |
+| Approval scene | "Approved.", "Nothing was sent.", "Back to Review"                                          |
+| Approval scene | "Copy the approved text or save it to your drafts folder, then send it from your mail app." |
+| Appearance     | "Scene", "The dusk picture around the window. Off shows a plain frame."                     |
+
+Everything else reuses wording the app has. For an email, **Copy** becomes
+**Copy email**, which launch kits already use.
+
+### Changes to the design guideline (V-17)
+
+- §2 and §9: actions are slightly rounded, not pills; the radii above; the
+  frame and sheet.
+- §5: colours on the frame, and the `quote` role.
+- §6: the two typefaces, `serif` and where it's allowed, the six languages.
+- §10 and §11: tags; the `ContentHeader` title; the three-column Review pattern
+  and its 960 px limit.
+- §12: the glow and the settling draft are the only decorative motion.
+- The viewer `docs/design-system/index.html` shows the same.
+
+### Pictures (V-18)
+
+After the build: the README's screens, the landing page's and the guides' are
+taken again from the running app, with the same example data. The landing page's
+"You decide" card shows "Approved by" with a typed name and the time.
+
+### Review of the design (2026-12-29)
+
+Checked against the code, and by measuring the nine drawn screens in Chromium:
+
+- **Text on the scene:** the lowest contrast on any drawn screen is 6.2:1 with
+  the scene and 5.5:1 without it. Only 1,440 × 810 and 1,100 × 700 were
+  measured; the test stage measures the app at the other sizes.
+- **What changed since the first mock-up:** the window is 810 px tall, not 900;
+  text is the app's own sizes; the sidebar stays on the approval and set-up
+  scenes; the reviewer's name is beside the decision; the set-up headline is
+  the app's own title.
+- **Lights on the approval and set-up scenes.** The first mock-up lit them
+  always. V-4 says lit means research is running, so they follow the same rule.
+- **Account pages have no competitors section (V-9).** V-9 lists one among what
+  stays. Competitors are only in battlecards, on their run page and in Review,
+  and stay there.
+- **Radii go further than V-7 asks.** V-7 names buttons, tags and tabs. Fields,
+  cards and dialogs move one step with them.
+- **Clicking a name in Home and Open in Review** are the two behaviours that
+  change outside Review, both because Review now shows one item at a time.
+- **Not drawn:** German and Arabic, the start-up window, Sessions, Campaigns,
+  Deals and dialogs. The test stage checks them in the app.
 
 ## 3. Architecture
 

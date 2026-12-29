@@ -13,4 +13,8 @@ The landing page's look in the app. Plan:
   needs its own dark layer; the two typefaces have Latin letters only; the app
   opens at 1,440 × 810, shorter than the mock-up; `src/style/index.css` loads
   Palatino files that were never shipped.
-- Waiting for owner approval.
+- Requirements approved by the owner 2026-12-29.
+- Design written and reviewed 2026-12-29, waiting for owner approval. Nine
+  screens on the private canvas "NorthGTM app redesign". A 72% dark layer keeps
+  frame text at 5.2:1 over any part of the picture; Review shows one item at a
+  time in three columns from 960 px; all radii move one step, not only buttons.
