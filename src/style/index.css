@@ -104,6 +104,12 @@ body {
     background-color: transparent;
   }
 
+  /* The focus ring of anything without a recipe: links, list items, summaries. */
+  :focus-visible {
+    outline: var(--ds-border-strong) solid var(--ds-ring-focus);
+    outline-offset: 2px;
+  }
+
   input,
   textarea,
   select {

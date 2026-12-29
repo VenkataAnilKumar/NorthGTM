@@ -1257,7 +1257,17 @@ function buildPublicGroupVariables(
     tokens['ring.brand.default.default'] ??
     tokens['ring.brand.default.focus'] ??
     tokens['ring.brand.default.hover'];
-  if (ring) out['--ds-ring-focus'] = ring;
+  const ringColor = parseCssColor(ring);
+  const card = parsePublicHex(tokens['bg.neutral.default.default']);
+  if (ringColor && card) {
+    // Focus has to show on cards and on the page, which is further from the
+    // ring's color than a card is.
+    out['--ds-ring-focus'] = solveForegroundContrast(
+      mix(card, oklchToHex(ringColor.oklch), ringColor.alpha ?? 1),
+      card,
+      3
+    );
+  }
 
   // Named inverse-text role for content on Accent strong fills (primary buttons).
   // Flips by mode: near-white on light-mode dark brand, near-black on dark-mode light brand.

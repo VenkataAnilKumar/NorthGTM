@@ -208,7 +208,10 @@ describe('themeTokens v2 engine', () => {
 
   it('enforces required WCAG pairs and emits APCA diagnostics', () => {
     const theme = buildThemeV2(
-      createDefaultThemeContractV2('dark', { themeId: 'northgtm', contrast: 80 }),
+      createDefaultThemeContractV2('dark', {
+        themeId: 'northgtm',
+        contrast: 80,
+      }),
       DEFAULT_THEME_CATALOG
     );
     expect(theme.diagnostics.contrast.length).toBeGreaterThan(0);
@@ -240,7 +243,10 @@ describe('themeTokens v2 engine', () => {
     expect(firstBg).toBe(light.cssVariables['--ds-bg-neutral-subtle-default']);
 
     const dark = applyThemeContractV2(
-      createDefaultThemeContractV2('dark', { themeId: 'northgtm', contrast: 70 }),
+      createDefaultThemeContractV2('dark', {
+        themeId: 'northgtm',
+        contrast: 70,
+      }),
       root
     );
     const secondBg = root.style.getPropertyValue(
@@ -259,7 +265,10 @@ describe('themeTokens v2 engine', () => {
       DEFAULT_THEME_CATALOG
     );
     const dark = buildThemeV2(
-      createDefaultThemeContractV2('dark', { themeId: 'northgtm', contrast: 50 }),
+      createDefaultThemeContractV2('dark', {
+        themeId: 'northgtm',
+        contrast: 50,
+      }),
       DEFAULT_THEME_CATALOG
     );
 
@@ -278,7 +287,10 @@ describe('themeTokens v2 engine', () => {
 
   it('uses legacy-style monotonic contrast response for neutral tokens', () => {
     const lightLow = buildThemeV2(
-      createDefaultThemeContractV2('light', { themeId: 'northgtm', contrast: 0 }),
+      createDefaultThemeContractV2('light', {
+        themeId: 'northgtm',
+        contrast: 0,
+      }),
       DEFAULT_THEME_CATALOG
     );
     const lightHigh = buildThemeV2(
@@ -289,7 +301,10 @@ describe('themeTokens v2 engine', () => {
       DEFAULT_THEME_CATALOG
     );
     const darkLow = buildThemeV2(
-      createDefaultThemeContractV2('dark', { themeId: 'northgtm', contrast: 0 }),
+      createDefaultThemeContractV2('dark', {
+        themeId: 'northgtm',
+        contrast: 0,
+      }),
       DEFAULT_THEME_CATALOG
     );
     const darkHigh = buildThemeV2(
@@ -694,5 +709,27 @@ describe('themeTokens v2 engine', () => {
     expect(theme.tokens['bg.brand.default.selected']).not.toBe(
       theme.tokens['bg.brand.default.default']
     );
+  });
+
+  it('keeps the focus ring at 3:1 on pages and cards in every theme', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const themeId of Object.keys(DEFAULT_THEME_CATALOG[mode])) {
+        for (const contrast of [0, 50, 100]) {
+          const { cssVariables } = buildThemeV2(
+            createDefaultThemeContractV2(mode, { themeId, contrast })
+          );
+          const ring = cssVariables['--ds-ring-focus'];
+          for (const emphasis of ['subtle', 'default']) {
+            expect(
+              contrastRatio(
+                ring,
+                cssVariables[`--ds-neutral-${emphasis}-default`]
+              ),
+              `${themeId} ${mode} ${contrast} on ${emphasis}`
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
   });
 });

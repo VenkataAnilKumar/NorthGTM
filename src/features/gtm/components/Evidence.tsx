@@ -94,10 +94,8 @@ export function ReadinessTag({ checks }: { checks: CheckResult[] }) {
       emphasis="default"
       tone={failed.length > 0 ? 'error' : 'success'}
       className="min-w-0"
-      title={text}
-    >
-      <span className="truncate">{text}</span>
-    </Tag>
+      text={text}
+    />
   );
 }
 

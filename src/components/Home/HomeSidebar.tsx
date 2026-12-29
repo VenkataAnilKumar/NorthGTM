@@ -105,7 +105,7 @@ import { useNewSpaceCreation } from './hooks/useNewSpaceCreation';
 import NewSpaceDialog from './NewSpaceDialog';
 
 const SPACE_ROW_FOCUS_CLASS =
-  'outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-hairline-subtle-default focus-visible:outline-none';
+  'outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:ring-inset focus-visible:outline-none';
 
 /** Snappy height change: a steep start that settles gently. */
 const SPACE_GROUP_HEIGHT_EASE = [0.25, 1, 0.5, 1] as const;

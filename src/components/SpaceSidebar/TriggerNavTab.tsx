@@ -42,7 +42,7 @@ export function NavTabReconnectSuffix({
         type="button"
         className={cn(
           'no-drag flex h-8 w-8 shrink-0 items-center justify-center rounded-ds-shell-control text-ds-ink-muted-default transition-colors outline-none hover:bg-ds-neutral-strong-default',
-          'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-hairline-subtle-default focus-visible:outline-none'
+          'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none focus-visible:ring-inset'
         )}
         aria-label={reconnectLabel}
         onClick={(e) => {

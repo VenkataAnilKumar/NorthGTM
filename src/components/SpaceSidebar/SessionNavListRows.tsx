@@ -553,7 +553,7 @@ function SessionNavRow({
             aria-current={active ? 'true' : undefined}
             className={cn(
               'no-drag relative z-0 flex min-h-0 min-w-0 flex-1 items-center gap-3 overflow-hidden px-0 py-1 text-left outline-none',
-              'focus-visible:ring-2 focus-visible:ring-ds-hairline-subtle-default focus-visible:outline-none'
+              'focus-visible:ring-2 focus-visible:ring-ds-ring-focus focus-visible:outline-none focus-visible:ring-inset'
             )}
           >
             {nested ? null : (

@@ -63,7 +63,7 @@ export function IconPillToggle<T extends string>({
             className={cn(
               'relative z-0 flex h-7 items-center justify-center rounded-ds-primary-action transition-colors outline-none',
               fullWidth ? 'min-w-0 flex-1' : 'w-7',
-              'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-hairline-subtle-default',
+              'focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ds-ring-focus',
               selected
                 ? 'text-ds-ink-default-default'
                 : 'text-ds-ink-muted-default hover:text-ds-ink-default-default'

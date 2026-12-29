@@ -395,10 +395,10 @@ export default function AppearanceSettings() {
           description={t('setting.color-mode-description', {
             defaultValue: 'Choose how NorthGTM looks on this device.',
           })}
-          actionClassName="w-[280px]"
+          actionClassName="min-w-[280px]"
           action={
             <Tabs
-              className="w-[280px]"
+              className="min-w-[280px]"
               value={appearanceMode}
               onValueChange={(value) =>
                 setAppearanceMode(value as 'light' | 'dark' | 'system')
@@ -448,8 +448,12 @@ export default function AppearanceSettings() {
           })}
           action={
             <div data-theme-select className="flex max-w-full justify-end">
-              <Tabs value={activeThemeId} onValueChange={handleThemeChange}>
-                <TabsList appearance="default" className="min-w-max">
+              <Tabs
+                className="min-w-0"
+                value={activeThemeId}
+                onValueChange={handleThemeChange}
+              >
+                <TabsList appearance="default" className="h-auto flex-wrap">
                   {themeOptions.map((option) => (
                     <TabsTrigger
                       key={option.id}

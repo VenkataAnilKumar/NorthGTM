@@ -16,7 +16,7 @@ import { SidebarRowTooltip } from './SidebarTooltip';
 export function sidebarTabButtonClass(active: boolean): string {
   return cn(
     'no-drag h-8 min-h-8 w-full min-w-0 shrink-0 rounded-ds-shell-control cursor-pointer ease-in-out flex items-center justify-start gap-3 px-3 text-left outline-none overflow-hidden transition-colors duration-200',
-    'hover:bg-ds-frame-row-hover focus-visible:ring-ds-hairline-subtle-default focus-visible:ring-2 focus-visible:outline-none',
+    'hover:bg-ds-frame-row-hover focus-visible:ring-ds-ring-focus focus-visible:ring-inset focus-visible:ring-2 focus-visible:outline-none',
     active
       ? [
           'bg-ds-frame-row-selected text-ds-frame-ink-selected',
@@ -34,7 +34,7 @@ export const SIDEBAR_TAB_LABEL_CLASS =
   'min-w-0 flex-1 truncate !text-ds-text-base font-medium';
 
 const SPLIT_MAIN_BUTTON_CLASS =
-  'no-drag min-h-8 min-w-0 gap-3 rounded-ds-shell-control py-0 px-3 relative flex flex-1 items-center text-left outline-none focus-visible:ring-ds-hairline-subtle-default hover:bg-transparent focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none';
+  'no-drag min-h-8 min-w-0 gap-3 rounded-ds-shell-control py-0 px-3 relative flex flex-1 items-center text-left outline-none focus-visible:ring-ds-ring-focus focus-visible:ring-inset hover:bg-transparent focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none';
 
 const SPLIT_OUTER_EXTRA_CLASS =
   'min-w-0 gap-0 !p-0 relative flex items-stretch overflow-visible';
