@@ -76,7 +76,7 @@ describe('Appearance settings layout', () => {
     expect(rows[3]).toContainElement(workspaceBackground);
 
     expect(rows[0].querySelector('[data-settings-row-action]')).toHaveClass(
-      'w-[280px]'
+      'min-w-[280px]'
     );
     expect(rows[2].querySelector('[data-settings-row-action]')).not.toHaveClass(
       'w-[280px]'
