@@ -42,8 +42,10 @@ becoming sterile:
 - Reserve strong Accent for the main action or persistent selection in a
   decision context.
 - Prefer clear grouping and spacing over extra borders, cards, or shadows.
-- Use pill or circular geometry for actions; use bounded radii for fields,
-  cards, panels, menus, media, and dialogs.
+- Put the window's frame on the dusk scene and the work on an opaque sheet in
+  front of it (§11).
+- Use slightly rounded corners for actions, tags, and tabs. Keep full circles
+  for avatars, count badges, switches, radio buttons, and progress rings.
 - Keep dense working surfaces legible. Compact does not mean tiny or crowded.
 - Use depth only to explain layering, interaction, or temporary elevation.
 - Keep motion brief, physical, and interruptible. State must remain clear when
@@ -145,7 +147,35 @@ Do not use feedback color merely to create visual variety. Status and category
 colors are fixed identity roles. Categorical palettes are for differentiation,
 not validation or action hierarchy.
 
+### 5.3 Frame and scene color
+
+The frame is the top bar, app rail, and sidebar. While the scene shows, text
+and controls on it take the NorthGTM dark theme's colors, whichever theme is
+chosen. Mark the element with `data-frame` and use the usual roles inside it;
+`src/lib/themeTokens/frame.ts` supplies the values. Menus and tooltips opened
+from the frame keep the theme's own colors.
+
+| Role                 | With the scene            | Plain frame       | Use                                  |
+| -------------------- | ------------------------- | ----------------- | ------------------------------------ |
+| `frame-bar`          | `#0e1016` at 72%          | transparent       | Top bar; the layer under scene text  |
+| `frame-surface`      | `#0e1016` at 72%          | `neutral-default` | Rail, sidebar, window root           |
+| `frame-open`         | transparent               | `neutral-default` | Page area on the open scene          |
+| `frame-row-hover`    | `#faf7f6` at 8%           | `neutral-subtle`  | Hovered row on the frame             |
+| `frame-row-selected` | `#faf7f6` at 14%          | `neutral-subtle`  | Selected row on the frame            |
+| `frame-ink-selected` | `#faf7f6`                 | `ink-muted`       | Text of the selected row             |
+| `scene-base`         | `#12141b`                 | not shown         | Under the picture and at its edge    |
+| `quote`              | `#ffeec2`; dark `#4b3d1c` | The same          | Mark behind a quoted source sentence |
+
+These roles live in `src/style/tokens/role.color.json`. Never put text on the
+open picture without the dark layer: the band above the water has a contrast of
+3.8:1 or less against white.
+
 ## 6. Typography
+
+Two typefaces ship with the app: Schibsted Grotesk for text and controls, and
+Hedvig Letters Serif for titles. Both hold Latin and Latin Extended letters
+only. In Russian, Arabic, Japanese, Korean, and both Chinese languages, titles
+and text use Inter and then the system's typeface, so one line never mixes two.
 
 Use semantic HTML for meaning and a generated role for visual hierarchy. The
 two decisions are independent.
@@ -172,6 +202,24 @@ Text roles at the default 13px base:
 | `section`    |   20/28px | Section heading                   |
 | `page`       |   28/36px | Primary view heading              |
 | `display`    |   44/52px | Rare high-emphasis moment         |
+
+Add `serif` to `DsText` for a title in Hedvig Letters Serif:
+
+```tsx
+<DsText as="h1" role="page" serif>
+  acme.example
+</DsText>
+```
+
+| Serif text                                           | Role                          |
+| ---------------------------------------------------- | ----------------------------- |
+| Headline on the scene                                | `display`; `page` below 960px |
+| Account, campaign, playbook, or run name on its page | `page`                        |
+| Draft subject in Review                              | `section`                     |
+| `ContentHeader` title; account name in a list        | `title`                       |
+
+The serif has one weight, regular, and is never used below 18px. Section
+headings stay in Schibsted Grotesk, semibold, at `body-large`.
 
 Code roles are `small` (12/18px), `base` (13/20px), and `large` (15/22px).
 Use `channel="code"` for code, terminals, diffs, and fixed-width values.
@@ -277,21 +325,23 @@ value matches. Canonical headers are separate 40px and 48px pattern recipes.
 
 ### Shape
 
-| Role                          |           Radius |
-| ----------------------------- | ---------------: |
-| compact control               |              8px |
-| field, menu row, media        |             12px |
-| shell control (rail, top bar) |             12px |
-| card, panel, popover, message |             16px |
-| dialog                        |             24px |
-| primary/icon action           | full pill/circle |
+| Role                                      | Radius |
+| ----------------------------------------- | -----: |
+| tag, badge                                |    4px |
+| button, icon button, tab, compact control |    6px |
+| field, menu row, media                    |    8px |
+| shell control (rail, top bar)             |    8px |
+| card, panel, sheet, popover, message      |   12px |
+| dialog                                    |   16px |
+| circle                                    |   full |
 
-Full radius is only for a pill or circle. Cards, panels, dialogs, multiline
-fields, and media use bounded semantic radii. The window shell's navigation
+`radius-circle` is only for a real circle or a round-ended track: avatars,
+count badges, switches, radio buttons, status dots, and progress. Use a radius
+role such as `rounded-ds-card`; `npm run check:design-tokens` rejects plain
+radii such as `rounded-lg` and `rounded-full`. The window shell's navigation
 controls (app rail and top bar) use `radius-shell-control` through
-`buttonRadius="shell"`: a rounded square concentric with the rail's 24px Space
-tiles, which sit 4px inside the 32px rail buttons with an 8px radius. Directional and connected shapes
-belong to their pattern recipe.
+`buttonRadius="shell"`. Directional and connected shapes belong to their pattern
+recipe.
 
 ### Borders and focus
 
@@ -408,7 +458,8 @@ geometry, disabled behavior, and keyboard focus ring.
 
 ### Tags, badges, rows, menus, and overlays
 
-- Tags and badges are pills using `text.meta`; tone conveys meaning.
+- Tags and badges use `radius-tag` and `text.meta`; tone conveys meaning. A count
+  badge is a circle.
 - Default menu and product rows are at least 36px; compact rows are 28px.
 - Cards use `radius-card` and either a boundary or elevation according to
   hierarchy, not both by habit.
@@ -424,7 +475,7 @@ Use `ContentHeader` from `src/components/Layout/ContentHeader.tsx`.
 
 - Routine header: 40px row with `Button size="sm"` actions at 28px.
 - Prominent header: 48px row with `Button size="md"` actions at 32px.
-- Title: `text.body-large`, semibold.
+- Title: the serif at `text.title` (18px), through `CONTENT_HEADER_TITLE_CLASS`.
 - Keep focus overflow visible.
 - Do not create a 44px header variant.
 - The title is wrapped in a `span`. When the header must carry a real page
@@ -436,6 +487,38 @@ Use `ContentHeader` from `src/components/Layout/ContentHeader.tsx`.
   fits, ends in an ellipsis only when the header runs out of room, and then
   shows the full name in a tooltip. Do not cap the title with a fixed
   `max-w-*`; the header's actions are what limit it.
+
+- A page whose headline is on the scene has no header: pass `hidden` to
+  `ContentHeaderFrame` and give the page its own `h1`.
+
+### Frame, sheet, and scene
+
+`Scene` from `src/components/Scene` draws the dusk picture behind the window.
+`AppShellLayout` puts each page on a sheet in front of it: opaque
+`neutral-subtle`, with its top-left corner at `radius-sheet`.
+
+- A page on the scene calls `useScene` from `src/store/sceneStore.ts` with
+  `placement`, `lit`, and `covered`. `lit` is true only while an account is being
+  researched in the Space.
+- A full scene uses `SceneLayout`: a headline and text on the left, one card on
+  the right, up to 540px wide. Below 960px the card goes under the text. The
+  approval scene, **Set up GTM**, and the start-up window use it.
+- Home's headline is on the open scene, above a sheet with its lists.
+- **Settings > Appearance > Scene** turns the picture off, and high-contrast mode
+  always does. Every page must work on the plain frame, with the same content.
+- The picture is decorative. Whatever it shows is also written in words.
+
+### Review columns
+
+Review shows a 232px list, the selected item, and a 288px column with its checks
+and decision. It measures its own container, not the window: below 960px the
+three stack, and the list is at most 176px tall.
+
+- The list is a `listbox` with one Tab stop. Up, Down, Home, and End move the
+  selection.
+- The reviewer's name sits in the decision column, above the buttons.
+- An approval stays in place while drafts wait and offers **Next draft**. The full
+  scene shows only when none is left.
 
 ### Markdown
 
@@ -487,6 +570,10 @@ Product-owned overflow regions use the shared scrollbar recipes from
 - Pressed controls may scale to 0.97 and use pressed elevation; do not add a
   public pressed color state.
 - Avoid decorative motion in repeated rows or high-frequency work surfaces.
+- Only two motions are decorative: the glow of the cabin's lit windows, over 5
+  seconds while research runs, and an approved draft settling into place once,
+  in 600ms. Both stop with reduced motion, and the glow stops when the window
+  is hidden or the cabin is out of sight.
 - Honor `prefers-reduced-motion` or `useReducedMotion`; meaning must survive an
   immediate state change.
 
@@ -521,7 +608,8 @@ New UI must not introduce:
 
 - Raw hex, RGB, HSL, or OKLCH colors in feature code.
 - Stock palette utilities when a semantic role exists.
-- Arbitrary standard-control heights, radii, borders, or shadows.
+- Arbitrary standard-control heights, borders, or shadows, or plain radii.
+- Text on the open scene without the dark layer, or a page that needs the scene.
 - New unprefixed CSS variables or compatibility aliases.
 - Public `active`, `focus`, or `inverse` emphasis/state axes.
 - Local icon sizing that fights a primitive recipe.
@@ -557,5 +645,6 @@ Before handing off generated UI, report:
 
 Historical proposals, migration plans, usage reports, reviews, and viewer build
 sources are not shipped as part of the active design-system documentation. The
-retained [applied design-system viewer](index.html) is a static visual snapshot;
+[applied design-system viewer](index.html) is a static page with a copy of this
+guideline;
 this guideline and the executable sources named above remain authoritative.

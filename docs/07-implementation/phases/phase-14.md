@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; implementation started 2026-12-29 · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built 2026-12-29; waiting for the owner to start the test stage · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -482,7 +482,75 @@ New pictures of the app (V-18) come after the test stage, from the final build.
 
 ## 4. Implementation
 
-Not started.
+Built 2026-12-29 on `claude/happy-hawking-in70cq`, one commit for each part.
+
+| Part                                 | Where                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| Radii as token roles, with the check | `semantic.dimension.json`, `check-design-token-usage.mjs`                           |
+| Typefaces                            | `src/style/fonts.css`, `src/assets/fonts/`, `DsText serif`                          |
+| Scene, frame colours, **Scene**      | `src/components/Scene/`, `sceneStore.ts`, `role.color.json`, `themeTokens/frame.ts` |
+| Home; account page                   | `GtmHome.tsx`; `AccountPage.tsx`, `Evidence.tsx`                                    |
+| Review; approval scene               | `ReviewView.tsx` and its list, item and decision parts; `ApprovalScene.tsx`         |
+| **Set up GTM**; start-up window      | `GtmOnboarding.tsx`; `StartupPanel.tsx`; both on `SceneLayout.tsx`                  |
+| Guideline and viewer                 | `docs/design-system/`                                                               |
+
+New wording is in all 11 languages. No Brain, library, server or saved-data code
+changed.
+
+### Measured on 1.1.0 first
+
+- 39 page states and their controls were listed from the running app, for V-13.
+  The list doesn't cover dialogs, a Session with messages, **Set up GTM**, the
+  start-up window or a Session's own window.
+- Home's first rows took 919 ms at the median of 20 loads (779 to 1,327 ms), so
+  V-16 allows 1,019 ms by the same method.
+
+### Different from the plan
+
+- **The frame has more colour roles than ADR 0016 names.** `frame-bar`,
+  `frame-open` and `frame-ink-selected` were added, as the top bar, the open
+  scene and the selected row's text each need their own value on a plain frame.
+- **The approved draft rises 24 px in 600 ms**, not 26 px in 700 ms.
+- **The account name stays on the item in Review**, above the draft's subject.
+  Without it, the stacked layout never says whose draft it is.
+- **An approval asks the Brain how many drafts wait.** The list holds up to 100, so
+  it can't tell whether the queue is empty. If the answer can't be read, the
+  approval stays in place and no scene shows.
+- **Two lines left Review.** "Decision will be recorded as…" and the hint under
+  **Reviewing as** explained a field that was far from the buttons. It's now
+  directly above them.
+- **An open item from Home or an account can be older than the list.** It's
+  read by its run and put on top.
+- **The edit boxes grow with their text**, so a whole email shows while it's
+  edited.
+- **Campaign, playbook and run names use the serif at `page` size**, like
+  account names.
+- **The breadcrumb's last item stays in the sans**, as it's a path, not a title.
+- **The viewer's old draft plan is gone.** It proposed pills and listed defects
+  that were fixed long ago. The page now ends with a copy of the guideline.
+
+### Found and fixed on the way
+
+- **Russian, Arabic, Japanese, Korean and Chinese kept the Latin typefaces.**
+  The rule gave `:lang()` a list, which the app's Chromium drops. Each language now
+  has its own `:lang()`, with a test.
+
+### What was run
+
+- **The whole app test suite:** 6,765 passed, 16 skipped, none failed, at commit
+  `1c28a4b`. The language rule and its test came later and were run by themselves.
+- **Type check, ESLint on the changed files, boundaries, languages and design
+  tokens:** clean at each commit.
+- **In the running app, with a scripted set of real data:** Home, the account
+  page, Review with all five kinds of output, **Set up GTM** and the start-up
+  window, at 1,440 × 810 and 1,100 × 700. The account page and Review were also
+  seen in dark and with the scene off. Review was seen in German, Arabic and Japanese.
+
+Not checked yet, and left for the test stage: the other colour themes, high contrast,
+200% zoom, a screen reader, a Session's own window, saving to drafts from the
+approval scene, the start-up window's update and newer-data messages, V-13 and
+V-16 against 1.1.0, all four systems in the installers workflow, and V-18's new
+pictures.
 
 ## 5. Test
 

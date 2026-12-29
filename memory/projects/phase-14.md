@@ -22,3 +22,8 @@ The landing page's look in the app. Plan:
   only: no Brain, server or saved-data change. Scene is one dark picture plus a
   small lit-windows overlay; frame colours are the NorthGTM dark theme applied
   to `data-frame` parts; the `* { font-family }` rule must go first.
+- Built 2026-12-29, seven steps, one commit each. The guideline and its viewer
+  now describe the new look. Waiting for the owner to start the test stage; V-18's
+  new pictures come after it.
+- `:lang()` with a list of languages does nothing in the app's Chromium. Use one
+  `:lang()` for each.

@@ -344,7 +344,7 @@ open:
 the work on a plain sheet in front of it, and Review usable without scrolling
 to **Approve**.
 **Status:** Requirements, design and architecture approved 2026-12-29;
-being built: [phase 14 plan](./phases/phase-14.md).
+built 2026-12-29, not tested yet: [phase 14 plan](./phases/phase-14.md).
 
 **Exit criteria**
 
