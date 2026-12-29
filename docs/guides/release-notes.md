@@ -1,5 +1,37 @@
 # Release notes
 
+## Unreleased
+
+### Added
+
+- **A new look.** A dusk picture frames the window on every page, with new
+  typefaces and squarer buttons, tags and fields. The five color themes, light
+  and dark still work. **Scene** under **Settings** > **General** turns the
+  picture off.
+- **Home says what's waiting.** Its headline counts the drafts to review and the
+  accounts being researched. The cabin's windows light up while research runs.
+- **All five playbooks on Home**, under **Start from a playbook**.
+
+### Changed
+
+- **Review shows one draft at a time**: the list, the draft, then its checks and
+  your decision, so you no longer scroll to **Approve**. **Reviewing as** is
+  beside the decision. [Review and approve drafts](reviewing-drafts.md)
+- **After you approve**, the draft stays on screen with **Copy email**, **Save to
+  drafts** and **Next draft**. After the last one, "Approved. Nothing was sent."
+  fills the page.
+- **Open in Review**, and a draft's name on **Home**, open that draft.
+- On an account page, each quote is highlighted beside its source, claims with
+  no source are listed together, and the draft is beside the brief in a wide
+  window.
+- Choosing another draft with an unsaved edit open asks before discarding it.
+
+### Fixed
+
+- The marks that show which control has keyboard focus were too faint in some
+  places.
+- Text on some controls faded when the pointer was over it.
+
 ## 1.1.0
 
 Released 2026-12-28. The first release with installers.

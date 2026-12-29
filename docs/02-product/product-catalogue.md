@@ -11,12 +11,12 @@ select **GTM** in its sidebar to come back.
 
 ### Home
 
-**Home** shows the current Space's GTM work on one screen: **Needs review**
-(drafts waiting, each marked **Ready to approve** or with how many checks
-failed), **Researching** (runs in progress) and **Recent accounts**. Each
-section shows up to 5 rows and links to **Review** or **Accounts**. **Research
-account** and **Account research and outreach** under **Start from a playbook**
-both open the research form.
+**Home** shows the current Space's GTM work on one screen. Its headline says
+how many drafts wait for you and how many accounts are being researched; the
+cabin's windows light up while research runs. Below are **Needs review** (each
+draft marked **Ready to approve** or **Blocked** with the checks that failed),
+**Researching** and **Recent accounts**, up to 5 rows each. **Research account**
+opens the research form, and **Start from a playbook** lists all five playbooks.
 
 ### Setup on Home
 
@@ -128,8 +128,9 @@ not human-owned**, **Recipient not suppressed** and **Length**. A failing check 
 
 **Review** holds every draft in the current Space until a named person
 approves or rejects it, with the brief under **Evidence**. Decisions are
-final. The queue lists 100 drafts at a time with **Show more** and refreshes every
-10 seconds.
+final. It shows one draft at a time: the list on the left, the draft in the
+middle, its checks and your decision on the right. The list shows 100 drafts at a
+time with **Show more** and refreshes every 10 seconds.
 See [Review and approve drafts](../guides/reviewing-drafts.md).
 
 ### Notifications
@@ -254,7 +255,8 @@ Models offered through a NorthGTM account can't be used for GTM research. See
 
 NorthGTM runs as a desktop app on Windows 11, macOS 15 or later and Ubuntu 22.04
 and 24.04, in light and dark themes and 11 languages. The installer includes the
-local server that stores settings and chat history on your machine. See [Getting started](../guides/getting-started.md).
+local server that stores settings and chat history on your machine. A dusk picture
+frames the window; **Scene** under **Settings** > **General** turns it off. See [Getting started](../guides/getting-started.md).
 
 ## Not available yet
 

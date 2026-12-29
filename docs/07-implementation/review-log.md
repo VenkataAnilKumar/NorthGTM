@@ -1160,5 +1160,7 @@ since the scene was added, though every test passed; that's fixed too.
 Open issue 42 is closed: Home now lists all five playbooks by the names
 `GET /gtm/playbooks` gives.
 
-**Not checked.** The new pictures for the README, guides and landing page wait
-for the final build, and the guides still describe the old Review.
+The docs step replaced the pictures in the README and on the landing page, and
+rewrote the guides for the new pages; see section 7.
+
+**Not checked.** The new look on a person's own Windows computer or Mac.

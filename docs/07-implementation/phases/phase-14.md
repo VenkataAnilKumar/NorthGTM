@@ -1,6 +1,6 @@
 # Phase 14 plan: the cinematic look
 
-Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed · Updated: 2026-12-29
+Status: Requirements approved 2026-12-29; design approved 2026-12-29; architecture approved 2026-12-29; built and tested 2026-12-29; reviewed 2026-12-29, all 4 findings fixed; docs step done 2026-12-29, waiting for acceptance · Updated: 2026-12-29
 
 Phase 14 gives the app the look of the [landing page](../../../site/index.html):
 a dusk scene around the window, a serif for titles and squarer controls. It
@@ -578,7 +578,7 @@ a scripted model.
 | V-16: installer sizes                                    | Passed                     | Against 1.1.0: Windows 0.9 MB larger; Ubuntu 0.6 MB, Mac (Apple) 0.3 MB and Mac (Intel) 1.7 MB smaller; the limit is 2 MB more                                                                                                                                                                |
 | Four installers                                          | Passed                     | [Run 52438295460](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52438295460), commit `f03a3d8`: all four build, and the start-up test passes on Windows, both Macs, Ubuntu 22.04 and 24.04. The Apple-chip Mac ran on the second try, as GitHub had no free machine for the first |
 | Earlier phases' tests                                    | Passed                     | App 6,771 passed, 16 skipped, none failed; no test file removed; the rest below                                                                                                                                                                                                               |
-| V-18: new pictures                                       | **Open**                   | Taken after this stage, from the final build                                                                                                                                                                                                                                                  |
+| V-18: new pictures                                       | Passed                     | Taken 2026-12-29 from the running app, after the review's fixes; see section 7                                                                                                                                                                                                                |
 
 **Approving (V-11):**
 
@@ -667,3 +667,25 @@ are right, but the runs didn't end cleanly. They do now.
 **Checked after the fixes:** the app's 6,778 tests passed and 16 were skipped,
 with no error; type check, lint on the changed files, boundaries, translations
 and design tokens. The Brain, libraries and server didn't change.
+
+## 7. Docs step
+
+**Pictures (V-18), 2026-12-29.** The README's and landing page's screens were
+taken again from the running app, at two pixels per point, with the same two
+runs of 17 December 2026: cal.com and the example deals. The guides had no
+pictures; the one on reviewing drafts now has one.
+
+- The landing page's "You decide" card shows "Approved by Sam Tester · Dec 29,
+  2026, 6:10 PM", the record the app made when that draft was edited and approved in
+  the test data. Its tags and buttons, and the README's drawn ones, have the
+  app's new corners.
+- `demo-digest-figures.png` was deleted, as no page used it.
+- The page was checked at 1,440 and 390 px wide, and in dark at 1,440: no
+  sideways scrolling and no errors.
+
+**Text.** The guides, feature list and release notes describe the new Home,
+account page, Review and approval. The steps for editing,
+rejecting and approving were followed in the app. Saving to drafts wasn't tried again.
+
+**Also corrected:** the daily review journey still called editing a draft and
+saving to drafts gaps, though Phases 4.5 and 5 built them.

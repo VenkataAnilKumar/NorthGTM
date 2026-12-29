@@ -202,12 +202,13 @@ Select an account to open it. **All accounts** takes you back.
 
 ### Research brief
 
-**Claims** lists each fact the agent found.
+The brief lists each fact the agent found.
 
 - **Supported**: the claim cites at least one page the agent opened during the
-  run, and its quote appears on that page. Each source shows its title, link
-  and **Retrieved** time; the quote shows under the source it was found on.
-- **No source**: nothing backs the claim. A draft that uses it fails **Claims
+  run, and its quote appears on that page. The quote is highlighted under the
+  claim, beside its source's title, link and **Retrieved** time.
+- **No source**: nothing backs the claim. These are listed together after the
+  supported ones. A draft that uses it fails **Claims
   cited**.
 
 The agent copies a quote of 20 to 300 characters from the page for each claim

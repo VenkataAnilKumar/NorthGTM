@@ -166,7 +166,7 @@ Decisions are final: there is no undo endpoint.
 The reviewer is a typed name, not an authenticated user.
 
 - Review asks for it under **Reviewing as** (**Reviewer name**), keeps it on
-  the device, and disables **Approve** and **Reject** until it is set.
+  the device, and disables **Approve** and **Reject draft** until it is set.
 - The API strips surrounding whitespace and stores the string as
   `decided_by`. It doesn't compare it with the caller. Anyone who can call
   `/gtm`, which means the desktop app, can decide under any name.

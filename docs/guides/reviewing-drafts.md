@@ -1,26 +1,30 @@
 # Review and approve drafts
 
-Approve or reject what NorthGTM writes: drafts, email sequences, battlecards
-and launch kits. Each waits in **Review** until a person decides. A tag after
-the account names its kind.
+Approve or reject what NorthGTM writes: drafts, email sequences, battlecards,
+launch kits and pipeline digests. Each waits in **Review** until a person
+decides.
 
 Approving records your decision. It doesn't send anything: copy the approved
 text into your own mail client, and check
 [Outreach compliance](outreach-compliance.md) before you send.
 
+![An email draft in Review, with the list of drafts on the left and the checks and decision on the right](../assets/demo-review-draft.png)
+
 ## Open Review
 
 1. In the GTM sidebar, select **Review**. Or select **Open Review** on
    **Home**, or **Open in Review** on an account page.
-2. Enter your name in **Reviewing as**.
+2. Choose a draft from the list. It opens on the first one, or on the
+   one you came for.
 
-Your name is attached to every decision you make. It is a typed name, not a
-signed-in account. After your first decision, Review remembers the name on
-this device and fills it in next time; you can change it.
+The list shows each draft's account, kind and time, and **Ready to approve** or
+**Blocked** with the checks that failed. With the keyboard, Tab to the list,
+then use Up, Down, Home and End. In a narrow window the draft and the decision
+move below the list.
 
 Use the filter to switch between **Pending**, **Approved** and **Rejected**.
 Each filter lists its newest 100 drafts; **Show {n} more drafts** adds the
-next 100, up to every draft in the Space. The queue refreshes every 10
+next 100, up to every draft in the Space. The list refreshes every 10
 seconds; drafts you loaded stay and new ones appear at the top.
 
 Review shows the current Space's drafts. The number next to **Review** in the
@@ -31,9 +35,7 @@ once you move the account into the Space; see
 
 ## Check the draft
 
-Each card shows the account, the draft, its **Checks** and **Evidence**.
-
-1. Confirm every check shows **Passed**.
+1. Under **Checks**, confirm every check shows **Passed**.
 2. Read the subject and body.
 3. Open **Evidence** to see the research brief behind the draft.
 4. For each claim the draft uses, open its source and confirm the page says
@@ -44,12 +46,23 @@ not that the page supports the claim. Step 4 is your job.
 
 ## Approve a draft
 
-1. Select **Approve**.
+1. Enter your name in **Reviewing as**.
+2. Select **Approve**.
 
-The card moves to **Approved** with "Approved by", your name and the time.
+Your name is attached to every decision you make. It is a typed name, not a
+signed-in account. After your first decision, Review remembers the name on
+this device and fills it in next time; you can change it.
 
-An approved card has **Copy**, and a battlecard or launch kit can be
-downloaded; see [Review and use it](running-playbooks.md#review-and-use-it).
+The draft leaves the list and stays on screen with "Approved by", your name and
+the time. **Copy email** copies its subject and body; other kinds have
+**Copy**, and a battlecard or launch kit can be downloaded. See
+[Review and use it](running-playbooks.md#review-and-use-it).
+
+- **While drafts are waiting**, select **Next draft** to go on.
+- **After the last one**, "Approved. Nothing was sent." fills the page with the
+  same buttons. **Back to Review** closes it.
+
+You'll find the draft again under **Approved**.
 
 **Approve** is disabled when a check failed ("Approval is blocked until these
 checks pass") or **Reviewing as** is empty ("Enter your name to approve or
@@ -72,12 +85,12 @@ missing, **Save to drafts** is disabled and says which.
 3. If the contact has no valid address, enter one in **To**.
 4. Select **Save**.
 
-The card shows "Saved to drafts by {name}, {time}." Each email is plain text,
+The item shows "Saved to drafts by {name}, {time}." Each email is plain text,
 ends with the Space's unsubscribe line and has a `List-Unsubscribe` header to
 your sender address.
 
 **A sequence** saves three drafts in day order, with subjects as written. The
-day isn't in the email: the dialog and card show when to send each one, Day 1,
+day isn't in the email: the dialog and the item show when to send each one, Day 1,
 Day 4 and Day 8 counted from the save. If one fails, the others stay saved and
 the dialog marks each day **Saved** or **Not saved**. **Save the rest** saves
 only the missing days, to the address the first days went to.
@@ -100,9 +113,9 @@ launch kit's email, one-pager and slides, or a pipeline digest's summary.
 
 1. Enter your name in **Reviewing as**.
 2. Select **Edit**. The output becomes a form; **Checks** and **Evidence**
-   stay below it.
-3. Change the text. Under each piece, **Claims used** lists the brief's
-   claims that have a source; tick the ones the piece relies on.
+   stay on screen.
+3. Change the text. Under each piece, open **Claims used** and tick the claims
+   the piece relies on. It lists the brief's claims that have a source.
 4. Select **Save edit**.
 
 A pipeline digest has only the summary to edit and no **Claims used**; its
@@ -114,7 +127,7 @@ only remove claims from **Overview**, **Products and pricing** and **Who they
 sell to**. A claim with no source shows in **Claims used**, marked **No
 source**, only while the piece still uses it, so you can untick it.
 
-After a save, the card shows **Edited** and "Edited by", your name and the
+After a save, the item shows **Edited** and "Edited by", your name and the
 time. **Version** switches between **Edited** and **Original**, the model's
 version, shown without checks. **Approve**, **Copy** and **Download** use the
 edited version. **Discard edit** goes back to the original and runs its
@@ -126,19 +139,21 @@ the words around it are yours to check.
 If someone else edits or decides the item while your form is open, the save
 is refused with "This item changed after you opened it." Your text stays in
 the form so you can copy it; select **Reload** to see the current version.
-Leaving **Review** or switching Space closes the form without saving.
+Choosing another draft or filter with unsaved changes asks before it discards
+them. Leaving **Review** or switching Space closes the form without asking.
 
 ## Reject a draft
 
 1. Select **Reject**.
 2. Enter a **Reason for rejecting**.
-3. Select **Reject draft**.
+3. Select **Reject draft**. The next draft opens.
 
 Write a reason someone else could act on, such as "Cites 2021 headcount; out of
-date" rather than "Bad".
+date" rather than "Bad". If you look at another draft first, the reason you
+typed is still there when you come back.
 
 Decisions are final. You can't undo or change one. If someone decided first,
-you see "Couldn’t record the decision" and the queue shows their decision.
+you see "Couldn’t record the decision" and the list shows their decision.
 
 ## Fix a failing check
 

@@ -36,5 +36,9 @@ The landing page's look in the app. Plan:
   edit, and the status filter after Open in Review.
 - Read the test run's exit code, not only its counts: a stray error had made
   the app suite fail since the scene was added, with every test passing.
-- Left before acceptance: V-18's pictures from the final build, and the guides
-  and release notes for the new Review.
+- Docs step done 2026-12-29: new pictures, guides, feature list and release notes
+  under "Unreleased". Waiting for the owner to accept the phase.
+- The README and landing page show the new look, which release 1.1.0 doesn't
+  have. Merge to `main` close to the next release.
+- An edit is stored with its run, not its review item: restore both to undo one
+  in test data.

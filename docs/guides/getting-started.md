@@ -192,7 +192,7 @@ minutes. Later launches are faster.
 ## Set up GTM on Home
 
 The app opens on **Home**. Language and appearance are under **Settings** >
-**General**. If you have no GTM research yet, in any Space, Home shows **Set up
+**General**, where **Scene** turns the picture around the window on or off. If you have no GTM research yet, in any Space, Home shows **Set up
 GTM**: three steps to your first researched account. "Step 1 of 3" names the first step not done yet.
 
 Each step checks what is already set up, so a model you saved earlier, or a

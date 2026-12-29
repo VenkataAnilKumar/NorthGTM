@@ -117,7 +117,7 @@ To fix a summary, select **Edit** in **Review**, change it and select
 
 ## Approve and use it
 
-In **Review**, the digest card shows the export's name, the summary,
+In **Review**, the digest shows the export's name, the summary,
 **Show figures** and the checks. Approve it with your name, as for a draft.
 After approval, **Copy** puts the digest on the clipboard as Markdown and
 **Download** saves `pipeline-digest-{date}.md`: the summary, the figures

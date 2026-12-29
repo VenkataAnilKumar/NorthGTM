@@ -31,17 +31,17 @@ approval, and a new user may read a blocked draft as a failure.
 Reviewer or founder clearing the drafts waiting for a decision. Stories US-09
 to US-14, US-16.
 
-| #   | Step                                                      | Today                                                                        |
-| --- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1   | Open the app and see **Needs review** with a count.       | Works. **Review** in the GTM sidebar also shows the count.                   |
-| 2   | Open Review on **Pending**.                               | Works. Refreshes every 10 s; lists 100 at a time with **Show more**.         |
-| 3   | Confirm **Reviewing as**.                                 | Works. A typed name, remembered on this device.                              |
-| 4   | Read the draft and each check with its reason.            | Works.                                                                       |
-| 5   | Expand **Evidence** to see claims, sources and unknowns.  | Works.                                                                       |
-| 6   | Approve a passing draft, or reject with a reason.         | Works. **Approve** is disabled while a check fails.                          |
-| 7   | Fix a small wording problem before approving.             | Gap (unscheduled). The draft must be rejected and the account re-researched. |
-| 8   | Review past decisions under **Approved** or **Rejected**. | Works.                                                                       |
-| 9   | Send the approved draft.                                  | Gap (Phase 5). Copy the draft into your mail client.                         |
+| #   | Step                                                      | Today                                                                                                |
+| --- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | Open the app and see **Needs review** with a count.       | Works. **Review** in the GTM sidebar also shows the count.                                           |
+| 2   | Open Review on **Pending**.                               | Works. Refreshes every 10 s; lists 100 at a time with **Show more**.                                 |
+| 3   | Confirm **Reviewing as**.                                 | Works. A typed name, remembered on this device.                                                      |
+| 4   | Read the draft and each check with its reason.            | Works.                                                                                               |
+| 5   | Expand **Evidence** to see claims, sources and unknowns.  | Works.                                                                                               |
+| 6   | Approve a passing draft, or reject with a reason.         | Works. **Approve** is disabled while a check fails.                                                  |
+| 7   | Fix a small wording problem before approving.             | Works. **Edit**, then the checks run again.                                                          |
+| 8   | Review past decisions under **Approved** or **Rejected**. | Works.                                                                                               |
+| 9   | Send the approved draft.                                  | Outside NorthGTM. Copy the draft, or save it to your mailbox's drafts folder and send it from there. |
 
 In a Space, the queue lists only that Space's drafts, checked against its
 send policy.

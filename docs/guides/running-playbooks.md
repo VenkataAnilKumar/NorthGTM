@@ -85,7 +85,7 @@ All five kinds wait in **Review**; see
 
 | Kind       | Copy                                                | Download                     |
 | ---------- | --------------------------------------------------- | ---------------------------- |
-| Draft      | **Copy**: subject and body                          | None                         |
+| Draft      | **Copy email**: subject and body                    | None                         |
 | Sequence   | **Copy**: the 3 emails, each headed by its day      | None                         |
 | Battlecard | **Copy**: the Markdown file's text                  | **Download**: `.md`          |
 | Launch kit | **Copy email**, **Copy one-pager**, **Copy slides** | **Download slides**: `.pptx` |
