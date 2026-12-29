@@ -40,6 +40,7 @@ const semanticElevation = readJson('semantic.elevation.json');
 const componentRecipe = readJson('component.recipe.json');
 const toneAssignment = readJson('tone.assignment.json');
 const exceptionRegistry = readJson('exception.registry.json');
+const roleColors = Object.entries(readJson('role.color.json').roles);
 const colorManifest = readJson('manifest.json');
 const fontStacks = JSON.parse(
   readFileSync(
@@ -348,6 +349,24 @@ cssLines.push(
   ''
 );
 
+const roleLines = (key) =>
+  roleColors
+    .filter(([, values]) => values[key])
+    .map(([name, values]) => `  --ds-${name}: ${values[key]};`);
+cssLines.push(
+  ':root {',
+  ...roleLines('light'),
+  ...roleLines('theme'),
+  '}',
+  "[data-theme='dark'] {",
+  ...roleLines('dark'),
+  '}',
+  "[data-scene='on'] {",
+  ...roleLines('scene'),
+  '}',
+  ''
+);
+
 const spacing = {};
 const borderRadius = {};
 const boxShadow = {};
@@ -460,6 +479,7 @@ for (const tone of FEEDBACK_TONES) {
 }
 colors['ds-ring-focus'] = 'var(--ds-ring-focus)';
 colors['ds-ink-inverse'] = 'var(--ds-ink-inverse)';
+for (const [name] of roleColors) colors[`ds-${name}`] = `var(--ds-${name})`;
 colors['ds-icon-inverse'] = 'var(--ds-icon-inverse)';
 colors['ds-success-indicator-on-default'] =
   'var(--ds-success-indicator-on-default)';
@@ -475,6 +495,7 @@ const staticCssVariables = [
   ...FEEDBACK_TONES.flatMap((tone) =>
     PUBLIC_EMPHASIS.map((emphasis) => `--ds-${tone}-on-${emphasis}`)
   ),
+  ...roleColors.map(([name]) => `--ds-${name}`),
   '--ds-ring-focus',
   '--ds-theme-contrast',
   '--ds-ink-inverse',

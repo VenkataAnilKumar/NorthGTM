@@ -359,6 +359,8 @@
   "deployment-name": "Deployment Name",
   "add": "Add",
   "color-mode-description": "Choose how NorthGTM looks on this device.",
+  "scene": "Scene",
+  "scene-description": "The dusk picture around the window. Off shows a plain frame.",
   "copy-failed": "Failed to copy to clipboard",
   "edit": "Edit",
   "language-description": "Language for the app interface.",

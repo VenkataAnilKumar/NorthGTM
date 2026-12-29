@@ -31,7 +31,7 @@ export function SidebarShell({
     <aside
       aria-label={ariaLabel}
       className={cn(
-        'box-border flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col items-start overflow-hidden rounded-ds-panel bg-ds-neutral-default-default px-ds-8 py-ds-4',
+        'box-border flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col items-start overflow-hidden px-ds-8 py-ds-4',
         className
       )}
     >

@@ -12,13 +12,13 @@ import type { ReactNode } from 'react';
  */
 export const APP_RAIL_CONTROL_STATE_CLASS = [
   'no-drag',
-  'hover:!bg-ds-neutral-subtle-default',
+  'hover:!bg-ds-frame-row-hover',
   'active:!shadow-ds-elevation-control-pressed',
-  'data-[state=open]:!bg-ds-neutral-subtle-default',
-  'aria-expanded:!bg-ds-neutral-subtle-default',
+  'data-[state=open]:!bg-ds-frame-row-selected',
+  'aria-expanded:!bg-ds-frame-row-selected',
 ].join(' ');
 
-export const APP_RAIL_CONTROL_SELECTED_CLASS = '!bg-ds-neutral-subtle-default';
+export const APP_RAIL_CONTROL_SELECTED_CLASS = '!bg-ds-frame-row-selected';
 
 /** A one-line rail tooltip, as compact as the rail's old ones. */
 export const APP_RAIL_TOOLTIP_CLASS = 'py-0';

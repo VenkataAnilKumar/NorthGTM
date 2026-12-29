@@ -85,13 +85,14 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
   return (
     <div
       className={cn(
-        'drag absolute top-0 right-0 left-0 z-50 flex !h-10 min-w-0 items-center py-1',
+        'drag absolute top-0 right-0 left-0 z-50 flex !h-10 min-w-0 items-center bg-ds-frame-bar py-1',
         // Support is a 28px ghost button: 10px puts its 16px icon 16px from
         // the edge, in line with the page headers' end.
         platform === 'darwin' && 'pr-ds-10'
       )}
       style={{ paddingLeft: topBarLeadingInset }}
       id="titlebar"
+      data-frame
       ref={titlebarRef}
     >
       <AlertDialog
@@ -241,7 +242,7 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
           <button
             type="button"
             aria-label={t('layout.minimize', { defaultValue: 'Minimize' })}
-            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-neutral-subtle-default"
+            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-frame-row-hover"
             onClick={() => host?.electronAPI?.minimizeWindow()}
           >
             <DsIcon icon={Minus} aria-hidden />
@@ -249,7 +250,7 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
           <button
             type="button"
             aria-label={t('layout.maximize', { defaultValue: 'Maximize' })}
-            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-neutral-subtle-default"
+            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-frame-row-hover"
             onClick={() => host?.electronAPI?.toggleMaximizeWindow()}
           >
             <DsIcon icon={Square} aria-hidden />
@@ -257,7 +258,7 @@ function HeaderWin({ searchEnabled = true }: HeaderWinProps) {
           <button
             type="button"
             aria-label={t('layout.close', { defaultValue: 'Close' })}
-            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-neutral-subtle-default"
+            className="flex h-full w-[35px] flex-1 cursor-pointer items-center justify-center border-0 border-x-0 border-y-0 bg-transparent p-0 text-center leading-5 text-inherit hover:bg-ds-frame-row-hover"
             onClick={() => host?.electronAPI?.closeWindow(false)}
           >
             <DsIcon icon={X} aria-hidden />

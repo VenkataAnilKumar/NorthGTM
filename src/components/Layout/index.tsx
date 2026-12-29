@@ -3,6 +3,7 @@
 
 import { OnboardingSteps } from '@/components/InstallStep/OnboardingSteps';
 import { AppRail, shouldShowAppRail } from '@/components/Layout/AppRail';
+import { Scene } from '@/components/Scene';
 import TopBar from '@/components/TopBar';
 import { useAppOpened } from '@/hooks/useAppOpened';
 import { useDesktopUpdater } from '@/hooks/useDesktopUpdater';
@@ -138,6 +139,7 @@ const Layout = () => {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-ds-neutral-strong-default">
+      <Scene />
       <div
         className={
           showOnboarding ? 'pointer-events-none select-none' : undefined

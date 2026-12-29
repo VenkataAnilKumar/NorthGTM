@@ -287,9 +287,7 @@ function HomeSpaceGroup({
         data-sidebar-row
         className={cn(
           'group/space-row relative flex h-8 w-full min-w-0 items-center rounded-ds-shell-control pr-3 transition-colors duration-150',
-          selected
-            ? 'bg-ds-neutral-subtle-default'
-            : 'hover:bg-ds-neutral-subtle-default'
+          selected ? 'bg-ds-frame-row-selected' : 'hover:bg-ds-frame-row-hover'
         )}
       >
         {/* The Space icon is the fold control; hover or focus shows the

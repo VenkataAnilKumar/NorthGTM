@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DEFAULT_COLOR_THEME_ID,
@@ -209,6 +210,8 @@ export default function AppearanceSettings() {
   );
   const themeContrast = useAuthStore((s) => s.themeContrast);
   const setThemeContrast = useAuthStore((s) => s.setThemeContrast);
+  const sceneEnabled = useAuthStore((s) => s.sceneEnabled);
+  const setSceneEnabled = useAuthStore((s) => s.setSceneEnabled);
   const workspaceMainBackground = useAuthStore(
     (s) => s.workspaceMainBackground
   );
@@ -422,6 +425,19 @@ export default function AppearanceSettings() {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+          }
+        />
+
+        <SettingsRow
+          title={t('setting.scene')}
+          description={t('setting.scene-description')}
+          action={
+            <Switch
+              size="sm"
+              checked={sceneEnabled}
+              onCheckedChange={setSceneEnabled}
+              aria-label={t('setting.scene')}
+            />
           }
         />
 

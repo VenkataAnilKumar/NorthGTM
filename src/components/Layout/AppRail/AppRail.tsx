@@ -161,7 +161,8 @@ function AppRail() {
     <nav
       aria-label={t('layout.app-navigation')}
       data-app-rail
-      className="flex h-full min-h-0 shrink-0 flex-col items-center gap-ds-4 overflow-hidden pt-10 pb-ds-8"
+      data-frame
+      className="mt-10 flex min-h-0 shrink-0 flex-col items-center gap-ds-4 overflow-hidden bg-ds-frame-bar pb-ds-8"
       style={{ width: APP_SHELL_RAIL_WIDTH_PX }}
     >
       <SpaceRenameDialog

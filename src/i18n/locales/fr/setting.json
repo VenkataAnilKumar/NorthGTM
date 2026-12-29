@@ -359,6 +359,8 @@
   "deployment-name": "Nom du déploiement",
   "add": "Ajouter",
   "color-mode-description": "Choisissez l’apparence d’NorthGTM sur cet appareil.",
+  "scene": "Décor",
+  "scene-description": "L’image de crépuscule autour de la fenêtre. Désactivé, un cadre uni s’affiche.",
   "copy-failed": "Impossible de copier dans le presse-papiers",
   "edit": "Modifier",
   "language-description": "Langue de l’interface de l’application.",

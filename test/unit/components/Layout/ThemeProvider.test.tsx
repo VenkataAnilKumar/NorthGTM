@@ -42,7 +42,16 @@ describe('ThemeProvider', () => {
 
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
-      value: vi.fn().mockImplementation(() => mediaQuery),
+      value: vi.fn().mockImplementation((query: string) =>
+        query === mediaQuery.media
+          ? mediaQuery
+          : {
+              matches: false,
+              media: query,
+              addEventListener: vi.fn(),
+              removeEventListener: vi.fn(),
+            }
+      ),
     });
 
     useAuthStore.setState({

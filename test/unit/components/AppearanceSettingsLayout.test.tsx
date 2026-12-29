@@ -18,6 +18,8 @@ vi.mock('@/store/authStore', () => {
     removeCustomThemeTemplate: vi.fn(),
     themeContrast: 50,
     setThemeContrast: vi.fn(),
+    sceneEnabled: true,
+    setSceneEnabled: vi.fn(),
     workspaceMainBackground: 'empty',
     setWorkspaceMainBackground: vi.fn(),
   };
@@ -29,7 +31,7 @@ vi.mock('@/store/authStore', () => {
 });
 
 describe('Appearance settings layout', () => {
-  it('groups its three settings into divided title-description rows', () => {
+  it('groups its four settings into divided title-description rows', () => {
     const { container } = render(<AppearanceSettings />);
     const group = container.querySelector('[data-settings-row-group]');
 
@@ -38,8 +40,8 @@ describe('Appearance settings layout', () => {
     const rows = group?.querySelectorAll('[data-settings-row]') ?? [];
     const dividers =
       group?.querySelectorAll('[data-settings-row-divider]') ?? [];
-    expect(rows).toHaveLength(3);
-    expect(dividers).toHaveLength(2);
+    expect(rows).toHaveLength(4);
+    expect(dividers).toHaveLength(3);
     expect(dividers[0]).toHaveClass(
       'mx-4',
       'border-x-0',
@@ -59,30 +61,33 @@ describe('Appearance settings layout', () => {
       )
     ).toBeInTheDocument();
     expect(
-      within(rows[1] as HTMLElement).getByText('Choose the app color theme.')
+      within(rows[1] as HTMLElement).getByRole('switch', { name: 'Scene' })
+    ).toBeChecked();
+    expect(
+      within(rows[2] as HTMLElement).getByText('Choose the app color theme.')
     ).toBeInTheDocument();
     expect(
-      within(rows[2] as HTMLElement).getByText(
+      within(rows[3] as HTMLElement).getByText(
         /Pattern for the Workforce and Session main panels only/
       )
     ).toBeInTheDocument();
     expect(rows[0]).toContainElement(colorMode);
-    expect(rows[1]).toContainElement(theme);
-    expect(rows[2]).toContainElement(workspaceBackground);
+    expect(rows[2]).toContainElement(theme);
+    expect(rows[3]).toContainElement(workspaceBackground);
 
     expect(rows[0].querySelector('[data-settings-row-action]')).toHaveClass(
       'w-[280px]'
     );
-    expect(rows[1].querySelector('[data-settings-row-action]')).not.toHaveClass(
+    expect(rows[2].querySelector('[data-settings-row-action]')).not.toHaveClass(
       'w-[280px]'
     );
-    expect(rows[1].querySelector('[data-theme-select]')).toHaveClass(
+    expect(rows[2].querySelector('[data-theme-select]')).toHaveClass(
       'justify-end'
     );
-    expect(rows[1].querySelector('[data-theme-reset-row]')).toHaveClass(
+    expect(rows[2].querySelector('[data-theme-reset-row]')).toHaveClass(
       'justify-end'
     );
-    expect(rows[2].querySelector('[data-settings-row-action]')).toHaveClass(
+    expect(rows[3].querySelector('[data-settings-row-action]')).toHaveClass(
       'w-[280px]'
     );
   });

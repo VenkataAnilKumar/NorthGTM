@@ -359,6 +359,8 @@
   "deployment-name": "배포 이름",
   "add": "추가",
   "color-mode-description": "이 기기에서 NorthGTM의 표시 방식을 선택하세요.",
+  "scene": "풍경",
+  "scene-description": "창 둘레에 보이는 해 질 녘 그림입니다. 끄면 단색 테두리가 표시됩니다.",
   "copy-failed": "클립보드에 복사하지 못했습니다",
   "edit": "편집",
   "language-description": "앱 인터페이스에 사용할 언어입니다.",

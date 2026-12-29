@@ -265,3 +265,25 @@
   --fontWeight-bold: var(--ds-weight-bold);
   --shadow-ds-elevation-control: var(--ds-elevation-control);
 }
+
+:root {
+  --ds-scene-base: #12141b;
+  --ds-quote: #ffeec2;
+  --ds-frame-bar: transparent;
+  --ds-frame-surface: var(--ds-bg-neutral-default-default);
+  --ds-frame-open: var(--ds-bg-neutral-default-default);
+  --ds-frame-row-hover: var(--ds-bg-neutral-subtle-default);
+  --ds-frame-row-selected: var(--ds-bg-neutral-subtle-default);
+  --ds-frame-ink-selected: var(--ds-text-neutral-muted-default);
+}
+[data-theme='dark'] {
+  --ds-quote: #4b3d1c;
+}
+[data-scene='on'] {
+  --ds-frame-bar: rgb(14 16 22 / 72%);
+  --ds-frame-surface: rgb(14 16 22 / 72%);
+  --ds-frame-open: transparent;
+  --ds-frame-row-hover: rgb(250 247 246 / 8%);
+  --ds-frame-row-selected: rgb(250 247 246 / 14%);
+  --ds-frame-ink-selected: #faf7f6;
+}

@@ -2,6 +2,7 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import AppShellLayout from '@/components/Layout/AppShellLayout';
+import { Scene } from '@/components/Scene';
 import Session from '@/components/Session';
 import { PreviewBrowserLayer } from '@/components/Session/PreviewPanel/tabs/browser/PreviewBrowserLayer';
 import { SessionWindowNotice } from '@/components/SessionWindow/SessionWindowNotice';
@@ -132,6 +133,7 @@ function SessionWindowContent({ target }: { target: SessionWindowTarget }) {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-ds-neutral-strong-default">
+      <Scene />
       <SessionWindowTopBar
         spaceId={spaceId}
         onOpenInMainWindow={openInMainWindow}

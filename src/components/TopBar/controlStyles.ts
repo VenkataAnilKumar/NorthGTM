@@ -3,22 +3,22 @@
 
 /**
  * Every neutral title-bar control paints the same fill for hover, focus,
- * active, and open/selected: `bg-neutral-subtle-default`. Brand CTAs (e.g. the
+ * active, and open/selected: the frame's row fills. Brand CTAs (e.g. the
  * update button) keep their own tone.
  *
  * `!` keeps the shared hover/open treatment above a Button variant's chrome;
  * focus remains the shared ring and pressed feedback remains elevation.
  */
 export const TOP_BAR_CONTROL_STATE_CLASS = [
-  'hover:!bg-ds-neutral-subtle-default',
+  'hover:!bg-ds-frame-row-hover',
   'active:!shadow-ds-elevation-control-pressed',
-  'data-[state=open]:!bg-ds-neutral-subtle-default',
-  'aria-expanded:!bg-ds-neutral-subtle-default',
-  'aria-pressed:!bg-ds-neutral-subtle-default',
+  'data-[state=open]:!bg-ds-frame-row-selected',
+  'aria-expanded:!bg-ds-frame-row-selected',
+  'aria-pressed:!bg-ds-frame-row-selected',
 ].join(' ');
 
 /** Selected/open fill for a control that tracks its state in React. */
-export const TOP_BAR_CONTROL_SELECTED_CLASS = '!bg-ds-neutral-subtle-default';
+export const TOP_BAR_CONTROL_SELECTED_CLASS = '!bg-ds-frame-row-selected';
 
 /**
  * The labelled pill in the title bar: the Space switcher, or the Space name

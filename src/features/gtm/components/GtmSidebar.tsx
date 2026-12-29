@@ -3,6 +3,7 @@
 
 import {
   NavTab,
+  SidebarCountBadge,
   SidebarNavGroup,
   SidebarScrollArea,
   SidebarSection,
@@ -10,7 +11,6 @@ import {
   SidebarShell,
 } from '@/components/Layout/AppSidebar';
 import { DsIcon } from '@/components/ui/ds-icon';
-import { Tag } from '@/components/ui/tag';
 import {
   BookOpen,
   Bot,
@@ -100,14 +100,9 @@ export default function GtmSidebar({
                   trailing={
                     showCount ? (
                       // The number is read through the description below.
-                      <Tag
-                        size="xs"
-                        variant="primary"
-                        emphasis="default"
-                        tone="information"
-                        text={String(pending)}
-                        aria-hidden
-                      />
+                      <span aria-hidden>
+                        <SidebarCountBadge count={pending} waiting />
+                      </span>
                     ) : undefined
                   }
                   ariaLabel={item.label}

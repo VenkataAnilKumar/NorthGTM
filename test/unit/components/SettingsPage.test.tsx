@@ -425,7 +425,7 @@ describe('SettingsPage', () => {
     ).not.toBeInTheDocument();
     expect(selectedTab).toHaveAttribute('aria-current', 'page');
     expect(selectedTab).toHaveClass(
-      'bg-ds-neutral-subtle-default',
+      'bg-ds-frame-row-selected',
       'h-8',
       'w-full'
     );

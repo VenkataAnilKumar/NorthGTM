@@ -80,6 +80,8 @@ interface AuthState {
 
   /** Pattern behind the main workspace area (Workforce / Session). */
   workspaceMainBackground: WorkspaceMainBackground;
+  /** The dusk picture around the window. */
+  sceneEnabled: boolean;
 
   /** Role saved to the user's profile; `others` when skipped. */
   workProfile: WorkProfileId;
@@ -122,6 +124,7 @@ interface AuthState {
   setOnboardingCompleted: (completed: boolean) => void;
   setPreferredIDE: (ide: PreferredIDE) => void;
   setWorkspaceMainBackground: (value: WorkspaceMainBackground) => void;
+  setSceneEnabled: (enabled: boolean) => void;
   setWorkProfile: (workProfile: WorkProfileId) => void;
 
   // worker related methods
@@ -225,6 +228,7 @@ const authStore = create<AuthState>()(
       hasModelConfigured: false,
       preferredIDE: 'system',
       workspaceMainBackground: 'empty',
+      sceneEnabled: true,
       workProfile: DEFAULT_WORK_PROFILE,
       share_token: null,
       localProxyValue: null,
@@ -374,6 +378,8 @@ const authStore = create<AuthState>()(
 
       setWorkspaceMainBackground: (workspaceMainBackground) =>
         set({ workspaceMainBackground }),
+
+      setSceneEnabled: (sceneEnabled) => set({ sceneEnabled }),
 
       setWorkProfile: (workProfile) => set({ workProfile }),
 
@@ -555,6 +561,7 @@ const authStore = create<AuthState>()(
         onboardingCompleted: state.onboardingCompleted,
         preferredIDE: state.preferredIDE,
         workspaceMainBackground: state.workspaceMainBackground,
+        sceneEnabled: state.sceneEnabled,
         workProfile: state.workProfile,
         localProxyValue: state.localProxyValue,
         authEnvironmentKey: state.authEnvironmentKey,

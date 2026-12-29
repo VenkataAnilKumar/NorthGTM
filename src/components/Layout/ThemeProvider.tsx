@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
+import { useSceneOn } from '@/hooks/useSceneOn';
 import {
+  applyScene,
   applyThemeContractV2,
   createDefaultThemeContractV2,
 } from '@/lib/themeTokens';
@@ -97,6 +99,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     resolvedMode,
     themeContrast,
   ]);
+
+  const sceneOn = useSceneOn();
+  useEffect(() => applyScene(sceneOn), [sceneOn]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;

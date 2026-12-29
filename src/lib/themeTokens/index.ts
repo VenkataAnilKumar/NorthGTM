@@ -4,5 +4,6 @@
 export * from './catalog';
 export * from './dtcg';
 export * from './engine';
+export * from './frame';
 export * from './naming';
 export * from './types';

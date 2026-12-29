@@ -359,6 +359,8 @@
   "deployment-name": "デプロイ名",
   "add": "追加",
   "color-mode-description": "このデバイスでの NorthGTM の表示を選択します。",
+  "scene": "風景",
+  "scene-description": "ウィンドウの周りに表示される夕暮れの絵です。オフにすると無地の枠になります。",
   "copy-failed": "クリップボードにコピーできませんでした",
   "edit": "編集",
   "language-description": "アプリ画面の言語です。",

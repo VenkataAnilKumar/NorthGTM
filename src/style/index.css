@@ -272,6 +272,11 @@ body {
   }
 }
 
+/* On the scene the bars and the sidebar are one dark layer, with no corner. */
+[data-scene='on'] [data-app-shell-columns] {
+  border-radius: 0;
+}
+
 .no-drag {
   -webkit-app-region: no-drag;
 }

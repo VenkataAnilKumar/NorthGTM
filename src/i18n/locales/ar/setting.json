@@ -359,6 +359,8 @@
   "deployment-name": "اسم النشر",
   "add": "إضافة",
   "color-mode-description": "اختر مظهر NorthGTM على هذا الجهاز.",
+  "scene": "المشهد",
+  "scene-description": "صورة الغسق حول النافذة. عند الإيقاف يظهر إطار بسيط.",
   "copy-failed": "تعذّر النسخ إلى الحافظة",
   "edit": "تعديل",
   "language-description": "لغة واجهة التطبيق.",

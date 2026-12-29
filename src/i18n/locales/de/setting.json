@@ -363,6 +363,8 @@
   "deployment-name": "Bereitstellungsname",
   "add": "Hinzufügen",
   "color-mode-description": "Wählen Sie die Ästhetik von NorthGTM für dieses Gerät aus.",
+  "scene": "Szene",
+  "scene-description": "Das Abendbild rund um das Fenster. Aus zeigt einen schlichten Rahmen.",
   "copy-failed": "Kopie in den Clipboard nicht erfolgreich",
   "edit": "Bearbeiten",
   "language-description": "Sprache für das Anwendungsinterface auswählen",

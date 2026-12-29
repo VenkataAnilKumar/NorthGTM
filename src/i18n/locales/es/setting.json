@@ -367,6 +367,8 @@
   },
   "add": "Añadir",
   "color-mode-description": "Elige el aspecto de NorthGTM en este dispositivo.",
+  "scene": "Escena",
+  "scene-description": "La imagen del atardecer alrededor de la ventana. Desactivada, se muestra un marco liso.",
   "copy-failed": "No se ha podido copiar al portapapeles",
   "edit": "Editar",
   "language-description": "Idioma de la interfaz de la aplicación.",

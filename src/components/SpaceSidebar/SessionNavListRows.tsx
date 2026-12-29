@@ -541,9 +541,9 @@ function SessionNavRow({
             selected
               ? panelListHover
                 ? 'bg-ds-neutral-muted-default hover:bg-ds-neutral-default-default'
-                : 'bg-ds-neutral-subtle-default hover:bg-ds-neutral-subtle-default'
+                : 'bg-ds-frame-row-selected'
               : !panelListHover
-                ? 'bg-transparent hover:bg-ds-neutral-subtle-default'
+                ? 'bg-transparent hover:bg-ds-frame-row-hover'
                 : 'bg-transparent hover:bg-ds-neutral-default-default'
           )}
         >

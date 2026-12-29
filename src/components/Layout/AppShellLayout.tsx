@@ -23,7 +23,7 @@ export const APP_SHELL_SIDEBAR_TAB_INSET_PX = 8;
 /** Gap between the rail and the content pane. */
 export const APP_SHELL_COLUMN_GAP_PX = 2;
 
-/** Content pane surface — the rounded card every page renders its body into. */
+/** Content pane surface: the opaque sheet every page renders its body into. */
 export const APP_SHELL_CONTENT_SURFACE_CLASS =
   'bg-ds-neutral-subtle-default min-w-0 flex h-full w-full flex-col overflow-hidden';
 /** Inner column inside the surface (header + body). */
@@ -43,10 +43,12 @@ export interface AppShellLayoutProps {
    */
   sidebarHidden?: boolean;
   /**
-   * Wrap `children` in the rounded content surface (default). Pages that paint
+   * Wrap `children` in the content surface (default). Pages that paint
    * their own surface (or need several) can opt out.
    */
   contentSurface?: boolean;
+  /** The page has text on the open scene and paints its own sheet or cards. */
+  onScene?: boolean;
   /**
    * The page sits right of the app rail, so its top-left corner rounds away
    * from the rail and top bar. A Session's own window has no rail.
@@ -67,6 +69,7 @@ export default function AppShellLayout({
   overlay,
   sidebarHidden = false,
   contentSurface = true,
+  onScene = false,
   besideAppRail = true,
   className,
   contentClassName,
@@ -101,13 +104,14 @@ export default function AppShellLayout({
       <div
         data-app-shell-columns
         className={cn(
-          'flex h-full min-h-0 min-w-0 flex-1 flex-row overflow-hidden bg-ds-neutral-default-default',
+          'flex h-full min-h-0 min-w-0 flex-1 flex-row overflow-hidden',
           besideAppRail && 'rounded-tl-ds-panel'
         )}
       >
         <motion.div
           ref={sidebarRailRef}
-          className="h-full min-h-0 shrink-0 overflow-hidden"
+          data-frame
+          className="h-full min-h-0 shrink-0 overflow-hidden bg-ds-frame-surface"
           initial={false}
           animate={{
             width: sidebarHidden
@@ -128,10 +132,19 @@ export default function AppShellLayout({
           </div>
         </motion.div>
 
-        <div className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div
+          className={cn(
+            'relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+            onScene ? 'bg-ds-frame-open' : 'bg-ds-frame-surface'
+          )}
+        >
           {contentSurface ? (
             <div
-              className={cn(APP_SHELL_CONTENT_SURFACE_CLASS, contentClassName)}
+              className={cn(
+                APP_SHELL_CONTENT_SURFACE_CLASS,
+                besideAppRail && 'rounded-tl-ds-sheet',
+                contentClassName
+              )}
             >
               {children}
             </div>

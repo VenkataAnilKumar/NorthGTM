@@ -1,0 +1,28 @@
+{
+  "$description": "Color roles outside the theme engine. `light` and `dark` are fixed in every theme. `theme` points at a theme color and `scene` replaces it while the scene shows.",
+  "roles": {
+    "scene-base": { "light": "#12141b" },
+    "quote": { "light": "#ffeec2", "dark": "#4b3d1c" },
+    "frame-bar": { "theme": "transparent", "scene": "rgb(14 16 22 / 72%)" },
+    "frame-surface": {
+      "theme": "var(--ds-bg-neutral-default-default)",
+      "scene": "rgb(14 16 22 / 72%)"
+    },
+    "frame-open": {
+      "theme": "var(--ds-bg-neutral-default-default)",
+      "scene": "transparent"
+    },
+    "frame-row-hover": {
+      "theme": "var(--ds-bg-neutral-subtle-default)",
+      "scene": "rgb(250 247 246 / 8%)"
+    },
+    "frame-row-selected": {
+      "theme": "var(--ds-bg-neutral-subtle-default)",
+      "scene": "rgb(250 247 246 / 14%)"
+    },
+    "frame-ink-selected": {
+      "theme": "var(--ds-text-neutral-muted-default)",
+      "scene": "#faf7f6"
+    }
+  }
+}

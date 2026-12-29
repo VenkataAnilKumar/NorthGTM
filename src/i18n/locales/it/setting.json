@@ -363,6 +363,8 @@
   "deployment-name": "Nome distribuzione",
   "add": "Seleziona",
   "color-mode-description": "Scegli come appare NorthGTM su questo dispositivo.",
+  "scene": "Scena",
+  "scene-description": "L’immagine del crepuscolo attorno alla finestra. Se disattivata, mostra una cornice semplice.",
   "copy-failed": "Impossibile copiare nella schermata del sistema",
   "edit": "Modifica",
   "language-description": "Lingua per l'interfaccia dell'applicazione",

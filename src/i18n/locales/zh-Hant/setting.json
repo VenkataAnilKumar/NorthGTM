@@ -359,6 +359,8 @@
   "deployment-name": "部署名稱",
   "add": "新增",
   "color-mode-description": "選擇 NorthGTM 在此設備上的外觀。",
+  "scene": "場景",
+  "scene-description": "視窗四周的黃昏畫面。關閉後顯示純色邊框。",
   "copy-failed": "無法複製到剪貼簿",
   "edit": "編輯",
   "language-description": "應用界面使用的語言。",
