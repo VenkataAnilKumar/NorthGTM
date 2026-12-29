@@ -1266,7 +1266,7 @@ describe('SettingsPage', () => {
       name: 'Design Space',
       level: 1,
     });
-    expect(detailHeading).toHaveClass('!text-ds-text-body-large');
+    expect(detailHeading).toHaveClass('font-serif', '!text-ds-text-title');
     expect(
       within(detailHeading).getByRole('button', { name: 'Design Space' })
     ).toHaveAttribute('aria-haspopup', 'menu');

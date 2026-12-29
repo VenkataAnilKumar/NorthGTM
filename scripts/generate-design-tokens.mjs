@@ -187,6 +187,14 @@ defineToken(
   'reference'
 );
 defineToken(
+  'ref.font.serif',
+  '--ds-font-serif',
+  referenceTypography.families.serif
+    .map((family) => (family.includes(' ') ? `"${family}"` : family))
+    .join(', '),
+  'reference'
+);
+defineToken(
   'ref.font.code',
   '--ds-font-code',
   (fontStacks.code ?? referenceTypography.families.code)
@@ -346,6 +354,7 @@ const boxShadow = {};
 const fontSize = {};
 const fontFamily = {
   text: 'var(--ds-font-text)',
+  serif: 'var(--ds-font-serif)',
   code: 'var(--ds-font-code)',
 };
 const fontWeight = {

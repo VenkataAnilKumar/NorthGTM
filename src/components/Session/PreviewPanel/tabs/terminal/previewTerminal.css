@@ -1,10 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Copyright 2025-2026 NorthGTM contributors */
 
-/* index.css applies `* { font-family: 'Inter' }` app-wide. That universal
- * rule matches xterm's glyph spans directly, so they render in proportional
- * Inter while xterm positions them on the monospace character cells it
- * measured — glyphs drift apart and overlap. Pin everything inside the
+/* xterm places glyphs on the monospace character cells it measured. In another
+ * typeface they drift apart and overlap, so pin everything inside the
  * terminal screen to the same code stack markdown code blocks use
  * (`.markdown-body code`): the system default code font first, then explicit
  * fallbacks. Must match TERMINAL_FONT_FAMILY in terminalTheme.ts, which xterm

@@ -1558,6 +1558,7 @@
     "--ds-field-sm-padding-inline",
     "--ds-field-sm-radius",
     "--ds-font-code",
+    "--ds-font-serif",
     "--ds-font-text",
     "--ds-hairline-default-default",
     "--ds-hairline-default-disabled",

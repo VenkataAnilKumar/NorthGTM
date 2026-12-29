@@ -39,7 +39,7 @@ export const CONTENT_HEADER_BORDER_CLASS =
 
 /** Title typography, exported for `titleAsChild` callers to reapply. */
 export const CONTENT_HEADER_TITLE_CLASS =
-  'min-w-0 shrink truncate !text-ds-text-body-large font-semibold text-ds-ink-default-default';
+  'min-w-0 shrink truncate font-serif !text-ds-text-title font-normal text-ds-ink-default-default';
 
 /**
  * Title typography for a heading that holds a control, such as a menu
@@ -48,7 +48,7 @@ export const CONTENT_HEADER_TITLE_CLASS =
  * only when the header runs out of room.
  */
 export const CONTENT_HEADER_TITLE_CONTROL_CLASS =
-  'flex min-w-0 shrink items-center !text-ds-text-body-large font-semibold text-ds-ink-default-default';
+  'flex min-w-0 shrink items-center font-serif !text-ds-text-title font-normal text-ds-ink-default-default';
 
 const ContentHeaderFrameContext = createContext<{
   element: HTMLElement | null;

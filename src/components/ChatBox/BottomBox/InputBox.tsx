@@ -494,7 +494,7 @@ export const Inputbox = ({
                 {/* File Name */}
                 <span
                   className={cn(
-                    "relative block min-h-px min-w-px flex-1 overflow-hidden font-['Inter'] text-xs leading-tight font-bold text-ellipsis whitespace-nowrap text-ds-ink-default-default"
+                    'relative block min-h-px min-w-px flex-1 overflow-hidden text-xs leading-tight font-bold text-ellipsis whitespace-nowrap text-ds-ink-default-default'
                   )}
                   title={file.fileName}
                 >
@@ -519,7 +519,7 @@ export const Inputbox = ({
                     e.stopPropagation();
                   }}
                 >
-                  <span className="block font-['Inter'] text-xs leading-tight font-bold whitespace-nowrap text-ds-ink-default-default">
+                  <span className="block text-xs leading-tight font-bold whitespace-nowrap text-ds-ink-default-default">
                     {remainingCount}+
                   </span>
                 </Button>
@@ -570,7 +570,7 @@ export const Inputbox = ({
                             getFileIcon(file.fileName)
                           )}
                         </a>
-                        <span className="block flex-1 overflow-hidden font-['Inter'] text-xs leading-tight font-bold text-ellipsis whitespace-nowrap text-ds-ink-default-default">
+                        <span className="block flex-1 overflow-hidden text-xs leading-tight font-bold text-ellipsis whitespace-nowrap text-ds-ink-default-default">
                           {file.fileName}
                         </span>
                       </div>
@@ -613,7 +613,6 @@ export const Inputbox = ({
           )}
           textClassName="text-ds-ink-default-default"
           style={{
-            fontFamily: 'Inter',
             fontSize: '13px',
             lineHeight: '20px',
           }}

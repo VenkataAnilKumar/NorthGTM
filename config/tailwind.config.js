@@ -827,20 +827,11 @@ export default {
         ...dsGeneratedTokens.borderRadius,
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        sans: dsGeneratedTokens.fontFamily.text,
         mono: ['SFMono-Regular', 'Menlo', 'monospace'],
         code: fontStacks.code,
         text: dsGeneratedTokens.fontFamily.text,
-        inter: ['Inter'],
-        menlo: ['Menlo'],
-        serif: ['Palatino'],
-        display: [
-          'Palatino LT',
-          'Palatino Linotype',
-          'Book Antiqua',
-          'Palatino',
-          'serif',
-        ],
+        serif: dsGeneratedTokens.fontFamily.serif,
       },
       fontSize: {
         xs: 'var(--fontSize-xs, 10px)',

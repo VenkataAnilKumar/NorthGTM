@@ -373,7 +373,7 @@ export default function SignUp() {
               </div>
             )}
             {HAS_STACK_KEYS && (
-              <div className="mt-2 mb-6 w-full text-center font-inter text-ds-text-body-large font-medium text-ds-ink-default-default">
+              <div className="mt-2 mb-6 w-full text-center text-ds-text-body-large font-medium text-ds-ink-default-default">
                 {t('layout.or')}
               </div>
             )}

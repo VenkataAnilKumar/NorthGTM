@@ -45,6 +45,14 @@ export function writeLicenses(versions) {
     ]),
     section(`uv ${versions.uv}`, [saved('uv')]),
     section(`Bun ${versions.bun}`, [saved('bun')]),
+    ...[
+      ['Hedvig Letters Serif', 'hedvig-letters-serif'],
+      ['Schibsted Grotesk', 'schibsted-grotesk'],
+    ].map(([title, file]) =>
+      section(title, [
+        read(path.join(ROOT, 'src/assets/fonts', `${file}-OFL.txt`)),
+      ])
+    ),
     section('Source code', [SOURCES]),
     ...grouped(packages),
     ...['GPL-2', 'GPL-3', 'LGPL-2.1', 'LGPL-3'].map((name) =>

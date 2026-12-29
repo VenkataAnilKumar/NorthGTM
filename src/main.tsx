@@ -16,6 +16,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { ConnectionProvider } from './context/ConnectionContext';
 import { createHost, HostProvider } from './host';
 import './i18n';
+import './style/fonts.css';
 // Must come after i18n: it loads the stores, which need i18n initialised first.
 import { applySessionWindowStoragePolicy } from '@/service/orchestration/sessionWindowStorage';
 import {

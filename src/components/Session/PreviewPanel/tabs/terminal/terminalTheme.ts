@@ -20,9 +20,7 @@ export const TERMINAL_BASE_THEME = {
  * markdown-styles.css): the system default code font (`ui-monospace`) first,
  * then explicit fallbacks per platform. Must stay in sync with
  * `previewTerminal.css`: xterm measures character cells with this family, and
- * the CSS pins the rendered glyphs to the same one (the app's global
- * `* { font-family: 'Inter' }` rule would otherwise repaint them
- * proportionally).
+ * the CSS pins the rendered glyphs to the same one.
  */
 export const TERMINAL_FONT_FAMILY =
   'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';

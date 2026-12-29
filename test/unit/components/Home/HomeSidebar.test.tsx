@@ -275,7 +275,7 @@ describe('HomeSidebar', () => {
       '[data-home-sidebar-brand]'
     ) as HTMLElement;
     expect(brand).toHaveTextContent('Agents');
-    expect(within(brand).getByText('Agents')).toHaveClass('font-display');
+    expect(within(brand).getByText('Agents')).toHaveClass('font-serif');
     expect(
       screen.getByRole('navigation', { name: 'Agents' })
     ).toBeInTheDocument();

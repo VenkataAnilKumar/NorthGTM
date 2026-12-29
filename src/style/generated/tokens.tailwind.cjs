@@ -300,6 +300,7 @@ module.exports = {
   },
   "fontFamily": {
     "text": "var(--ds-font-text)",
+    "serif": "var(--ds-font-serif)",
     "code": "var(--ds-font-code)"
   },
   "fontWeight": {

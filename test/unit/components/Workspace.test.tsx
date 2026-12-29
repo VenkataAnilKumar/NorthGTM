@@ -1160,9 +1160,7 @@ describe('Workspace', () => {
       icon?.querySelector('.fill-ds-neutral-subtle-default')
     ).not.toBeNull();
     expect(welcome.firstElementChild).toBe(icon);
-    expect(screen.getByText('Who are we selling to today?')).toHaveClass(
-      'font-display'
-    );
+    expect(welcome).toHaveClass('font-serif');
     expect(welcome.nextElementSibling).toBe(
       container.querySelector('[data-workspace-bottom-box]')
     );

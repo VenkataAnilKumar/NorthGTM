@@ -44,6 +44,8 @@ export type DsTextProps<T extends React.ElementType = 'p'> = {
   /** Typography role. This is not the ARIA `role` attribute. */
   role?: DsTextRole | DsCodeRole;
   channel?: DsTextChannel;
+  /** The title typeface. It has one weight and starts at the `title` size. */
+  serif?: boolean;
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   className?: string;
   children?: React.ReactNode;
@@ -61,6 +63,7 @@ export function DsText<T extends React.ElementType = 'p'>({
   as,
   role = 'base',
   channel = 'text',
+  serif = false,
   weight,
   className,
   children,
@@ -76,7 +79,7 @@ export function DsText<T extends React.ElementType = 'p'>({
       ? CODE_ROLE_CLASS[resolveCodeRole(role)]
       : TEXT_ROLE_CLASS[textRole];
   const weightClass =
-    weight === 'regular'
+    serif || weight === 'regular'
       ? 'font-regular'
       : weight === 'medium'
         ? 'font-medium'
@@ -90,7 +93,7 @@ export function DsText<T extends React.ElementType = 'p'>({
     <Comp
       className={cn(
         'm-0',
-        channel === 'code' ? 'font-code' : 'font-text',
+        channel === 'code' ? 'font-code' : serif ? 'font-serif' : 'font-text',
         roleClass,
         weightClass,
         className

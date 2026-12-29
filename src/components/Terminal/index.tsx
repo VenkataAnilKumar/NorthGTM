@@ -352,7 +352,7 @@ export default function TerminalComponent({
       {/* terminal container */}
       <div
         ref={terminalRef}
-        className="inset-0 absolute z-10"
+        className="absolute inset-0 z-10"
         style={{
           margin: '16px',
           width: 'calc(100% - 32px)',
