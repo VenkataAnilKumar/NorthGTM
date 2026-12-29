@@ -149,11 +149,14 @@ export default function ReviewView({
   const itemHeading = useRef<HTMLHeadingElement>(null);
   const emptyHeading = useRef<HTMLHeadingElement>(null);
   const [focusItem, setFocusItem] = useState(false);
+  const [clearingFilter, setClearingFilter] = useState(false);
   useEffect(() => {
-    if (!focusItem) return;
+    // With the filter still on, the empty state is about to go.
+    if (!focusItem || (clearingFilter && campaign)) return;
     (itemHeading.current ?? emptyHeading.current)?.focus();
     setFocusItem(false);
-  }, [focusItem]);
+    setClearingFilter(false);
+  }, [focusItem, clearingFilter, campaign]);
 
   // Leaving an item with unsaved changes asks first.
   const dirty = useRef(false);
@@ -216,8 +219,10 @@ export default function ReviewView({
   const leaveApproval = () => {
     setApproved(null);
     setFocusItem(true);
-    if (campaign && listed.length === 0 && waiting > 0)
+    if (campaign && listed.length === 0 && waiting > 0) {
+      setClearingFilter(true);
       onCampaignChange?.(null);
+    }
   };
 
   if (approved?.lastOne) {

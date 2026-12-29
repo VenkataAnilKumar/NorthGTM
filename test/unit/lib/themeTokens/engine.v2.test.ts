@@ -732,4 +732,46 @@ describe('themeTokens v2 engine', () => {
       }
     }
   });
+
+  it('keeps text readable at rest, under the pointer and selected', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const themeId of Object.keys(DEFAULT_THEME_CATALOG[mode])) {
+        const { cssVariables } = buildThemeV2(
+          createDefaultThemeContractV2(mode, { themeId, contrast: 50 })
+        );
+        for (const emphasis of ['muted', 'default', 'strong']) {
+          for (const state of ['default', 'hover', 'selected']) {
+            expect(
+              contrastRatio(
+                cssVariables[`--ds-ink-${emphasis}-${state}`],
+                cssVariables['--ds-neutral-default-default']
+              ),
+              `${themeId} ${mode} ${emphasis} ${state}`
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps button text readable on the accent at rest and under the pointer', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const themeId of Object.keys(DEFAULT_THEME_CATALOG[mode])) {
+        const { cssVariables } = buildThemeV2(
+          createDefaultThemeContractV2(mode, { themeId, contrast: 50 })
+        );
+        for (const emphasis of ['default', 'strong']) {
+          for (const state of ['default', 'hover']) {
+            expect(
+              contrastRatio(
+                cssVariables[`--ds-accent-on-${emphasis}`],
+                cssVariables[`--ds-accent-${emphasis}-${state}`]
+              ),
+              `${themeId} ${mode} ${emphasis} ${state}`
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
 });

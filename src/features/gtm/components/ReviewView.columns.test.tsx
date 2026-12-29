@@ -217,6 +217,11 @@ describe('Review after a decision', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     await user.click(button('Next draft'));
     expect(onCampaignChange).toHaveBeenCalledWith(null);
+    // The other drafts arrive with the filter off, one render later.
+    update({ items: [b, c], campaign: null, pendingTotal: 2 });
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'b.example' })).toHaveFocus()
+    );
   });
 
   it('stays in place when the pending drafts could not be counted', async () => {

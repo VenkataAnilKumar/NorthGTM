@@ -515,16 +515,16 @@ function buildLegacyNeutralContrastTokens(
   const inverseBgDisabled = mix(ink, background, 0.5);
   const textMuted = mix(ink, background, 0.45 - contrastT * 0.12);
   const textDisabled = alpha(ink, 0.38);
-  const textDefaultHover = mix(ink, background, 0.9);
-  const textDefaultActive = mix(ink, background, 0.82);
-  const textDefaultSelected = mix(ink, background, 0.86);
+  const textDefaultHover = mix(background, ink, 0.9);
+  const textDefaultActive = mix(background, ink, 0.82);
+  const textDefaultSelected = mix(background, ink, 0.86);
   const textMutedHover = mix(textSecondary, ink, 0.16);
   const textMutedActive = mix(textSecondary, ink, 0.26);
   const textMutedSelected = mix(textSecondary, ink, 0.22);
   const textSubtleHover = mix(textMuted, ink, 0.2);
   const textSubtleActive = mix(textMuted, ink, 0.3);
   const textSubtleSelected = mix(textMuted, ink, 0.26);
-  const textStrong = mix(ink, background, 0.95);
+  const textStrong = mix(background, ink, 0.95);
   const textInverse = chooseReadableText(inverseBgDefault, ink);
 
   tokens['bg.neutral.subtle.default'] = background;
@@ -1191,6 +1191,26 @@ function parsePublicHex(color: string | undefined): `#${string}` | null {
   return trimmed as `#${string}`;
 }
 
+/**
+ * The text color for a fill, readable at rest and under the pointer. Where no
+ * color reads on both, the hover fill stops where the text would fail.
+ */
+function solveFillPair(
+  fill: `#${string}`,
+  hover: `#${string}`
+): { on: `#${string}`; hover: `#${string}` } {
+  const atRest = solveForegroundContrast('#ffffff', fill, 4.5);
+  for (const on of [
+    atRest,
+    solveForegroundContrast('#ffffff', hover, 4.5),
+    solveForegroundContrast('#000000', hover, 4.5),
+  ]) {
+    if ([fill, hover].every((color) => contrastRatio(on, color) >= 4.5))
+      return { on, hover };
+  }
+  return { on: atRest, hover: solveForegroundContrast(hover, atRest, 4.5) };
+}
+
 function buildPublicGroupVariables(
   tokens: ThemeTokens
 ): Record<string, string> {
@@ -1212,6 +1232,16 @@ function buildPublicGroupVariables(
         tokens[`${element}.${tone}.${emphasis}.default` as TokenKey]
       );
       if (!fill) continue;
+      if (group === 'accent') {
+        const hoverName = `--ds-accent-${emphasis}-hover`;
+        const pair = solveFillPair(
+          fill,
+          parsePublicHex(out[hoverName]) ?? fill
+        );
+        out[`--ds-accent-on-${emphasis}`] = pair.on;
+        if (out[hoverName]) out[hoverName] = pair.hover;
+        continue;
+      }
       out[`--ds-${group}-on-${emphasis}`] = solveForegroundContrast(
         '#ffffff',
         fill,

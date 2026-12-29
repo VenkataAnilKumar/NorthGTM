@@ -277,6 +277,26 @@ body {
   }
 }
 
+/* Forced colors drop fills and shadows, which mark selection and focus. */
+@media (forced-colors: active) {
+  [aria-current='page'],
+  [role='option'][aria-selected='true'],
+  [role='tab'][aria-selected='true'],
+  [role='radio'][aria-checked='true'] {
+    outline: var(--ds-border-strong) solid Highlight;
+    outline-offset: -2px;
+  }
+
+  :focus-visible {
+    outline: var(--ds-border-strong) solid CanvasText !important;
+    outline-offset: -2px !important;
+  }
+
+  [role='switch'] > [data-state] {
+    background-color: ButtonText;
+  }
+}
+
 /* On the scene the bars and the sidebar are one dark layer, with no corner. */
 [data-scene='on'] [data-app-shell-columns] {
   border-radius: 0;
