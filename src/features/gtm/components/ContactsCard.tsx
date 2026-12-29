@@ -112,7 +112,7 @@ export default function ContactsCard({
           <DsText
             as="h3"
             id={headingId}
-            role="section"
+            role="body-large"
             weight="semibold"
             className="m-0"
           >

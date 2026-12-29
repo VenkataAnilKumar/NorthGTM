@@ -222,7 +222,7 @@ export default function SchedulesSection({
   return (
     <section className="flex flex-col gap-ds-8">
       <h3 className="m-0">
-        <DsText as="span" role="section" weight="semibold">
+        <DsText as="span" role="body-large" weight="semibold">
           {t('layout.gtm-schedules')}
         </DsText>
       </h3>

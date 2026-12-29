@@ -175,7 +175,7 @@ export function BattlecardView({
     return claims.length === 0 ? (
       nothingFound
     ) : (
-      <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {claims.map((claim) => (
           <ClaimItem
             key={claim.id}
@@ -232,7 +232,7 @@ export function BattlecardView({
         {signals.length === 0 ? (
           nothingFound
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
+          <ul className="m-0 flex list-none flex-col p-0">
             {signals.map((signal) => (
               <SignalItem
                 key={signal.id}

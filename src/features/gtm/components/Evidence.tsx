@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2025-2026 NorthGTM contributors
 
-import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Tag } from '@/components/ui/tag';
+import { cn } from '@/lib/utils';
 import type { TFunction } from 'i18next';
 import { Check, ExternalLink, X } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { untracedNumbers } from '../deals';
 import type {
@@ -296,83 +297,97 @@ export function isSafeHttpUrl(value: string): boolean {
   }
 }
 
-function SourceLink({
-  source,
-  quote,
-}: {
-  source: Source;
-  quote?: string | null;
-}) {
+/** A hairline above each row of a list on the sheet. */
+export const ROW_LINE_CLASS =
+  'border-0 border-x-0 border-y-0 border-t border-solid border-ds-hairline-subtle-default';
+
+function SourceLink({ source }: { source: Source }) {
   const { t } = useTranslation();
   const formatTime = useFormatTime();
   return (
     <li className="flex flex-col gap-ds-4">
       <div className="flex flex-wrap items-center gap-ds-8">
         <Tag
-          size="xs"
+          size="xxs"
           variant="outline"
           emphasis="default"
           tone="neutral"
           text={t(`layout.gtm-origin-${source.origin}`)}
         />
-        <DsText role="base" weight="medium" className="m-0">
+        <DsText role="base" weight="medium" className="m-0 break-words">
           {source.title}
         </DsText>
       </div>
-      <div className="flex flex-wrap items-center gap-x-ds-8 text-ds-ink-muted-default">
-        {source.url && !isSafeHttpUrl(source.url) ? (
-          <span className="min-w-0 text-ds-text-meta break-all">
-            {source.url}
-          </span>
-        ) : source.url ? (
-          <a
-            href={source.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('layout.gtm-source-open', { title: source.title })}
-            className="inline-flex min-w-0 items-center gap-ds-4 text-ds-text-meta break-all text-ds-text-status-splitting-strong-default underline"
-          >
-            {source.url}
-            <DsIcon icon={ExternalLink} recipe="main-compact" aria-hidden />
-          </a>
-        ) : null}
-        <DsText role="meta" className="m-0">
-          {t('layout.gtm-source-retrieved', {
-            time: formatTime(source.retrieved_at),
-          })}
+      {source.url && !isSafeHttpUrl(source.url) ? (
+        <DsText role="meta" className="m-0 break-all text-ds-ink-muted-default">
+          {source.url}
         </DsText>
-      </div>
-      {quote ? (
-        <blockquote className="m-0">
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-quote', { quote })}
-          </DsText>
-        </blockquote>
+      ) : source.url ? (
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('layout.gtm-source-open', { title: source.title })}
+          className="inline-flex min-w-0 items-center gap-ds-4 text-ds-text-meta break-all text-ds-text-status-splitting-strong-default underline"
+        >
+          {source.url}
+          <DsIcon icon={ExternalLink} recipe="main-compact" aria-hidden />
+        </a>
       ) : null}
+      <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+        {t('layout.gtm-source-retrieved', {
+          time: formatTime(source.retrieved_at),
+        })}
+      </DsText>
     </li>
   );
 }
 
-/** The cited sources; the quote shows under the source it was found on. */
-export function CitedSources({
-  sources,
+/**
+ * A claim or signal as one row: what it says and its quote, with the pages it
+ * cites beside them. The page the quote is on comes first.
+ */
+function EvidenceRow({
+  cited,
   quote,
   quoteSourceId,
+  children,
+  ...props
 }: {
-  sources: Source[];
+  cited: Source[];
   quote?: string | null;
   quoteSourceId?: string | null;
-}) {
+  children: ReactNode;
+} & ComponentProps<'li'>) {
+  const { t } = useTranslation();
+  const quoted = cited.find((source) => source.id === quoteSourceId);
+  const pages = quoted
+    ? [quoted, ...cited.filter((source) => source !== quoted)]
+    : cited;
   return (
-    <ul className="m-0 flex list-none flex-col gap-ds-8 border-0 border-x-0 border-y-0 border-s border-solid border-ds-hairline-subtle-default p-0 ps-ds-12">
-      {sources.map((source) => (
-        <SourceLink
-          key={source.id}
-          source={source}
-          quote={source.id === quoteSourceId ? quote : null}
-        />
-      ))}
-    </ul>
+    <li {...props} className={cn(ROW_LINE_CLASS, '@container py-ds-12')}>
+      <div className="flex flex-col gap-x-ds-24 gap-y-ds-8 @min-[640px]:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-ds-8">
+          {children}
+          {quoted && quote ? (
+            <blockquote className="m-0">
+              <DsText role="base" className="m-0">
+                <span className="bg-ds-quote box-decoration-clone px-ds-4 py-ds-2">
+                  {t('layout.gtm-quote', { quote })}
+                </span>
+              </DsText>
+            </blockquote>
+          ) : null}
+        </div>
+        {pages.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-ds-12 p-0 @min-[640px]:w-[176px] @min-[640px]:shrink-0">
+            {pages.map((source) => (
+              <SourceLink key={source.id} source={source} />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </li>
   );
 }
 
@@ -386,69 +401,58 @@ export function SignalItem({
   const { t } = useTranslation();
   const formatOccurredOn = useFormatOccurredOn();
   return (
-    <li className="flex flex-col gap-ds-8">
-      <div className="flex flex-wrap items-start gap-ds-8">
-        <Tag
-          size="xs"
-          variant="outline"
-          emphasis="default"
-          tone="neutral"
-          text={t(`layout.gtm-signal-kind-${signal.kind}`)}
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-ds-4">
-          <DsText role="base" className="m-0">
-            {signal.summary}
-          </DsText>
-          <DsText role="meta" className="m-0 text-ds-ink-muted-default">
-            {signal.occurred_on
-              ? formatOccurredOn(signal.occurred_on)
-              : t('layout.gtm-signal-date-unknown')}
-          </DsText>
-        </div>
-      </div>
-      {cited.length > 0 ? (
-        <CitedSources
-          sources={cited}
-          quote={signal.quote}
-          quoteSourceId={signal.quote_source_id}
-        />
-      ) : null}
-    </li>
+    <EvidenceRow
+      cited={cited}
+      quote={signal.quote}
+      quoteSourceId={signal.quote_source_id}
+    >
+      <Tag
+        size="xs"
+        variant="outline"
+        emphasis="default"
+        tone="neutral"
+        text={t(`layout.gtm-signal-kind-${signal.kind}`)}
+      />
+      <DsText role="body-large" weight="medium" className="m-0">
+        {signal.summary}
+      </DsText>
+      <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+        {signal.occurred_on
+          ? formatOccurredOn(signal.occurred_on)
+          : t('layout.gtm-signal-date-unknown')}
+      </DsText>
+    </EvidenceRow>
   );
 }
 
-/** A claim with its sources and quote, marked supported or unsupported. */
+/** A claim with its quote and pages, marked supported or unsupported. */
 export function ClaimItem({ claim, cited }: { claim: Claim; cited: Source[] }) {
   const { t } = useTranslation();
   const supported = cited.length > 0;
   return (
-    <li data-supported={supported} className="flex flex-col gap-ds-8">
-      <div className="flex flex-wrap items-start gap-ds-8">
-        <Tag
-          size="xs"
-          variant="primary"
-          emphasis="default"
-          // Information, not warning: a claim without a source is a fact to
-          // weigh, and the claims check blocks it.
-          tone={supported ? 'success' : 'information'}
-          text={t(
-            supported
-              ? 'layout.gtm-claim-supported'
-              : 'layout.gtm-claim-unsupported'
-          )}
-        />
-        <DsText role="base" className="m-0 min-w-0 flex-1">
-          {claim.text}
-        </DsText>
-      </div>
-      {supported ? (
-        <CitedSources
-          sources={cited}
-          quote={claim.quote}
-          quoteSourceId={claim.quote_source_id}
-        />
-      ) : null}
-    </li>
+    <EvidenceRow
+      data-supported={supported}
+      cited={cited}
+      quote={claim.quote}
+      quoteSourceId={claim.quote_source_id}
+    >
+      <Tag
+        size="xs"
+        variant="primary"
+        emphasis="default"
+        // Information, not warning: a claim without a source is a fact to
+        // weigh, and the claims check blocks it.
+        tone={supported ? 'success' : 'information'}
+        text={t(
+          supported
+            ? 'layout.gtm-claim-supported'
+            : 'layout.gtm-claim-unsupported'
+        )}
+      />
+      <DsText role="body-large" weight="medium" className="m-0">
+        {claim.text}
+      </DsText>
+    </EvidenceRow>
   );
 }
 
@@ -460,47 +464,64 @@ export function citedSources(brief: ResearchBrief) {
 }
 
 /**
- * The research brief: every claim with the sources it cites, claims that cite
- * nothing marked as unsupported, the buying signals found, and what the agent
- * could not find out.
+ * The research brief: each supported claim with its quote and pages, then the
+ * claims with no source, the buying signals found, and what the agent could
+ * not find out.
  */
 export function BriefView({ brief }: { brief: ResearchBrief }) {
   const { t } = useTranslation();
   const citedBy = citedSources(brief);
+  const isSupported = (claim: Claim) => citedBy(claim.source_ids).length > 0;
+  const supported = brief.claims.filter(isSupported);
+  const unsupported = brief.claims.filter((claim) => !isSupported(claim));
   // Briefs written before signals were added have none.
   const signals = brief.signals ?? [];
   return (
-    <div className="flex flex-col gap-ds-16">
-      <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
-        <DsText as="h3" role="title" weight="semibold" className="m-0">
-          {t('layout.gtm-claims-title')}
-        </DsText>
-        {brief.claims.length === 0 ? (
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-claims-empty')}
-          </DsText>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
-            {brief.claims.map((claim) => (
-              <ClaimItem
+    <div className="flex flex-col gap-ds-24">
+      {brief.claims.length === 0 ? (
+        <BriefNote>{t('layout.gtm-claims-empty')}</BriefNote>
+      ) : null}
+      {supported.length > 0 ? (
+        <ul
+          aria-label={t('layout.gtm-claims-title')}
+          className="m-0 flex list-none flex-col p-0"
+        >
+          {supported.map((claim) => (
+            <ClaimItem
+              key={claim.id}
+              claim={claim}
+              cited={citedBy(claim.source_ids)}
+            />
+          ))}
+        </ul>
+      ) : null}
+      {unsupported.length > 0 ? (
+        <BriefSection
+          title={t('layout.gtm-home-section-count', {
+            title: t('layout.gtm-claim-unsupported'),
+            number: unsupported.length,
+          })}
+        >
+          <ul className="m-0 flex list-none flex-col p-0">
+            {unsupported.map((claim) => (
+              <li
                 key={claim.id}
-                claim={claim}
-                cited={citedBy(claim.source_ids)}
-              />
+                data-supported={false}
+                className={cn(ROW_LINE_CLASS, 'py-ds-8')}
+              >
+                <DsText role="base" className="m-0 text-ds-ink-muted-default">
+                  {claim.text}
+                </DsText>
+              </li>
             ))}
           </ul>
-        )}
-      </Card>
-      <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
-        <DsText as="h3" role="title" weight="semibold" className="m-0">
-          {t('layout.gtm-signals-title')}
-        </DsText>
+        </BriefSection>
+      ) : null}
+      <BriefSection title={t('layout.gtm-signals-title')}>
         {signals.length === 0 ? (
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-signals-empty')}
-          </DsText>
+          <BriefNote>{t('layout.gtm-signals-empty')}</BriefNote>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-ds-12 p-0">
+          <ul className="m-0 flex list-none flex-col p-0">
             {signals.map((signal) => (
               <SignalItem
                 key={signal.id}
@@ -510,19 +531,17 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
             ))}
           </ul>
         )}
-      </Card>
-      <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
-        <DsText as="h3" role="title" weight="semibold" className="m-0">
-          {t('layout.gtm-unknowns-title')}
-        </DsText>
+      </BriefSection>
+      <BriefSection title={t('layout.gtm-unknowns-title')}>
         {brief.unknowns.length === 0 ? (
-          <DsText role="base" className="m-0 text-ds-ink-muted-default">
-            {t('layout.gtm-unknowns-empty')}
-          </DsText>
+          <BriefNote>{t('layout.gtm-unknowns-empty')}</BriefNote>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-ds-8 p-0">
+          <ul className="m-0 flex list-none flex-col p-0">
             {brief.unknowns.map((unknown) => (
-              <li key={unknown.topic} className="flex flex-col gap-ds-4">
+              <li
+                key={unknown.topic}
+                className={cn(ROW_LINE_CLASS, 'flex flex-col gap-ds-4 py-ds-8')}
+              >
                 <DsText role="base" weight="medium" className="m-0">
                   {unknown.topic}
                 </DsText>
@@ -533,8 +552,33 @@ export function BriefView({ brief }: { brief: ResearchBrief }) {
             ))}
           </ul>
         )}
-      </Card>
+      </BriefSection>
     </div>
+  );
+}
+
+function BriefSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-ds-8">
+      <DsText as="h4" role="base" weight="semibold" className="m-0">
+        {title}
+      </DsText>
+      {children}
+    </div>
+  );
+}
+
+function BriefNote({ children }: { children: ReactNode }) {
+  return (
+    <DsText role="base" className="m-0 text-ds-ink-muted-default">
+      {children}
+    </DsText>
   );
 }
 
@@ -560,7 +604,7 @@ export function DraftView({
         </DsText>
       </div>
       {draft.subject ? (
-        <DsText role="base" weight="semibold" className="m-0">
+        <DsText role="title" serif className="m-0">
           {draft.subject}
         </DsText>
       ) : null}

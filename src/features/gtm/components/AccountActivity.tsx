@@ -2,9 +2,9 @@
 // Copyright 2025-2026 NorthGTM contributors
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
+import { cn } from '@/lib/utils';
 import { Check, FileSearch, MessageCircle, Trash2, X } from 'lucide-react';
 import {
   useCallback,
@@ -27,7 +27,12 @@ import {
   type AccountSession,
 } from '../accountSessions';
 import type { RunRecord } from '../types';
-import { ReviewStatusTag, RunStatusTag, useFormatTime } from './Evidence';
+import {
+  ReviewStatusTag,
+  ROW_LINE_CLASS,
+  RunStatusTag,
+  useFormatTime,
+} from './Evidence';
 import { StartedByAgentLine } from './RunActivity';
 
 interface AccountActivityProps {
@@ -101,7 +106,10 @@ function Row({
     <li
       ref={rowRef}
       tabIndex={rowRef ? -1 : undefined}
-      className="flex items-start gap-ds-8 outline-none"
+      className={cn(
+        ROW_LINE_CLASS,
+        'flex items-start gap-ds-8 py-ds-8 outline-none'
+      )}
     >
       <DsIcon
         icon={icon}
@@ -140,138 +148,132 @@ export default function AccountActivity({
   return (
     <section
       aria-label={t('layout.gtm-activity-title')}
-      className="flex flex-col gap-ds-12"
+      className="flex flex-col gap-ds-8"
     >
       {/* DsText does not forward refs, so the focusable heading wraps it. */}
       <h3 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
-        <DsText as="span" role="section" weight="semibold">
+        <DsText as="span" role="body-large" weight="semibold">
           {t('layout.gtm-activity-title')}
         </DsText>
       </h3>
-      <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
-        {decisionsError ? (
-          <div className="flex flex-wrap items-center gap-ds-8">
-            <DsText role="meta" className="m-0 text-ds-ink-muted-default">
-              {t('layout.gtm-activity-decisions-error', {
-                message: decisionsError,
-              })}
-            </DsText>
-            {onRetryDecisions ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={onRetryDecisions}
-              >
-                {t('layout.gtm-retry')}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-        <ol
-          aria-label={t('layout.gtm-activity-title')}
-          className="m-0 flex list-none flex-col gap-ds-12 p-0"
-        >
-          {entries.map((entry) => {
-            if (entry.kind === 'run') {
-              const contact = entry.run.request.contact?.name?.trim();
-              return (
-                <Row
-                  key={entry.id}
-                  icon={FileSearch}
-                  time={entry.time}
-                  rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
-                  action={
-                    onDeleteRun ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        buttonContent="icon-only"
-                        aria-label={t('layout.gtm-delete-run-for', {
-                          time: formatTime(entry.run.created_at),
-                        })}
-                        onClick={() => onDeleteRun(entry.run)}
-                      >
-                        <DsIcon
-                          icon={Trash2}
-                          recipe="main-compact"
-                          aria-hidden
-                        />
-                      </Button>
-                    ) : null
-                  }
-                >
-                  <div className="flex flex-wrap items-center gap-ds-8">
-                    <DsText role="base" weight="medium" className="m-0">
-                      {contact
-                        ? t('layout.gtm-activity-run', { contact })
-                        : t('layout.gtm-activity-run-untitled')}
-                    </DsText>
-                    <RunStatusTag state={entry.run.state} />
-                  </div>
-                  <StartedByAgentLine
-                    startedByAgent={entry.run.started_by_agent}
-                  />
-                </Row>
-              );
-            }
-            if (entry.kind === 'session') {
-              const name =
-                entry.session.name ?? t('layout.gtm-activity-session-untitled');
-              return (
-                <Row
-                  key={entry.id}
-                  icon={MessageCircle}
-                  time={entry.time}
-                  rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
-                >
-                  <div className="flex flex-wrap items-center gap-ds-8">
-                    <DsText role="base" weight="medium" className="m-0">
-                      {t('layout.gtm-activity-session')}
-                    </DsText>
-                    {canOpenSessions ? (
-                      <OpenSessionButton session={entry.session} name={name} />
-                    ) : (
-                      <DsText role="base" className="m-0 min-w-0 truncate">
-                        {name}
-                      </DsText>
-                    )}
-                  </div>
-                </Row>
-              );
-            }
-            const { item } = entry;
-            const approved = item.status === 'approved';
-            const name = item.decided_by?.trim() ?? '';
+      {decisionsError ? (
+        <div className="flex flex-wrap items-center gap-ds-8">
+          <DsText role="meta" className="m-0 text-ds-ink-muted-default">
+            {t('layout.gtm-activity-decisions-error', {
+              message: decisionsError,
+            })}
+          </DsText>
+          {onRetryDecisions ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onRetryDecisions}
+            >
+              {t('layout.gtm-retry')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <ol
+        aria-label={t('layout.gtm-activity-title')}
+        className="m-0 flex list-none flex-col p-0"
+      >
+        {entries.map((entry) => {
+          if (entry.kind === 'run') {
+            const contact = entry.run.request.contact?.name?.trim();
             return (
               <Row
                 key={entry.id}
-                icon={approved ? Check : X}
+                icon={FileSearch}
+                time={entry.time}
+                rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+                action={
+                  onDeleteRun ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      buttonContent="icon-only"
+                      aria-label={t('layout.gtm-delete-run-for', {
+                        time: formatTime(entry.run.created_at),
+                      })}
+                      onClick={() => onDeleteRun(entry.run)}
+                    >
+                      <DsIcon icon={Trash2} recipe="main-compact" aria-hidden />
+                    </Button>
+                  ) : null
+                }
+              >
+                <div className="flex flex-wrap items-center gap-ds-8">
+                  <DsText role="base" weight="medium" className="m-0">
+                    {contact
+                      ? t('layout.gtm-activity-run', { contact })
+                      : t('layout.gtm-activity-run-untitled')}
+                  </DsText>
+                  <RunStatusTag state={entry.run.state} />
+                </div>
+                <StartedByAgentLine
+                  startedByAgent={entry.run.started_by_agent}
+                />
+              </Row>
+            );
+          }
+          if (entry.kind === 'session') {
+            const name =
+              entry.session.name ?? t('layout.gtm-activity-session-untitled');
+            return (
+              <Row
+                key={entry.id}
+                icon={MessageCircle}
                 time={entry.time}
                 rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
               >
                 <div className="flex flex-wrap items-center gap-ds-8">
                   <DsText role="base" weight="medium" className="m-0">
-                    {t(
-                      approved
-                        ? 'layout.gtm-activity-approved'
-                        : 'layout.gtm-activity-rejected',
-                      { name }
-                    )}
+                    {t('layout.gtm-activity-session')}
                   </DsText>
-                  <ReviewStatusTag status={item.status} />
+                  {canOpenSessions ? (
+                    <OpenSessionButton session={entry.session} name={name} />
+                  ) : (
+                    <DsText role="base" className="m-0 min-w-0 truncate">
+                      {name}
+                    </DsText>
+                  )}
                 </div>
-                {item.reason ? (
-                  <DsText role="base" className="m-0 text-ds-ink-muted-default">
-                    {t('layout.gtm-decided-reason', { reason: item.reason })}
-                  </DsText>
-                ) : null}
               </Row>
             );
-          })}
-        </ol>
-      </Card>
+          }
+          const { item } = entry;
+          const approved = item.status === 'approved';
+          const name = item.decided_by?.trim() ?? '';
+          return (
+            <Row
+              key={entry.id}
+              icon={approved ? Check : X}
+              time={entry.time}
+              rowRef={rowRef ? (node) => rowRef(entry.id, node) : undefined}
+            >
+              <div className="flex flex-wrap items-center gap-ds-8">
+                <DsText role="base" weight="medium" className="m-0">
+                  {t(
+                    approved
+                      ? 'layout.gtm-activity-approved'
+                      : 'layout.gtm-activity-rejected',
+                    { name }
+                  )}
+                </DsText>
+                <ReviewStatusTag status={item.status} />
+              </div>
+              {item.reason ? (
+                <DsText role="base" className="m-0 text-ds-ink-muted-default">
+                  {t('layout.gtm-decided-reason', { reason: item.reason })}
+                </DsText>
+              ) : null}
+            </Row>
+          );
+        })}
+      </ol>
       {footer}
     </section>
   );

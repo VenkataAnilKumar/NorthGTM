@@ -14,6 +14,7 @@ import {
 import { DsIcon } from '@/components/ui/ds-icon';
 import { DsText } from '@/components/ui/ds-text';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { ArrowLeft, FileSearch, MoreHorizontal } from 'lucide-react';
 import {
   useCallback,
@@ -73,7 +74,8 @@ interface AccountDetailProps {
   /** Stop a running run; rejects with the reason when it cannot. */
   onCancel: (runId: string) => Promise<unknown>;
   onBack: () => void;
-  onOpenReview: () => void;
+  /** Open Review on the item one run wrote. */
+  onOpenReview: (runId: string) => void;
   /** Header action for this account's Sessions, at the end of the row. */
   sessionAction?: ReactNode;
   /** Start research; offered when the account has none yet. */
@@ -150,6 +152,8 @@ export default function AccountDetail({
   const latest = runs[0];
   const result = latest?.result ?? null;
   const current = result ? currentOutput(result) : null;
+  // Without a brief or contacts, the side column has the whole width.
+  const hasMain = Boolean(result?.brief) || contacts.contacts.length > 0;
   const outputTitle = t(
     result?.sequence ? 'layout.gtm-sequence-title' : 'layout.gtm-draft-title'
   );
@@ -211,20 +215,26 @@ export default function AccountDetail({
   }, [focusCancelled, latestState]);
 
   return (
-    <div className="scrollbar-always-visible flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto p-ds-16">
+    <div className="scrollbar-always-visible @container flex min-h-0 flex-1 flex-col gap-ds-16 overflow-y-auto px-ds-32 pt-ds-8 pb-ds-32">
       <RunStateAnnouncer runs={runs} ready={!loading} />
+      <Button
+        type="button"
+        variant="text"
+        size="sm"
+        className="self-start !px-0 no-underline hover:underline"
+        onClick={onBack}
+      >
+        <DsIcon icon={ArrowLeft} aria-hidden />
+        {t('layout.gtm-all-accounts')}
+      </Button>
       <div className="flex flex-wrap items-center gap-ds-12">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          <DsIcon icon={ArrowLeft} aria-hidden />
-          {t('layout.gtm-all-accounts')}
-        </Button>
         <DsText
           as="h2"
           id={pageHeadingId}
           tabIndex={-1}
-          role="section"
-          weight="semibold"
-          className="m-0 outline-none"
+          role="page"
+          serif
+          className="m-0 min-w-0 break-words outline-none"
         >
           {domain}
         </DsText>
@@ -281,9 +291,9 @@ export default function AccountDetail({
         ) : null}
       </div>
 
-      <Alert tone="information" role="note">
-        <AlertDescription>{t('layout.gtm-nothing-sent')}</AlertDescription>
-      </Alert>
+      <DsText role="base" className="m-0 text-ds-ink-muted-default">
+        {t('layout.gtm-nothing-sent')}
+      </DsText>
 
       {error ? (
         <Alert tone="error">
@@ -367,83 +377,113 @@ export default function AccountDetail({
         />
       )}
 
-      {result?.brief ? (
-        <section
-          aria-label={t('layout.gtm-brief-title')}
-          className="flex flex-col gap-ds-12"
+      <div className="flex flex-col gap-x-ds-40 gap-y-ds-24 @min-[960px]:flex-row">
+        <div
+          className={
+            hasMain ? 'flex min-w-0 flex-1 flex-col gap-ds-24' : 'contents'
+          }
         >
-          <DsText as="h3" role="section" weight="semibold" className="m-0">
-            {t('layout.gtm-brief-title')}
-          </DsText>
-          <BriefView brief={result.brief} />
-        </section>
-      ) : null}
-
-      {spaceId ? (
-        <ContactsCard
-          spaceId={spaceId}
-          domain={domain}
-          contacts={contacts.contacts}
-          onDeleted={() => {
-            contacts.setContacts([]);
-            document.getElementById(pageHeadingId)?.focus();
-          }}
-        />
-      ) : null}
-
-      {result && (current?.draft || current?.sequence) ? (
-        <section aria-label={outputTitle} className="flex flex-col gap-ds-12">
-          <div className="flex flex-wrap items-center gap-ds-12">
-            <DsText as="h3" role="section" weight="semibold" className="m-0">
-              {outputTitle}
-            </DsText>
-            {reviewStatus ? <ReviewStatusTag status={reviewStatus} /> : null}
-            {result.review_item ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onOpenReview}
+          {result?.brief ? (
+            <section
+              aria-label={t('layout.gtm-brief-title')}
+              className="flex flex-col gap-ds-8"
+            >
+              <DsText
+                as="h3"
+                role="body-large"
+                weight="semibold"
+                className="m-0"
               >
-                {t('layout.gtm-open-in-review')}
-              </Button>
-            ) : null}
-          </div>
-          <EditedByLine result={result} />
-          {decidedView ? <DraftSavesLine view={decidedView} /> : null}
-          <Card className="flex flex-col gap-ds-16 p-ds-card-inset">
-            {current.sequence ? (
-              // Each email shows its own checks.
-              <SequenceView
-                sequence={current.sequence}
-                checks={result.checks}
-              />
-            ) : current.draft ? (
-              <>
-                <DraftView draft={current.draft} />
-                <div className="flex flex-col gap-ds-8">
-                  <DsText as="h4" role="base" weight="semibold" className="m-0">
-                    {t('layout.gtm-checks-title')}
+                {t('layout.gtm-brief-title')}
+              </DsText>
+              <BriefView brief={result.brief} />
+            </section>
+          ) : null}
+          {spaceId ? (
+            <ContactsCard
+              spaceId={spaceId}
+              domain={domain}
+              contacts={contacts.contacts}
+              onDeleted={() => {
+                contacts.setContacts([]);
+                document.getElementById(pageHeadingId)?.focus();
+              }}
+            />
+          ) : null}
+        </div>
+        <div
+          className={cn(
+            'flex min-w-0 flex-col gap-ds-24',
+            hasMain ? '@min-[960px]:w-[344px] @min-[960px]:shrink-0' : 'flex-1'
+          )}
+        >
+          {result && (current?.draft || current?.sequence) ? (
+            <section aria-label={outputTitle}>
+              <Card className="flex flex-col gap-ds-12 p-ds-card-inset">
+                <div className="flex flex-wrap items-center gap-ds-8">
+                  <DsText
+                    as="h3"
+                    role="body-large"
+                    weight="semibold"
+                    className="m-0"
+                  >
+                    {outputTitle}
                   </DsText>
-                  <CheckList checks={result.checks} />
+                  {reviewStatus ? (
+                    <ReviewStatusTag status={reviewStatus} />
+                  ) : null}
+                  {result.review_item ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="ms-auto"
+                      onClick={() => onOpenReview(latest.id)}
+                    >
+                      {t('layout.gtm-open-in-review')}
+                    </Button>
+                  ) : null}
                 </div>
-              </>
-            ) : null}
-          </Card>
-        </section>
-      ) : null}
-
-      {runs.length > 0 ? (
-        <AccountActivitySection
-          domain={domain}
-          runs={runs}
-          decisions={decisions}
-          moreCount={moreCount}
-          onShowMore={onShowMore}
-          onDeleteRun={canDelete ? setDeletingRun : undefined}
-          headingRef={activityHeading}
-        />
-      ) : null}
+                <EditedByLine result={result} />
+                {decidedView ? <DraftSavesLine view={decidedView} /> : null}
+                {current.sequence ? (
+                  // Each email shows its own checks.
+                  <SequenceView
+                    sequence={current.sequence}
+                    checks={result.checks}
+                  />
+                ) : current.draft ? (
+                  <>
+                    <DraftView draft={current.draft} />
+                    <div className="flex flex-col gap-ds-8">
+                      <DsText
+                        as="h4"
+                        role="base"
+                        weight="semibold"
+                        className="m-0"
+                      >
+                        {t('layout.gtm-checks-title')}
+                      </DsText>
+                      <CheckList checks={result.checks} />
+                    </div>
+                  </>
+                ) : null}
+              </Card>
+            </section>
+          ) : null}
+          {runs.length > 0 ? (
+            <AccountActivitySection
+              domain={domain}
+              runs={runs}
+              decisions={decisions}
+              moreCount={moreCount}
+              onShowMore={onShowMore}
+              onDeleteRun={canDelete ? setDeletingRun : undefined}
+              headingRef={activityHeading}
+            />
+          ) : null}
+        </div>
+      </div>
 
       {canDelete ? (
         <>

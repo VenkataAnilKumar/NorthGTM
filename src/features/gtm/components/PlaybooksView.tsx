@@ -428,7 +428,7 @@ function PlaybookPage({
       <div className="flex flex-wrap items-center justify-between gap-ds-12">
         {/* DsText does not forward refs, so the focusable heading wraps it. */}
         <h2 ref={headingRef} tabIndex={-1} className="m-0 outline-none">
-          <DsText as="span" role="title" weight="semibold">
+          <DsText as="span" role="page" serif>
             {playbook.name}
           </DsText>
         </h2>
@@ -620,7 +620,7 @@ function RunPage({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-ds-12">
-            <DsText as="h2" role="title" weight="semibold" className="m-0">
+            <DsText as="h2" role="page" serif className="m-0">
               {runFor(run, exports.exports)}
             </DsText>
             {canDelete ? (
@@ -658,7 +658,7 @@ function RunPage({
               <div className="flex flex-wrap items-center gap-ds-12">
                 <DsText
                   as="h3"
-                  role="section"
+                  role="body-large"
                   weight="semibold"
                   className="m-0"
                 >
@@ -698,7 +698,7 @@ function RunPage({
               <div className="flex flex-wrap items-center gap-ds-12">
                 <DsText
                   as="h3"
-                  role="section"
+                  role="body-large"
                   weight="semibold"
                   className="m-0"
                 >
@@ -737,7 +737,12 @@ function RunPage({
               aria-label={t('layout.gtm-brief-title')}
               className="flex flex-col gap-ds-12"
             >
-              <DsText as="h3" role="section" weight="semibold" className="m-0">
+              <DsText
+                as="h3"
+                role="body-large"
+                weight="semibold"
+                className="m-0"
+              >
                 {t('layout.gtm-brief-title')}
               </DsText>
               <BriefView brief={result.brief} />

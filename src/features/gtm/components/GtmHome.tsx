@@ -20,7 +20,12 @@ import type { GtmApiError } from '../api';
 import type { PlaybooksState } from '../hooks';
 import type { ReviewItemView, RunRecord } from '../types';
 import { outputKindOf, reviewTitle } from './ContentViews';
-import { ReadinessTag, RunStatusTag, useFormatTime } from './Evidence';
+import {
+  ReadinessTag,
+  ROW_LINE_CLASS,
+  RunStatusTag,
+  useFormatTime,
+} from './Evidence';
 import { RunStateAnnouncer } from './RunActivity';
 
 /** Each Home list shows at most this many rows and links to the full view. */
@@ -527,9 +532,6 @@ function SectionBody({
 function SectionList({ children }: { children: ReactNode }) {
   return <ul className="m-0 flex list-none flex-col p-0">{children}</ul>;
 }
-
-const ROW_LINE_CLASS =
-  'border-0 border-x-0 border-y-0 border-t border-solid border-ds-hairline-subtle-default';
 
 /** A list row; its state and time move under the name when it is narrow. */
 function SectionRow({

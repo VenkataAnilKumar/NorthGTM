@@ -573,7 +573,9 @@ describe('AccountDetail', () => {
     render(<AccountDetail {...props} runs={[sampleRun()]} />);
     expect(screen.getByText('Acme sells logistics software.')).toBeVisible();
     expect(screen.getByText('Supported')).toBeInTheDocument();
-    expect(screen.getByText('No source')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'No source (1)' })
+    ).toBeInTheDocument();
     const link = screen.getByRole('link', {
       name: 'Open source: Acme home page',
     });
@@ -582,6 +584,18 @@ describe('AccountDetail', () => {
     expect(screen.getByText('Budget owner')).toBeInTheDocument();
     expect(screen.getByText('Faster dispatch at Acme')).toBeInTheDocument();
     expect(screen.getByText('Length')).toBeInTheDocument();
+  });
+
+  it('opens its draft in Review by its run', async () => {
+    const onOpenReview = vi.fn();
+    const run = sampleRun();
+    render(
+      <AccountDetail {...props} onOpenReview={onOpenReview} runs={[run]} />
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open in Review' })
+    );
+    expect(onOpenReview).toHaveBeenCalledWith(run.id);
   });
 
   it('shows a running state', () => {
@@ -623,14 +637,13 @@ describe('AccountDetail', () => {
     expect(screen.getAllByText('Cancelled')).toHaveLength(2);
   });
 
-  it('tags a pending draft and an unsupported claim with information, not warning', () => {
+  it('tags a pending draft with information, not warning', () => {
     const { container } = render(
       <AccountDetail {...props} runs={[sampleRun()]} />
     );
     const toneOf = (text: string) =>
       screen.getByText(text).closest('[data-tone]')?.getAttribute('data-tone');
     expect(toneOf('Pending')).toBe('information');
-    expect(toneOf('No source')).toBe('information');
     expect(container.querySelector('[data-tone="warning"]')).toBeNull();
   });
 

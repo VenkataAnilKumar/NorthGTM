@@ -478,7 +478,7 @@ describe('AccountDetail signals', () => {
     return { ...run, result: { ...run.result!, brief } };
   };
 
-  it('lists signals between claims and unknowns, with kind, date and sources', () => {
+  it('lists signals between claims without a source and unknowns, with kind, date and sources', () => {
     setup({
       runs: [
         withSignals([
@@ -500,10 +500,13 @@ describe('AccountDetail signals', () => {
       ],
     });
     const titles = screen
-      .getAllByRole('heading', { level: 3 })
+      .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent);
-    expect(titles.indexOf('Signals')).toBe(titles.indexOf('Claims') + 1);
-    expect(titles.indexOf('Unknowns')).toBe(titles.indexOf('Signals') + 1);
+    expect(titles.slice(0, 3)).toEqual([
+      'No source (1)',
+      'Signals',
+      'Unknowns',
+    ]);
 
     const card = screen.getByRole('heading', {
       name: 'Signals',
@@ -554,7 +557,7 @@ describe('AccountDetail quotes', () => {
     retrieved_at: '2026-12-01T09:30:00Z',
   };
 
-  it('shows the quote under the source it was found on only', () => {
+  it('puts the page the quote is on first', () => {
     setup({
       runs: [
         withBrief((brief) => ({
@@ -587,12 +590,22 @@ describe('AccountDetail quotes', () => {
       '“Logistics software for mid-size carriers”'
     );
     expect(quote.closest('blockquote')).not.toBeNull();
-    const item = quote.closest('li')!;
-    expect(within(item).getByText('Acme careers')).toBeInTheDocument();
-    expect(within(item).queryByText('Acme home page')).toBeNull();
+    expect(
+      within(quote.closest('li')!)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label'))
+    ).toEqual(['Open source: Acme careers', 'Open source: Acme home page']);
     expect(
       screen.getByText('“We are hiring 6 account executives”')
     ).toBeInTheDocument();
+  });
+
+  it('leaves out No source when every claim has one', () => {
+    setup({
+      runs: [withBrief((brief) => ({ ...brief, claims: [brief.claims[0]] }))],
+    });
+    expect(screen.getByText('Supported')).toBeInTheDocument();
+    expect(screen.queryByText(/^No source/)).toBeNull();
   });
 
   it('shows no quote for briefs written before quotes', () => {

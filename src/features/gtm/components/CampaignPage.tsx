@@ -334,7 +334,7 @@ export default function CampaignPage({
       {back}
       <div className="flex flex-wrap items-center gap-ds-12">
         <h2 ref={heading} tabIndex={-1} className="m-0 outline-none">
-          <DsText as="span" role="section" weight="semibold">
+          <DsText as="span" role="page" serif>
             {campaign.name}
           </DsText>
         </h2>

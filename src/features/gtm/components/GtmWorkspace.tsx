@@ -428,7 +428,7 @@ export default function GtmWorkspace({
           onShowMore={() => void accountRuns.showMore()}
           onCancel={runs.cancel}
           onBack={() => onOpenAccount(null)}
-          onOpenReview={onOpenReview}
+          onOpenReview={onOpenReviewRun}
           onResearch={runs.research}
           researchDefaults={researchDefaults}
           imported={accountImported}
