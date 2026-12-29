@@ -78,6 +78,7 @@ vi.mock('@/store/pageTabStore', () => ({
     getState: () => ({ setActiveWorkspaceTab: state.setActiveWorkspaceTab }),
   },
 }));
+vi.mock('@/components/Scene', () => ({ Scene: () => null }));
 vi.mock('@/components/Layout/AppShellLayout', () => ({
   default: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
