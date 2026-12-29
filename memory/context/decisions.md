@@ -68,6 +68,9 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
   2026-12-28).
 - A cloud session can't push tags, and the owner changes repository settings in
   the browser.
+- Phase 14 (owner, 2026-12-29): the cinematic look covers the whole app; the
+  scene can be turned off in **Appearance**; the full-scene approval shows only
+  when nothing is left to review; buttons are squarer, not pills.
 
 ## Engineering decisions
 

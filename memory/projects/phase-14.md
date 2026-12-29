@@ -1,0 +1,16 @@
+# Phase 14: the cinematic look
+
+The landing page's look in the app. Plan:
+[phase-14.md](../../docs/07-implementation/phases/phase-14.md).
+
+- Started by the owner 2026-12-29, after a private six-screen mock-up.
+- Owner answers 2026-12-29: the whole app takes the frame, type and shape, and
+  Home, account pages, Review and Set up GTM get new layouts; the full-scene
+  approval shows when nothing is left to review; the scene is on by default in
+  every theme with an off switch; buttons become squarer everywhere.
+- Requirements V-1 to V-18 written and reviewed 2026-12-29. Found on the way:
+  white text on the picture's glow has a contrast of 3.8:1 or less, so the scene
+  needs its own dark layer; the two typefaces have Latin letters only; the app
+  opens at 1,440 × 810, shorter than the mock-up; `src/style/index.css` loads
+  Palatino files that were never shipped.
+- Waiting for owner approval.

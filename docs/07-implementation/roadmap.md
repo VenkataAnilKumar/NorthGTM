@@ -28,6 +28,7 @@ from source. The first with installers, 1.1.0, was published 2026-12-28.
 | 11    | Deleting GTM data             | Accepted 2026-12-22            |
 | 12    | MCP server                    | Accepted 2026-12-22            |
 | 13    | Installers                    | Accepted 2026-12-25            |
+| 14    | The cinematic look            | Requirements to approve        |
 
 ## Phase 0: Base platform
 
@@ -336,6 +337,22 @@ open:
 - Each installer installs, opens and runs `account-outreach` to **Review** on
   its own system in the release workflow.
 - A person does the same on a real Windows computer and a real Mac.
+
+## Phase 14: the cinematic look
+
+**Goal:** the app looks like the landing page: a dusk scene around the window,
+the work on a plain sheet in front of it, and Review usable without scrolling
+to **Approve**.
+**Status:** Requirements written 2026-12-29, waiting for owner approval:
+[phase 14 plan](./phases/phase-14.md).
+
+**Exit criteria**
+
+- Every page, action and setting of 1.1.0 is still there.
+- Text is readable on the scene and the sheet in every theme (WCAG 2.2 AA).
+- All five playbooks' output is reviewed in the app at 1,440 × 810 and
+  1,100 × 700.
+- The installers workflow passes on Windows, both Macs and Ubuntu.
 
 ## Not yet in a phase
 
