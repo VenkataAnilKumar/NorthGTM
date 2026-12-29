@@ -184,7 +184,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Download the installer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: installer-${{ matrix.system }}
           path: release
@@ -244,7 +244,7 @@ jobs:
           persist-credentials: false
 
       - name: Download the installers
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: installer-*
           path: release
