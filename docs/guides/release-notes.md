@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-A new look for the whole app, and a Review page that shows one draft at a time.
+Released 2026-12-30. A new look for the whole app, and a Review page that shows one draft at a time.
 
 ### Known limits
 

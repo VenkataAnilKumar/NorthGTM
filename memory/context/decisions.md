@@ -65,6 +65,8 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
   publish the draft.
 - To prepare a release: also set the supported version in `SECURITY.md`, and test
   an update from the last published version on Ubuntu.
+- If the **Landing page** workflow fails to find its upload, start a new run. A
+  rerun fails too, as the run then holds two uploads.
 - The owner decides when a draft is published, then starts
   `publish-release.yml` on `main` or asks a session to start it (owner,
   2026-12-28).

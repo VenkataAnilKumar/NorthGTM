@@ -1203,5 +1203,18 @@ the interrupt signal the test uses. It passes when run normally.
 built the four 1.2.0 installers from `a28c88f` and passes on Windows, both Macs and
 Ubuntu 22.04 and 24.04. Only docs changed after that commit.
 
-**Not checked.** An update on Windows, and one downloaded from GitHub, which needs
-1.2.0 to be published. The installers on a person's own Windows computer or Mac.
+**1.2.0 published 2026-12-30.** The owner approved moving `main` to `dd422e1`,
+where the installers were built again and passed on all five systems, and then
+approved publishing. The **Publish release** workflow created the `v1.2.0` tag at that
+commit. Afterwards: 1.2.0 is the latest release, all four installers can be
+downloaded, the Ubuntu one matches its checksum in full, cloning the tag gives
+version 1.2.0, and the links in the release text open. On Ubuntu, 1.1.0 found
+1.2.0 on GitHub by itself, downloaded it in 17 seconds and was running it 39
+seconds after **Restart to update**. A script stood in for the password window.
+
+The landing page's first publish failed because GitHub didn't find the files it had
+just stored, and a rerun failed because it then found two copies. A new run
+published it, and the live files match `site/`.
+
+**Not checked.** An update on Windows, and the installers on a person's own Windows
+computer or Mac.
