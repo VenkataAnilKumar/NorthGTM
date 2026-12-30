@@ -63,6 +63,8 @@ Decisions 1 to 13 are made. Pricing gets a new decision when it comes up.
 - Release 1.1.0, the first with installers, was published 2026-12-28. Order for
   a release: `main` to the prepared commit, start **Installers** on `main`,
   publish the draft.
+- To prepare a release: also set the supported version in `SECURITY.md`, and test
+  an update from the last published version on Ubuntu.
 - The owner decides when a draft is published, then starts
   `publish-release.yml` on `main` or asks a session to start it (owner,
   2026-12-28).

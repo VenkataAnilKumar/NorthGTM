@@ -1165,3 +1165,42 @@ rewrote the guides for the new pages; see section 7. The owner accepted the phas
 the same day.
 
 **Not checked.** The new look on a person's own Windows computer or Mac.
+
+## 2026-12-30: release 1.2.0 preparation
+
+The release with Phase 14's look. The version is 1.2.0 in the app and the agent
+terminal, and the README and guides clone `v1.2.0`. Electron goes from 45.8.2 to
+45.8.3, a patch with fixes from Chromium. PostgreSQL 18.7 is still the newest of
+its major version. The Brain, server and libraries haven't changed since 1.1.0,
+except for the version number.
+
+`SECURITY.md` still named 1.0.x as the supported version; it now names 1.2.x.
+Owner checks 11 and 12 use the latest release instead of a test build.
+
+**Known vulnerabilities in packages.** The same ones as in 1.1.0: `pillow`,
+`datasets`, `fsspec` and 12 npm findings, all moderate or low.
+
+**Checked.**
+
+- **An update from the published 1.1.0**, on Ubuntu. 1.1.0 was installed from
+  its release and passed the installer test, which left a Space, a draft and a
+  scheduled campaign. After **Update** and **Restart to update**, 1.2.0 was
+  running in 44 seconds. Home, Review, Campaigns and Accounts showed the same
+  data, the draft from 1.1.0 could be approved, and no backup was left behind.
+  The update came from a local server, not from GitHub, and a script stood in
+  for Ubuntu's password window.
+- **Tests:** 6,778 app, 5,184 Brain, 295 server and 328 library tests, and the
+  two Electron tests.
+- **Static checks:** type check, lint, boundaries, translations, design tokens,
+  Tailwind and contracts. Ruff reports the same 5 UP042 findings in the Brain as
+  before.
+
+`test_only_the_app_closing_its_pipe_stops_the_program`, in the Brain and the
+server, first failed because the tests ran as a background job, which ignores
+the interrupt signal the test uses. It passes when run normally.
+
+[The installers run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52653204925)
+of commit `a28c88f` hasn't finished yet.
+
+**Not checked.** An update on Windows, and one downloaded from GitHub, which needs
+1.2.0 to be published. The installers on a person's own Windows computer or Mac.

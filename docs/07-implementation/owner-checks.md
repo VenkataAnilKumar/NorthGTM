@@ -1,6 +1,6 @@
 # Owner checks on a real machine
 
-Status: Open · Updated: 2026-12-28
+Status: Open · Updated: 2026-12-30
 
 Phases 2, 3, 6, 8, 9, 12 and 13 each have exit criteria that need a local model
 of 7B or larger running at normal speed, a real HubSpot account, a desktop
@@ -154,10 +154,8 @@ lists each call. Record anything Claude says it couldn't do.
 
 ### 11. Install on Windows 11 (Phase 13)
 
-1. Signed in to GitHub, open
-   [this build](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52343764666)
-   and download `installer-windows` under **Artifacts** (kept until 2027-01-04).
-   Unzip it.
+1. Open the [latest release](https://github.com/VenkataAnilKumar/NorthGTM/releases/latest)
+   and download the file that ends in `windows-x64.exe`.
 2. Install and open NorthGTM with the
    [Windows steps](../guides/getting-started.md#windows). Time the first launch,
    from opening it to **Home**.
@@ -173,8 +171,8 @@ guide, and how you downloaded a model in Ollama's app.
 
 ### 12. Install on a Mac (Phase 13)
 
-Do check 11 with `installer-mac-arm64` (Apple silicon) or `installer-mac-x64`
-(Intel) and the [macOS steps](../guides/getting-started.md#macos). It passes on
+Do check 11 with the file that ends in `mac-arm64.dmg` (Apple silicon) or
+`mac-x64.dmg` (Intel) and the [macOS steps](../guides/getting-started.md#macos). It passes on
 the same terms.
 
 ## Results

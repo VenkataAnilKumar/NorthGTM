@@ -39,6 +39,6 @@ The landing page's look in the app. Plan:
 - Docs step done 2026-12-29: new pictures, guides, feature list and release notes
   under "Unreleased". Accepted by the owner 2026-12-29.
 - The README and landing page show the new look, which release 1.1.0 doesn't
-  have. Merge to `main` close to the next release.
+  have. Merge to `main` when 1.2.0 is released.
 - An edit is stored with its run, not its review item: restore both to undo one
   in test data.
