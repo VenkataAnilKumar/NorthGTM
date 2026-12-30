@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to publish, such as 1.1.0
+        description: Version to publish, such as 1.2.0
         required: true
         type: string
 
@@ -41,7 +41,7 @@ jobs:
           stop() { echo "::error::$1"; exit 1; }
           api="repos/$GITHUB_REPOSITORY"
           version="${VERSION#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "Type a version such as 1.1.0."
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "Type a version such as 1.2.0."
 
           gh api "$api/releases?per_page=100" > releases.json
           jq --arg tag "v$version" '[.[] | select(.tag_name == $tag)]' releases.json > found.json

@@ -1,6 +1,13 @@
 # Release notes
 
-## Unreleased
+## 1.2.0
+
+A new look for the whole app, and a Review page that shows one draft at a time.
+
+### Known limits
+
+The limits of [1.1.0](#110) still apply: the installers aren't signed and haven't
+been tried on a person's own Windows computer or Mac.
 
 ### Added
 
@@ -25,6 +32,7 @@
   no source are listed together, and the draft is beside the brief in a wide
   window.
 - Choosing another draft with an unsaved edit open asks before discarding it.
+- Updated Electron to 45.8.3.
 
 ### Fixed
 

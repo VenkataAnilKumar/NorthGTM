@@ -70,7 +70,7 @@ from app.workspace_git import (
 logger = logging.getLogger("terminal_toolkit")
 
 # The version in package.json; a test keeps the two equal.
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 
 _SECRET_BROKER_ENVIRONMENT_KEY = re.compile(

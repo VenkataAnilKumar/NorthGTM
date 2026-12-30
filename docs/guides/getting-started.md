@@ -106,11 +106,11 @@ You need:
 ### Get the code
 
 ```bash
-git clone --branch v1.1.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone --branch v1.2.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 cd NorthGTM
 ```
 
-This gets release 1.1.0. Leave out `--branch v1.1.0` for the current
+This gets release 1.2.0. Leave out `--branch v1.2.0` for the current
 development version.
 
 ### Configure the local server

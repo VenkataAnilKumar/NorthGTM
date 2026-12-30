@@ -84,10 +84,10 @@ steps.
 series, [uv](https://docs.astral.sh/uv/), Docker Desktop and Git.
 
 ```bash
-git clone --branch v1.1.0 https://github.com/VenkataAnilKumar/NorthGTM.git
+git clone --branch v1.2.0 https://github.com/VenkataAnilKumar/NorthGTM.git
 ```
 
-This gets [release 1.1.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.1.0).
+This gets [release 1.2.0](https://github.com/VenkataAnilKumar/NorthGTM/releases/tag/v1.2.0).
 Then follow [run from source](./docs/guides/getting-started.md#run-from-source).
 
 The installers are tested on GitHub's Windows, macOS and Ubuntu machines, not
