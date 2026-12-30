@@ -1199,8 +1199,9 @@ Owner checks 11 and 12 use the latest release instead of a test build.
 server, first failed because the tests ran as a background job, which ignores
 the interrupt signal the test uses. It passes when run normally.
 
-[The installers run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52653204925)
-of commit `a28c88f` hasn't finished yet.
+**Installers.** [This run](https://github.com/VenkataAnilKumar/NorthGTM/actions/runs/52653204925)
+built the four 1.2.0 installers from `a28c88f` and passes on Windows, both Macs and
+Ubuntu 22.04 and 24.04. Only docs changed after that commit.
 
 **Not checked.** An update on Windows, and one downloaded from GitHub, which needs
 1.2.0 to be published. The installers on a person's own Windows computer or Mac.
