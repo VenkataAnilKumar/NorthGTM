@@ -3,6 +3,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { reportGuestPresses } = require(process.env.PREVIEW_TEST_PRESSES);
 app.setPath('userData', process.env.PREVIEW_TEST_PROFILE);
+// Without a graphics card the GPU process fails, then restarts in software. A
+// screenshot taken during that restart fails.
+app.disableHardwareAcceleration();
 const root = require('node:fs').realpathSync(process.env.PREVIEW_TEST_ASSETS);
 async function readFile(filePath) {
   const resolved = await fs.realpath(filePath);

@@ -1218,3 +1218,17 @@ published it, and the live files match `site/`.
 
 **Not checked.** An update on Windows, and the installers on a person's own Windows
 computer or Mac.
+
+## 2026-12-31: browser preview test fails on GitHub
+
+`test:preview-browser` failed twice on `799b210`, a commit that changed only docs,
+with "Unable to capture screenshot". The same code passed on `dd422e1`. GitHub's
+machines have no graphics card, so Chromium's GPU process fails and restarts in
+software, and the test's screenshot fell in that restart. The test's window now
+starts in software mode. The app is unchanged.
+
+**Checked.** Stopping the GPU process while a screenshot is taken gives the same
+error. With the fix, the test passes three times out of three here.
+
+**Not checked.** The fix on GitHub's machines: `test.yml` runs only on `main` and
+pull requests.
